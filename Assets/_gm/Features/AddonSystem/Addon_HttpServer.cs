@@ -803,6 +803,41 @@ namespace spz {
 						["error"] = ok ? null : "texture export cancelled or failed"
 					};
 				}
+				case "projection_textures_to_path": {
+					if (body?["texture_base_path"] == null) {
+						return new JObject {
+							["success"] = false,
+							["error"] = "JSON body {\"texture_base_path\": ..., \"is_dilate\": bool} required"
+						};
+					}
+					if (body?["is_dilate"] == null) {
+						return new JObject {
+							["success"] = false,
+							["error"] = "is_dilate bool required"
+						};
+					}
+					bool dilatePath;
+					try {
+						dilatePath = body["is_dilate"].ToObject<bool>();
+					} catch {
+						return new JObject { ["success"] = false, ["error"] = "invalid is_dilate (boolean)" };
+					}
+					var started = ExecuteJsonRpcSync("spz.cmd.export_projection_textures_to_path", new JObject {
+						["texture_base_path"] = body["texture_base_path"].ToString(),
+						["is_dilate"] = dilatePath
+					});
+					bool armed = started?["success"]?.ToObject<bool>() ?? false;
+					if (!armed)
+						return ConvertToRestResponse(started ?? new JObject());
+					if (!WaitForProjectSaveIdle_offMainThread(timeoutSec: 300f))
+						return new JObject { ["success"] = false, ["error"] = "projection texture export timed out" };
+					bool ok = Save_MGR.instance != null && Save_MGR.instance.LastTextureDialogExportSucceeded;
+					return new JObject {
+						["success"] = ok,
+						["error"] = ok ? null : "texture export cancelled or failed",
+						["texture_base_path"] = body["texture_base_path"].ToString()
+					};
+				}
 				case "view_textures": {
 					var started = ExecuteJsonRpcSync("spz.cmd.export_view_textures", new JObject());
 					bool armed = started?["success"]?.ToObject<bool>() ?? false;

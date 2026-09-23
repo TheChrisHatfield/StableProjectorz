@@ -813,6 +813,14 @@ class ExportAPI:
             "is_dilate": bool(is_dilate)
         })
         return result.get("success", False)
+
+    def export_projection_textures_to_path(self, texture_base_path, is_dilate=True):
+        """Export projection UV textures to a PNG base path (no save dialog). Blocks until write finishes."""
+        result = self._client._send_request("spz.cmd.export_projection_textures_to_path", {
+            "texture_base_path": str(texture_base_path),
+            "is_dilate": bool(is_dilate),
+        })
+        return result.get("success", False)
     
     def export_view_textures(self):
         """Export view textures (what camera sees)"""

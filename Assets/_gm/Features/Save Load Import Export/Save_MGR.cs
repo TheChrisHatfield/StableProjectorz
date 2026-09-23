@@ -520,6 +520,33 @@ namespace spz {
 	        }));
 	    }
 
+	    /// <summary>
+	    /// Same as <see cref="SaveProjectionTextures"/> but writes UV textures to <paramref name="basePath"/>
+	    /// (no file dialog). Overwrites existing files at that base name. Returns false if busy or path invalid.
+	    /// </summary>
+	    public bool ExportProjectionTexturesToPath( string basePath, bool isDilate ){
+		    if( string.IsNullOrEmpty( basePath ) ){
+			    return false;
+		    }
+		    if( _isSaving || IsProjectSaveDialogOrWriteInFlight() ){
+			    UnityEngine.Debug.LogWarning("[Save_MGR] ExportProjectionTexturesToPath: refused — save/export already in progress.");
+			    return false;
+		    }
+		    try {
+			    string dir = Path.GetDirectoryName( Path.GetFullPath( basePath ) );
+			    if( !string.IsNullOrEmpty( dir ) && !Directory.Exists( dir ) ){
+				    Directory.CreateDirectory( dir );
+			    }
+		    } catch( Exception ex ){
+			    UnityEngine.Debug.LogWarning("[Save_MGR] ExportProjectionTexturesToPath: invalid path: " + ex.Message);
+			    return false;
+		    }
+		    LastTextureDialogExportSucceeded = false;
+		    _isSaving = true;
+		    OnSaveProjTextures_PathChosen( basePath, isDilate, () => { _isSaving = false; }, overwriteExisting: true );
+		    return true;
+	    }
+
     
 	    void GetBasePathForTextures( string defaultName,  Action<string> onComplete ){
 	        // CHANGED: Using SimpleFileBrowser Async pattern.
@@ -566,7 +593,7 @@ namespace spz {
 	    }
 
 
-	    void OnSaveProjTextures_PathChosen( string basePath, bool isDilate, Action onComplete ){
+	    void OnSaveProjTextures_PathChosen( string basePath, bool isDilate, Action onComplete, bool overwriteExisting = false ){
 	        if(string.IsNullOrEmpty(basePath)){
 		        LastTextureDialogExportSucceeded = false;
 		        onComplete?.Invoke();
@@ -576,11 +603,11 @@ namespace spz {
 	        StartCoroutine( WaitForRenderAll_crtn(skipAO_blit:true, onReady) );
         
 	        void onReady() => Save_Mesh_Textures(null, basePath, isDilate, forbid_albedoDelete:false,
-		        onComplete: _ => {
-			        // Path was chosen and encode finished; cancel already returned above with success false.
-			        LastTextureDialogExportSucceeded = true;
+		        onComplete: ok => {
+			        LastTextureDialogExportSucceeded = ok;
 			        onComplete?.Invoke();
-		        });
+		        },
+		        overwriteExisting: overwriteExisting );
 	    }
 
     

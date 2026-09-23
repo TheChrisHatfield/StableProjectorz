@@ -1,0 +1,137 @@
+"""Static wiring checks for TextureSynthesisSPZ (run: python deep_wiring_checks.py)."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import tempfile
+
+_ROOT = os.path.dirname(os.path.abspath(__file__))
+_INIT = os.path.join(_ROOT, "__init__.py")
+
+
+def _read(path: str) -> str:
+    with open(path, "r", encoding="utf-8") as f:
+        return f.read()
+
+
+def check(ok: bool, msg: str) -> None:
+    if not ok:
+        raise SystemExit(f"FAIL: {msg}")
+    print(f"OK: {msg}")
+
+
+def main() -> None:
+    init = _read(_INIT)
+
+    check("ADDON_ID = \"TextureSynthesisSPZ\"" in init, "addon id")
+    check("create_panel(ADDON_ID" in init, "register creates ribbon panel")
+    check("_batch_stop.clear()" in init, "register clears leftover cancel flag")
+    check("def build_positive_prompt" in init, "prompt builder is testable")
+    check("colormap" in init and "normalmap" in init and "roughmap" in init, "HF trigger tokens")
+    check("generate_albedo" in init and "generate_all_maps" in init, "button callbacks exported")
+    check("encode_pbr_pack" in init, "PBR encode callback")
+    check("export_projection_textures_to_path" in init, "headless UV export RPC")
+    check("trigger_generation" in init, "calls SPZ generate")
+    check("set_positive_prompt" in init and "set_negative_prompt" in init, "prompt RPC path")
+    check("_wait_until_generation_finishes" in init, "wait requires gen to run then finish")
+    check("if ok:\n        _raw_exports" not in init, "no false-success export without a file")
+    check("_resolve_written_png" in init, "UDIM tile names resolve after export")
+
+    spz_path = os.path.normpath(os.path.join(_ROOT, "..", "..", "AddonSystem", "spz.py"))
+    if os.path.isfile(spz_path):
+        spz_txt = _read(spz_path)
+        check("export_projection_textures_to_path" in spz_txt, "spz.py export to path")
+
+    socket_path = os.path.normpath(
+        os.path.join(_ROOT, "..", "..", "..", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs")
+    )
+    if os.path.isfile(socket_path):
+        sock = _read(socket_path)
+        check("spz.cmd.export_projection_textures_to_path" in sock, "TCP handles to-path UV export")
+        check("Texture-only exports never write an FBX" in sock, "texture-only success is not mesh-written")
+
+    fast_path = os.path.normpath(
+        os.path.join(_ROOT, "..", "..", "..", "_gm", "Features", "AddonSystem", "FastPath_API.cs")
+    )
+    if os.path.isfile(fast_path):
+        fast = _read(fast_path)
+        check("sdHub._generating || sdHub._finalPreparations_beforeGen" in fast, "IsGenerating counts prep")
+
+    from __init__ import (  # noqa: WPS433
+        _resolve_written_png,
+        _wait_until_generation_finishes,
+        build_positive_prompt,
+        format_lora_tag,
+    )
+
+    settings = {
+        "lora_name": "texture-synthesis-sdxl-lora",
+        "lora_weight": 1.0,
+        "view_phrase": "a front right view of a",
+        "subject": "a test asset",
+        "lora_tag_style": "angle",
+    }
+    pos = build_positive_prompt("normal", settings)
+    check("<lora:texture-synthesis-sdxl-lora:1>" in pos, "LoRA tag in prompt")
+    check("normalmap" in pos and "a test asset" in pos, "subject and trigger in prompt")
+    plain = format_lora_tag("foo", 1.0, "plain")
+    check(plain == "lora:foo:1", "plain lora tag style")
+
+    class _SeqSd:
+        def __init__(self, seq):
+            self.seq = list(seq)
+
+        def is_generating(self):
+            if self.seq:
+                return self.seq.pop(0)
+            return False
+
+    check(
+        _wait_until_generation_finishes(_SeqSd([True, True, False]), poll=0.01, timeout=2.0, never_busy_grace=5.0),
+        "wait returns after busy then idle",
+    )
+    class _AlwaysBusy:
+        def is_generating(self):
+            return True
+
+    check(
+        not _wait_until_generation_finishes(_AlwaysBusy(), poll=0.01, timeout=0.05, never_busy_grace=5.0),
+        "wait fails closed on timeout while still busy",
+    )
+
+    scratch = tempfile.mkdtemp(prefix="spz_texsyn_")
+    try:
+        exact = os.path.join(scratch, "hero_normal.png")
+        with open(exact, "w", encoding="utf-8") as f:
+            f.write("x")
+        check(_resolve_written_png(exact) == exact, "exact PNG path resolves")
+        missing = os.path.join(scratch, "hero_albedo.png")
+        tiled = os.path.join(scratch, "hero_albedo_1001.png")
+        with open(tiled, "w", encoding="utf-8") as f:
+            f.write("x")
+        ao = os.path.join(scratch, "hero_albedo_AO.png")
+        with open(ao, "w", encoding="utf-8") as f:
+            f.write("ao")
+        resolved = _resolve_written_png(missing)
+        check(resolved == tiled, "UDIM tile wins over missing exact path")
+        check(resolved != ao, "AO sidecar is not treated as the map")
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+    from pbr_encoder import DCC_FILE_NAMES, build_pbr_pack  # noqa: WPS433
+
+    check("BaseColor.png" in DCC_FILE_NAMES.values(), "DCC base color name")
+    out = os.path.join(_ROOT, ".tmp_pbr_test_out")
+    try:
+        manifest = build_pbr_pack({}, out, "Test", {})
+        check(os.path.isfile(manifest.get("manifest", "")), "manifest written")
+        check(manifest.get("maps") == {}, "empty pack does not invent map files")
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+
+    print("All TextureSynthesisSPZ wiring checks passed.")
+
+
+if __name__ == "__main__":
+    main()

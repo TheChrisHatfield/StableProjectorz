@@ -1,0 +1,12 @@
+{
+  "lora_name": "texture-synthesis-sdxl-lora",
+  "lora_weight": 1.0,
+  "view_phrase": "a front right view of a",
+  "subject": "a croissant, flaky, buttery, freshly baked",
+  "lora_tag_style": "angle",
+  "asset_name": "Material",
+  "export_subdir": "TextureSynthesisExports",
+  "auto_export_after_gen": true,
+  "auto_encode_pbr_after_batch": true,
+  "export_dilate": true
+}

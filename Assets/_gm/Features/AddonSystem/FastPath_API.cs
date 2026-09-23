@@ -1134,8 +1134,10 @@ namespace spz {
 			
 			var sdHub = StableDiffusion_Hub.instance;
 			if (sdHub == null) return false;
-			
-			return sdHub._generating;
+
+			// Match TriggerTextureGeneration honesty: prep frames are live work. Polling only
+			// _generating lets add-ons export the previous UV as if the new map had landed.
+			return sdHub._generating || sdHub._finalPreparations_beforeGen;
 		}
 		
 		/// <summary>
@@ -1757,6 +1759,18 @@ namespace spz {
 			// SaveProjectionTextures is void/async (file dialog); success means save actually started.
 			saveMGR.SaveProjectionTextures(isDilate);
 			return saveMGR._isSaving;
+		}
+
+		/// <summary>
+		/// Export projection UV textures to a known PNG base path (no dialog). Waits via deferred JSON-RPC like ToPath mesh export.
+		/// </summary>
+		public bool ExportProjectionTexturesToPath(string textureBasePath, bool isDilate = true) {
+			if (!_isInitialized) return false;
+			if (string.IsNullOrEmpty(textureBasePath)) return false;
+			var saveMGR = Save_MGR.instance;
+			if (saveMGR == null) return false;
+			if (saveMGR._isSaving || saveMGR._isLoading) return false;
+			return saveMGR.ExportProjectionTexturesToPath(textureBasePath, isDilate);
 		}
 		
 		/// <summary>

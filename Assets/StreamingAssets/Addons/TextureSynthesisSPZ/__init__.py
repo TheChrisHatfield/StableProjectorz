@@ -1,0 +1,626 @@
+"""
+TextureSynthesisSPZ
+
+Panel helpers for dog-god/texture-synthesis-sdxl-lora (SDXL).
+Sets prompts + triggers SPZ texture generation; optional queue for all map types.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import threading
+import time
+from typing import Any, Dict, List, Optional
+
+_root = os.path.dirname(os.path.abspath(__file__))
+if _root not in sys.path:
+    sys.path.insert(0, _root)
+
+addon_system_dir = os.path.join(_root, "..", "..", "AddonSystem")
+if os.path.exists(addon_system_dir):
+    sys.path.insert(0, addon_system_dir)
+
+try:
+    import spz
+except ImportError:
+    print("[TextureSynthesisSPZ] Error: Could not import spz module")
+    raise
+
+ADDON_ID = "TextureSynthesisSPZ"
+ADDON_TITLE = "Texture Synthesis"
+
+_SETTINGS_PATH = os.path.join(_root, "settings.json")
+
+_panel = None
+_el: Dict[str, Any] = {}
+
+_batch_lock = threading.Lock()
+_batch_stop = threading.Event()
+_batch_thread: Optional[threading.Thread] = None
+
+_DEFAULT_SETTINGS = {
+    "lora_name": "texture-synthesis-sdxl-lora",
+    "lora_weight": 1.0,
+    "view_phrase": "a front right view of a",
+    "subject": "a croissant, flaky, buttery, freshly baked",
+    "lora_tag_style": "angle",
+    "asset_name": "Material",
+    "export_subdir": "TextureSynthesisExports",
+    "auto_export_after_gen": True,
+    "auto_encode_pbr_after_batch": True,
+    "export_dilate": True,
+}
+
+_raw_exports: Dict[str, str] = {}
+_raw_lock = threading.Lock()
+_last_map_key: str = "albedo"
+
+# Trigger tokens from the Hugging Face model card (heighmap spelling is intentional).
+MAP_TYPES: Dict[str, Dict[str, str]] = {
+    "albedo": {
+        "label": "Albedo",
+        "map_phrase": "albedo map",
+        "trigger": "colormap",
+        "extra": "muted realistic colors, colormap",
+        "negative": (
+            "shadows, strong lighting, rim light, specular highlights, reflections, "
+            "photorealistic lighting, baked lighting, ambient occlusion in color"
+        ),
+    },
+    "normal": {
+        "label": "Normal",
+        "map_phrase": "normal map",
+        "trigger": "normalmap",
+        "extra": "normal map",
+        "negative": "color, albedo, lighting, shadows, photograph",
+    },
+    "roughness": {
+        "label": "Roughness",
+        "map_phrase": "roughness map",
+        "trigger": "roughmap",
+        "extra": "black and white, small roughness variations, roughmap",
+        "negative": "color, lighting, shadows, photograph",
+    },
+    "height": {
+        "label": "Height",
+        "map_phrase": "height map",
+        "trigger": "heighmap",
+        "extra": "black and white, height displacement, heighmap",
+        "negative": "color, lighting, shadows, photograph",
+    },
+    "specular": {
+        "label": "Specular",
+        "map_phrase": "specular map",
+        "trigger": "specmap",
+        "extra": "black and white, specmap",
+        "negative": "color albedo, strong lighting, photograph",
+    },
+    "ao": {
+        "label": "Ambient occlusion",
+        "map_phrase": "ambient occlusion map",
+        "trigger": "ambmap",
+        "extra": "black and white, ambmap",
+        "negative": "color, lighting, photograph",
+    },
+    "metallic": {
+        "label": "Metallic",
+        "map_phrase": "metallic map",
+        "trigger": "metalmap",
+        "extra": "black and white, metalmap",
+        "negative": "color, lighting, shadows, photograph",
+    },
+}
+
+MAP_ORDER: List[str] = [
+    "albedo",
+    "normal",
+    "roughness",
+    "height",
+    "specular",
+    "ao",
+    "metallic",
+]
+
+
+def _api():
+    return spz.get_api()
+
+
+def _show(msg: str, duration: float = 3.0) -> None:
+    try:
+        _api().ui_chrome.show_status_text(msg, duration=duration)
+    except Exception:
+        print(f"[{ADDON_ID}] {msg}")
+
+
+def _load_settings() -> dict:
+    settings = dict(_DEFAULT_SETTINGS)
+    try:
+        if os.path.isfile(_SETTINGS_PATH):
+            with open(_SETTINGS_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                settings.update(data)
+    except Exception as e:
+        print(f"[{ADDON_ID}] Failed to load settings: {e}")
+    try:
+        settings["lora_weight"] = float(settings.get("lora_weight", 1.0))
+    except (TypeError, ValueError):
+        settings["lora_weight"] = 1.0
+    settings["lora_name"] = str(settings.get("lora_name", "") or "").strip()
+    settings["view_phrase"] = str(settings.get("view_phrase", "") or "").strip()
+    settings["subject"] = str(settings.get("subject", "") or "").strip()
+    settings["lora_tag_style"] = str(settings.get("lora_tag_style", "angle") or "angle")
+    settings["asset_name"] = str(settings.get("asset_name", "Material") or "Material").strip()
+    settings["export_subdir"] = str(settings.get("export_subdir", "TextureSynthesisExports") or "TextureSynthesisExports").strip()
+    settings["auto_export_after_gen"] = bool(settings.get("auto_export_after_gen", True))
+    settings["auto_encode_pbr_after_batch"] = bool(settings.get("auto_encode_pbr_after_batch", True))
+    settings["export_dilate"] = bool(settings.get("export_dilate", True))
+    return settings
+
+
+def _panel_bool(key: str, default: bool) -> bool:
+    val = _panel_value(key, default)
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, (int, float)):
+        return val != 0
+    if isinstance(val, str):
+        return val.strip().lower() in ("1", "true", "yes", "on")
+    return bool(val)
+
+
+def _save_settings_file(settings: dict) -> None:
+    try:
+        with open(_SETTINGS_PATH, "w", encoding="utf-8") as f:
+            json.dump(settings, f, indent=2)
+    except Exception as e:
+        print(f"[{ADDON_ID}] Failed to save settings: {e}")
+
+
+def _panel_value(key: str, default: Any = None) -> Any:
+    if _panel is None:
+        return default
+    element = _el.get(key)
+    if not element:
+        return default
+    try:
+        val = _panel.get_value(element)
+        return default if val is None else val
+    except Exception:
+        return default
+
+
+def _read_panel_settings() -> dict:
+    base = _load_settings()
+    lora = str(_panel_value("lora_name", base["lora_name"]) or "").strip()
+    subject = str(_panel_value("subject", base["subject"]) or "").strip()
+    view = str(_panel_value("view_phrase", base["view_phrase"]) or "").strip()
+    try:
+        weight = float(_panel_value("lora_weight", base["lora_weight"]))
+    except (TypeError, ValueError):
+        weight = base["lora_weight"]
+    asset = str(_panel_value("asset_name", base["asset_name"]) or "").strip()
+    subdir = str(_panel_value("export_subdir", base["export_subdir"]) or "").strip()
+    return {
+        "lora_name": lora or base["lora_name"],
+        "lora_weight": max(0.0, min(2.0, weight)),
+        "view_phrase": view or base["view_phrase"],
+        "subject": subject or base["subject"],
+        "lora_tag_style": base.get("lora_tag_style", "angle"),
+        "asset_name": asset or base["asset_name"],
+        "export_subdir": subdir or base["export_subdir"],
+        "auto_export_after_gen": _panel_bool("auto_export", base["auto_export_after_gen"]),
+        "auto_encode_pbr_after_batch": _panel_bool("auto_encode_pbr", base["auto_encode_pbr_after_batch"]),
+        "export_dilate": _panel_bool("export_dilate", base["export_dilate"]),
+    }
+
+
+def _export_root(settings: dict) -> str:
+    base = ""
+    try:
+        base = _api().project.get_data_dir_or_session() or ""
+    except Exception:
+        base = ""
+    if not base:
+        base = os.path.join(os.path.expanduser("~"), "Documents", "StableProjectorz")
+    sub = settings.get("export_subdir") or "TextureSynthesisExports"
+    return os.path.join(base, sub)
+
+
+def _raw_png_path(settings: dict, map_key: str) -> str:
+    asset = settings.get("asset_name") or "Material"
+    safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in asset)
+    raw_dir = os.path.join(_export_root(settings), "raw")
+    os.makedirs(raw_dir, exist_ok=True)
+    return os.path.join(raw_dir, f"{safe}_{map_key}.png")
+
+
+def _record_raw_export(map_key: str, path: str) -> None:
+    global _last_map_key
+    with _raw_lock:
+        _raw_exports[map_key] = path
+        _last_map_key = map_key
+
+
+def _snapshot_raw_exports() -> Dict[str, str]:
+    with _raw_lock:
+        return dict(_raw_exports)
+
+
+def _resolve_written_png(path: str) -> Optional[str]:
+    """SPZ writes the exact PNG for 1 UDIM, or `{stem}_{udim}.png` for tiles."""
+    if os.path.isfile(path):
+        return path
+    directory = os.path.dirname(path)
+    if not directory or not os.path.isdir(directory):
+        return None
+    stem, ext = os.path.splitext(os.path.basename(path))
+    ext_l = ext.lower()
+    matches = []
+    for name in os.listdir(directory):
+        if not name.lower().endswith(ext_l):
+            continue
+        if not name.startswith(stem):
+            continue
+        rest = name[len(stem):]
+        if rest.upper().startswith("_AO"):
+            continue
+        matches.append(os.path.join(directory, name))
+    if not matches:
+        return None
+    matches.sort()
+    return matches[0]
+
+
+def _export_map_to_disk(map_key: str, settings: dict) -> Optional[str]:
+    path = _raw_png_path(settings, map_key)
+    try:
+        ok = _api().export.export_projection_textures_to_path(
+            path, is_dilate=bool(settings.get("export_dilate", True))
+        )
+    except Exception as e:
+        print(f"[{ADDON_ID}] export failed: {e}")
+        ok = False
+    written = _resolve_written_png(path) if ok else None
+    if written:
+        _record_raw_export(map_key, written)
+        return written
+    _show(f"Export failed for {MAP_TYPES.get(map_key, {}).get('label', map_key)}")
+    return None
+
+
+def _run_pbr_encoder(settings: dict) -> None:
+    raw = _snapshot_raw_exports()
+    existing = {k: p for k, p in raw.items() if p and os.path.isfile(p)}
+    if not existing:
+        _show("No exported maps yet — generate + export first")
+        return
+    try:
+        from pbr_encoder import build_pbr_pack
+    except ImportError as e:
+        _show(f"PBR encoder missing: {e}")
+        return
+    asset = settings.get("asset_name") or "Material"
+    out_dir = os.path.join(_export_root(settings), "pbr")
+    result = build_pbr_pack(existing, out_dir, asset, {"normal_opengl": True})
+    maps = result.get("maps") or {}
+    if not maps:
+        _show("PBR encoder wrote a manifest but no map files")
+        return
+    _show(f"PBR pack ({len(maps)} maps): {result.get('output_dir', out_dir)}")
+
+
+def _after_generation_pass(map_key: str, settings: dict) -> None:
+    if not settings.get("auto_export_after_gen", True):
+        return
+    path = _export_map_to_disk(map_key, settings)
+    if path:
+        label = MAP_TYPES.get(map_key, {}).get("label", map_key)
+        _show(f"Saved raw {label} → {path}", duration=4.0)
+
+
+def format_lora_tag(lora_name: str, weight: float, style: str = "angle") -> str:
+    name = (lora_name or "").strip()
+    if not name:
+        return ""
+    w = f"{weight:.2f}".rstrip("0").rstrip(".")
+    if style == "plain":
+        return f"lora:{name}:{w}"
+    return f"<lora:{name}:{w}>"
+
+
+def build_positive_prompt(map_key: str, settings: dict) -> str:
+    spec = MAP_TYPES.get(map_key)
+    if not spec:
+        raise ValueError(f"unknown map type: {map_key}")
+    subject = (settings.get("subject") or "").strip()
+    if not subject:
+        raise ValueError("subject is empty")
+    view = (settings.get("view_phrase") or "a front right view of a").strip()
+    lora = format_lora_tag(
+        settings.get("lora_name", ""),
+        float(settings.get("lora_weight", 1.0)),
+        settings.get("lora_tag_style", "angle"),
+    )
+    body = (
+        f"{view} {spec['map_phrase']} of a high quality 3D model of {subject}. "
+        f"{spec['extra']}, {spec['trigger']}"
+    )
+    parts = [p for p in (lora, body) if p]
+    return " ".join(parts)
+
+
+def build_negative_prompt(map_key: str) -> str:
+    spec = MAP_TYPES.get(map_key)
+    if not spec:
+        return "low quality, blurry, watermark, text"
+    base = (
+        "low quality, blurry, smudge, watermark, text, multiple objects, background clutter"
+    )
+    extra = spec.get("negative", "")
+    if extra:
+        return f"{base}, {extra}"
+    return base
+
+
+def _apply_prompts_and_generate(map_key: str, settings: dict) -> bool:
+    sd = _api().sd
+    if not sd.is_connected():
+        _show("Stable Diffusion not connected — start Forge/Neo first")
+        return False
+    if sd.is_generating():
+        _show("Already generating — wait or Stop in SPZ")
+        return False
+    try:
+        positive = build_positive_prompt(map_key, settings)
+    except ValueError as e:
+        _show(str(e))
+        return False
+    negative = build_negative_prompt(map_key)
+    if not sd.set_positive_prompt(positive):
+        _show("Could not set positive prompt")
+        return False
+    if not sd.set_negative_prompt(negative):
+        _show("Could not set negative prompt")
+        return False
+    if not sd.trigger_generation():
+        _show("Generate failed to start")
+        return False
+    label = MAP_TYPES[map_key]["label"]
+    _show(f"Generating {label} map…")
+    return True
+
+
+def _generate_map(map_key: str) -> None:
+    global _last_map_key
+    settings = _read_panel_settings()
+    _save_settings_file(settings)
+    with _raw_lock:
+        _last_map_key = map_key
+    if not _apply_prompts_and_generate(map_key, settings):
+        return
+    threading.Thread(
+        target=_wait_generate_then_export,
+        args=(map_key, settings),
+        name=f"{ADDON_ID}-export-{map_key}",
+        daemon=True,
+    ).start()
+
+
+def _wait_generate_then_export(map_key: str, settings: dict) -> None:
+    sd = _api().sd
+    if not _wait_until_generation_finishes(sd):
+        _show("Timed out or cancelled — skipped export (would have been a stale map)")
+        return
+    time.sleep(0.35)
+    _after_generation_pass(map_key, settings)
+
+
+def generate_albedo() -> None:
+    _generate_map("albedo")
+
+
+def generate_normal() -> None:
+    _generate_map("normal")
+
+
+def generate_roughness() -> None:
+    _generate_map("roughness")
+
+
+def generate_height() -> None:
+    _generate_map("height")
+
+
+def generate_specular() -> None:
+    _generate_map("specular")
+
+
+def generate_ao() -> None:
+    _generate_map("ao")
+
+
+def generate_metallic() -> None:
+    _generate_map("metallic")
+
+
+def save_settings() -> None:
+    settings = _read_panel_settings()
+    _save_settings_file(settings)
+    _show("Texture synthesis settings saved")
+
+
+def _wait_until_generation_finishes(
+    sd, poll: float = 0.4, timeout: float = 600.0, never_busy_grace: float = 8.0
+) -> bool:
+    """Wait until a triggered gen actually runs, then finishes.
+
+    Polling `is_generating()` as idle on the first sample used to export the previous UV:
+    Trigger can succeed during prep while `_generating` is still false, or the job can
+    finish between RPCs. Fail closed on cancel/timeout.
+    """
+    deadline = time.time() + timeout
+    never_busy_until = time.time() + never_busy_grace
+    saw_busy = False
+    while time.time() < deadline:
+        if _batch_stop.is_set():
+            return False
+        try:
+            busy = bool(sd.is_generating())
+        except Exception:
+            busy = False
+        if busy:
+            saw_busy = True
+        elif saw_busy:
+            return True
+        elif time.time() > never_busy_until:
+            # Trigger already returned success; we never sampled the busy flag (RPC gap).
+            return True
+        time.sleep(poll)
+    return False
+
+
+def _batch_worker() -> None:
+    sd = _api().sd
+    settings = _read_panel_settings()
+    _save_settings_file(settings)
+    for key in MAP_ORDER:
+        if _batch_stop.is_set():
+            break
+        if not _apply_prompts_and_generate(key, settings):
+            break
+        if not _wait_until_generation_finishes(sd):
+            if _batch_stop.is_set():
+                _show("Batch cancelled")
+            else:
+                _show("Batch timed out waiting for generation")
+            break
+        time.sleep(0.35)
+        _after_generation_pass(key, settings)
+        time.sleep(0.5)
+    else:
+        if not _batch_stop.is_set():
+            if settings.get("auto_encode_pbr_after_batch", True):
+                _run_pbr_encoder(settings)
+            else:
+                _show("All maps generated — run Encode PBR pack if needed")
+    with _batch_lock:
+        global _batch_thread
+        _batch_thread = None
+    _batch_stop.clear()
+
+
+def generate_all_maps() -> None:
+    global _batch_thread
+    with _batch_lock:
+        if _batch_thread is not None and _batch_thread.is_alive():
+            _show("Batch already running")
+            return
+        _batch_stop.clear()
+        _batch_thread = threading.Thread(target=_batch_worker, name=f"{ADDON_ID}-batch", daemon=True)
+        _batch_thread.start()
+    _show("Batch started — maps run one after another")
+
+
+def cancel_batch() -> None:
+    _batch_stop.set()
+    _show("Cancelling after current gen…")
+
+
+def encode_pbr_pack() -> None:
+    settings = _read_panel_settings()
+    _save_settings_file(settings)
+    _run_pbr_encoder(settings)
+
+
+def export_current_mesh_map() -> None:
+    """Export the UV currently on the mesh using the last generated map slot (not always albedo)."""
+    settings = _read_panel_settings()
+    _save_settings_file(settings)
+    with _raw_lock:
+        key = _last_map_key if _last_map_key in MAP_TYPES else "albedo"
+    path = _export_map_to_disk(key, settings)
+    if path:
+        label = MAP_TYPES.get(key, {}).get("label", key)
+        _show(f"Exported current UV as {label} → {path}", duration=4.0)
+
+
+def on_auto_export_toggle() -> None:
+    save_settings()
+
+
+def on_auto_encode_toggle() -> None:
+    save_settings()
+
+
+def register() -> None:
+    global _panel, _el
+    _batch_stop.clear()
+    api = _api()
+    _panel = api.ui.create_panel(ADDON_ID, ADDON_TITLE)
+    if not _panel:
+        raise RuntimeError(
+            f"{ADDON_ID}: create_panel failed — refusing load so Unity tears down the ribbon shell"
+        )
+
+    settings = _load_settings()
+    _el = {}
+
+    _el["subject"] = _panel.add_text_input("Subject", settings["subject"])
+    _el["lora_name"] = _panel.add_text_input("LoRA name", settings["lora_name"])
+    _el["lora_weight"] = _panel.add_slider("LoRA weight", 0.0, 2.0, float(settings["lora_weight"]))
+    _el["view_phrase"] = _panel.add_text_input("View phrase", settings["view_phrase"])
+    _el["asset_name"] = _panel.add_text_input("Asset name", settings["asset_name"])
+    _el["export_subdir"] = _panel.add_text_input("Export folder", settings["export_subdir"])
+
+    out = _panel.add_foldout("Export & PBR", start_open=True)
+    out_host = _panel
+    if out:
+        out_host = type(_panel)(_panel._client, out, ADDON_ID)
+    _el["auto_export"] = out_host.add_toggle(
+        "Auto-save PNG after gen",
+        bool(settings.get("auto_export_after_gen", True)),
+        "on_auto_export_toggle",
+    )
+    _el["auto_encode_pbr"] = out_host.add_toggle(
+        "Encode PBR after batch",
+        bool(settings.get("auto_encode_pbr_after_batch", True)),
+        "on_auto_encode_toggle",
+    )
+    _el["export_dilate"] = out_host.add_toggle(
+        "Dilate UV export",
+        bool(settings.get("export_dilate", True)),
+        "on_auto_export_toggle",
+    )
+    out_host.add_button("Encode PBR pack", "encode_pbr_pack")
+    out_host.add_button("Export UV now", "export_current_mesh_map")
+
+    maps = _panel.add_foldout("Map types", start_open=True)
+    host = _panel
+    if maps:
+        host = type(_panel)(_panel._client, maps, ADDON_ID)
+
+    host.add_button("Albedo", "generate_albedo")
+    host.add_button("Normal", "generate_normal")
+    host.add_button("Roughness", "generate_roughness")
+    host.add_button("Height", "generate_height")
+    host.add_button("Specular", "generate_specular")
+    host.add_button("AO", "generate_ao")
+    host.add_button("Metallic", "generate_metallic")
+
+    _panel.add_button("Generate all", "generate_all_maps")
+    _panel.add_button("Cancel batch", "cancel_batch")
+    _panel.add_button("Save settings", "save_settings")
+
+    print(f"[{ADDON_ID}] registered")
+
+
+def unregister() -> None:
+    global _panel, _el
+    _batch_stop.set()
+    _panel = None
+    _el = {}
+    print(f"[{ADDON_ID}] unregistered")

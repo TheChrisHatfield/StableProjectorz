@@ -427,6 +427,7 @@ namespace spz {
 				case "spz.cmd.save_project":
 				case "spz.cmd.load_project":
 				case "spz.cmd.export_projection_textures":
+				case "spz.cmd.export_projection_textures_to_path":
 				case "spz.cmd.export_view_textures":
 					return true;
 				default:
@@ -442,6 +443,7 @@ namespace spz {
 			return string.Equals(method, "spz.cmd.export_3d_with_textures_to_path", StringComparison.Ordinal)
 				|| string.Equals(method, "spz.cmd.export_3d_with_textures", StringComparison.Ordinal)
 				|| string.Equals(method, "spz.cmd.export_projection_textures", StringComparison.Ordinal)
+				|| string.Equals(method, "spz.cmd.export_projection_textures_to_path", StringComparison.Ordinal)
 				|| string.Equals(method, "spz.cmd.export_view_textures", StringComparison.Ordinal)
 				|| string.Equals(method, "spz.cmd.save_project", StringComparison.Ordinal)
 				|| string.Equals(method, "spz.cmd.load_project", StringComparison.Ordinal);
@@ -578,7 +580,9 @@ namespace spz {
 					UnityEngine.Debug.LogWarning("[Addon_SocketServer] export_3d_with_textures_to_path: ready stamp missing: " + stamp);
 				}
 			} else if (string.Equals(method, "spz.cmd.export_projection_textures", StringComparison.Ordinal)
+			           || string.Equals(method, "spz.cmd.export_projection_textures_to_path", StringComparison.Ordinal)
 			           || string.Equals(method, "spz.cmd.export_view_textures", StringComparison.Ordinal)) {
+				// Texture-only exports never write an FBX. Do not reuse the dialog mesh-written check.
 				// Idle after cancel also clears _isSaving — use the dedicated success flag so cancel
 				// does not leave the deferred TCP result at the initial success:true.
 				bool ok = sm.LastTextureDialogExportSucceeded;
@@ -689,7 +693,8 @@ namespace spz {
 		static JObject BuildAddonApiCapabilities() {
 			var cmd = new JArray {
 				"spz.cmd.deselect_all_meshes", "spz.cmd.deselect_mesh", "spz.cmd.export_3d_with_textures",
-				"spz.cmd.export_3d_with_textures_to_path", "spz.cmd.export_projection_textures", "spz.cmd.export_view_textures",
+				"spz.cmd.export_3d_with_textures_to_path", "spz.cmd.export_projection_textures",
+				"spz.cmd.export_projection_textures_to_path", "spz.cmd.export_view_textures",
 				"spz.cmd.import_3d_model", "spz.cmd.stream_mesh_to_blender",
 				"spz.cmd.agent_bridge_apply_settings", "spz.cmd.agent_bridge_get_status",
 				"spz.cmd.get_active_controlnet_unit_count", "spz.cmd.get_addon_context", "spz.cmd.get_all_camera_fovs",
@@ -1846,6 +1851,32 @@ namespace spz {
 						}
 						result["success"] = fastPath.ExportProjectionTextures(dilate);
 						break;
+
+					case "spz.cmd.export_projection_textures_to_path": {
+						string texBase = @params?["texture_base_path"]?.ToString() ?? "";
+						JToken dilateTokPath = @params?["is_dilate"];
+						if (dilateTokPath == null) {
+							result["success"] = false;
+							result["error"] = "is_dilate bool required";
+							break;
+						}
+						bool dilatePath;
+						try {
+							dilatePath = dilateTokPath.ToObject<bool>();
+						} catch {
+							result["success"] = false;
+							result["error"] = "invalid is_dilate (boolean)";
+							break;
+						}
+						bool started = fastPath.ExportProjectionTexturesToPath(texBase, dilatePath);
+						result["success"] = started;
+						if (started) {
+							result["texture_base_path"] = texBase;
+						} else {
+							result["error"] = "export to path failed (busy, invalid path, or Save_MGR not ready)";
+						}
+						break;
+					}
 						
 					case "spz.cmd.export_view_textures":
 						result["success"] = fastPath.ExportViewTextures();
