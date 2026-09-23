@@ -433,8 +433,8 @@ namespace spz {
 				_addonUIElements[addonId].Add(best);
 			if (Addon_MGR.instance != null)
 				Addon_MGR.instance.RegisterAddonUI(addonId, best);
-			SpzUiThemeOps.ApplyToAddonUiRoot(best);
 			EnsureGenericAddonPanelScroll(best);
+			SpzUiThemeOps.ApplyToAddonUiRoot(best);
 			ClearAddonShellWaitingPlaceholder(shell);
 			PurgeParkedForAddon(addonId, best);
 			UnityEngine.Debug.Log($"[AddonUI_MGR] Adopted parked panel '{best.name}' into shell {shell.name} (create_panel keep-alive)");
@@ -799,8 +799,8 @@ namespace spz {
 					rt.sizeDelta = Vector2.zero;
 					rt.anchoredPosition = Vector2.zero;
 				}
-				SpzUiThemeOps.ApplyToAddonUiRoot(parked.panel);
 				EnsureGenericAddonPanelScroll(parked.panel);
+				SpzUiThemeOps.ApplyToAddonUiRoot(parked.panel);
 				ClearAddonShellWaitingPlaceholder(shell);
 				UnityEngine.Debug.Log($"[AddonUI_MGR] Migrated parked panel '{parked.panel.name}' onto ribbon shell {shell.name}");
 				_parkedForRibbon.RemoveAt(i);
@@ -2263,6 +2263,8 @@ namespace spz {
 			if (panel.transform.Find(SpzGoScrollViewName) != null)
 				return;
 
+			bool createdScroll = panel.transform.Find(GenericScrollViewName) == null;
+
 			var panelRt = panel.transform as RectTransform;
 			if (panelRt != null) {
 				panelRt.anchorMin = Vector2.zero;
@@ -2388,6 +2390,9 @@ namespace spz {
 					scroll.verticalScrollbarSpacing = 0f;
 				}
 			}
+			// Nomad must tint AddonScrollbar after it exists; CreatePanel applied before the first Add*.
+			if (createdScroll)
+				SpzUiThemeOps.ApplyToAddonUiRoot(panel);
 		}
 
 		/// <summary>

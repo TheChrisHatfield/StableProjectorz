@@ -133,6 +133,60 @@ public sealed class AddonUiToggleWidgetTests {
 	}
 
 	[Test]
+	public void GenericAddonScrollbar_NomadTintsHandleAndRestoreSpzClearsIt() {
+		var host = new GameObject("AddonUiScrollThemeHost");
+		try {
+			SpzUiThemeOps.ResetTheme();
+			var mgr = host.AddComponent<AddonUI_MGR>();
+			var field = typeof(AddonUI_MGR).GetField("_addonUIElements",
+				System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+			var dict = (System.Collections.IDictionary)field.GetValue(mgr);
+			const string addonId = "ScrollThemeAddon";
+			dict[addonId] = new System.Collections.Generic.List<GameObject>();
+
+			var panel = new GameObject("AddonPanel_ScrollTheme");
+			panel.transform.SetParent(host.transform, false);
+			panel.AddComponent<RectTransform>();
+			panel.AddComponent<Image>();
+			((System.Collections.Generic.List<GameObject>)dict[addonId]).Add(panel);
+			string panelId = panel.GetInstanceID().ToString();
+			mgr.AddToggle(addonId, panelId, "Scroll toggle", false, null);
+
+			var bar = panel.GetComponentInChildren<Scrollbar>(true);
+			Assert.That(bar, Is.Not.Null, "generic AddonScrollbar must exist after the first widget");
+			Assert.That(bar.handleRect, Is.Not.Null);
+			var handle = bar.handleRect.GetComponent<Image>();
+			Assert.That(handle, Is.Not.Null);
+			Color authored = handle.color;
+
+			SpzUiThemeOps.ApplyToAddonUiRoot(panel);
+			Assert.That(handle.color, Is.EqualTo(authored),
+				"builtin default must keep the authored scrollbar (silo).");
+
+			Assert.That(SpzUiThemeOps.TryApplyTheme(
+				"p1-experiment",
+				new Newtonsoft.Json.Linq.JObject {
+					["field_bg"] = "#111111FF",
+					["handle"] = "#F2CA50FF",
+					["accent"] = "#F2CA50FF",
+				},
+				"replace",
+				out string error), Is.True, error);
+			SpzUiThemeOps.ApplyToAddonUiRoot(panel);
+			Assert.That(handle.color, Is.EqualTo(SpzUiThemeOps.Active.handle),
+				"Nomad must tint Texture Synthesis / generic add-on scroll thumbs.");
+
+			SpzUiThemeOps.ResetTheme();
+			SpzUiThemeOps.RestoreBoundChromeUnder(panel.transform);
+			Assert.That(handle.color, Is.EqualTo(authored),
+				"Restore SPZ must return the authored scrollbar.");
+		} finally {
+			Object.DestroyImmediate(host);
+			SpzUiThemeOps.ResetTheme();
+		}
+	}
+
+	[Test]
 	public void BuildNotifyValueChangeRequestBody_SerializesToggleAndSlider() {
 		string toggleBody = AddonUI_MGR.BuildNotifyValueChangeRequestBody("demo", "el1", "toggle", true);
 		Assert.That(toggleBody, Does.Contain("\"addon_id\":\"demo\""));

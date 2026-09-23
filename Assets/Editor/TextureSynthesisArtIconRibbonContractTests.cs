@@ -35,6 +35,16 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 			"Tall add-on widgets must parent into a scroll content root.");
 		Assert.That(src, Does.Contain("EnsureGenericAddonPanelScroll(parked.panel)"),
 			"Parked-then-migrated Texture Synthesis panels must gain the scroll after they land on the ribbon.");
+		int migrate = src.IndexOf("void TryMigrateParkedPanelsNow()", System.StringComparison.Ordinal);
+		int migrateEnd = src.IndexOf("static void ClearAddonShellWaitingPlaceholder(", migrate, System.StringComparison.Ordinal);
+		string migrateBody = src.Substring(migrate, migrateEnd - migrate);
+		int ensureParked = migrateBody.IndexOf("EnsureGenericAddonPanelScroll(parked.panel)", System.StringComparison.Ordinal);
+		int applyParked = migrateBody.IndexOf("SpzUiThemeOps.ApplyToAddonUiRoot(parked.panel)", System.StringComparison.Ordinal);
+		Assert.That(ensureParked, Is.GreaterThanOrEqualTo(0));
+		Assert.That(applyParked, Is.GreaterThan(ensureParked),
+			"Nomad must theme AddonScrollbar after the scroll exists, not before Ensure creates it.");
+		Assert.That(src, Does.Contain("if (createdScroll)"),
+			"First Add* must theme the generic scroll it just created.");
 		Assert.That(src, Does.Contain("if (component is TMP_InputField inputField)"),
 			"get_value must read live TMP text so Subject/LoRA are not stale cache.");
 		Assert.That(src, Does.Contain("GenericScrollViewName = \"AddonScrollView\""));
@@ -87,6 +97,8 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 		Assert.That(body, Does.Contain("ApplyBoundChromeReadableBodyTmp"));
 		Assert.That(body, Does.Contain("SpzUiThemeRole.CompactTool"));
 		Assert.That(body, Does.Contain("ApplyBoundChromeCompactToolLabelTmp"));
+		Assert.That(body, Does.Contain("GetComponentsInChildren<Scrollbar>(true)"),
+			"Texture Synthesis AddonScrollbar must receive Nomad BoundChrome, not stay authored grey.");
 		Assert.That(src, Does.Contain("static bool IsSkipThemedGraphic(Graphic graphic)"));
 		int restore = src.IndexOf("public static void RestoreBoundChromeUnder(", System.StringComparison.Ordinal);
 		int restoreNext = src.IndexOf("static void RemoveSyntheticHitFacesUnder(", restore, System.StringComparison.Ordinal);

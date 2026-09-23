@@ -2329,6 +2329,23 @@ namespace spz {
 				}
 			}
 
+			foreach (var bar in root.GetComponentsInChildren<Scrollbar>(true)) {
+				if (bar == null)
+					continue;
+				var track = bar.GetComponent<Image>();
+				if (track != null) {
+					ApplyBoundChromeGraphic(track, tokens.fieldBg);
+					ApplyRoundedControlSprite(track, markEligible: true);
+				}
+				if (bar.handleRect != null) {
+					var handleImage = bar.handleRect.GetComponent<Image>();
+					if (handleImage != null) {
+						ApplyBoundChromeGraphic(handleImage, tokens.handle);
+						ApplyRoundedControlSprite(handleImage, markEligible: true);
+					}
+				}
+			}
+
 			foreach (var toggle in root.GetComponentsInChildren<Toggle>(true)) {
 				if (toggle == null)
 					continue;
