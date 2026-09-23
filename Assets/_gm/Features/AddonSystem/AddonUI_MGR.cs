@@ -44,12 +44,11 @@ namespace spz {
 		Color _nomadSkyboxTopBefore = Color.clear;
 		Color _nomadSkyboxBottomBefore = Color.clear;
 
-		/// <summary>Pro-Studio Monolith palette from the supplied Nomad UI replication design (rpc 1.13 scales).
-		/// control_bg stays clearly above panel_bg so left-column / BoundChrome button faces remain readable.</summary>
+		/// <summary>Pro-Studio Monolith palette from the supplied Nomad UI replication design (rpc 1.13 scales).</summary>
 		static JObject BuildNomadThemeTokens(float fontScale = NomadDefaultFontScale, float spacingScale = NomadDefaultSpacingScale) {
 			return new JObject {
 				["panel_bg"] = "#1E1F23F2",
-				["control_bg"] = "#9A9EAAFF",
+				["control_bg"] = "#292A2EFF",
 				["field_bg"] = "#121317FF",
 				["accent"] = "#F2CA50FF",
 				["text_primary"] = "#E3E2E7FF",
@@ -57,10 +56,10 @@ namespace spz {
 				["handle"] = "#C8C5CBFF",
 				["success"] = "#7BC96FFF",
 				["danger"] = "#FFB4ABFF",
-				["border"] = "#D0C8B8CC",
-				["tab_active"] = "#A8ACB8FF",
+				["border"] = "#99907C66",
+				["tab_active"] = "#343539FF",
 				["selection"] = "#F2CA5033",
-				["icon_tint"] = "#F5EEDCFF",
+				["icon_tint"] = "#D0C5AFFF",
 				["font_scale"] = fontScale,
 				["spacing_scale"] = spacingScale,
 				["corner_radius"] = 0,
@@ -75,6 +74,15 @@ namespace spz {
 		
 		// Registry of UI element references by element ID
 		private Dictionary<string, Component> _uiElementComponents = new Dictionary<string, Component>();
+		/// <summary>Preview sprites for art-icon cells (destroy on replace / addon unload).</summary>
+		readonly Dictionary<string, Sprite> _artIconPreviewSprites = new Dictionary<string, Sprite>();
+		const string ArtIconFaceChild = "ArtPreview";
+		const string ArtIconGlyphChild = "LineIcon";
+		const string ArtIconLabelChild = "ArtLabel";
+		const string GenericScrollViewName = "AddonScrollView";
+		const string GenericScrollContentName = "AddonScrollContent";
+		const string GenericScrollbarName = "AddonScrollbar";
+		const float GenericScrollbarWidth = 10f;
 
 		/// <summary>
 		/// Panels created before <see cref="CommandRibbon_UI"/> existed. Parked off-screen (never mid-viewport)
@@ -1083,6 +1091,8 @@ namespace spz {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
 				return null;
 			}
+			panelObj = ResolveAddonWidgetParent(panelObj);
+			if (panelObj == null) return null;
 			
 			// Create button
 			GameObject buttonObj;
@@ -1163,6 +1173,253 @@ namespace spz {
 		}
 
 		/// <summary>
+		/// Wrap grid for art-icon cells (ART-list style thumbnails) inside an add-on ribbon panel.
+		/// </summary>
+		public string AddArtIconRow(string addonId, string panelId) {
+			GameObject panelObj = FindUIElement(panelId);
+			if (panelObj == null) {
+				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
+				return null;
+			}
+			panelObj = ResolveAddonWidgetParent(panelObj);
+			if (panelObj == null) return null;
+			var row = new GameObject("ArtIconRow");
+			row.transform.SetParent(panelObj.transform, false);
+			var le = row.AddComponent<LayoutElement>();
+			le.minHeight = 100f;
+			le.preferredHeight = 108f;
+			le.flexibleWidth = 1f;
+			le.flexibleHeight = 0f;
+			var grid = row.AddComponent<GridLayoutGroup>();
+			grid.cellSize = new Vector2(76f, 100f);
+			grid.spacing = new Vector2(6f, 8f);
+			grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+			grid.constraintCount = 3;
+			grid.childAlignment = TextAnchor.UpperLeft;
+			grid.padding = new RectOffset(0, 0, 2, 2);
+			RefreshArtIconRowLayout(row.transform);
+			string elementId = row.GetInstanceID().ToString();
+			_uiElementComponents[elementId] = grid;
+			if (_addonUIElements.ContainsKey(addonId))
+				_addonUIElements[addonId].Add(row);
+			SpzUiThemeOps.ApplyToAddonUiRoot(row);
+			return elementId;
+		}
+
+		/// <summary>
+		/// Square thumbnail + caption, like ART list icons. Click fires the same callback channel as buttons.
+		/// <paramref name="lineIconName"/> is a <see cref="StudioLineIcon"/> name (placeholder until a PNG is set).
+		/// </summary>
+		public string AddArtIconButton(
+			string addonId,
+			string panelId,
+			string label,
+			string callbackName,
+			string lineIconName,
+			string faceColorHex) {
+			GameObject panelObj = FindUIElement(panelId);
+			if (panelObj == null) {
+				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
+				return null;
+			}
+			panelObj = ResolveAddonWidgetParent(panelObj);
+			if (panelObj == null) return null;
+			if (string.IsNullOrEmpty(label))
+				label = "Map";
+
+			var cell = new GameObject($"ArtIcon_{label}");
+			cell.transform.SetParent(panelObj.transform, false);
+			var cellRt = cell.AddComponent<RectTransform>();
+			cellRt.sizeDelta = new Vector2(76f, 100f);
+			var cellLe = cell.AddComponent<LayoutElement>();
+			cellLe.preferredWidth = 76f;
+			cellLe.preferredHeight = 100f;
+			cellLe.minHeight = 100f;
+			cellLe.minWidth = 76f;
+			cellLe.flexibleWidth = 0f;
+			var shell = cell.AddComponent<Image>();
+			shell.sprite = UiRuntimeSprites.SolidRect;
+			shell.type = Image.Type.Simple;
+			shell.color = new Color(0.18f, 0.18f, 0.18f, 1f);
+			shell.raycastTarget = true;
+			SpzUiThemeOps.ApplyRoundedControlSprite(shell, markEligible: true);
+			var button = cell.AddComponent<Button>();
+			button.targetGraphic = shell;
+
+			var faceGo = new GameObject(ArtIconFaceChild);
+			faceGo.transform.SetParent(cell.transform, false);
+			var faceRt = faceGo.AddComponent<RectTransform>();
+			faceRt.anchorMin = new Vector2(0.08f, 0.30f);
+			faceRt.anchorMax = new Vector2(0.92f, 0.94f);
+			faceRt.offsetMin = Vector2.zero;
+			faceRt.offsetMax = Vector2.zero;
+			var face = faceGo.AddComponent<Image>();
+			face.sprite = UiRuntimeSprites.SolidRect;
+			face.type = Image.Type.Simple;
+			face.color = ParseHtmlColorOr(faceColorHex, new Color(0.45f, 0.45f, 0.48f, 1f));
+			face.raycastTarget = false;
+			face.preserveAspect = true;
+			var skip = faceGo.AddComponent<SpzUiThemeRoleTag>();
+			skip.role = SpzUiThemeRole.Skip;
+
+			var glyphGo = new GameObject(ArtIconGlyphChild);
+			glyphGo.transform.SetParent(faceGo.transform, false);
+			var glyphRt = glyphGo.AddComponent<RectTransform>();
+			glyphRt.anchorMin = new Vector2(0.22f, 0.22f);
+			glyphRt.anchorMax = new Vector2(0.78f, 0.78f);
+			glyphRt.offsetMin = Vector2.zero;
+			glyphRt.offsetMax = Vector2.zero;
+			var glyph = glyphGo.AddComponent<Image>();
+			glyph.raycastTarget = false;
+			glyph.preserveAspect = true;
+			glyph.color = new Color(1f, 1f, 1f, 0.92f);
+			if (TryParseLineIcon(lineIconName, out StudioLineIcon lineIcon))
+				glyph.sprite = UiRuntimeSprites.GetLineIcon(lineIcon);
+			else
+				glyph.sprite = UiRuntimeSprites.GetLineIcon(StudioLineIcon.Image);
+
+			var labelGo = new GameObject(ArtIconLabelChild);
+			labelGo.transform.SetParent(cell.transform, false);
+			var labelRt = labelGo.AddComponent<RectTransform>();
+			labelRt.anchorMin = new Vector2(0.04f, 0.02f);
+			labelRt.anchorMax = new Vector2(0.96f, 0.28f);
+			labelRt.offsetMin = Vector2.zero;
+			labelRt.offsetMax = Vector2.zero;
+			var tmp = labelGo.AddComponent<TextMeshProUGUI>();
+			tmp.text = label;
+			tmp.fontSize = 11;
+			tmp.alignment = TextAlignmentOptions.Center;
+			tmp.color = Color.white;
+			tmp.enableWordWrapping = true;
+			tmp.overflowMode = TextOverflowModes.Ellipsis;
+			tmp.raycastTarget = false;
+			ApplyRuntimeTmpFont(tmp);
+			var compact = labelGo.AddComponent<SpzUiThemeRoleTag>();
+			compact.role = SpzUiThemeRole.ReadableBody;
+
+			string callbackId = $"{addonId}_{callbackName}";
+			button.onClick.AddListener(() => {
+				if (_buttonCallbacks.ContainsKey(callbackId))
+					_buttonCallbacks[callbackId]?.Invoke();
+				else
+					SendCallbackToPython(addonId, callbackName);
+			});
+
+			string elementId = cell.GetInstanceID().ToString();
+			_uiElementComponents[elementId] = button;
+			if (_addonUIElements.ContainsKey(addonId))
+				_addonUIElements[addonId].Add(cell);
+			SpzUiThemeOps.ApplyToAddonUiRoot(cell);
+			RefreshArtIconRowLayout(panelObj.transform);
+			return elementId;
+		}
+
+		/// <summary>Load a PNG onto an art-icon face (ART-list preview). Fails closed if the file is missing.</summary>
+		public bool SetArtIconImage(string elementId, string imagePath) {
+			if (string.IsNullOrEmpty(elementId) || string.IsNullOrEmpty(imagePath))
+				return false;
+			if (!_uiElementComponents.TryGetValue(elementId, out var component) || component == null)
+				return false;
+			Transform cell = component.transform;
+			var faceT = cell.Find(ArtIconFaceChild);
+			if (faceT == null)
+				return false;
+			var face = faceT.GetComponent<Image>();
+			if (face == null)
+				return false;
+			if (!File.Exists(imagePath))
+				return false;
+			string ext = Path.GetExtension(imagePath);
+			if (!ext.Equals(".png", StringComparison.OrdinalIgnoreCase)
+				&& !ext.Equals(".jpg", StringComparison.OrdinalIgnoreCase)
+				&& !ext.Equals(".jpeg", StringComparison.OrdinalIgnoreCase))
+				return false;
+			byte[] bytes;
+			try {
+				bytes = File.ReadAllBytes(imagePath);
+			} catch {
+				return false;
+			}
+			var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+			if (!tex.LoadImage(bytes)) {
+				DestroyOwned(tex);
+				return false;
+			}
+			tex.filterMode = FilterMode.Bilinear;
+			tex.wrapMode = TextureWrapMode.Clamp;
+			var sprite = Sprite.Create(
+				tex,
+				new Rect(0f, 0f, tex.width, tex.height),
+				new Vector2(0.5f, 0.5f),
+				100f);
+			ReleaseArtIconSprite(elementId);
+			_artIconPreviewSprites[elementId] = sprite;
+			face.sprite = sprite;
+			face.color = Color.white;
+			face.type = Image.Type.Simple;
+			face.preserveAspect = true;
+			var glyph = faceT.Find(ArtIconGlyphChild);
+			if (glyph != null)
+				glyph.gameObject.SetActive(false);
+			return true;
+		}
+
+		static void RefreshArtIconRowLayout(Transform host) {
+			if (host == null) return;
+			var grid = host.GetComponent<GridLayoutGroup>();
+			var le = host.GetComponent<LayoutElement>();
+			if (grid == null || le == null) return;
+			int cols = Mathf.Max(1, grid.constraintCount);
+			int n = host.childCount;
+			int rows = Mathf.Max(1, (n + cols - 1) / cols);
+			float h = grid.padding.top + grid.padding.bottom
+				+ rows * grid.cellSize.y
+				+ Mathf.Max(0, rows - 1) * grid.spacing.y;
+			le.minHeight = grid.cellSize.y;
+			le.preferredHeight = h;
+			le.flexibleHeight = 0f;
+		}
+
+		void ReleaseArtIconSprite(string elementId) {
+			if (string.IsNullOrEmpty(elementId))
+				return;
+			if (!_artIconPreviewSprites.TryGetValue(elementId, out var sprite) || sprite == null) {
+				_artIconPreviewSprites.Remove(elementId);
+				return;
+			}
+			_artIconPreviewSprites.Remove(elementId);
+			Texture tex = sprite.texture;
+			DestroyOwned(sprite);
+			if (tex != null)
+				DestroyOwned(tex);
+		}
+
+		static void DestroyOwned(UnityEngine.Object obj) {
+			if (obj == null) return;
+			if (Application.isPlaying)
+				Destroy(obj);
+			else
+				DestroyImmediate(obj);
+		}
+
+		static bool TryParseLineIcon(string name, out StudioLineIcon icon) {
+			icon = StudioLineIcon.Image;
+			if (string.IsNullOrEmpty(name))
+				return false;
+			return Enum.TryParse(name, true, out icon);
+		}
+
+		static Color ParseHtmlColorOr(string hex, Color fallback) {
+			if (string.IsNullOrEmpty(hex))
+				return fallback;
+			if (!hex.StartsWith("#", StringComparison.Ordinal))
+				hex = "#" + hex;
+			if (ColorUtility.TryParseHtmlString(hex, out Color c))
+				return c;
+			return fallback;
+		}
+
+		/// <summary>
 		/// Adds a checkbox-style toggle to a panel (rpc 1.14+). Value is bool via get/set_value.
 		/// Optional <paramref name="callbackName"/> is invoked when the user toggles (same channel as buttons).
 		/// </summary>
@@ -1172,6 +1429,8 @@ namespace spz {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
 				return null;
 			}
+			panelObj = ResolveAddonWidgetParent(panelObj);
+			if (panelObj == null) return null;
 
 			if (string.Equals(addonId, StableProjectorzGoAddonId, StringComparison.Ordinal)) {
 				if (string.Equals(label, ExportAxisSettings.FlipXLabel, StringComparison.Ordinal)) defaultOn = ExportAxisSettings.FlipX;
@@ -1979,6 +2238,157 @@ namespace spz {
 		}
 		
 		/// <summary>
+		/// AddonPanel_* widgets must land in a ScrollRect content root. Foldouts / art-icon rows
+		/// keep their own host so nested Add* still parent correctly.
+		/// </summary>
+		GameObject ResolveAddonWidgetParent(GameObject host) {
+			if (host == null) return null;
+			if (!host.name.StartsWith("AddonPanel_", StringComparison.Ordinal))
+				return host;
+			if (host.transform.Find(SpzGoScrollViewName) != null)
+				return host;
+			EnsureGenericAddonPanelScroll(host);
+			Transform content = host.transform.Find(GenericScrollViewName + "/Viewport/" + GenericScrollContentName);
+			return content != null ? content.gameObject : host;
+		}
+
+		/// <summary>
+		/// Texture Synthesis (and any tall add-on) overflows the ribbon body. Wheel-only clipping
+		/// hid Generate-all / map icons — ScrollRect + bar, Title stays pinned.
+		/// </summary>
+		void EnsureGenericAddonPanelScroll(GameObject panel) {
+			if (panel == null) return;
+			if (panel.transform.Find(SpzGoScrollViewName) != null)
+				return;
+
+			var panelRt = panel.transform as RectTransform;
+			if (panelRt != null) {
+				panelRt.anchorMin = Vector2.zero;
+				panelRt.anchorMax = Vector2.one;
+				panelRt.pivot = new Vector2(0.5f, 0.5f);
+				panelRt.sizeDelta = Vector2.zero;
+				panelRt.anchoredPosition = Vector2.zero;
+			}
+			var panelLe = panel.GetComponent<LayoutElement>();
+			if (panelLe == null)
+				panelLe = panel.AddComponent<LayoutElement>();
+			panelLe.flexibleWidth = 1f;
+			panelLe.flexibleHeight = 1f;
+			panelLe.minHeight = 80f;
+			panelLe.preferredHeight = -1f;
+
+			var panelVlg = panel.GetComponent<VerticalLayoutGroup>();
+			if (panelVlg != null) {
+				panelVlg.childControlWidth = true;
+				panelVlg.childControlHeight = true;
+				panelVlg.childForceExpandWidth = true;
+				panelVlg.childForceExpandHeight = true;
+			}
+			for (int i = 0; i < panel.transform.childCount; i++) {
+				var ch = panel.transform.GetChild(i);
+				if (ch == null || !string.Equals(ch.name, "Title", StringComparison.Ordinal)) continue;
+				var titleLe = ch.GetComponent<LayoutElement>();
+				if (titleLe == null) titleLe = ch.gameObject.AddComponent<LayoutElement>();
+				if (titleLe.preferredHeight < 1f)
+					titleLe.preferredHeight = ProjectUiScale.Space(3);
+				titleLe.flexibleHeight = 0f;
+				titleLe.flexibleWidth = 1f;
+				titleLe.minHeight = ProjectUiScale.Space(2);
+			}
+
+			Transform scrollT = panel.transform.Find(GenericScrollViewName);
+			ScrollRect scroll;
+			RectTransform contentRt;
+			if (scrollT == null) {
+				var scrollGo = new GameObject(GenericScrollViewName, typeof(RectTransform));
+				scrollGo.layer = panel.layer;
+				scrollGo.transform.SetParent(panel.transform, false);
+				scrollGo.transform.SetAsLastSibling();
+				scrollT = scrollGo.transform;
+
+				var viewportGo = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D), typeof(Image));
+				viewportGo.layer = panel.layer;
+				viewportGo.transform.SetParent(scrollGo.transform, false);
+				var viewportRt = (RectTransform)viewportGo.transform;
+				viewportRt.anchorMin = Vector2.zero;
+				viewportRt.anchorMax = Vector2.one;
+				viewportRt.sizeDelta = Vector2.zero;
+				viewportRt.offsetMin = Vector2.zero;
+				viewportRt.offsetMax = new Vector2(-GenericScrollbarWidth, 0f);
+				var viewportImg = viewportGo.GetComponent<Image>();
+				viewportImg.color = new Color(1f, 1f, 1f, 0.02f);
+				viewportImg.raycastTarget = true;
+
+				var contentGo = NewStackContainer(GenericScrollContentName, viewportGo.transform, spacing: 6f);
+				contentRt = contentGo.GetComponent<RectTransform>();
+				contentRt.anchorMin = new Vector2(0f, 1f);
+				contentRt.anchorMax = new Vector2(1f, 1f);
+				contentRt.pivot = new Vector2(0.5f, 1f);
+				contentRt.anchoredPosition = Vector2.zero;
+				contentRt.sizeDelta = new Vector2(0f, 0f);
+
+				scroll = scrollGo.AddComponent<ScrollRect>();
+				scroll.content = contentRt;
+				scroll.viewport = viewportRt;
+				scroll.horizontal = false;
+				scroll.vertical = true;
+				scroll.movementType = ScrollRect.MovementType.Clamped;
+				scroll.scrollSensitivity = 24f;
+			} else {
+				scroll = scrollT.GetComponent<ScrollRect>();
+				contentRt = scrollT.Find("Viewport/" + GenericScrollContentName) as RectTransform;
+				if (contentRt == null && scroll != null)
+					contentRt = scroll.content;
+			}
+
+			var scrollRt = scrollT as RectTransform;
+			if (scrollRt != null) {
+				scrollRt.anchorMin = new Vector2(0f, 0f);
+				scrollRt.anchorMax = new Vector2(1f, 1f);
+				scrollRt.pivot = new Vector2(0.5f, 1f);
+				scrollRt.offsetMin = Vector2.zero;
+				scrollRt.offsetMax = Vector2.zero;
+			}
+			var scrollLe = scrollT.GetComponent<LayoutElement>();
+			if (scrollLe == null)
+				scrollLe = scrollT.gameObject.AddComponent<LayoutElement>();
+			scrollLe.flexibleHeight = 1f;
+			scrollLe.flexibleWidth = 1f;
+			scrollLe.minHeight = 80f;
+			scrollLe.preferredHeight = -1f;
+			scrollLe.flexibleHeight = 1f;
+
+			if (contentRt != null) {
+				var toMove = new List<Transform>();
+				for (int i = 0; i < panel.transform.childCount; i++) {
+					var ch = panel.transform.GetChild(i);
+					if (ch == null) continue;
+					if (string.Equals(ch.name, "Title", StringComparison.Ordinal)) continue;
+					if (string.Equals(ch.name, GenericScrollViewName, StringComparison.Ordinal)) continue;
+					if (string.Equals(ch.name, SpzGoScrollViewName, StringComparison.Ordinal)) continue;
+					toMove.Add(ch);
+				}
+				for (int i = 0; i < toMove.Count; i++)
+					toMove[i].SetParent(contentRt, false);
+			}
+
+			if (scroll != null) {
+				Scrollbar bar = scroll.verticalScrollbar;
+				if (bar == null) {
+					Transform existing = scroll.transform.Find(GenericScrollbarName);
+					bar = existing != null ? existing.GetComponent<Scrollbar>() : null;
+				}
+				if (bar == null)
+					bar = BuildNamedVerticalScrollbar(scroll.transform, GenericScrollbarName);
+				if (bar != null && bar.handleRect != null) {
+					scroll.verticalScrollbar = bar;
+					scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
+					scroll.verticalScrollbarSpacing = 0f;
+				}
+			}
+		}
+
+		/// <summary>
 		/// Finds a UI element by its ID
 		/// </summary>
 		GameObject FindUIElement(string elementId) {
@@ -2005,6 +2415,8 @@ namespace spz {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
 				return null;
 			}
+			panelObj = ResolveAddonWidgetParent(panelObj);
+			if (panelObj == null) return null;
 			
 			// Create slider container
 			GameObject sliderObj = new GameObject($"Slider_{label}");
@@ -2137,6 +2549,8 @@ namespace spz {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
 				return null;
 			}
+			panelObj = ResolveAddonWidgetParent(panelObj);
+			if (panelObj == null) return null;
 			
 			// Stacked label-above-field (full width) — side-by-side 30/70 clipped long SPZ GO path labels.
 			// Create with RectTransform already attached. Parenting a plain Transform under a
@@ -2282,6 +2696,8 @@ namespace spz {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
 				return null;
 			}
+			panelObj = ResolveAddonWidgetParent(panelObj);
+			if (panelObj == null) return null;
 			
 			// Edge case: Empty or null options
 			if (options == null || options.Count == 0) {
@@ -2752,6 +3168,7 @@ namespace spz {
 						string id = t.gameObject.GetInstanceID().ToString();
 						_uiElementValues.Remove(id);
 						_uiElementComponents.Remove(id);
+						ReleaseArtIconSprite(id);
 					}
 					Destroy(element);
 				}
@@ -2853,6 +3270,7 @@ namespace spz {
 				string id = t.gameObject.GetInstanceID().ToString();
 				_uiElementValues.Remove(id);
 				_uiElementComponents.Remove(id);
+				ReleaseArtIconSprite(id);
 				if (string.Equals(id, _nomadFontScaleSliderId, StringComparison.Ordinal))
 					_nomadFontScaleSliderId = null;
 				if (string.Equals(id, _nomadSpacingScaleSliderId, StringComparison.Ordinal))

@@ -1338,6 +1338,38 @@ class Panel:
             return result.get("button_id")
         return None
 
+    def add_art_icon_row(self):
+        """Add an ART-list style thumbnail grid (rpc 1.18+). Returns the row element id."""
+        result = self._client._send_request("spz.ui.add_art_icon_row", {
+            "addon_id": self._addon_id,
+            "panel_id": self._panel_id,
+        })
+        if result.get("success", False):
+            return result.get("element_id")
+        return None
+
+    def add_art_icon(self, label, callback, icon="Image", face_color=""):
+        """Add a labeled thumbnail cell (square preview + caption). Click uses the button callback channel."""
+        result = self._client._send_request("spz.ui.add_art_icon", {
+            "addon_id": self._addon_id,
+            "panel_id": self._panel_id,
+            "label": str(label),
+            "callback": str(callback),
+            "icon": str(icon or "Image"),
+            "face_color": str(face_color or ""),
+        })
+        if result.get("success", False):
+            return result.get("element_id")
+        return None
+
+    def set_art_icon_image(self, element_id, path):
+        """Set an art-icon cell's preview from a local PNG path."""
+        result = self._client._send_request("spz.ui.set_art_icon_image", {
+            "element_id": str(element_id),
+            "path": str(path),
+        })
+        return bool(result.get("success", False))
+
     def add_toggle(self, label, default_on=False, callback=None):
         """Add a checkbox-style toggle (rpc 1.14+). Returns element_id or None.
 

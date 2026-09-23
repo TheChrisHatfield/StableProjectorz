@@ -14,8 +14,8 @@ Friendly buttons for the [texture-synthesis-sdxl-lora](https://huggingface.co/do
 
 1. Type what you are texturing in **Subject** (e.g. `rusty iron barrel, industrial`).
 2. Set **Asset name** and **Export folder** (subdir under your project data dir).
-3. Click a map button — **Albedo**, **Normal**, **Roughness**, etc.
-4. SPZ fills prompts, generates, and (if enabled) saves `raw/{Asset}_{map}.png`.
+3. Click a labeled map icon (Albedo, Normal, Roughness, …) — same idea as ART thumbnails on the ribbon.
+4. SPZ fills prompts, generates, and (if enabled) saves `raw/{Asset}_{map}.png` and shows it on that icon.
 5. **Generate all** runs each map, then can **Encode PBR pack** automatically.
 6. Open `{Export folder}/pbr/` in Blender or Painter: `BaseColor.png`, `Normal.png`, `Roughness.png`, …
 

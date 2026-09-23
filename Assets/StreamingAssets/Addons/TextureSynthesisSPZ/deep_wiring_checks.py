@@ -30,6 +30,11 @@ def main() -> None:
     check("def build_positive_prompt" in init, "prompt builder is testable")
     check("colormap" in init and "normalmap" in init and "roughmap" in init, "HF trigger tokens")
     check("generate_albedo" in init and "generate_all_maps" in init, "button callbacks exported")
+    check("add_art_icon(" in init, "map types use labeled art-icon cells")
+    check("add_art_icon_row(" in init, "art-icon grid on the ribbon panel")
+    check("set_art_icon_image" in init, "exported PNG refreshes the map cell")
+    check("_refresh_art_icon(key, written)" in init, "register restores existing map previews")
+    check('host.add_button("Albedo"' not in init, "map gens are not a foldout of text buttons")
     check("encode_pbr_pack" in init, "PBR encode callback")
     check("export_projection_textures_to_path" in init, "headless UV export RPC")
     check("trigger_generation" in init, "calls SPZ generate")
@@ -45,6 +50,9 @@ def main() -> None:
     if os.path.isfile(spz_path):
         spz_txt = _read(spz_path)
         check("export_projection_textures_to_path" in spz_txt, "spz.py export to path")
+        check("def add_art_icon(" in spz_txt, "spz.py Panel.add_art_icon")
+        check("def add_art_icon_row(" in spz_txt, "spz.py Panel.add_art_icon_row")
+        check("def set_art_icon_image(" in spz_txt, "spz.py Panel.set_art_icon_image")
 
     socket_path = os.path.normpath(
         os.path.join(_ROOT, "..", "..", "..", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs")
@@ -53,6 +61,8 @@ def main() -> None:
         sock = _read(socket_path)
         check("spz.cmd.export_projection_textures_to_path" in sock, "TCP handles to-path UV export")
         check("Texture-only exports never write an FBX" in sock, "texture-only success is not mesh-written")
+        check("spz.ui.add_art_icon" in sock and "spz.ui.add_art_icon_row" in sock, "TCP hosts art-icon RPCs")
+        check("spz.ui.set_art_icon_image" in sock, "TCP can set art-icon preview PNG")
 
     fast_path = os.path.normpath(
         os.path.join(_ROOT, "..", "..", "..", "_gm", "Features", "AddonSystem", "FastPath_API.cs")

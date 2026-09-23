@@ -67,6 +67,8 @@ MAP_TYPES: Dict[str, Dict[str, str]] = {
         "map_phrase": "albedo map",
         "trigger": "colormap",
         "extra": "muted realistic colors, colormap",
+        "glyph": "Image",
+        "face": "#C4A882",
         "negative": (
             "shadows, strong lighting, rim light, specular highlights, reflections, "
             "photorealistic lighting, baked lighting, ambient occlusion in color"
@@ -77,6 +79,8 @@ MAP_TYPES: Dict[str, Dict[str, str]] = {
         "map_phrase": "normal map",
         "trigger": "normalmap",
         "extra": "normal map",
+        "glyph": "Mesh",
+        "face": "#7A8CFF",
         "negative": "color, albedo, lighting, shadows, photograph",
     },
     "roughness": {
@@ -84,6 +88,8 @@ MAP_TYPES: Dict[str, Dict[str, str]] = {
         "map_phrase": "roughness map",
         "trigger": "roughmap",
         "extra": "black and white, small roughness variations, roughmap",
+        "glyph": "Grid",
+        "face": "#8A8A8A",
         "negative": "color, lighting, shadows, photograph",
     },
     "height": {
@@ -91,6 +97,8 @@ MAP_TYPES: Dict[str, Dict[str, str]] = {
         "map_phrase": "height map",
         "trigger": "heighmap",
         "extra": "black and white, height displacement, heighmap",
+        "glyph": "Expand",
+        "face": "#4A4A52",
         "negative": "color, lighting, shadows, photograph",
     },
     "specular": {
@@ -98,13 +106,17 @@ MAP_TYPES: Dict[str, Dict[str, str]] = {
         "map_phrase": "specular map",
         "trigger": "specmap",
         "extra": "black and white, specmap",
+        "glyph": "Drop",
+        "face": "#D4C48A",
         "negative": "color albedo, strong lighting, photograph",
     },
     "ao": {
-        "label": "Ambient occlusion",
+        "label": "AO",
         "map_phrase": "ambient occlusion map",
         "trigger": "ambmap",
         "extra": "black and white, ambmap",
+        "glyph": "Eye",
+        "face": "#3A322C",
         "negative": "color, lighting, photograph",
     },
     "metallic": {
@@ -112,6 +124,8 @@ MAP_TYPES: Dict[str, Dict[str, str]] = {
         "map_phrase": "metallic map",
         "trigger": "metalmap",
         "extra": "black and white, metalmap",
+        "glyph": "Bullseye",
+        "face": "#B8BCC4",
         "negative": "color, lighting, shadows, photograph",
     },
 }
@@ -337,6 +351,18 @@ def _run_pbr_encoder(settings: dict) -> None:
     _show(f"PBR pack ({len(maps)} maps): {result.get('output_dir', out_dir)}")
 
 
+def _refresh_art_icon(map_key: str, path: str) -> None:
+    if _panel is None or not path:
+        return
+    elem = _el.get(f"icon_{map_key}")
+    if not elem:
+        return
+    try:
+        _panel.set_art_icon_image(elem, path)
+    except Exception as e:
+        print(f"[{ADDON_ID}] art icon preview failed: {e}")
+
+
 def _after_generation_pass(map_key: str, settings: dict) -> None:
     if not settings.get("auto_export_after_gen", True):
         return
@@ -344,6 +370,7 @@ def _after_generation_pass(map_key: str, settings: dict) -> None:
     if path:
         label = MAP_TYPES.get(map_key, {}).get("label", map_key)
         _show(f"Saved raw {label} → {path}", duration=4.0)
+        _refresh_art_icon(map_key, path)
 
 
 def format_lora_tag(lora_name: str, weight: float, style: str = "angle") -> str:
@@ -604,6 +631,7 @@ def export_current_mesh_map() -> None:
         if path:
             label = MAP_TYPES.get(key, {}).get("label", key)
             _show(f"Exported current UV as {label} → {path}", duration=4.0)
+            _refresh_art_icon(key, path)
     finally:
         _release_pipeline()
 
@@ -664,22 +692,40 @@ def register() -> None:
     out_host.add_button("Encode PBR pack", "encode_pbr_pack")
     out_host.add_button("Export UV now", "export_current_mesh_map")
 
-    maps = _panel.add_foldout("Map types", start_open=True)
-    host = _panel
-    if maps:
-        host = type(_panel)(_panel._client, maps, ADDON_ID)
-
-    host.add_button("Albedo", "generate_albedo")
-    host.add_button("Normal", "generate_normal")
-    host.add_button("Roughness", "generate_roughness")
-    host.add_button("Height", "generate_height")
-    host.add_button("Specular", "generate_specular")
-    host.add_button("AO", "generate_ao")
-    host.add_button("Metallic", "generate_metallic")
+    row = _panel.add_art_icon_row()
+    icon_host = type(_panel)(_panel._client, row, ADDON_ID) if row else _panel
+    placed = 0
+    for key in MAP_ORDER:
+        spec = MAP_TYPES[key]
+        eid = icon_host.add_art_icon(
+            spec["label"],
+            f"generate_{key}",
+            icon=spec.get("glyph") or "Image",
+            face_color=spec.get("face") or "",
+        )
+        if not eid and icon_host is not _panel:
+            eid = _panel.add_art_icon(
+                spec["label"],
+                f"generate_{key}",
+                icon=spec.get("glyph") or "Image",
+                face_color=spec.get("face") or "",
+            )
+        if eid:
+            _el[f"icon_{key}"] = eid
+            placed += 1
+    if placed == 0:
+        for key in MAP_ORDER:
+            _panel.add_button(MAP_TYPES[key]["label"], f"generate_{key}")
 
     _panel.add_button("Generate all", "generate_all_maps")
     _panel.add_button("Cancel batch", "cancel_batch")
     _panel.add_button("Save settings", "save_settings")
+
+    for key in MAP_ORDER:
+        written = _resolve_written_png(_raw_png_path(settings, key))
+        if written:
+            _record_raw_export(key, written)
+            _refresh_art_icon(key, written)
 
     print(f"[{ADDON_ID}] registered")
 

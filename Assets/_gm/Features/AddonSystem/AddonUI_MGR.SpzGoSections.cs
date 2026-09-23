@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using TMPro;
@@ -39,6 +40,8 @@ namespace spz {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
 				return null;
 			}
+			panelObj = ResolveAddonWidgetParent(panelObj);
+			if (panelObj == null) return null;
 
 			var root = NewStackContainer($"Foldout_{label}", panelObj.transform, spacing: 4f);
 
@@ -220,20 +223,78 @@ namespace spz {
 		/// Connectivity: wheel scrolling alone is not enough — build ScrollRect + vertical scrollbar and
 		/// reparent any HostSection_* that still sit on the panel root (older shells / half-upgrades).
 		///
-		/// Critical: the ribbon AddonPanel uses a VerticalLayoutGroup. A child with stretch anchors
-		/// (0,0)–(1,1) under that VLG collapses to zero height, so every host button vanishes. The
-		/// scroll view must be a normal VLG child driven by LayoutElement height.
+		/// The scroll body must fill the AddonPanel below Title (full remaining width + height).
+		/// A fixed preferredHeight (e.g. 320) leaves a small inset "window" while the rest of the
+		/// panel stays empty — hosts look occluded even though wheel-scroll still works.
+		/// Top-anchored + LayoutElement flexibleHeight; then <see cref="SizeSpzGoScrollToFillPanel"/>
+		/// sets height from the live panel rect so VLG leftover math cannot leave a stub viewport.
 		/// </summary>
+		/// <summary>
+		/// Rebuilds the SPZ GO scroll viewport after the ribbon shell has a real height (tab show / reload).
+		/// Defers one frame so LayoutRebuild sees the live shell size (first-frame height is often 0).
+		/// </summary>
+		public void RefreshSpzGoPanelLayoutWhenShown() {
+			if (!TryGetLiveAddonPanel(StableProjectorzGoAddonId, out GameObject panel) || panel == null)
+				return;
+			EnsureSpzGoPanelScroll(panel);
+			RebuildLayoutChain(panel.transform);
+			if (isActiveAndEnabled)
+				StartCoroutine(CoRefreshSpzGoPanelLayoutEndOfFrame());
+		}
+
+		IEnumerator CoRefreshSpzGoPanelLayoutEndOfFrame() {
+			yield return null;
+			if (!TryGetLiveAddonPanel(StableProjectorzGoAddonId, out GameObject panel) || panel == null)
+				yield break;
+			EnsureSpzGoPanelScroll(panel);
+			RebuildLayoutChain(panel.transform);
+			var shell = panel.transform.parent as RectTransform;
+			if (shell != null)
+				LayoutRebuilder.ForceRebuildLayoutImmediate(shell);
+			LayoutRebuilder.ForceRebuildLayoutImmediate(panel.transform as RectTransform);
+			SizeSpzGoScrollToFillPanel(panel);
+		}
+
 		void EnsureSpzGoPanelScroll(GameObject panel) {
 			if (panel == null) return;
 
-			// Title stays fixed; scroll body takes remaining ribbon height (R3e).
+			// Panel must fill the ribbon shell — PreferredSize fitters shrink to one host row and clip the mask.
+			var panelCsf = panel.GetComponent<ContentSizeFitter>();
+			if (panelCsf != null) {
+				panelCsf.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
+				panelCsf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+				panelCsf.enabled = false;
+			}
+
+			var panelRt = panel.transform as RectTransform;
+			if (panelRt != null) {
+				panelRt.anchorMin = Vector2.zero;
+				panelRt.anchorMax = Vector2.one;
+				panelRt.pivot = new Vector2(0.5f, 0.5f);
+				panelRt.sizeDelta = Vector2.zero;
+				panelRt.anchoredPosition = Vector2.zero;
+				panelRt.offsetMin = Vector2.zero;
+				panelRt.offsetMax = Vector2.zero;
+			}
+
+			// Multi-host SPZ GO needs the full shell, not Nomad panel_width's preferred-width column.
+			var panelLe = panel.GetComponent<LayoutElement>();
+			if (panelLe == null)
+				panelLe = panel.AddComponent<LayoutElement>();
+			panelLe.preferredWidth = -1f;
+			panelLe.minWidth = -1f;
+			panelLe.flexibleWidth = 1f;
+			panelLe.preferredHeight = -1f;
+			panelLe.minHeight = -1f;
+			panelLe.flexibleHeight = 1f;
+
+			// Title stays fixed; scroll body flexes to the remaining ribbon height (R3e).
 			var panelVlg = panel.GetComponent<VerticalLayoutGroup>();
 			if (panelVlg != null) {
 				panelVlg.childControlWidth = true;
 				panelVlg.childControlHeight = true;
 				panelVlg.childForceExpandWidth = true;
-				panelVlg.childForceExpandHeight = false;
+				panelVlg.childForceExpandHeight = true;
 			}
 			for (int i = 0; i < panel.transform.childCount; i++) {
 				var ch = panel.transform.GetChild(i);
@@ -244,6 +305,7 @@ namespace spz {
 					titleLe.preferredHeight = ProjectUiScale.Space(3);
 				titleLe.flexibleHeight = 0f;
 				titleLe.flexibleWidth = 1f;
+				titleLe.minHeight = ProjectUiScale.Space(2);
 			}
 
 			Transform scrollT = panel.transform.Find(SpzGoScrollViewName);
@@ -292,16 +354,26 @@ namespace spz {
 				contentRt = scrollT.Find("Viewport/" + SpzGoScrollContentName) as RectTransform;
 				if (contentRt == null && scroll != null)
 					contentRt = scroll.content;
+				// Existing shells may still have a stub viewport from older preferredHeight=320 builds.
+				var viewportExisting = scrollT.Find("Viewport") as RectTransform;
+				if (viewportExisting != null) {
+					viewportExisting.anchorMin = Vector2.zero;
+					viewportExisting.anchorMax = Vector2.one;
+					viewportExisting.sizeDelta = Vector2.zero;
+					viewportExisting.offsetMin = Vector2.zero;
+					viewportExisting.offsetMax = new Vector2(-SpzGoScrollbarWidth, 0f);
+				}
 			}
 
-			// VLG child — never stretch-fill the panel (that reads as height 0 and hides every section).
+			// Top-anchored width stretch — height comes from LayoutElement + SizeSpzGoScrollToFillPanel.
+			// Do not use a fixed preferredHeight (that is the "small window" bug).
 			var scrollRt = scrollT as RectTransform;
 			if (scrollRt != null) {
 				scrollRt.anchorMin = new Vector2(0f, 1f);
 				scrollRt.anchorMax = new Vector2(1f, 1f);
 				scrollRt.pivot = new Vector2(0.5f, 1f);
 				scrollRt.anchoredPosition = Vector2.zero;
-				scrollRt.sizeDelta = new Vector2(0f, 320f);
+				scrollRt.sizeDelta = new Vector2(0f, scrollRt.sizeDelta.y);
 			}
 			var scrollLe = scrollT.GetComponent<LayoutElement>();
 			if (scrollLe == null)
@@ -309,9 +381,12 @@ namespace spz {
 			scrollLe.flexibleHeight = 1f;
 			scrollLe.flexibleWidth = 1f;
 			scrollLe.minHeight = 120f;
-			scrollLe.preferredHeight = 320f;
+			scrollLe.preferredHeight = -1f;
 
 			if (contentRt != null) {
+				contentRt.anchorMin = new Vector2(0f, 1f);
+				contentRt.anchorMax = new Vector2(1f, 1f);
+				contentRt.pivot = new Vector2(0.5f, 1f);
 				var toMove = new List<Transform>();
 				for (int i = 0; i < panel.transform.childCount; i++) {
 					var ch = panel.transform.GetChild(i);
@@ -327,6 +402,80 @@ namespace spz {
 			if (scroll != null && scroll.content != null)
 				RebuildLayoutChain(scroll.content);
 			RebuildLayoutChain(panel.transform);
+			SizeSpzGoScrollToFillPanel(panel);
+		}
+
+		/// <summary>
+		/// Pins the scroll body to the full remaining panel rect below Title so hosts are exposed
+		/// across the panel, not confined to a stub inset. Scroll still reveals overflow content.
+		/// </summary>
+		void SizeSpzGoScrollToFillPanel(GameObject panel) {
+			if (panel == null) return;
+			var panelRt = panel.transform as RectTransform;
+			var scrollT = panel.transform.Find(SpzGoScrollViewName);
+			var scrollRt = scrollT as RectTransform;
+			if (panelRt == null || scrollRt == null) return;
+
+			float panelH = panelRt.rect.height;
+			float panelW = panelRt.rect.width;
+			if (panelH < 1f || panelW < 1f) {
+				// Shell may not have laid out yet — stretch-fill parent as a fallback.
+				var parentRt = panelRt.parent as RectTransform;
+				if (parentRt != null && parentRt.rect.height > 1f) {
+					panelRt.anchorMin = Vector2.zero;
+					panelRt.anchorMax = Vector2.one;
+					panelRt.sizeDelta = Vector2.zero;
+					panelRt.offsetMin = Vector2.zero;
+					panelRt.offsetMax = Vector2.zero;
+					LayoutRebuilder.ForceRebuildLayoutImmediate(parentRt);
+					LayoutRebuilder.ForceRebuildLayoutImmediate(panelRt);
+					panelH = panelRt.rect.height;
+					panelW = panelRt.rect.width;
+				}
+			}
+			if (panelH < 1f) return;
+
+			float titleH = 0f;
+			var title = panel.transform.Find("Title") as RectTransform;
+			if (title != null) {
+				titleH = title.rect.height;
+				if (titleH < 1f)
+					titleH = LayoutUtility.GetPreferredHeight(title);
+			}
+
+			var vlg = panel.GetComponent<VerticalLayoutGroup>();
+			float pad = 0f;
+			float spacing = 0f;
+			if (vlg != null) {
+				pad = vlg.padding.vertical;
+				spacing = vlg.spacing;
+			}
+
+			float available = panelH - titleH - pad - spacing;
+			if (available < 120f) available = Mathf.Max(120f, panelH * 0.75f);
+
+			scrollRt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, available);
+			scrollRt.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Max(0f, panelW - (vlg != null ? vlg.padding.horizontal : 0f)));
+
+			var scrollLe = scrollT.GetComponent<LayoutElement>();
+			if (scrollLe == null)
+				scrollLe = scrollT.gameObject.AddComponent<LayoutElement>();
+			scrollLe.minHeight = Mathf.Min(120f, available);
+			scrollLe.preferredHeight = available;
+			scrollLe.flexibleHeight = 1f;
+			scrollLe.flexibleWidth = 1f;
+
+			var viewport = scrollT.Find("Viewport") as RectTransform;
+			if (viewport != null) {
+				viewport.anchorMin = Vector2.zero;
+				viewport.anchorMax = Vector2.one;
+				viewport.offsetMin = Vector2.zero;
+				viewport.offsetMax = new Vector2(-SpzGoScrollbarWidth, 0f);
+				viewport.sizeDelta = Vector2.zero;
+			}
+
+			LayoutRebuilder.ForceRebuildLayoutImmediate(scrollRt);
+			LayoutRebuilder.ForceRebuildLayoutImmediate(panelRt);
 		}
 
 		void EnsureSpzGoScrollbar(ScrollRect scroll) {
@@ -343,7 +492,9 @@ namespace spz {
 				return;
 			}
 			scroll.verticalScrollbar = bar;
-			scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
+			// Permanent: AutoHide can leave hosts below the fold with no visible scroll affordance
+			// when the ribbon shell is shorter than Blender+ZBrush+Painter.
+			scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
 			scroll.verticalScrollbarSpacing = 0f;
 			if (scroll.viewport != null) {
 				var vrt = scroll.viewport;
@@ -351,9 +502,14 @@ namespace spz {
 			}
 		}
 
-		static Scrollbar BuildSpzGoVerticalScrollbar(Transform parent) {
+		static Scrollbar BuildSpzGoVerticalScrollbar(Transform parent) =>
+			BuildNamedVerticalScrollbar(parent, SpzGoScrollbarName);
+
+		static Scrollbar BuildNamedVerticalScrollbar(Transform parent, string objectName) {
 			if (parent == null) return null;
-			var barObj = new GameObject(SpzGoScrollbarName);
+			if (string.IsNullOrEmpty(objectName))
+				objectName = "Scrollbar";
+			var barObj = new GameObject(objectName);
 			barObj.layer = parent.gameObject.layer;
 			barObj.transform.SetParent(parent, false);
 			var barRect = barObj.AddComponent<RectTransform>();

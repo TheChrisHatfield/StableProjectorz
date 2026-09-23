@@ -1,0 +1,92 @@
+using System.IO;
+using NUnit.Framework;
+
+/// <summary>
+/// Texture-synthesis map gens are labeled ART-style cells on the add-on Command Ribbon.
+/// Spec: docs/specs/texture-synthesis-spz/spec.md v0.3
+/// </summary>
+public sealed class TextureSynthesisArtIconRibbonContractTests {
+
+	static string Read(params string[] parts) =>
+		File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), Path.Combine(parts)));
+
+	[Test]
+	public void AddonUiMgr_BuildsLabeledArtIconCells() {
+		string src = Read("Assets", "_gm", "Features", "AddonSystem", "AddonUI_MGR.cs");
+		Assert.That(src, Does.Contain("public string AddArtIconRow("));
+		Assert.That(src, Does.Contain("public string AddArtIconButton("));
+		Assert.That(src, Does.Contain("public bool SetArtIconImage("));
+		Assert.That(src, Does.Contain("void ReleaseArtIconSprite("));
+		Assert.That(src, Does.Contain("const string ArtIconFaceChild = \"ArtPreview\""));
+		Assert.That(src, Does.Contain("const string ArtIconGlyphChild = \"LineIcon\""));
+		Assert.That(src, Does.Contain("const string ArtIconLabelChild = \"ArtLabel\""));
+		int add = src.IndexOf("public string AddArtIconButton(", System.StringComparison.Ordinal);
+		int set = src.IndexOf("public bool SetArtIconImage(", add, System.StringComparison.Ordinal);
+		string body = src.Substring(add, set - add);
+		Assert.That(body, Does.Contain("SpzUiThemeRole.Skip"),
+			"Preview face is domain art — Nomad must not treat it as chrome.");
+		Assert.That(body, Does.Contain("SpzUiThemeRole.ReadableBody"),
+			"Map captions wrap (Roughness) instead of CompactTool uppercase-truncate.");
+		Assert.That(body, Does.Contain("SendCallbackToPython"),
+			"Click uses the same Python callback channel as add-on buttons.");
+		Assert.That(src, Does.Contain("ReleaseArtIconSprite(id)"),
+			"Unload must drop preview sprites.");
+		Assert.That(src, Does.Contain("ResolveAddonWidgetParent("),
+			"Tall add-on widgets must parent into a scroll content root.");
+		Assert.That(src, Does.Contain("EnsureGenericAddonPanelScroll("));
+		Assert.That(src, Does.Contain("GenericScrollViewName = \"AddonScrollView\""));
+		Assert.That(src, Does.Contain("RefreshArtIconRowLayout("),
+			"Row height must follow cell count, not a magic 328px that clips the ribbon.");
+		Assert.That(src, Does.Contain(".png"),
+			"Preview load must fail closed on non-image paths.");
+	}
+
+	[Test]
+	public void SocketAndPython_ExposeArtIconRpcs() {
+		string sock = Read("Assets", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs");
+		Assert.That(sock, Does.Contain("spz.ui.add_art_icon"));
+		Assert.That(sock, Does.Contain("spz.ui.add_art_icon_row"));
+		Assert.That(sock, Does.Contain("spz.ui.set_art_icon_image"));
+		Assert.That(sock, Does.Contain("[\"addon_rpc_version\"] = \"1.18\""));
+		string py = Read("Assets", "StreamingAssets", "AddonSystem", "spz.py");
+		Assert.That(py, Does.Contain("def add_art_icon("));
+		Assert.That(py, Does.Contain("def add_art_icon_row("));
+		Assert.That(py, Does.Contain("def set_art_icon_image("));
+	}
+
+	[Test]
+	public void TextureSynthesisAddon_RegistersMapArtIcons() {
+		string init = Read("Assets", "StreamingAssets", "Addons", "TextureSynthesisSPZ", "__init__.py");
+		Assert.That(init, Does.Contain("add_art_icon_row("));
+		Assert.That(init, Does.Contain("add_art_icon("));
+		Assert.That(init, Does.Contain("set_art_icon_image"));
+		Assert.That(init, Does.Contain("generate_{key}"));
+		Assert.That(init, Does.Not.Contain("host.add_button(\"Albedo\""));
+		Assert.That(init, Does.Contain("def _refresh_art_icon("));
+		Assert.That(init, Does.Contain("def _after_generation_pass("));
+		Assert.That(init, Does.Contain("_refresh_art_icon(map_key, path)"));
+		Assert.That(init, Does.Contain("_refresh_art_icon(key, written)"),
+			"Reload must restore already-exported map previews onto the cells.");
+	}
+
+	[Test]
+	public void ApplyToAddonUiRoot_SkipsPreviewArtAndCompactsLabels() {
+		string src = Read("Assets", "_gm", "Features", "AddonSystem", "SpzUiThemeOps.cs");
+		int apply = src.IndexOf("public static void ApplyToAddonUiRoot(", System.StringComparison.Ordinal);
+		Assert.That(apply, Is.GreaterThan(0));
+		int next = src.IndexOf("public static void ApplySolidSquareChrome(", apply, System.StringComparison.Ordinal);
+		string body = src.Substring(apply, next - apply);
+		Assert.That(body, Does.Contain("IsSkipThemedGraphic(g)"),
+			"Do not snapshot art-icon preview faces or Restore SPZ wipes the PNG tint.");
+		Assert.That(body, Does.Contain("SpzUiThemeRole.ReadableBody"));
+		Assert.That(body, Does.Contain("ApplyBoundChromeReadableBodyTmp"));
+		Assert.That(body, Does.Contain("SpzUiThemeRole.CompactTool"));
+		Assert.That(body, Does.Contain("ApplyBoundChromeCompactToolLabelTmp"));
+		Assert.That(src, Does.Contain("static bool IsSkipThemedGraphic(Graphic graphic)"));
+		int restore = src.IndexOf("public static void RestoreBoundChromeUnder(", System.StringComparison.Ordinal);
+		int restoreNext = src.IndexOf("static void RemoveSyntheticHitFacesUnder(", restore, System.StringComparison.Ordinal);
+		string restoreBody = src.Substring(restore, restoreNext - restore);
+		Assert.That(restoreBody, Does.Contain("IsSkipThemedGraphic(g)"),
+			"Leave path must not restore Skip-tagged preview faces over generated art.");
+	}
+}

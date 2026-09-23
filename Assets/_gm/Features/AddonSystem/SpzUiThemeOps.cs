@@ -138,6 +138,13 @@ namespace spz {
 		static readonly Dictionary<int, Graphic> AuthoredTargetGraphics =
 			new Dictionary<int, Graphic>();
 
+		/// <summary>Domain art (RawImage / art-icon preview) — do not snapshot or restore BoundChrome.</summary>
+		static bool IsSkipThemedGraphic(Graphic graphic) {
+			if (graphic == null) return false;
+			var tag = graphic.GetComponent<SpzUiThemeRoleTag>();
+			return tag != null && tag.role == SpzUiThemeRole.Skip;
+		}
+
 		static void SnapshotAuthoredGraphic(Graphic graphic) {
 			if (graphic == null) return;
 			int id = graphic.GetInstanceID();
@@ -235,8 +242,11 @@ namespace spz {
 			RestoreToolFaceLayoutsUnder(root);
 			RestorePanelWidthsUnder(root);
 			RemoveSyntheticHitFacesUnder(root);
-			foreach (var g in root.GetComponentsInChildren<Graphic>(true))
+			foreach (var g in root.GetComponentsInChildren<Graphic>(true)) {
+				if (IsSkipThemedGraphic(g))
+					continue;
 				RestoreAuthoredGraphic(g);
+			}
 			foreach (var s in root.GetComponentsInChildren<Selectable>(true))
 				RestoreAuthoredColorBlock(s);
 			foreach (var tmp in root.GetComponentsInChildren<TMP_Text>(true)) {
@@ -2258,8 +2268,11 @@ namespace spz {
 				RestoreBoundChromeUnder(root.transform);
 				return;
 			}
-			foreach (var g in root.GetComponentsInChildren<Graphic>(true))
+			foreach (var g in root.GetComponentsInChildren<Graphic>(true)) {
+				if (IsSkipThemedGraphic(g))
+					continue;
 				SnapshotAuthoredGraphic(g);
+			}
 			var tokens = _active;
 
 			var rootImage = root.GetComponent<Image>();
@@ -2330,6 +2343,9 @@ namespace spz {
 			foreach (var text in root.GetComponentsInChildren<TextMeshProUGUI>(true)) {
 				if (text == null)
 					continue;
+				var roleTag = text.GetComponent<SpzUiThemeRoleTag>();
+				if (roleTag != null && roleTag.role == SpzUiThemeRole.Skip)
+					continue;
 				Color c = string.Equals(text.gameObject.name, "Placeholder", StringComparison.Ordinal)
 					? tokens.textMuted
 					: tokens.textPrimary;
@@ -2339,6 +2355,14 @@ namespace spz {
 				if (sel != null && sel.targetGraphic != null && sel.targetGraphic.color.a < 0.08f) {
 					SnapshotAuthoredGraphic(text);
 					text.color = c;
+					continue;
+				}
+				if (roleTag != null && roleTag.role == SpzUiThemeRole.CompactTool) {
+					ApplyBoundChromeCompactToolLabelTmp(text, c, 11f);
+					continue;
+				}
+				if (roleTag != null && roleTag.role == SpzUiThemeRole.ReadableBody) {
+					ApplyBoundChromeReadableBodyTmp(text, c, 11f);
 					continue;
 				}
 				ApplyBoundChromeTmp(text, c, 14f);

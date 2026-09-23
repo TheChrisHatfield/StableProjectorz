@@ -745,17 +745,17 @@ namespace spz {
 				"spz.cmd.trigger_3d_generation", "spz.cmd.trigger_texture_generation",
 			};
 			var ui = new JArray {
-				"spz.ui.add_button", "spz.ui.add_dropdown", "spz.ui.add_foldout", "spz.ui.add_host_sections",
+				"spz.ui.add_button", "spz.ui.add_art_icon", "spz.ui.add_art_icon_row", "spz.ui.add_dropdown", "spz.ui.add_foldout", "spz.ui.add_host_sections",
 				"spz.ui.add_slider", "spz.ui.add_text_input", "spz.ui.add_toggle",
 				"spz.ui.attach_viewport_axis_gizmo",
 				"spz.ui.attach_viewport_fullview_toggle",
 				"spz.ui.apply_theme", "spz.ui.create_panel", "spz.ui.get_theme", "spz.ui.get_value",
 				"spz.ui.list_line_icons", "spz.ui.list_themes", "spz.ui.register_theme", "spz.ui.reset_theme",
-				"spz.ui.set_line_icon", "spz.ui.set_value", "spz.ui.unregister_theme",
+				"spz.ui.set_art_icon_image", "spz.ui.set_line_icon", "spz.ui.set_value", "spz.ui.unregister_theme",
 			};
 			return new JObject {
 				["success"] = true,
-				["addon_rpc_version"] = "1.17",
+				["addon_rpc_version"] = "1.18",
 				["spz_cmd"] = cmd,
 				["spz_ui"] = ui,
 				["context_command"] = "spz.cmd.get_addon_context",
@@ -2563,6 +2563,44 @@ namespace spz {
 							result["error"] = "Failed to create button";
 						}
 						break;
+
+					case "spz.ui.add_art_icon_row":
+						addonId = @params["addon_id"]?.ToString() ?? "";
+						panelIdParam = @params["panel_id"]?.ToString() ?? "";
+						string rowId = uiMgr.AddArtIconRow(addonId, panelIdParam);
+						if (rowId != null) {
+							result["success"] = true;
+							result["element_id"] = rowId;
+						} else {
+							result["error"] = "Failed to create art icon row";
+						}
+						break;
+
+					case "spz.ui.add_art_icon":
+						addonId = @params["addon_id"]?.ToString() ?? "";
+						panelIdParam = @params["panel_id"]?.ToString() ?? "";
+						label = @params["label"]?.ToString() ?? "Map";
+						callbackName = @params["callback"]?.ToString() ?? "";
+						string lineIcon = @params["icon"]?.ToString() ?? "Image";
+						string faceHex = @params["face_color"]?.ToString() ?? "";
+						string artId = uiMgr.AddArtIconButton(addonId, panelIdParam, label, callbackName, lineIcon, faceHex);
+						if (artId != null) {
+							result["success"] = true;
+							result["element_id"] = artId;
+						} else {
+							result["error"] = "Failed to create art icon";
+						}
+						break;
+
+					case "spz.ui.set_art_icon_image": {
+						string artElem = @params["element_id"]?.ToString() ?? "";
+						string imgPath = @params["path"]?.ToString() ?? "";
+						bool okImg = uiMgr.SetArtIconImage(artElem, imgPath);
+						result["success"] = okImg;
+						if (!okImg)
+							result["error"] = "art icon image not set (missing element or file)";
+						break;
+					}
 
 					case "spz.ui.add_toggle":
 						addonId = @params["addon_id"]?.ToString() ?? "";
