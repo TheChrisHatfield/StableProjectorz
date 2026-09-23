@@ -68,6 +68,8 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 		Assert.That(init, Does.Contain("def _refresh_art_icon("));
 		Assert.That(init, Does.Contain("def _after_generation_pass("));
 		Assert.That(init, Does.Contain("_refresh_art_icon(map_key, path)"));
+		Assert.That(init, Does.Contain("_restore_existing_map_previews(settings)"),
+			"Reload must restore map previews without treating the last MAP_ORDER file as the active UV slot.");
 		Assert.That(init, Does.Contain("_refresh_art_icon(key, written)"),
 			"Reload must restore already-exported map previews onto the cells.");
 	}

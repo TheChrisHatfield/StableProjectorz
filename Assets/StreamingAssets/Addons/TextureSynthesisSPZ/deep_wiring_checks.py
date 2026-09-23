@@ -37,6 +37,10 @@ def main() -> None:
     check("add_art_icon(" in init, "map types use labeled art-icon cells")
     check("add_art_icon_row(" in init, "art-icon grid on the ribbon panel")
     check("set_art_icon_image" in init, "exported PNG refreshes the map cell")
+    check("_restore_existing_map_previews(settings)" in init, "register restores previews without stealing last_map_key")
+    check("last_map_key" in init, "Export UV remembers the last generated slot across reload")
+    check("epoch != _run_epoch" in init, "reload invalidates leftover generate/export threads")
+    check("_batch_thread = None" in init, "reload drops leftover batch thread handle so Generate all is not stuck")
     check("_refresh_art_icon(key, written)" in init, "register restores existing map previews")
     check('host.add_button("Albedo"' not in init, "map gens are not a foldout of text buttons")
     check("encode_pbr_pack" in init, "PBR encode callback")
@@ -116,6 +120,12 @@ def main() -> None:
     check(
         not _wait_until_generation_finishes(_AlwaysBusy(), poll=0.01, timeout=0.05, never_busy_grace=5.0),
         "wait fails closed on timeout while still busy",
+    )
+    check(
+        not _wait_until_generation_finishes(
+            _SeqSd([True, True, False]), poll=0.01, timeout=2.0, never_busy_grace=5.0, epoch=-1
+        ),
+        "stale reload epoch must not export a leftover gen into the new session",
     )
 
     scratch = tempfile.mkdtemp(prefix="spz_texsyn_")

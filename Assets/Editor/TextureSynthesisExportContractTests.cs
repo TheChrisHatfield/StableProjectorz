@@ -47,4 +47,13 @@ public sealed class TextureSynthesisExportContractTests {
 		string body = src.Substring(start, end - start);
 		Assert.That(body, Does.Contain("_finalPreparations_beforeGen"));
 	}
+
+	[Test]
+	public void Addon_ExportUvUsesRememberedMapSlotNotLastPreviewFile() {
+		string init = Read("Assets", "StreamingAssets", "Addons", "TextureSynthesisSPZ", "__init__.py");
+		Assert.That(init, Does.Contain("_restore_existing_map_previews("));
+		Assert.That(init, Does.Contain("\"last_map_key\""));
+		Assert.That(init, Does.Contain("_remembered_map_key("));
+		Assert.That(init, Does.Contain("epoch != _run_epoch"));
+	}
 }

@@ -41,6 +41,7 @@ _batch_stop = threading.Event()
 _batch_thread: Optional[threading.Thread] = None
 _export_lock = threading.Lock()
 _pipeline_busy = False
+_run_epoch = 0
 
 _DEFAULT_SETTINGS = {
     "lora_name": "texture-synthesis-sdxl-lora",
@@ -176,6 +177,11 @@ def _load_settings() -> dict:
     settings["auto_encode_pbr_after_batch"] = bool(settings.get("auto_encode_pbr_after_batch", True))
     settings["export_dilate"] = bool(settings.get("export_dilate", True))
     settings["normal_opengl"] = bool(settings.get("normal_opengl", False))
+    last = settings.get("last_map_key")
+    if last in MAP_TYPES:
+        settings["last_map_key"] = last
+    else:
+        settings.pop("last_map_key", None)
     return settings
 
 
@@ -224,6 +230,16 @@ def _panel_text(key: str, fallback: str, *, keep_blank: bool) -> str:
     return text if keep_blank else fallback
 
 
+def _remembered_map_key(settings: Optional[dict] = None) -> str:
+    if _last_map_key in MAP_TYPES:
+        return _last_map_key
+    if settings:
+        last = settings.get("last_map_key")
+        if last in MAP_TYPES:
+            return last
+    return "albedo"
+
+
 def _read_panel_settings() -> dict:
     base = _load_settings()
     try:
@@ -242,6 +258,7 @@ def _read_panel_settings() -> dict:
         "auto_encode_pbr_after_batch": _panel_bool("auto_encode_pbr", base["auto_encode_pbr_after_batch"]),
         "export_dilate": _panel_bool("export_dilate", base["export_dilate"]),
         "normal_opengl": _panel_bool("normal_opengl", base.get("normal_opengl", False)),
+        "last_map_key": _remembered_map_key(base),
     }
 
 
@@ -276,7 +293,23 @@ def _record_raw_export(map_key: str, path: str) -> None:
     global _last_map_key
     with _raw_lock:
         _raw_exports[map_key] = path
-        _last_map_key = map_key
+        if map_key in MAP_TYPES:
+            _last_map_key = map_key
+
+
+def _restore_existing_map_previews(settings: dict) -> None:
+    """Reload cell thumbnails without pretending the last MAP_ORDER file is the active UV slot."""
+    global _last_map_key
+    for key in MAP_ORDER:
+        written = _resolve_written_png(_raw_png_path(settings, key))
+        if not written:
+            continue
+        with _raw_lock:
+            _raw_exports[key] = written
+        _refresh_art_icon(key, written)
+    last = settings.get("last_map_key")
+    if last in MAP_TYPES:
+        _last_map_key = last
 
 
 def _snapshot_raw_exports() -> Dict[str, str]:
@@ -473,32 +506,42 @@ def _release_pipeline() -> None:
 def _generate_map(map_key: str) -> None:
     global _last_map_key
     settings = _read_panel_settings()
-    _save_settings_file(settings)
-    with _raw_lock:
-        _last_map_key = map_key
     if not _try_claim_pipeline():
         return
+    epoch = _run_epoch
+    with _raw_lock:
+        _last_map_key = map_key
+    settings["last_map_key"] = map_key
+    _save_settings_file(settings)
     if not _apply_prompts_and_generate(map_key, settings):
-        _release_pipeline()
+        if epoch == _run_epoch:
+            _release_pipeline()
         return
     threading.Thread(
         target=_wait_generate_then_export,
-        args=(map_key, settings),
+        args=(map_key, settings, epoch),
         name=f"{ADDON_ID}-export-{map_key}",
         daemon=True,
     ).start()
 
 
-def _wait_generate_then_export(map_key: str, settings: dict) -> None:
+def _wait_generate_then_export(map_key: str, settings: dict, epoch: int) -> None:
     try:
+        if epoch != _run_epoch:
+            return
         sd = _api().sd
-        if not _wait_until_generation_finishes(sd):
+        if not _wait_until_generation_finishes(sd, epoch=epoch):
             _show("Timed out or cancelled — skipped export (would have been a stale map)")
             return
+        if epoch != _run_epoch:
+            return
         time.sleep(0.35)
+        if epoch != _run_epoch:
+            return
         _after_generation_pass(map_key, settings)
     finally:
-        _release_pipeline()
+        if epoch == _run_epoch:
+            _release_pipeline()
 
 
 def generate_albedo() -> None:
@@ -536,18 +579,21 @@ def save_settings() -> None:
 
 
 def _wait_until_generation_finishes(
-    sd, poll: float = 0.4, timeout: float = 600.0, never_busy_grace: float = 8.0
+    sd, poll: float = 0.4, timeout: float = 600.0, never_busy_grace: float = 8.0, epoch: Optional[int] = None
 ) -> bool:
     """Wait until a triggered gen actually runs, then finishes.
 
     Polling `is_generating()` as idle on the first sample used to export the previous UV:
     Trigger can succeed during prep while `_generating` is still false, or the job can
-    finish between RPCs. Fail closed on cancel/timeout.
+    finish between RPCs. Fail closed on cancel/timeout. A bumped `_run_epoch` (reload)
+    aborts so a leftover thread cannot write into the new panel session.
     """
     deadline = time.time() + timeout
     never_busy_until = time.time() + never_busy_grace
     saw_busy = False
     while time.time() < deadline:
+        if epoch is not None and epoch != _run_epoch:
+            return False
         if _batch_stop.is_set():
             return False
         try:
@@ -566,31 +612,40 @@ def _wait_until_generation_finishes(
 
 
 def _batch_worker() -> None:
+    epoch = _run_epoch
     try:
         sd = _api().sd
         settings = _read_panel_settings()
         _save_settings_file(settings)
         for key in MAP_ORDER:
-            if _batch_stop.is_set():
+            if epoch != _run_epoch or _batch_stop.is_set():
                 break
             if not _apply_prompts_and_generate(key, settings):
                 break
-            if not _wait_until_generation_finishes(sd):
+            if not _wait_until_generation_finishes(sd, epoch=epoch):
+                if epoch != _run_epoch:
+                    break
                 if _batch_stop.is_set():
                     _show("Batch cancelled")
                 else:
                     _show("Batch timed out waiting for generation")
                 break
             time.sleep(0.35)
+            if epoch != _run_epoch:
+                break
+            settings["last_map_key"] = key
+            _save_settings_file(settings)
             _after_generation_pass(key, settings)
             time.sleep(0.5)
         else:
-            if not _batch_stop.is_set():
+            if epoch == _run_epoch and not _batch_stop.is_set():
                 if settings.get("auto_encode_pbr_after_batch", True):
                     _run_pbr_encoder(settings)
                 else:
                     _show("All maps generated — run Encode PBR pack if needed")
     finally:
+        if epoch != _run_epoch:
+            return
         with _batch_lock:
             global _batch_thread
             _batch_thread = None
@@ -635,7 +690,7 @@ def export_current_mesh_map() -> None:
         settings = _read_panel_settings()
         _save_settings_file(settings)
         with _raw_lock:
-            key = _last_map_key if _last_map_key in MAP_TYPES else "albedo"
+            key = _remembered_map_key(settings)
         path = _export_map_to_disk(key, settings)
         if path:
             label = MAP_TYPES.get(key, {}).get("label", key)
@@ -654,9 +709,12 @@ def on_auto_encode_toggle() -> None:
 
 
 def register() -> None:
-    global _panel, _el, _pipeline_busy
-    _batch_stop.clear()
-    _pipeline_busy = False
+    global _panel, _el, _pipeline_busy, _run_epoch, _batch_thread
+    with _batch_lock:
+        _run_epoch += 1
+        _batch_stop.clear()
+        _pipeline_busy = False
+        _batch_thread = None
     api = _api()
     _panel = api.ui.create_panel(ADDON_ID, ADDON_TITLE)
     if not _panel:
@@ -730,18 +788,17 @@ def register() -> None:
     _panel.add_button("Cancel batch", "cancel_batch")
     _panel.add_button("Save settings", "save_settings")
 
-    for key in MAP_ORDER:
-        written = _resolve_written_png(_raw_png_path(settings, key))
-        if written:
-            _record_raw_export(key, written)
-            _refresh_art_icon(key, written)
+    _restore_existing_map_previews(settings)
 
     print(f"[{ADDON_ID}] registered")
 
 
 def unregister() -> None:
-    global _panel, _el
-    _batch_stop.set()
+    global _panel, _el, _run_epoch, _batch_thread
+    with _batch_lock:
+        _run_epoch += 1
+        _batch_stop.set()
+        _batch_thread = None
     _panel = None
     _el = {}
     print(f"[{ADDON_ID}] unregistered")
