@@ -54,6 +54,8 @@ public sealed class TextureSynthesisExportContractTests {
 		Assert.That(init, Does.Contain("_restore_existing_map_previews("));
 		Assert.That(init, Does.Contain("\"last_map_key\""));
 		Assert.That(init, Does.Contain("_remembered_map_key("));
+		Assert.That(init, Does.Contain("def _encode_pack_worker("));
+		Assert.That(init, Does.Contain("def _export_current_worker("));
 		Assert.That(init, Does.Contain("epoch != _run_epoch"));
 	}
 }

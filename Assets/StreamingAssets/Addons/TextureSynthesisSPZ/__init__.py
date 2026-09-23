@@ -677,27 +677,74 @@ def cancel_batch() -> None:
 
 
 def encode_pbr_pack() -> None:
+    if not _try_claim_pipeline():
+        return
     settings = _read_panel_settings()
     _save_settings_file(settings)
-    _run_pbr_encoder(settings)
+    epoch = _run_epoch
+    try:
+        threading.Thread(
+            target=_encode_pack_worker,
+            args=(settings, epoch),
+            name=f"{ADDON_ID}-encode",
+            daemon=True,
+        ).start()
+    except Exception:
+        if epoch == _run_epoch:
+            _release_pipeline()
+        raise
+    _show("Encoding PBR pack…")
+
+
+def _encode_pack_worker(settings: dict, epoch: int) -> None:
+    try:
+        if epoch != _run_epoch:
+            return
+        _run_pbr_encoder(settings)
+    finally:
+        if epoch == _run_epoch:
+            _release_pipeline()
 
 
 def export_current_mesh_map() -> None:
     """Export the UV currently on the mesh using the last generated map slot (not always albedo)."""
     if not _try_claim_pipeline():
         return
+    settings = _read_panel_settings()
+    _save_settings_file(settings)
+    epoch = _run_epoch
     try:
-        settings = _read_panel_settings()
-        _save_settings_file(settings)
+        threading.Thread(
+            target=_export_current_worker,
+            args=(settings, epoch),
+            name=f"{ADDON_ID}-export-now",
+            daemon=True,
+        ).start()
+    except Exception:
+        if epoch == _run_epoch:
+            _release_pipeline()
+        raise
+    _show("Exporting current UV…")
+
+
+def _export_current_worker(settings: dict, epoch: int) -> None:
+    try:
+        if epoch != _run_epoch:
+            return
         with _raw_lock:
             key = _remembered_map_key(settings)
         path = _export_map_to_disk(key, settings)
+        if epoch != _run_epoch:
+            return
         if path:
             label = MAP_TYPES.get(key, {}).get("label", key)
             _show(f"Exported current UV as {label} → {path}", duration=4.0)
             _refresh_art_icon(key, path)
+        else:
+            _show("Export UV now failed — SPZ was busy or wrote no PNG")
     finally:
-        _release_pipeline()
+        if epoch == _run_epoch:
+            _release_pipeline()
 
 
 def on_auto_export_toggle() -> None:
