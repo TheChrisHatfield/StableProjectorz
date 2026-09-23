@@ -211,25 +211,33 @@ def _panel_value(key: str, default: Any = None) -> Any:
         return default
 
 
+def _panel_text(key: str, fallback: str, *, keep_blank: bool) -> str:
+    """Read a panel text field. Missing widget → fallback. keep_blank=False treats '' as fallback."""
+    if not _el.get(key):
+        return fallback
+    val = _panel_value(key, None)
+    if val is None:
+        return fallback
+    text = str(val).strip()
+    if text:
+        return text
+    return text if keep_blank else fallback
+
+
 def _read_panel_settings() -> dict:
     base = _load_settings()
-    lora = str(_panel_value("lora_name", base["lora_name"]) or "").strip()
-    subject = str(_panel_value("subject", base["subject"]) or "").strip()
-    view = str(_panel_value("view_phrase", base["view_phrase"]) or "").strip()
     try:
         weight = float(_panel_value("lora_weight", base["lora_weight"]))
     except (TypeError, ValueError):
         weight = base["lora_weight"]
-    asset = str(_panel_value("asset_name", base["asset_name"]) or "").strip()
-    subdir = str(_panel_value("export_subdir", base["export_subdir"]) or "").strip()
     return {
-        "lora_name": lora or base["lora_name"],
+        "lora_name": _panel_text("lora_name", base["lora_name"], keep_blank=True),
         "lora_weight": max(0.0, min(2.0, weight)),
-        "view_phrase": view or base["view_phrase"],
-        "subject": subject or base["subject"],
+        "view_phrase": _panel_text("view_phrase", base["view_phrase"], keep_blank=False),
+        "subject": _panel_text("subject", base["subject"], keep_blank=True),
         "lora_tag_style": base.get("lora_tag_style", "angle"),
-        "asset_name": asset or base["asset_name"],
-        "export_subdir": subdir or base["export_subdir"],
+        "asset_name": _panel_text("asset_name", base["asset_name"], keep_blank=False),
+        "export_subdir": _panel_text("export_subdir", base["export_subdir"], keep_blank=False),
         "auto_export_after_gen": _panel_bool("auto_export", base["auto_export_after_gen"]),
         "auto_encode_pbr_after_batch": _panel_bool("auto_encode_pbr", base["auto_encode_pbr_after_batch"]),
         "export_dilate": _panel_bool("export_dilate", base["export_dilate"]),
@@ -255,11 +263,12 @@ def _export_root(settings: dict) -> str:
     return os.path.join(base, _safe_export_subdir(settings.get("export_subdir")))
 
 
-def _raw_png_path(settings: dict, map_key: str) -> str:
+def _raw_png_path(settings: dict, map_key: str, *, create: bool = False) -> str:
     asset = settings.get("asset_name") or "Material"
     safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in asset)
     raw_dir = os.path.join(_export_root(settings), "raw")
-    os.makedirs(raw_dir, exist_ok=True)
+    if create:
+        os.makedirs(raw_dir, exist_ok=True)
     return os.path.join(raw_dir, f"{safe}_{map_key}.png")
 
 
@@ -301,7 +310,7 @@ def _resolve_written_png(path: str) -> Optional[str]:
 
 
 def _export_map_to_disk(map_key: str, settings: dict) -> Optional[str]:
-    path = _raw_png_path(settings, map_key)
+    path = _raw_png_path(settings, map_key, create=True)
     last_err = "busy"
     for _ in range(40):
         with _export_lock:

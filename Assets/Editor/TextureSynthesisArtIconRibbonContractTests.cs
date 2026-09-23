@@ -33,7 +33,10 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 			"Unload must drop preview sprites.");
 		Assert.That(src, Does.Contain("ResolveAddonWidgetParent("),
 			"Tall add-on widgets must parent into a scroll content root.");
-		Assert.That(src, Does.Contain("EnsureGenericAddonPanelScroll("));
+		Assert.That(src, Does.Contain("EnsureGenericAddonPanelScroll(parked.panel)"),
+			"Parked-then-migrated Texture Synthesis panels must gain the scroll after they land on the ribbon.");
+		Assert.That(src, Does.Contain("if (component is TMP_InputField inputField)"),
+			"get_value must read live TMP text so Subject/LoRA are not stale cache.");
 		Assert.That(src, Does.Contain("GenericScrollViewName = \"AddonScrollView\""));
 		Assert.That(src, Does.Contain("RefreshArtIconRowLayout("),
 			"Row height must follow cell count, not a magic 328px that clips the ribbon.");

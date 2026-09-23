@@ -434,6 +434,7 @@ namespace spz {
 			if (Addon_MGR.instance != null)
 				Addon_MGR.instance.RegisterAddonUI(addonId, best);
 			SpzUiThemeOps.ApplyToAddonUiRoot(best);
+			EnsureGenericAddonPanelScroll(best);
 			ClearAddonShellWaitingPlaceholder(shell);
 			PurgeParkedForAddon(addonId, best);
 			UnityEngine.Debug.Log($"[AddonUI_MGR] Adopted parked panel '{best.name}' into shell {shell.name} (create_panel keep-alive)");
@@ -799,6 +800,7 @@ namespace spz {
 					rt.anchoredPosition = Vector2.zero;
 				}
 				SpzUiThemeOps.ApplyToAddonUiRoot(parked.panel);
+				EnsureGenericAddonPanelScroll(parked.panel);
 				ClearAddonShellWaitingPlaceholder(shell);
 				UnityEngine.Debug.Log($"[AddonUI_MGR] Migrated parked panel '{parked.panel.name}' onto ribbon shell {shell.name}");
 				_parkedForRibbon.RemoveAt(i);
@@ -2986,14 +2988,23 @@ namespace spz {
 		public object GetUIElementValue(string elementId) {
 			if (string.IsNullOrEmpty(elementId))
 				return null;
-			if (_uiElementComponents.TryGetValue(elementId, out var component) && !IsLiveUiComponent(component)) {
+			Component component = null;
+			if (_uiElementComponents.TryGetValue(elementId, out component) && !IsLiveUiComponent(component)) {
 				_uiElementComponents.Remove(elementId);
 				_uiElementValues.Remove(elementId);
-				return null;
+				component = null;
 			}
-			if (_uiElementValues.ContainsKey(elementId)) {
-				return _uiElementValues[elementId];
-			}
+			// Live widget is source of truth — cache can lag IME / SetIsOnWithoutNotify / scroll reparent.
+			if (component is Slider slider)
+				return slider.value;
+			if (component is TMP_InputField inputField)
+				return inputField.text ?? "";
+			if (component is Toggle toggle)
+				return toggle.isOn;
+			if (component is TMP_Dropdown dropdown)
+				return dropdown.value;
+			if (_uiElementValues.TryGetValue(elementId, out var cached))
+				return cached;
 			return null;
 		}
 		
