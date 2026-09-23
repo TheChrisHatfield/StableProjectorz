@@ -83,6 +83,7 @@ namespace spz {
 		const string GenericScrollContentName = "AddonScrollContent";
 		const string GenericScrollbarName = "AddonScrollbar";
 		const float GenericScrollbarWidth = 10f;
+		bool _genericScrollFillQueued;
 
 		/// <summary>
 		/// Panels created before <see cref="CommandRibbon_UI"/> existed. Parked off-screen (never mid-viewport)
@@ -932,6 +933,27 @@ namespace spz {
 				Destroy(go);
 			}
 			return doomed.Count;
+		}
+
+		public void RefreshAddonPanelLayoutWhenShown(string addonId) {
+			if (string.IsNullOrEmpty(addonId)) return;
+			if (string.Equals(addonId, StableProjectorzGoAddonId, StringComparison.Ordinal)) {
+				RefreshSpzGoPanelLayoutWhenShown();
+				return;
+			}
+			if (!TryGetLiveAddonPanel(addonId, out GameObject panel) || panel == null)
+				return;
+			ExpandAddonPanelToFillShell(panel);
+			EnsureGenericAddonPanelScroll(panel);
+			RebuildLayoutChain(panel.transform);
+			var shell = panel.transform.parent as RectTransform;
+			if (shell != null)
+				LayoutRebuilder.ForceRebuildLayoutImmediate(shell);
+			var panelRt = panel.transform as RectTransform;
+			if (panelRt != null)
+				LayoutRebuilder.ForceRebuildLayoutImmediate(panelRt);
+			SizeGenericAddonScrollToFillPanel(panel);
+			QueueGenericAddonScrollFill();
 		}
 
 		bool TryGetLiveAddonPanel(string addonId, out GameObject panel) {
@@ -2265,6 +2287,15 @@ namespace spz {
 
 			bool createdScroll = panel.transform.Find(GenericScrollViewName) == null;
 
+			// PreferredSize on the panel shrinks the mask to the first rows (Subject + LoRA) and
+			// leaves the rest of the ribbon body empty — same stub-window bug SPZ GO already fixed.
+			var panelCsf = panel.GetComponent<ContentSizeFitter>();
+			if (panelCsf != null) {
+				panelCsf.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
+				panelCsf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+				panelCsf.enabled = false;
+			}
+
 			var panelRt = panel.transform as RectTransform;
 			if (panelRt != null) {
 				panelRt.anchorMin = Vector2.zero;
@@ -2286,7 +2317,9 @@ namespace spz {
 				panelVlg.childControlWidth = true;
 				panelVlg.childControlHeight = true;
 				panelVlg.childForceExpandWidth = true;
-				panelVlg.childForceExpandHeight = true;
+				// false: force-expand gives every row flexible=1 and stretches Subject/LoRA
+				// across the tab. Only AddonScrollView (flexibleHeight 1) should take leftover.
+				panelVlg.childForceExpandHeight = false;
 			}
 			for (int i = 0; i < panel.transform.childCount; i++) {
 				var ch = panel.transform.GetChild(i);
@@ -2347,20 +2380,20 @@ namespace spz {
 
 			var scrollRt = scrollT as RectTransform;
 			if (scrollRt != null) {
-				scrollRt.anchorMin = new Vector2(0f, 0f);
+				// Top-anchored; full vertical stretch under VLG clips/collapses (SPZ GO contract).
+				scrollRt.anchorMin = new Vector2(0f, 1f);
 				scrollRt.anchorMax = new Vector2(1f, 1f);
 				scrollRt.pivot = new Vector2(0.5f, 1f);
-				scrollRt.offsetMin = Vector2.zero;
-				scrollRt.offsetMax = Vector2.zero;
+				scrollRt.anchoredPosition = Vector2.zero;
+				scrollRt.sizeDelta = new Vector2(0f, scrollRt.sizeDelta.y);
 			}
 			var scrollLe = scrollT.GetComponent<LayoutElement>();
 			if (scrollLe == null)
 				scrollLe = scrollT.gameObject.AddComponent<LayoutElement>();
 			scrollLe.flexibleHeight = 1f;
 			scrollLe.flexibleWidth = 1f;
-			scrollLe.minHeight = 80f;
+			scrollLe.minHeight = 120f;
 			scrollLe.preferredHeight = -1f;
-			scrollLe.flexibleHeight = 1f;
 
 			if (contentRt != null) {
 				var toMove = new List<Transform>();
@@ -2386,13 +2419,190 @@ namespace spz {
 					bar = BuildNamedVerticalScrollbar(scroll.transform, GenericScrollbarName);
 				if (bar != null && bar.handleRect != null) {
 					scroll.verticalScrollbar = bar;
-					scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
+					scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
 					scroll.verticalScrollbarSpacing = 0f;
 				}
 			}
+			if (contentRt != null)
+				RebuildLayoutChain(contentRt);
+			RebuildLayoutChain(panel.transform);
+			SizeGenericAddonScrollToFillPanel(panel);
+			QueueGenericAddonScrollFill();
 			// Nomad must tint AddonScrollbar after it exists; CreatePanel applied before the first Add*.
 			if (createdScroll)
 				SpzUiThemeOps.ApplyToAddonUiRoot(panel);
+		}
+
+		void SizeGenericAddonScrollToFillPanel(GameObject panel) {
+			SizeNamedAddonScrollToFillPanel(panel, GenericScrollViewName, GenericScrollbarWidth);
+		}
+
+		/// <summary>
+		/// Ribbon shells use a VLG that does not expand children. AddonPanel_* then stays content-tall
+		/// (Subject + LoRA) while the tab body is empty. Stretch + preferredHeight = shell rect.
+		/// </summary>
+		void ExpandAddonPanelToFillShell(GameObject panel) {
+			if (panel == null) return;
+			var panelRt = panel.transform as RectTransform;
+			if (panelRt == null) return;
+			var shellRt = panelRt.parent as RectTransform;
+			if (shellRt == null) return;
+
+			var shellVlg = shellRt.GetComponent<VerticalLayoutGroup>();
+			if (shellVlg != null) {
+				shellVlg.childControlWidth = true;
+				shellVlg.childControlHeight = true;
+				shellVlg.childForceExpandWidth = true;
+				shellVlg.childForceExpandHeight = true;
+			}
+
+			panelRt.anchorMin = Vector2.zero;
+			panelRt.anchorMax = Vector2.one;
+			panelRt.pivot = new Vector2(0.5f, 0.5f);
+			panelRt.sizeDelta = Vector2.zero;
+			panelRt.offsetMin = Vector2.zero;
+			panelRt.offsetMax = Vector2.zero;
+			panelRt.anchoredPosition = Vector2.zero;
+
+			var panelCsf = panel.GetComponent<ContentSizeFitter>();
+			if (panelCsf != null) {
+				panelCsf.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
+				panelCsf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+				panelCsf.enabled = false;
+			}
+
+			float shellH = shellRt.rect.height;
+			float shellW = shellRt.rect.width;
+			if (shellH < 1f || shellW < 1f) {
+				LayoutRebuilder.ForceRebuildLayoutImmediate(shellRt);
+				shellH = shellRt.rect.height;
+				shellW = shellRt.rect.width;
+			}
+			if (shellH < 1f) return;
+
+			float padV = shellVlg != null ? shellVlg.padding.vertical : 0f;
+			float padH = shellVlg != null ? shellVlg.padding.horizontal : 0f;
+			float innerH = shellH - padV;
+			float innerW = shellW - padH;
+			if (innerH < 80f)
+				innerH = shellH;
+
+			var le = panel.GetComponent<LayoutElement>();
+			if (le == null)
+				le = panel.AddComponent<LayoutElement>();
+			le.minHeight = 80f;
+			le.preferredHeight = innerH;
+			le.flexibleHeight = 1f;
+			le.flexibleWidth = 1f;
+
+			panelRt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, innerH);
+			if (innerW > 1f)
+				panelRt.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, innerW);
+		}
+
+		/// <summary>
+		/// Pins a named add-on ScrollRect to the remaining panel rect below Title. Stretch-fill
+		/// anchors under a VLG collapse to a stub (Subject + LoRA visible, maps clipped).
+		/// </summary>
+		void SizeNamedAddonScrollToFillPanel(GameObject panel, string scrollViewName, float scrollbarWidth) {
+			if (panel == null || string.IsNullOrEmpty(scrollViewName)) return;
+			// SPZ GO sizes its own shell; stretching it here fights preferredHeight = -1.
+			if (string.Equals(scrollViewName, GenericScrollViewName, StringComparison.Ordinal))
+				ExpandAddonPanelToFillShell(panel);
+			var panelRt = panel.transform as RectTransform;
+			var scrollT = panel.transform.Find(scrollViewName);
+			var scrollRt = scrollT as RectTransform;
+			if (panelRt == null || scrollRt == null) return;
+
+			float panelH = panelRt.rect.height;
+			float panelW = panelRt.rect.width;
+			if (panelH < 1f || panelW < 1f) {
+				var parentRt = panelRt.parent as RectTransform;
+				if (parentRt != null && parentRt.rect.height > 1f) {
+					panelRt.anchorMin = Vector2.zero;
+					panelRt.anchorMax = Vector2.one;
+					panelRt.sizeDelta = Vector2.zero;
+					panelRt.offsetMin = Vector2.zero;
+					panelRt.offsetMax = Vector2.zero;
+					LayoutRebuilder.ForceRebuildLayoutImmediate(parentRt);
+					LayoutRebuilder.ForceRebuildLayoutImmediate(panelRt);
+					panelH = panelRt.rect.height;
+					panelW = panelRt.rect.width;
+				}
+			}
+			if (panelH < 1f) return;
+
+			float titleH = 0f;
+			var title = panel.transform.Find("Title") as RectTransform;
+			if (title != null) {
+				titleH = title.rect.height;
+				if (titleH < 1f)
+					titleH = LayoutUtility.GetPreferredHeight(title);
+			}
+
+			var vlg = panel.GetComponent<VerticalLayoutGroup>();
+			float pad = 0f;
+			float spacing = 0f;
+			if (vlg != null) {
+				pad = vlg.padding.vertical;
+				spacing = vlg.spacing;
+			}
+
+			float available = panelH - titleH - pad - spacing;
+			if (available < 120f) available = Mathf.Max(120f, panelH * 0.75f);
+
+			scrollRt.anchorMin = new Vector2(0f, 1f);
+			scrollRt.anchorMax = new Vector2(1f, 1f);
+			scrollRt.pivot = new Vector2(0.5f, 1f);
+			scrollRt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, available);
+			scrollRt.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Max(0f, panelW - (vlg != null ? vlg.padding.horizontal : 0f)));
+
+			var scrollLe = scrollT.GetComponent<LayoutElement>();
+			if (scrollLe == null)
+				scrollLe = scrollT.gameObject.AddComponent<LayoutElement>();
+			scrollLe.minHeight = Mathf.Min(120f, available);
+			scrollLe.preferredHeight = available;
+			scrollLe.flexibleHeight = 1f;
+			scrollLe.flexibleWidth = 1f;
+
+			var viewport = scrollT.Find("Viewport") as RectTransform;
+			if (viewport != null) {
+				viewport.anchorMin = Vector2.zero;
+				viewport.anchorMax = Vector2.one;
+				viewport.offsetMin = Vector2.zero;
+				viewport.offsetMax = new Vector2(-scrollbarWidth, 0f);
+				viewport.sizeDelta = Vector2.zero;
+			}
+
+			LayoutRebuilder.ForceRebuildLayoutImmediate(scrollRt);
+			LayoutRebuilder.ForceRebuildLayoutImmediate(panelRt);
+		}
+
+		void QueueGenericAddonScrollFill() {
+			if (!isActiveAndEnabled) return;
+			if (_genericScrollFillQueued) return;
+			_genericScrollFillQueued = true;
+			StartCoroutine(CoRefreshGenericAddonScrollEndOfFrame());
+		}
+
+		IEnumerator CoRefreshGenericAddonScrollEndOfFrame() {
+			yield return null;
+			_genericScrollFillQueued = false;
+			if (_addonUIElements == null) yield break;
+			foreach (var pair in _addonUIElements) {
+				if (pair.Value == null) continue;
+				for (int i = 0; i < pair.Value.Count; i++) {
+					GameObject go = pair.Value[i];
+					if (go == null || !go.name.StartsWith("AddonPanel_", StringComparison.Ordinal))
+						continue;
+					if (go.transform.Find(SpzGoScrollViewName) != null)
+						continue;
+					if (go.transform.Find(GenericScrollViewName) == null)
+						continue;
+					SizeGenericAddonScrollToFillPanel(go);
+					RebuildLayoutChain(go.transform);
+				}
+			}
 		}
 
 		/// <summary>

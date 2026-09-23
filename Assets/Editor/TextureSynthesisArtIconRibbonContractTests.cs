@@ -47,7 +47,36 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 			"First Add* must theme the generic scroll it just created.");
 		Assert.That(src, Does.Contain("if (component is TMP_InputField inputField)"),
 			"get_value must read live TMP text so Subject/LoRA are not stale cache.");
-		Assert.That(src, Does.Contain("GenericScrollViewName = \"AddonScrollView\""));
+		Assert.That(src, Does.Contain("SizeNamedAddonScrollToFillPanel("),
+			"Texture Synthesis scroll must fill the ribbon body like SPZ GO, not a Subject+LoRA stub.");
+		Assert.That(src, Does.Contain("RefreshAddonPanelLayoutWhenShown("),
+			"Tab show must size Texture Synthesis to the live ribbon shell, not only SPZ GO.");
+		Assert.That(src, Does.Contain("ExpandAddonPanelToFillShell("),
+			"AddonPanel must stretch to the ribbon shell or the tab stays empty below LoRA.");
+		Assert.That(src, Does.Contain("QueueGenericAddonScrollFill("),
+			"First-frame ribbon height is often 0 — refill the scroll after layout.");
+		int ensure = src.IndexOf("void EnsureGenericAddonPanelScroll(", System.StringComparison.Ordinal);
+		int ensureEnd = src.IndexOf("void SizeGenericAddonScrollToFillPanel(", ensure, System.StringComparison.Ordinal);
+		Assert.That(ensure, Is.GreaterThan(0));
+		Assert.That(ensureEnd, Is.GreaterThan(ensure));
+		string ensureBody = src.Substring(ensure, ensureEnd - ensure);
+		Assert.That(ensureBody, Does.Contain("anchorMin = new Vector2(0f, 1f)"),
+			"full vertical stretch under VLG clips the map icons into a stub window.");
+		Assert.That(ensureBody, Does.Contain("childForceExpandHeight = false"),
+			"force-expand stretches every Texture Synthesis row instead of letting the scroll fill the tab.");
+		Assert.That(ensureBody, Does.Contain("ScrollbarVisibility.Permanent"),
+			"a hidden bar in a stub viewport looks like an empty panel.");
+		int sizeNamed = src.IndexOf("void SizeNamedAddonScrollToFillPanel(", System.StringComparison.Ordinal);
+		int sizeNamedEnd = src.IndexOf("void QueueGenericAddonScrollFill(", sizeNamed, System.StringComparison.Ordinal);
+		Assert.That(sizeNamedEnd, Is.GreaterThan(sizeNamed));
+		string sizeNamedBody = src.Substring(sizeNamed, sizeNamedEnd - sizeNamed);
+		Assert.That(sizeNamedBody, Does.Contain("GenericScrollViewName"));
+		Assert.That(
+			sizeNamedBody.IndexOf("ExpandAddonPanelToFillShell", System.StringComparison.Ordinal),
+			Is.GreaterThan(sizeNamedBody.IndexOf("GenericScrollViewName", System.StringComparison.Ordinal)),
+			"SPZ GO scroll sizing must not stretch its shell through the generic expand.");
+		Assert.That(src, Does.Contain("padding.vertical"),
+			"panel height must sit inside the ribbon shell padding or the last controls clip.");
 		Assert.That(src, Does.Contain("RefreshArtIconRowLayout("),
 			"Row height must follow cell count, not a magic 328px that clips the ribbon.");
 		Assert.That(src, Does.Contain(".png"),
@@ -61,6 +90,9 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 		Assert.That(sock, Does.Contain("spz.ui.add_art_icon_row"));
 		Assert.That(sock, Does.Contain("spz.ui.set_art_icon_image"));
 		Assert.That(sock, Does.Contain("[\"addon_rpc_version\"] = \"1.18\""));
+		string ribbon = Read("Assets", "_gm", "Layouts", "RightPanel", "CommandRibbon_UI.cs");
+		Assert.That(ribbon, Does.Contain("RefreshAddonPanelLayoutWhenShown(addonId)"),
+			"Every add-on tab show must refill layout, not only StableProjectorz GO.");
 		string py = Read("Assets", "StreamingAssets", "AddonSystem", "spz.py");
 		Assert.That(py, Does.Contain("def add_art_icon("));
 		Assert.That(py, Does.Contain("def add_art_icon_row("));

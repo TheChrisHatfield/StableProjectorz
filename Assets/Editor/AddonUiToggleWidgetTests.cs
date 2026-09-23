@@ -1,5 +1,7 @@
+using System.Reflection;
 using NUnit.Framework;
 using spz;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -180,6 +182,101 @@ public sealed class AddonUiToggleWidgetTests {
 			SpzUiThemeOps.RestoreBoundChromeUnder(panel.transform);
 			Assert.That(handle.color, Is.EqualTo(authored),
 				"Restore SPZ must return the authored scrollbar.");
+		} finally {
+			Object.DestroyImmediate(host);
+			SpzUiThemeOps.ResetTheme();
+		}
+	}
+
+	[Test]
+	public void GenericAddonScroll_FillsRibbonShellInsteadOfStubWindow() {
+		var host = new GameObject("GenericScrollFillHost");
+		try {
+			var mgr = host.AddComponent<AddonUI_MGR>();
+			var field = typeof(AddonUI_MGR).GetField("_addonUIElements",
+				BindingFlags.Instance | BindingFlags.NonPublic);
+			var dict = (System.Collections.IDictionary)field.GetValue(mgr);
+			const string addonId = "ScrollFillAddon";
+			dict[addonId] = new System.Collections.Generic.List<GameObject>();
+
+			var shell = new GameObject("Panel_ScrollFillAddon", typeof(RectTransform));
+			shell.transform.SetParent(host.transform, false);
+			var shellRt = shell.GetComponent<RectTransform>();
+			shellRt.anchorMin = shellRt.anchorMax = new Vector2(0.5f, 0.5f);
+			shellRt.sizeDelta = new Vector2(320f, 480f);
+			var shellVlg = shell.AddComponent<VerticalLayoutGroup>();
+			shellVlg.spacing = 8f;
+			shellVlg.padding = new RectOffset(8, 8, 8, 8);
+			shellVlg.childControlHeight = false;
+			shellVlg.childControlWidth = true;
+			shellVlg.childForceExpandHeight = false;
+			shellVlg.childForceExpandWidth = true;
+
+			var panel = new GameObject("AddonPanel_ScrollFill");
+			panel.transform.SetParent(shell.transform, false);
+			var panelRt = panel.AddComponent<RectTransform>();
+			panelRt.anchorMin = Vector2.zero;
+			panelRt.anchorMax = Vector2.one;
+			panelRt.sizeDelta = Vector2.zero;
+			panel.AddComponent<Image>().color = new Color(0.2f, 0.2f, 0.2f, 0.8f);
+			var vlg = panel.AddComponent<VerticalLayoutGroup>();
+			vlg.childControlWidth = true;
+			vlg.childControlHeight = true;
+			vlg.childForceExpandWidth = true;
+			vlg.childForceExpandHeight = true;
+			vlg.padding = new RectOffset(8, 8, 8, 8);
+			vlg.spacing = 8f;
+
+			var title = new GameObject("Title", typeof(RectTransform));
+			title.transform.SetParent(panel.transform, false);
+			var titleLe = title.AddComponent<LayoutElement>();
+			titleLe.preferredHeight = 24f;
+			titleLe.minHeight = 16f;
+			titleLe.flexibleHeight = 0f;
+			titleLe.flexibleWidth = 1f;
+			var titleTmp = title.AddComponent<TextMeshProUGUI>();
+			titleTmp.text = "Texture Synthesis";
+			titleTmp.color = Color.white;
+
+			((System.Collections.Generic.List<GameObject>)dict[addonId]).Add(panel);
+			string panelId = panel.GetInstanceID().ToString();
+			mgr.AddTextInput(addonId, panelId, "Subject", "a croissant, flaky, buttery, freshly baked");
+			mgr.AddTextInput(addonId, panelId, "LoRA name", "texture-synthesis-sdxl-lora");
+			mgr.AddToggle(addonId, panelId, "Auto-save PNG after gen", true, null);
+
+			typeof(AddonUI_MGR).GetMethod("EnsureGenericAddonPanelScroll",
+					BindingFlags.Instance | BindingFlags.NonPublic)
+				.Invoke(mgr, new object[] { panel });
+			LayoutRebuilder.ForceRebuildLayoutImmediate(shellRt);
+			LayoutRebuilder.ForceRebuildLayoutImmediate(panelRt);
+			Canvas.ForceUpdateCanvases();
+			mgr.RefreshAddonPanelLayoutWhenShown(addonId);
+			LayoutRebuilder.ForceRebuildLayoutImmediate(shellRt);
+			LayoutRebuilder.ForceRebuildLayoutImmediate(panelRt);
+			Canvas.ForceUpdateCanvases();
+
+			Assert.That(panelRt.rect.height, Is.GreaterThan(shellRt.rect.height * 0.85f),
+				"AddonPanel must occupy the tab like SPZ GO, not a content-tall strip over empty shell.");
+
+			var scrollRt = panel.transform.Find("AddonScrollView") as RectTransform;
+			Assert.That(scrollRt, Is.Not.Null);
+			Assert.That(scrollRt.anchorMin.y, Is.EqualTo(1f).Within(0.001f),
+				"full vertical stretch under VLG is the Subject+LoRA stub window");
+			Assert.That(scrollRt.rect.height, Is.GreaterThan(200f),
+				"scroll must fill the ribbon, not clip maps into two fields");
+			Assert.That(scrollRt.rect.height, Is.GreaterThan(panelRt.rect.height * 0.70f),
+				"empty panel below Subject/LoRA means the viewport never took the leftover height");
+
+			var scroll = scrollRt.GetComponent<ScrollRect>();
+			Assert.That(scroll.verticalScrollbarVisibility, Is.EqualTo(ScrollRect.ScrollbarVisibility.Permanent));
+
+			var lora = panel.transform.Find("AddonScrollView/Viewport/AddonScrollContent/TextInput_LoRA name");
+			Assert.That(lora, Is.Not.Null, "LoRA row must live in scroll content, not get clipped off the stub");
+			var loraField = lora.GetComponentInChildren<TMP_InputField>(true);
+			Assert.That(loraField, Is.Not.Null);
+			Assert.That(loraField.textComponent, Is.Not.Null);
+			Assert.That(loraField.textComponent.color.grayscale, Is.GreaterThan(0.55f),
+				"LoRA value must stay light-on-dark; a clipped/masked row reads as near-black text.");
 		} finally {
 			Object.DestroyImmediate(host);
 			SpzUiThemeOps.ResetTheme();

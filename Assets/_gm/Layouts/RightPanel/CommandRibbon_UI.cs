@@ -419,6 +419,11 @@ namespace spz {
 		    var rt = shell as RectTransform;
 		    if (rt != null)
 			    LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
+		    if (!string.IsNullOrEmpty(addonId) && AddonUI_MGR.instance != null) {
+			    AddonUI_MGR.instance.RefreshAddonPanelLayoutWhenShown(addonId);
+			    if (rt != null)
+				    LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
+		    }
 
 		    if (!hasAddonContent && Viewport_StatusText.instance != null) {
 			    // During slow register() HTTP may already be up — do not claim FastAPI is missing.

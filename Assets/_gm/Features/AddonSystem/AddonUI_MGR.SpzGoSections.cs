@@ -410,72 +410,7 @@ namespace spz {
 		/// across the panel, not confined to a stub inset. Scroll still reveals overflow content.
 		/// </summary>
 		void SizeSpzGoScrollToFillPanel(GameObject panel) {
-			if (panel == null) return;
-			var panelRt = panel.transform as RectTransform;
-			var scrollT = panel.transform.Find(SpzGoScrollViewName);
-			var scrollRt = scrollT as RectTransform;
-			if (panelRt == null || scrollRt == null) return;
-
-			float panelH = panelRt.rect.height;
-			float panelW = panelRt.rect.width;
-			if (panelH < 1f || panelW < 1f) {
-				// Shell may not have laid out yet — stretch-fill parent as a fallback.
-				var parentRt = panelRt.parent as RectTransform;
-				if (parentRt != null && parentRt.rect.height > 1f) {
-					panelRt.anchorMin = Vector2.zero;
-					panelRt.anchorMax = Vector2.one;
-					panelRt.sizeDelta = Vector2.zero;
-					panelRt.offsetMin = Vector2.zero;
-					panelRt.offsetMax = Vector2.zero;
-					LayoutRebuilder.ForceRebuildLayoutImmediate(parentRt);
-					LayoutRebuilder.ForceRebuildLayoutImmediate(panelRt);
-					panelH = panelRt.rect.height;
-					panelW = panelRt.rect.width;
-				}
-			}
-			if (panelH < 1f) return;
-
-			float titleH = 0f;
-			var title = panel.transform.Find("Title") as RectTransform;
-			if (title != null) {
-				titleH = title.rect.height;
-				if (titleH < 1f)
-					titleH = LayoutUtility.GetPreferredHeight(title);
-			}
-
-			var vlg = panel.GetComponent<VerticalLayoutGroup>();
-			float pad = 0f;
-			float spacing = 0f;
-			if (vlg != null) {
-				pad = vlg.padding.vertical;
-				spacing = vlg.spacing;
-			}
-
-			float available = panelH - titleH - pad - spacing;
-			if (available < 120f) available = Mathf.Max(120f, panelH * 0.75f);
-
-			scrollRt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, available);
-			scrollRt.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Max(0f, panelW - (vlg != null ? vlg.padding.horizontal : 0f)));
-
-			var scrollLe = scrollT.GetComponent<LayoutElement>();
-			if (scrollLe == null)
-				scrollLe = scrollT.gameObject.AddComponent<LayoutElement>();
-			scrollLe.minHeight = Mathf.Min(120f, available);
-			scrollLe.preferredHeight = available;
-			scrollLe.flexibleHeight = 1f;
-			scrollLe.flexibleWidth = 1f;
-
-			var viewport = scrollT.Find("Viewport") as RectTransform;
-			if (viewport != null) {
-				viewport.anchorMin = Vector2.zero;
-				viewport.anchorMax = Vector2.one;
-				viewport.offsetMin = Vector2.zero;
-				viewport.offsetMax = new Vector2(-SpzGoScrollbarWidth, 0f);
-				viewport.sizeDelta = Vector2.zero;
-			}
-
-			LayoutRebuilder.ForceRebuildLayoutImmediate(scrollRt);
-			LayoutRebuilder.ForceRebuildLayoutImmediate(panelRt);
+			SizeNamedAddonScrollToFillPanel(panel, SpzGoScrollViewName, SpzGoScrollbarWidth);
 		}
 
 		void EnsureSpzGoScrollbar(ScrollRect scroll) {
