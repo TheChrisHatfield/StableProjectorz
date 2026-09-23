@@ -136,9 +136,12 @@ def main() -> None:
     check(_safe_export_subdir("../secret") == "TextureSynthesisExports", "reject parent-path export folder")
     check(_safe_export_subdir("PbrOut") == "PbrOut", "allow simple export folder names")
 
-    from pbr_encoder import DCC_FILE_NAMES, build_pbr_pack  # noqa: WPS433
+    from pbr_encoder import DCC_FILE_NAMES, PACK_LABEL_MAP, build_pbr_pack  # noqa: WPS433
 
     check("BaseColor.png" in DCC_FILE_NAMES.values(), "DCC base color name")
+    check(DCC_FILE_NAMES.get("specular") == "Specular.png", "DCC specular name")
+    check(PACK_LABEL_MAP.get("specular") == "specular", "Painter pack labels include specular")
+    check('"version": "0.3.0"' in _read(os.path.join(_ROOT, "addon.json")), "add-on catalog version matches art-icon UI")
     out = os.path.join(_ROOT, ".tmp_pbr_test_out")
     try:
         manifest = build_pbr_pack({}, out, "Test", {})

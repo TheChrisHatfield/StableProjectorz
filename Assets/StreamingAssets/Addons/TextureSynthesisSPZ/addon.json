@@ -1,6 +1,6 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "displayName": "Texture Synthesis (SDXL LoRA)",
-  "description": "One-click material-map prompts for dog-god/texture-synthesis-sdxl-lora: albedo, normal, roughness, and related maps on your mesh.",
+  "description": "Labeled Command Ribbon art icons for dog-god/texture-synthesis-sdxl-lora maps (albedo, normal, roughness, height, specular, AO, metallic), plus UV export and a DCC PBR pack.",
   "author": "StableProjectorz"
 }

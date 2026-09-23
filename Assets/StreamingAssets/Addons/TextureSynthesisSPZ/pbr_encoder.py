@@ -36,6 +36,7 @@ PACK_LABEL_MAP: Dict[str, str] = {
     "metallic": "metallic",
     "height": "height",
     "ambientocclusion": "ao",
+    "specular": "specular",
 }
 
 
