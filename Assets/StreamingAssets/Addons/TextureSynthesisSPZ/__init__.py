@@ -40,6 +40,7 @@ _batch_lock = threading.Lock()
 _batch_stop = threading.Event()
 _batch_thread: Optional[threading.Thread] = None
 _export_lock = threading.Lock()
+_pipeline_busy = False
 
 _DEFAULT_SETTINGS = {
     "lora_name": "texture-synthesis-sdxl-lora",
@@ -417,13 +418,32 @@ def _apply_prompts_and_generate(map_key: str, settings: dict) -> bool:
     return True
 
 
+def _try_claim_pipeline() -> bool:
+    global _pipeline_busy
+    with _batch_lock:
+        if _pipeline_busy:
+            _show("Texture synthesis is already running")
+            return False
+        _pipeline_busy = True
+        return True
+
+
+def _release_pipeline() -> None:
+    global _pipeline_busy
+    with _batch_lock:
+        _pipeline_busy = False
+
+
 def _generate_map(map_key: str) -> None:
     global _last_map_key
     settings = _read_panel_settings()
     _save_settings_file(settings)
     with _raw_lock:
         _last_map_key = map_key
+    if not _try_claim_pipeline():
+        return
     if not _apply_prompts_and_generate(map_key, settings):
+        _release_pipeline()
         return
     threading.Thread(
         target=_wait_generate_then_export,
@@ -434,12 +454,15 @@ def _generate_map(map_key: str) -> None:
 
 
 def _wait_generate_then_export(map_key: str, settings: dict) -> None:
-    sd = _api().sd
-    if not _wait_until_generation_finishes(sd):
-        _show("Timed out or cancelled — skipped export (would have been a stale map)")
-        return
-    time.sleep(0.35)
-    _after_generation_pass(map_key, settings)
+    try:
+        sd = _api().sd
+        if not _wait_until_generation_finishes(sd):
+            _show("Timed out or cancelled — skipped export (would have been a stale map)")
+            return
+        time.sleep(0.35)
+        _after_generation_pass(map_key, settings)
+    finally:
+        _release_pipeline()
 
 
 def generate_albedo() -> None:
@@ -507,44 +530,53 @@ def _wait_until_generation_finishes(
 
 
 def _batch_worker() -> None:
-    sd = _api().sd
-    settings = _read_panel_settings()
-    _save_settings_file(settings)
-    for key in MAP_ORDER:
-        if _batch_stop.is_set():
-            break
-        if not _apply_prompts_and_generate(key, settings):
-            break
-        if not _wait_until_generation_finishes(sd):
+    try:
+        sd = _api().sd
+        settings = _read_panel_settings()
+        _save_settings_file(settings)
+        for key in MAP_ORDER:
             if _batch_stop.is_set():
-                _show("Batch cancelled")
-            else:
-                _show("Batch timed out waiting for generation")
-            break
-        time.sleep(0.35)
-        _after_generation_pass(key, settings)
-        time.sleep(0.5)
-    else:
-        if not _batch_stop.is_set():
-            if settings.get("auto_encode_pbr_after_batch", True):
-                _run_pbr_encoder(settings)
-            else:
-                _show("All maps generated — run Encode PBR pack if needed")
-    with _batch_lock:
-        global _batch_thread
-        _batch_thread = None
-    _batch_stop.clear()
+                break
+            if not _apply_prompts_and_generate(key, settings):
+                break
+            if not _wait_until_generation_finishes(sd):
+                if _batch_stop.is_set():
+                    _show("Batch cancelled")
+                else:
+                    _show("Batch timed out waiting for generation")
+                break
+            time.sleep(0.35)
+            _after_generation_pass(key, settings)
+            time.sleep(0.5)
+        else:
+            if not _batch_stop.is_set():
+                if settings.get("auto_encode_pbr_after_batch", True):
+                    _run_pbr_encoder(settings)
+                else:
+                    _show("All maps generated — run Encode PBR pack if needed")
+    finally:
+        with _batch_lock:
+            global _batch_thread
+            _batch_thread = None
+        _batch_stop.clear()
+        _release_pipeline()
 
 
 def generate_all_maps() -> None:
-    global _batch_thread
+    global _batch_thread, _pipeline_busy
     with _batch_lock:
-        if _batch_thread is not None and _batch_thread.is_alive():
-            _show("Batch already running")
+        if _pipeline_busy or (_batch_thread is not None and _batch_thread.is_alive()):
+            _show("Texture synthesis is already running")
             return
+        _pipeline_busy = True
         _batch_stop.clear()
-        _batch_thread = threading.Thread(target=_batch_worker, name=f"{ADDON_ID}-batch", daemon=True)
-        _batch_thread.start()
+        try:
+            _batch_thread = threading.Thread(target=_batch_worker, name=f"{ADDON_ID}-batch", daemon=True)
+            _batch_thread.start()
+        except Exception:
+            _pipeline_busy = False
+            _batch_thread = None
+            raise
     _show("Batch started — maps run one after another")
 
 
@@ -561,14 +593,19 @@ def encode_pbr_pack() -> None:
 
 def export_current_mesh_map() -> None:
     """Export the UV currently on the mesh using the last generated map slot (not always albedo)."""
-    settings = _read_panel_settings()
-    _save_settings_file(settings)
-    with _raw_lock:
-        key = _last_map_key if _last_map_key in MAP_TYPES else "albedo"
-    path = _export_map_to_disk(key, settings)
-    if path:
-        label = MAP_TYPES.get(key, {}).get("label", key)
-        _show(f"Exported current UV as {label} → {path}", duration=4.0)
+    if not _try_claim_pipeline():
+        return
+    try:
+        settings = _read_panel_settings()
+        _save_settings_file(settings)
+        with _raw_lock:
+            key = _last_map_key if _last_map_key in MAP_TYPES else "albedo"
+        path = _export_map_to_disk(key, settings)
+        if path:
+            label = MAP_TYPES.get(key, {}).get("label", key)
+            _show(f"Exported current UV as {label} → {path}", duration=4.0)
+    finally:
+        _release_pipeline()
 
 
 def on_auto_export_toggle() -> None:
@@ -580,8 +617,9 @@ def on_auto_encode_toggle() -> None:
 
 
 def register() -> None:
-    global _panel, _el
+    global _panel, _el, _pipeline_busy
     _batch_stop.clear()
+    _pipeline_busy = False
     api = _api()
     _panel = api.ui.create_panel(ADDON_ID, ADDON_TITLE)
     if not _panel:

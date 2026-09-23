@@ -37,7 +37,7 @@ def main() -> None:
     check("_wait_until_generation_finishes" in init, "wait requires gen to run then finish")
     check("_resolve_written_png" in init, "UDIM tile names resolve after export")
     check("if ok:\n        _raw_exports" not in init, "no false-success export without a file")
-    check("_export_lock" in init, "exports serialize so overlapping gens do not drop maps")
+    check("_try_claim_pipeline" in init, "pipeline claim blocks overlapping gens")
     check("OpenGL normals" in init, "OpenGL Y-flip is opt-in")
     check('"normal_opengl": False' in init, "do not invert normals by default")
 
