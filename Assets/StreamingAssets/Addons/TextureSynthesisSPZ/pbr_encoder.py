@@ -100,16 +100,22 @@ def _copy_or_encode(src: str, dest: str, map_key: str, options: Dict[str, Any]) 
         shutil.copy2(src, dest)
         return
     img = Image.open(src)
-    flip_y = bool(options.get("normal_opengl", True))
-    if map_key == "albedo":
-        out = _encode_albedo(img)
-    elif map_key == "normal":
-        out = _encode_normal_map(img, flip_y=flip_y)
-    elif map_key in ("roughness", "metallic", "ao", "height", "specular"):
-        out = _encode_grayscale_map(img)
-    else:
-        out = img.convert("RGB")
-    out.save(dest, format="PNG")
+    try:
+        img.load()
+        flip_y = bool(options.get("normal_opengl", False))
+        if map_key == "albedo":
+            out = _encode_albedo(img)
+        elif map_key == "normal":
+            out = _encode_normal_map(img, flip_y=flip_y)
+        elif map_key in ("roughness", "metallic", "ao", "height", "specular"):
+            out = _encode_grayscale_map(img)
+        else:
+            out = img.convert("RGB")
+        out.save(dest, format="PNG")
+        if out is not img:
+            out.close()
+    finally:
+        img.close()
 
 
 def build_pbr_pack(

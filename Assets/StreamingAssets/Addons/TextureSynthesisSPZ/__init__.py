@@ -39,6 +39,7 @@ _el: Dict[str, Any] = {}
 _batch_lock = threading.Lock()
 _batch_stop = threading.Event()
 _batch_thread: Optional[threading.Thread] = None
+_export_lock = threading.Lock()
 
 _DEFAULT_SETTINGS = {
     "lora_name": "texture-synthesis-sdxl-lora",
@@ -51,6 +52,7 @@ _DEFAULT_SETTINGS = {
     "auto_export_after_gen": True,
     "auto_encode_pbr_after_batch": True,
     "export_dilate": True,
+    "normal_opengl": False,
 }
 
 _raw_exports: Dict[str, str] = {}
@@ -158,6 +160,7 @@ def _load_settings() -> dict:
     settings["auto_export_after_gen"] = bool(settings.get("auto_export_after_gen", True))
     settings["auto_encode_pbr_after_batch"] = bool(settings.get("auto_encode_pbr_after_batch", True))
     settings["export_dilate"] = bool(settings.get("export_dilate", True))
+    settings["normal_opengl"] = bool(settings.get("normal_opengl", False))
     return settings
 
 
@@ -215,7 +218,15 @@ def _read_panel_settings() -> dict:
         "auto_export_after_gen": _panel_bool("auto_export", base["auto_export_after_gen"]),
         "auto_encode_pbr_after_batch": _panel_bool("auto_encode_pbr", base["auto_encode_pbr_after_batch"]),
         "export_dilate": _panel_bool("export_dilate", base["export_dilate"]),
+        "normal_opengl": _panel_bool("normal_opengl", base.get("normal_opengl", False)),
     }
+
+
+def _safe_export_subdir(raw: Any) -> str:
+    sub = str(raw or "TextureSynthesisExports").replace("\\", "/").strip().strip("/")
+    if not sub or os.path.isabs(sub) or ".." in sub.split("/"):
+        return "TextureSynthesisExports"
+    return sub
 
 
 def _export_root(settings: dict) -> str:
@@ -226,8 +237,7 @@ def _export_root(settings: dict) -> str:
         base = ""
     if not base:
         base = os.path.join(os.path.expanduser("~"), "Documents", "StableProjectorz")
-    sub = settings.get("export_subdir") or "TextureSynthesisExports"
-    return os.path.join(base, sub)
+    return os.path.join(base, _safe_export_subdir(settings.get("export_subdir")))
 
 
 def _raw_png_path(settings: dict, map_key: str) -> str:
@@ -277,18 +287,26 @@ def _resolve_written_png(path: str) -> Optional[str]:
 
 def _export_map_to_disk(map_key: str, settings: dict) -> Optional[str]:
     path = _raw_png_path(settings, map_key)
-    try:
-        ok = _api().export.export_projection_textures_to_path(
-            path, is_dilate=bool(settings.get("export_dilate", True))
-        )
-    except Exception as e:
-        print(f"[{ADDON_ID}] export failed: {e}")
-        ok = False
-    written = _resolve_written_png(path) if ok else None
-    if written:
-        _record_raw_export(map_key, written)
-        return written
-    _show(f"Export failed for {MAP_TYPES.get(map_key, {}).get('label', map_key)}")
+    last_err = "busy"
+    for _ in range(40):
+        with _export_lock:
+            try:
+                ok = _api().export.export_projection_textures_to_path(
+                    path, is_dilate=bool(settings.get("export_dilate", True))
+                )
+            except Exception as e:
+                print(f"[{ADDON_ID}] export failed: {e}")
+                ok = False
+                last_err = str(e)
+            written = _resolve_written_png(path) if ok else None
+            if written:
+                _record_raw_export(map_key, written)
+                return written
+            last_err = "no PNG written" if ok else "busy"
+        if ok:
+            break
+        time.sleep(0.5)
+    _show(f"Export failed for {MAP_TYPES.get(map_key, {}).get('label', map_key)} ({last_err})")
     return None
 
 
@@ -305,7 +323,12 @@ def _run_pbr_encoder(settings: dict) -> None:
         return
     asset = settings.get("asset_name") or "Material"
     out_dir = os.path.join(_export_root(settings), "pbr")
-    result = build_pbr_pack(existing, out_dir, asset, {"normal_opengl": True})
+    result = build_pbr_pack(
+        existing,
+        out_dir,
+        asset,
+        {"normal_opengl": bool(settings.get("normal_opengl", False))},
+    )
     maps = result.get("maps") or {}
     if not maps:
         _show("PBR encoder wrote a manifest but no map files")
@@ -593,6 +616,11 @@ def register() -> None:
     _el["export_dilate"] = out_host.add_toggle(
         "Dilate UV export",
         bool(settings.get("export_dilate", True)),
+        "on_auto_export_toggle",
+    )
+    _el["normal_opengl"] = out_host.add_toggle(
+        "OpenGL normals (flip Y)",
+        bool(settings.get("normal_opengl", False)),
         "on_auto_export_toggle",
     )
     out_host.add_button("Encode PBR pack", "encode_pbr_pack")

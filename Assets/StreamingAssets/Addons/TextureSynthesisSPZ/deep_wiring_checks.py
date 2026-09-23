@@ -35,8 +35,11 @@ def main() -> None:
     check("trigger_generation" in init, "calls SPZ generate")
     check("set_positive_prompt" in init and "set_negative_prompt" in init, "prompt RPC path")
     check("_wait_until_generation_finishes" in init, "wait requires gen to run then finish")
-    check("if ok:\n        _raw_exports" not in init, "no false-success export without a file")
     check("_resolve_written_png" in init, "UDIM tile names resolve after export")
+    check("if ok:\n        _raw_exports" not in init, "no false-success export without a file")
+    check("_export_lock" in init, "exports serialize so overlapping gens do not drop maps")
+    check("OpenGL normals" in init, "OpenGL Y-flip is opt-in")
+    check('"normal_opengl": False' in init, "do not invert normals by default")
 
     spz_path = os.path.normpath(os.path.join(_ROOT, "..", "..", "AddonSystem", "spz.py"))
     if os.path.isfile(spz_path):
@@ -60,6 +63,7 @@ def main() -> None:
 
     from __init__ import (  # noqa: WPS433
         _resolve_written_png,
+        _safe_export_subdir,
         _wait_until_generation_finishes,
         build_positive_prompt,
         format_lora_tag,
@@ -118,6 +122,9 @@ def main() -> None:
         check(resolved != ao, "AO sidecar is not treated as the map")
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
+
+    check(_safe_export_subdir("../secret") == "TextureSynthesisExports", "reject parent-path export folder")
+    check(_safe_export_subdir("PbrOut") == "PbrOut", "allow simple export folder names")
 
     from pbr_encoder import DCC_FILE_NAMES, build_pbr_pack  # noqa: WPS433
 

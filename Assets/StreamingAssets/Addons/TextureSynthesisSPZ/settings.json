@@ -8,5 +8,6 @@
   "export_subdir": "TextureSynthesisExports",
   "auto_export_after_gen": true,
   "auto_encode_pbr_after_batch": true,
-  "export_dilate": true
+  "export_dilate": true,
+  "normal_opengl": false
 }
