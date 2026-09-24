@@ -12,6 +12,14 @@ import threading
 import time
 
 
+def _rpc_ok(result) -> bool:
+    if isinstance(result, bool):
+        return result
+    if isinstance(result, dict):
+        return bool(result.get("success", False))
+    return False
+
+
 def tcp_port_accepting_connections(host: str, port: int, timeout: float = 0.35) -> bool:
     """
     True if something accepts TCP on host:port.
@@ -637,7 +645,7 @@ class StableDiffusionAPI:
         result = self._client._send_request("spz.cmd.set_positive_prompt", {
             "prompt": str(prompt)
         })
-        return result.get("success", False)
+        return _rpc_ok(result)
     
     def get_negative_prompt(self):
         """Get current negative prompt"""
@@ -656,19 +664,19 @@ class StableDiffusionAPI:
         result = self._client._send_request("spz.cmd.set_negative_prompt", {
             "prompt": str(prompt)
         })
-        return result.get("success", False)
+        return _rpc_ok(result)
     
     def trigger_generation(self, is_background=False):
         """Trigger texture generation"""
         result = self._client._send_request("spz.cmd.trigger_texture_generation", {
             "is_background": bool(is_background)
         })
-        return result.get("success", False)
+        return _rpc_ok(result)
     
     def stop_generation(self):
         """Stop current generation"""
         result = self._client._send_request("spz.cmd.stop_generation", {})
-        return result.get("success", False)
+        return _rpc_ok(result)
     
     def is_generating(self):
         """Check if generation is in progress"""
@@ -684,8 +692,12 @@ class StableDiffusionAPI:
     def is_connected(self):
         """Check if Stable Diffusion service is connected"""
         result = self._client._send_request("spz.cmd.is_sd_connected", {})
+        if isinstance(result, bool):
+            return result
+        if not isinstance(result, dict):
+            return False
         if result.get("success", False):
-            return result.get("connected", False)
+            return bool(result.get("connected", False))
         return False
 
     def mark_sd_disconnected(self):

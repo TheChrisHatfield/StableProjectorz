@@ -571,14 +571,18 @@ def _apply_prompts_and_generate(map_key: str, settings: dict) -> bool:
         _show(str(e))
         return False
     negative = build_negative_prompt(map_key)
-    if not sd.set_positive_prompt(positive):
-        _show("Could not set positive prompt")
-        return False
-    if not sd.set_negative_prompt(negative):
-        _show("Could not set negative prompt")
-        return False
-    if not sd.trigger_generation():
-        _show("Generate failed to start")
+    try:
+        if not sd.set_positive_prompt(positive):
+            _show("Could not set positive prompt")
+            return False
+        if not sd.set_negative_prompt(negative):
+            _show("Could not set negative prompt")
+            return False
+        if not sd.trigger_generation():
+            _show("Generate failed to start")
+            return False
+    except Exception as e:
+        _show(f"Could not start generation: {e}")
         return False
     label = MAP_TYPES[map_key]["label"]
     _show(f"Generating {label} map…")
@@ -1171,11 +1175,12 @@ def register() -> None:
 
 
 def unregister() -> None:
-    global _panel, _el, _run_epoch, _batch_thread
+    global _panel, _el, _run_epoch, _batch_thread, _pipeline_busy
     with _batch_lock:
         _run_epoch += 1
         _batch_stop.set()
         _batch_thread = None
+        _pipeline_busy = False
     _panel = None
     _el = {}
     print(f"[{ADDON_ID}] unregistered")

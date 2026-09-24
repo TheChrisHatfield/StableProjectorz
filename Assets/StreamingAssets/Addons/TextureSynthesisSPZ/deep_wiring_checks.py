@@ -51,6 +51,8 @@ def main() -> None:
     check("export_projection_textures_to_path" in init, "headless UV export RPC")
     check("trigger_generation" in init, "calls SPZ generate")
     check("get_positive_prompt" in init, "map gen reads the live right-hand prompt before injecting")
+    check("Could not start generation" in init, "prompt/trigger RPC exceptions must toast instead of dying in the worker")
+    check("global _panel, _el, _run_epoch, _batch_thread, _pipeline_busy" in init, "unregister must drop the pipeline claim")
     check("Could not read the live prompt" in init, "failed get_positive_prompt must not substitute Subject")
     check("for piece in _split_prompt_bits(extra)" in init, "map extra is split so trigger tokens are not duplicated")
     check("set_positive_prompt" in init and "set_negative_prompt" in init, "prompt RPC path")
@@ -79,7 +81,7 @@ def main() -> None:
     spz_path = os.path.normpath(os.path.join(_ROOT, "..", "..", "AddonSystem", "spz.py"))
     if os.path.isfile(spz_path):
         spz_txt = _read(spz_path)
-        check("export_projection_textures_to_path" in spz_txt, "spz.py export to path")
+        check("def _rpc_ok(" in spz_txt, "RPC success helper does not .get() a non-dict result")
         check('"spz.cmd.export_projection_textures_to_path"' in spz_txt, "to-path UV export uses the 300s long-op socket timeout")
         check("def add_art_icon(" in spz_txt, "spz.py Panel.add_art_icon")
         check("isinstance(result, str)" in spz_txt, "get_positive_prompt accepts a raw string result")
