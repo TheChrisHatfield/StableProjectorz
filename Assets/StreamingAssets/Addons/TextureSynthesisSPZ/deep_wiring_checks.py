@@ -59,6 +59,7 @@ def main() -> None:
     check("_wait_until_generation_finishes" in init, "wait requires gen to run then finish")
     check("_resolve_written_png" in init, "UDIM tile names resolve after export")
     check("if ok:\n        _raw_exports" not in init, "no false-success export without a file")
+    check("Long-op socket timeout is 300s" in init, "do not retry a 300s UV export timeout 40 times")
     check("TCP can return success a beat before the PNG is visible" in init, "export keeps polling after RPC success until the PNG exists")
     check("unknown_polls" in init, "generation wait must not treat RPC exceptions as idle")
     check("_try_claim_pipeline" in init, "pipeline claim blocks overlapping gens")

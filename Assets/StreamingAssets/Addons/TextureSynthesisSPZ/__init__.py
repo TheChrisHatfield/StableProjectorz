@@ -363,11 +363,14 @@ def _export_map_to_disk(map_key: str, settings: dict) -> Optional[str]:
                 print(f"[{ADDON_ID}] export failed: {e}")
                 ok = False
                 last_err = str(e)
+                # Long-op socket timeout is 300s; do not stack forty of those.
+                if "timed out" in last_err.lower() or "timeout" in last_err.lower():
+                    break
             written = _resolve_written_png(path) if ok else None
             if written:
                 _record_raw_export(map_key, written)
                 return written
-            last_err = "no PNG written" if ok else "busy"
+            last_err = "no PNG written" if ok else last_err if last_err else "busy"
         if ok:
             # TCP can return success a beat before the PNG is visible; do not abort the wait.
             for _ in range(24):
