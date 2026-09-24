@@ -45,19 +45,20 @@ namespace spz {
 	// interruptCurrentFly: retarget an in-flight lerp instead of dropping the request. Callers that only
 	// restore a saved POV keep the old behaviour; repeatable controls (viewport axis gizmo) opt in so a
 	// second click is not silently ignored.
-	public void Restore_CameraPlacement(CameraPovInfo povInfo, Vector3 selectedModel_pos, bool interruptCurrentFly=false){
+	public bool Restore_CameraPlacement(CameraPovInfo povInfo, Vector3 selectedModel_pos, bool interruptCurrentFly=false){
         
 	        if(_lerpFlyCamera_crtn!=null){
-	            if(!interruptCurrentFly){ return; }//avoids initiating it twice, because might already be reparented, etc.
+	            if(!interruptCurrentFly){ return false; }//avoids initiating it twice, because might already be reparented, etc.
 	            StopCurrentLerpAndRestoreParent();
 	        }
-	        if(Coroutines_MGR.instance == null || _tempPivot == null){ return; }
+	        if(Coroutines_MGR.instance == null || _tempPivot == null){ return false; }
         
 	        Vector3 destinPos    = povInfo.camera_pos;
 	        Quaternion destinRot = povInfo.camera_rot;
 	        Vector3 orbitAround  = selectedModel_pos;
 	        _lerpFlyCamera_crtn = Coroutines_MGR.instance.StartCoroutine( LerpFlyCamera_crtn(destinPos, orbitAround, destinRot, 
 	                                                                                        dur:_restorationDur, skip_and_onlyDoEvent:false) );
+	        return true;
 	    }
 
 
@@ -73,10 +74,14 @@ namespace spz {
 	            }
 	        }
 
-	        if(!forceTheFocus  &&  (Keyboard.current == null || Keyboard.current.fKey.wasPressedThisFrame==false)){ return; }
-	        if(!forceTheFocus  &&  KeyMousePenInput.isSomeInputFieldActive()){ return; }//maybe typing a prompt
-	        if(KeyMousePenInput.isKey_CtrlOrCommand_pressed()){ return; }
-	        if(KeyMousePenInput.isKey_Shift_pressed()){ return; }
+	        // Same as Frame_Bounds_maybe: import / forceTheFocus must not drop because the user is holding
+	        // Ctrl/Shift from paint or orbit. Keyboard F still requires the F-key and no modifiers.
+	        if(!forceTheFocus){
+	            if(Keyboard.current == null || Keyboard.current.fKey.wasPressedThisFrame==false){ return; }
+	            if(KeyMousePenInput.isSomeInputFieldActive()){ return; }
+	            if(KeyMousePenInput.isKey_CtrlOrCommand_pressed()){ return; }
+	            if(KeyMousePenInput.isKey_Shift_pressed()){ return; }
+	        }
 	        var dimSel = DimensionMode_MGR.instance;
 	        if(dimSel != null && dimSel.is_3d_navigation_allowed == false){  return; }
 	        if(ModelsHandler_3D.instance == null){ return; }

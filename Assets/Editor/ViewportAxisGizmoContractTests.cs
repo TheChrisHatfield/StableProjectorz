@@ -440,9 +440,11 @@ public sealed class ViewportAxisGizmoContractTests {
 		Assert.That(body, Does.Contain("Coroutines_MGR.instance == null"),
 			"Overview must not NRE if the coroutine host is not in the scene yet.");
 
-		int restore = focus.IndexOf("public void Restore_CameraPlacement(", StringComparison.Ordinal);
+		int restore = focus.IndexOf("public bool Restore_CameraPlacement(", StringComparison.Ordinal);
 		Assert.That(restore, Is.GreaterThan(0));
 		string restoreBody = focus.Substring(restore, Math.Min(1100, focus.Length - restore));
+		Assert.That(restoreBody, Does.Contain("return false"),
+			"Restore must report failure so axis snap cannot claim success after a silent no-op.");
 		Assert.That(restoreBody, Does.Contain("Coroutines_MGR.instance == null"),
 			"Axis snap uses Restore_CameraPlacement — a missing coroutine host must no-op, not NRE.");
 		Assert.That(restoreBody, Does.Contain("_tempPivot == null"),
@@ -469,6 +471,8 @@ public sealed class ViewportAxisGizmoContractTests {
 		int focusSel = focus.IndexOf("public void Focus_Selection_maybe(", StringComparison.Ordinal);
 		Assert.That(focusSel, Is.GreaterThan(0));
 		string focusSelBody = focus.Substring(focusSel, Math.Min(2200, focus.Length - focusSel));
+		Assert.That(focusSelBody, Does.Contain("if(!forceTheFocus){"),
+			"Import forceTheFocus must skip F-key / Ctrl / Shift the same way the lantern does.");
 		Assert.That(focusSelBody, Does.Contain("dimSel != null"),
 			"F-key must not NRE when DimensionMode is not in the scene (same contract as Frame_Bounds_maybe).");
 		Assert.That(focusSelBody, Does.Contain("ModelsHandler_3D.instance == null"),
@@ -484,6 +488,8 @@ public sealed class ViewportAxisGizmoContractTests {
 			"With nothing selected, snap must orbit the loaded scene — not silent world origin.");
 		Assert.That(ops, Does.Contain("ResolveSnapFraming"),
 			"Axis snap must keep the current view depth, not the straight-line distance that recenters onto a home radius.");
+		Assert.That(ops, Does.Contain("return focus.Restore_CameraPlacement"),
+			"TrySnapToAxis success must be Restore actually starting, not a leftover true after a silent no-op.");
 		Assert.That(ops, Does.Contain("Coroutines_MGR.instance == null"),
 			"TrySnapToAxis must not report success when Restore_CameraPlacement will no-op.");
 		Assert.That(ViewportAxisGizmo_CameraOps.ResolvePivot(), Is.EqualTo(Vector3.zero),
@@ -511,6 +517,12 @@ public sealed class ViewportAxisGizmoContractTests {
 
 		string focus = ReadRepo("Assets/_gm/Features/Camera/Navigation/CameraFocus.cs");
 		Assert.That(focus, Does.Contain("public void InterruptCurrentFly()"));
+
+		string orbit = ReadRepo("Assets/_gm/Features/Camera/Navigation/CameraOrbit.cs");
+		Assert.That(orbit, Does.Contain("if (_tempPivot == null)"),
+			"Alt+Ctrl face-snap must not NRE if the orbit selfie-stick has not been created yet.");
+		Assert.That(orbit, Does.Contain("Destroy(_tempPivot.gameObject)"),
+			"Orbit temp pivot must not leak when the view camera is destroyed.");
 	}
 
 	[Test]

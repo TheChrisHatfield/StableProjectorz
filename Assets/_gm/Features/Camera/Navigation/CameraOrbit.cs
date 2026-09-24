@@ -124,6 +124,7 @@ namespace spz {
 
 	    //allows to face the camera towards the 6 sides of the world. 
 	    void SnapCameraDirection(ref Bounds bounds){
+	        if (_tempPivot == null) { return; }
 	        Vector3 closestDirection = nearest45DegreeDir(transform.forward);
 	        //see if we picked vertical axis
 	        bool isUp =  Mathf.Approximately(closestDirection.y,1);
@@ -232,6 +233,10 @@ namespace spz {
 	    void OnDestroy(){
 	        StopOrbit_ifWas();
 	        Update_callbacks_MGR.navigation -= OnUpdate;
+	        if (_tempPivot != null) {
+		        Destroy(_tempPivot.gameObject);
+		        _tempPivot = null;
+	        }
 	    }
 
 	    void OnDisable(){

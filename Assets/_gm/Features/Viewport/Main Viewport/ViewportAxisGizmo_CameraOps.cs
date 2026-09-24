@@ -101,8 +101,7 @@ namespace spz {
 			Quaternion destRot = ViewportAxisGizmo_Math.CameraRotationForAxis(snapAxis);
 			var pov = new CameraPovInfo(true, destPos, destRot, ResolveFov(cam), cam._projectionMat_center);
 			// Clicking a second axis mid-flight must retarget, not be dropped on the floor.
-			focus.Restore_CameraPlacement(pov, framed, interruptCurrentFly: true);
-			return true;
+			return focus.Restore_CameraPlacement(pov, framed, interruptCurrentFly: true);
 		}
 
 		static Vector3 _lockedGizmoPivot;
