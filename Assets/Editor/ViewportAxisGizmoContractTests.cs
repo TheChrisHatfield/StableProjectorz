@@ -481,8 +481,15 @@ public sealed class ViewportAxisGizmoContractTests {
 			"skip-only focus must clear isFlyingCamera; yield break alone leaves Restore/F-key blocked.");
 		Assert.That(lerpBody, Does.Contain("dur < 0.01f"),
 			"A zero restoration duration must not divide unscaledTime by 0 and never release isFlyingCamera.");
+		Assert.That(focus, Does.Contain("elapsed01 >= 1f"),
+			"The fly must end when elapsed time passes the duration — float == 1 never hits and isFlyingCamera stays true.");
 		Assert.That(focus, Does.Contain("FramingDistance("),
 			"F / lantern must not teleport the camera to +Z just to compute a FOV distance.");
+		int editMode = focus.IndexOf("void OnStartEditMode_MultiView(", StringComparison.Ordinal);
+		Assert.That(editMode, Is.GreaterThan(0));
+		string editBody = focus.Substring(editMode, Math.Min(700, focus.Length - editMode));
+		Assert.That(editBody, Does.Contain("if (_tempPivot == null)"),
+			"Multiview reparent during a fly must not NRE if the selfie-stick is already gone.");
 
 		int focusSel = focus.IndexOf("public void Focus_Selection_maybe(", StringComparison.Ordinal);
 		Assert.That(focusSel, Is.GreaterThan(0));

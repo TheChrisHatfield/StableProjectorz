@@ -212,7 +212,7 @@ namespace spz {
 	            yield break;
 	        }
 	        if (dur < 0.01f) {
-		        dur = 0.01f; // unscaledTime / 0 never reaches elapsed01 == 1, so the fly never releases.
+		        dur = 0.01f; // unscaledTime / 0 never reaches elapsed01 >= 1, so the fly never releases.
 	        }
         
 	        Quaternion pivotFromRot, pivotToRot;//rotation of our parent (like a selfie-stick)
@@ -260,7 +260,7 @@ namespace spz {
 	            };
 
 	            yield return null;
-	            if(elapsed01 == 1){ break; }
+	            if(elapsed01 >= 1f){ break; }
 	        }//end while
 
 	        _corotineCode_run_durUpdate?.Invoke();//make sure that final iter runs fine.
@@ -298,12 +298,14 @@ namespace spz {
 
      
 	    void OnStartEditMode_MultiView(MultiView_StartEditMode_Args args){
+	        if (_tempPivot == null) { return; }
 	        Transform forcedParent = transform.parent;
 	        if(_lerpFlyCamera_crtn != null){  transform.SetParent(_tempPivot, worldPositionStays:true);  } 
 	        _tempPivot.SetParent(forcedParent, worldPositionStays: true);
 	    }
 
 	    void OnStop2EditMode_MultiView(){
+	        if (_tempPivot == null) { return; }
 	        Transform forcedParent = transform.parent;
 	        if(_lerpFlyCamera_crtn !=null){  transform.SetParent(_tempPivot, worldPositionStays: true);  }
 	        _tempPivot.SetParent(forcedParent, worldPositionStays:true);
