@@ -312,11 +312,12 @@ def register() -> None:
         "on_auto_connect",
     )
 
-    fold_id = _panel.add_foldout("More", start_open=False)
+    fold_id = _panel.add_foldout("More", start_open=True)
     if fold_id:
         more = type(_panel)(_panel._client, fold_id, ADDON_ID)
         more.add_button("Refresh status", "refresh_status")
         more.add_button("Save settings", "save_settings")
+        _panel.collapse_foldout(fold_id)
     else:
         _panel.add_button("Refresh status", "refresh_status")
         _panel.add_button("Save settings", "save_settings")

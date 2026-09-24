@@ -48,6 +48,8 @@ public sealed class CloudInferenceDisconnectServContractTests {
 		string sock = File.ReadAllText(sockPath);
 		Assert.That(init, Does.Contain("mark_sd_disconnected"));
 		Assert.That(init, Does.Contain("disconnect_cloud"));
+		Assert.That(init, Does.Contain("add_foldout(\"More\", start_open=True)"));
+		Assert.That(init, Does.Contain("collapse_foldout(fold_id)"));
 		Assert.That(sock, Does.Contain("spz.cmd.mark_sd_disconnected"));
 		Assert.That(sock, Does.Contain("MarkSdDisconnected"));
 	}

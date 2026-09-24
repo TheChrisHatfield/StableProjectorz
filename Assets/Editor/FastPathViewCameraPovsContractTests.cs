@@ -52,9 +52,15 @@ public sealed class FastPathViewCameraPovsContractTests {
 		Assert.That(File.Exists(initPy), Is.True, initPy);
 		string src = File.ReadAllText(initPy);
 		Assert.That(src, Does.Contain("MultiviewManagerSPZ"));
-		Assert.That(src, Does.Contain("_preset_name_from_panel"));
-		Assert.That(src, Does.Contain("_pre_isolate_snapshot = None"));
+		Assert.That(src, Does.Contain("SPZ Multiview Manager"));
+		Assert.That(src, Does.Contain("focus_dial"));
+		Assert.That(src, Does.Contain("solo_focused_view"));
+		Assert.That(src, Does.Contain("save_focused_bookmark"));
 		Assert.That(src, Does.Contain("slot_bookmarks.json"));
 		Assert.That(src, Does.Contain("presets.json"));
+		Assert.That(src, Does.Contain("add_foldout(\"Layout presets\", start_open=True)"));
+		Assert.That(src, Does.Contain("collapse_foldout(lay)"));
+		Assert.That(src, Does.Not.Contain("Apply count"));
+		Assert.That(src, Does.Not.Contain("isolate_view_1"));
 	}
 }
