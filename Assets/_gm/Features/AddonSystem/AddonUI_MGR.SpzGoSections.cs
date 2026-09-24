@@ -133,7 +133,15 @@ namespace spz {
 		/// <summary>
 		/// Hide a foldout's content after its widgets have been built. Used so sections can seed their
 		/// Settings into a live hierarchy and then honour the collapsed-by-default contract (R4).
+		/// Adding TMP under an inactive drop-tab leaves labels without a usable rect.
 		/// </summary>
+		public bool CollapseFoldout(string contentElementId) {
+			var content = FindUIElement(contentElementId);
+			if (content == null) return false;
+			CollapseFoldoutContent(content);
+			return true;
+		}
+
 		static void CollapseFoldoutContent(GameObject content) {
 			if (content == null) return;
 			content.SetActive(false);

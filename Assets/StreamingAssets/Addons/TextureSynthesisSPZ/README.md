@@ -6,7 +6,7 @@ Friendly buttons for the **texture-synthesis-3d-base-condensed** SDXL LoRA insid
 
 1. **Use SDXL in Forge/Neo** — this LoRA does not work on Flux/Klein-only setups.
 2. **Download the LoRA** and put the `.safetensors` file in your Forge **LoRA** folder.
-3. **Match the name** — default panel LoRA name is `texture-synthesis-3d-base-condensed` (filename without `.safetensors`).
+3. **LoRA file** — put `texture-synthesis-3d-base-condensed.safetensors` in Forge’s LoRA folder. The add-on always injects that filename unless you open **Advanced** and type a different one (blank still falls back to the default).
 4. **Enable the add-on** — Add-on Manager → **Texture Synthesis (SDXL LoRA)** → Load.
 5. **Open the ribbon tab** and keep **depth ControlNet** on for projection work.
 
@@ -27,4 +27,4 @@ Converts AI exports into DCC-friendly names and formats (OpenGL normals, graysca
 
 - After editing the add-on on disk, use **Load addons now** so Python re-imports (hot HTTP reload now invalidates bytecode).
 - Generation size **1024** is the usual SDXL sweet spot.
-- If the LoRA does nothing, the name in the panel almost always does not match the file on disk.
+- If the LoRA does nothing, open **Advanced** and check **LoRA filename** matches the file on disk (no `.safetensors`). A cleared field still uses the condensed default.

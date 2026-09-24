@@ -33,7 +33,11 @@ def main() -> None:
     check('subject or base["subject"]' not in init, "cleared subject must not silently become the default subject")
     check("_raw_png_path(settings, map_key, create=True)" in init, "mkdir only when actually exporting")
     check("os.makedirs(raw_dir, exist_ok=True)" in init, "export still creates the raw folder")
-    check("generate_albedo" in init and "generate_all_maps" in init, "button callbacks exported")
+    check('add_foldout("Advanced", start_open=True)' in init, "Advanced is seeded open so LoRA filename TMP gets a real rect")
+    check("collapse_foldout(adv)" in init, "Advanced collapses after widgets so LoRA filename is not on the main strip")
+    check("if adv else _panel" not in init, "failed Advanced foldout must not dump LoRA filename onto the main panel")
+    check('_panel.add_text_input("LoRA name"' not in init, "LoRA filename is not a top-level field that is easy to erase")
+    check("keep_blank=False" in init and "_resolve_lora_name" in init, "blank LoRA filename falls back to the condensed default")
     check("add_art_icon(" in init, "map types use labeled art-icon cells")
     check("add_art_icon_row(" in init, "art-icon grid on the ribbon panel")
     check("set_art_icon_image" in init, "exported PNG refreshes the map cell")
@@ -85,6 +89,7 @@ def main() -> None:
         check("def _rpc_ok(" in spz_txt, "RPC success helper does not .get() a non-dict result")
         check('"spz.cmd.export_projection_textures_to_path"' in spz_txt, "to-path UV export uses the 300s long-op socket timeout")
         check("def add_art_icon(" in spz_txt, "spz.py Panel.add_art_icon")
+        check("def collapse_foldout(" in spz_txt, "spz.py can collapse a drop-tab after seeding widgets")
         check("isinstance(result, str)" in spz_txt, "get_positive_prompt accepts a raw string result")
         check("isinstance(result, dict)" in spz_txt, "get_positive_prompt does not .get() a non-dict RPC result")
         check("def add_art_icon_row(" in spz_txt, "spz.py Panel.add_art_icon_row")
@@ -104,6 +109,7 @@ def main() -> None:
         check("spz.cmd.export_projection_textures_to_path" in sock, "TCP handles to-path UV export")
         check("Texture-only exports never write an FBX" in sock, "texture-only success is not mesh-written")
         check("spz.ui.add_art_icon" in sock and "spz.ui.add_art_icon_row" in sock, "TCP hosts art-icon RPCs")
+        check("spz.ui.collapse_foldout" in sock, "TCP can collapse a drop-tab after widgets are seeded")
         check("spz.ui.set_art_icon_image" in sock, "TCP can set art-icon preview PNG")
 
     fast_path = os.path.normpath(
@@ -114,7 +120,9 @@ def main() -> None:
         check("sdHub._generating || sdHub._finalPreparations_beforeGen" in fast, "IsGenerating counts prep")
 
     from __init__ import (  # noqa: WPS433
+        _DEFAULT_LORA_NAME,
         _pip_err_tail,
+        _resolve_lora_name,
         _resolve_written_png,
         _safe_export_subdir,
         _wait_until_generation_finishes,
@@ -132,6 +140,12 @@ def main() -> None:
     pos = build_positive_prompt("albedo", settings)
     check("colormap, albedo map, muted realistic colors" in pos, "albedo basis tokens")
     check("lora:texture-synthesis-3d-base-condensed:1" in pos, "plain condensed LoRA tag")
+    check(_resolve_lora_name("") == _DEFAULT_LORA_NAME, "empty LoRA filename resolves to the condensed default")
+    check(
+        "lora:texture-synthesis-3d-base-condensed:1"
+        in build_positive_prompt("albedo", {**settings, "lora_name": "  "}),
+        "erased LoRA filename still injects the condensed tag",
+    )
     check("bald male character" in pos, "subject in prompt")
     check("a front right view" not in pos, "empty view phrase is omitted")
     live = (

@@ -91,6 +91,7 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 		Assert.That(sock, Does.Contain("spz.ui.add_art_icon"));
 		Assert.That(sock, Does.Contain("spz.ui.add_art_icon_row"));
 		Assert.That(sock, Does.Contain("spz.ui.set_art_icon_image"));
+		Assert.That(sock, Does.Contain("spz.ui.collapse_foldout"));
 		Assert.That(sock, Does.Contain("[\"addon_rpc_version\"] = \"1.18\""));
 		string ribbon = Read("Assets", "_gm", "Layouts", "RightPanel", "CommandRibbon_UI.cs");
 		Assert.That(ribbon, Does.Contain("RefreshAddonPanelLayoutWhenShown(addonId)"),
@@ -99,6 +100,7 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 		Assert.That(py, Does.Contain("def add_art_icon("));
 		Assert.That(py, Does.Contain("def add_art_icon_row("));
 		Assert.That(py, Does.Contain("def set_art_icon_image("));
+		Assert.That(py, Does.Contain("def collapse_foldout("));
 	}
 
 	[Test]
@@ -127,6 +129,12 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 			"RPC prompt payloads may be dicts; unwrap before merge.");
 		Assert.That(init, Does.Contain("Could not read the live prompt"),
 			"Failed prompt read must fail closed instead of substituting Subject.");
+		Assert.That(init, Does.Contain("add_foldout(\"Advanced\", start_open=True)"),
+			"LoRA filename TMP must be parented while the Advanced drop-tab is still active.");
+		Assert.That(init, Does.Contain("collapse_foldout(adv)"),
+			"Advanced must collapse after seed so LoRA filename is not on the main strip.");
+		Assert.That(init, Does.Contain("def _resolve_lora_name("),
+			"Blank LoRA filename must fall back to the condensed default.");
 	}
 
 	[Test]

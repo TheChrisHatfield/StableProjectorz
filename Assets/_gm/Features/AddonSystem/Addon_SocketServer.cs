@@ -747,6 +747,7 @@ namespace spz {
 			var ui = new JArray {
 				"spz.ui.add_button", "spz.ui.add_art_icon", "spz.ui.add_art_icon_row", "spz.ui.add_dropdown", "spz.ui.add_foldout", "spz.ui.add_host_sections",
 				"spz.ui.add_slider", "spz.ui.add_text_input", "spz.ui.add_toggle",
+				"spz.ui.collapse_foldout",
 				"spz.ui.attach_viewport_axis_gizmo",
 				"spz.ui.attach_viewport_fullview_toggle",
 				"spz.ui.apply_theme", "spz.ui.create_panel", "spz.ui.get_theme", "spz.ui.get_value",
@@ -2683,6 +2684,17 @@ namespace spz {
 							result["error"] = "Failed to create foldout";
 						}
 						break;
+
+					case "spz.ui.collapse_foldout": {
+						// Seed widgets while the drop-tab is open, then collapse — inactive parents
+						// leave TMP labels without a usable rect (same contract as SPZ GO Settings).
+						string foldContentId = @params["element_id"]?.ToString() ?? "";
+						bool collapsed = !string.IsNullOrEmpty(foldContentId) && uiMgr.CollapseFoldout(foldContentId);
+						result["success"] = collapsed;
+						if (!collapsed)
+							result["error"] = "Failed to collapse foldout";
+						break;
+					}
 
 					case "spz.ui.add_host_sections": {
 						addonId = @params["addon_id"]?.ToString() ?? "";

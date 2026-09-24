@@ -31,6 +31,7 @@ except ImportError:
 
 ADDON_ID = "TextureSynthesisSPZ"
 ADDON_TITLE = "Texture Synthesis"
+_DEFAULT_LORA_NAME = "texture-synthesis-3d-base-condensed"
 
 _SETTINGS_PATH = os.path.join(_root, "settings.json")
 
@@ -46,7 +47,7 @@ _run_epoch = 0
 _pillow_busy = False
 
 _DEFAULT_SETTINGS = {
-    "lora_name": "texture-synthesis-3d-base-condensed",
+    "lora_name": _DEFAULT_LORA_NAME,
     "lora_weight": 1.0,
     "view_phrase": "",
     "subject": (
@@ -175,7 +176,7 @@ def _load_settings() -> dict:
         settings["lora_weight"] = float(settings.get("lora_weight", 1.0))
     except (TypeError, ValueError):
         settings["lora_weight"] = 1.0
-    settings["lora_name"] = str(settings.get("lora_name", "") or "").strip()
+    settings["lora_name"] = _resolve_lora_name(settings.get("lora_name"))
     settings["view_phrase"] = str(settings.get("view_phrase", "") or "").strip()
     settings["subject"] = str(settings.get("subject", "") or "").strip()
     settings["lora_tag_style"] = str(settings.get("lora_tag_style", "plain") or "plain")
@@ -193,6 +194,12 @@ def _load_settings() -> dict:
     return settings
 
 
+def _resolve_lora_name(raw: Any) -> str:
+    """Blank LoRA filename always falls back to the condensed texture LoRA — never generate without it."""
+    name = str(raw or "").strip()
+    return name or _DEFAULT_LORA_NAME
+
+
 def _panel_bool(key: str, default: bool) -> bool:
     val = _panel_value(key, default)
     if isinstance(val, bool):
@@ -205,9 +212,11 @@ def _panel_bool(key: str, default: bool) -> bool:
 
 
 def _save_settings_file(settings: dict) -> None:
+    payload = dict(settings)
+    payload["lora_name"] = _resolve_lora_name(payload.get("lora_name"))
     try:
         with open(_SETTINGS_PATH, "w", encoding="utf-8") as f:
-            json.dump(settings, f, indent=2)
+            json.dump(payload, f, indent=2)
     except Exception as e:
         print(f"[{ADDON_ID}] Failed to save settings: {e}")
 
@@ -255,7 +264,7 @@ def _read_panel_settings() -> dict:
     except (TypeError, ValueError):
         weight = base["lora_weight"]
     return {
-        "lora_name": _panel_text("lora_name", base["lora_name"], keep_blank=True),
+        "lora_name": _resolve_lora_name(_panel_text("lora_name", base["lora_name"], keep_blank=False)),
         "lora_weight": max(0.0, min(2.0, weight)),
         "view_phrase": _panel_text("view_phrase", base["view_phrase"], keep_blank=True),
         "subject": _panel_text("subject", base["subject"], keep_blank=True),
@@ -503,7 +512,7 @@ def build_positive_prompt(map_key: str, settings: dict, existing: str = "") -> s
     existing = _coerce_live_prompt(existing)
     if not existing and not subject:
         raise ValueError("subject is empty")
-    lora_name = settings.get("lora_name", "")
+    lora_name = _resolve_lora_name(settings.get("lora_name"))
     lora = format_lora_tag(
         lora_name,
         float(settings.get("lora_weight", 1.0)),
@@ -1104,11 +1113,16 @@ def register() -> None:
     _el = {}
 
     _el["subject"] = _panel.add_text_input("Subject", settings["subject"])
-    _el["lora_name"] = _panel.add_text_input("LoRA name", settings["lora_name"])
-    _el["lora_weight"] = _panel.add_slider("LoRA weight", 0.0, 2.0, float(settings["lora_weight"]))
     _el["view_phrase"] = _panel.add_text_input("View phrase", settings["view_phrase"])
     _el["asset_name"] = _panel.add_text_input("Asset name", settings["asset_name"])
     _el["export_subdir"] = _panel.add_text_input("Export folder", settings["export_subdir"])
+
+    adv = _panel.add_foldout("Advanced", start_open=True)
+    if adv:
+        adv_host = type(_panel)(_panel._client, adv, ADDON_ID)
+        _el["lora_name"] = adv_host.add_text_input("LoRA filename", settings["lora_name"])
+        _el["lora_weight"] = adv_host.add_slider("LoRA weight", 0.0, 2.0, float(settings["lora_weight"]))
+        _panel.collapse_foldout(adv)
 
     out = _panel.add_foldout("Export & PBR", start_open=True)
     out_host = _panel

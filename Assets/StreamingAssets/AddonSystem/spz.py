@@ -1425,6 +1425,7 @@ class Panel:
 
         Returns the element id of the drop-tab's CONTENT, so widgets added with that
         id as ``panel_id`` land inside the fold rather than beside it.
+        Seed child widgets while the fold is open, then call ``collapse_foldout``.
         """
         result = self._client._send_request("spz.ui.add_foldout", {
             "addon_id": self._addon_id,
@@ -1432,9 +1433,18 @@ class Panel:
             "label": str(label),
             "open": bool(start_open),
         })
-        if result.get("success", False):
+        if isinstance(result, dict) and result.get("success"):
             return result.get("element_id", None)
         return None
+
+    def collapse_foldout(self, content_element_id):
+        """Collapse a drop-tab after its widgets were built while it was open."""
+        if not content_element_id:
+            return False
+        result = self._client._send_request("spz.ui.collapse_foldout", {
+            "element_id": str(content_element_id),
+        })
+        return _rpc_ok(result)
 
     def add_host_sections(self, host_id=None):
         """Build the SPZ GO DCC host sections in this panel (rpc 1.16+).
