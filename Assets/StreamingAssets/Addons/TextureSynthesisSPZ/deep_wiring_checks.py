@@ -144,9 +144,15 @@ def main() -> None:
         _bit_is_foreign_map_prose,
         _is_lora_tag_for,
         _MAP_DENOISE_FLOOR,
+        _NON_ALBEDO_DENOISE,
         _denoising_from_options,
         _denoise_target,
         _png_fingerprint,
+        _park_plan,
+        _snip_appearance,
+        _cn_model_parks_for_non_albedo,
+        _apply_consistency_gate,
+        _restore_consistency_gate,
     )
 
     settings = {
@@ -227,6 +233,12 @@ def main() -> None:
     from_subject = build_positive_prompt("normal", {**settings, "subject": _DEFAULT_SETTINGS["subject"]})
     check("professional albedo texture" not in from_subject, "Subject albedo clause must not ride along on other maps")
     check("bald male character" in from_subject, "non-albedo gen still keeps the character description")
+    check("warm skin" not in from_subject, "skin-tone albedo prose stays off normal/roughness/metal maps")
+    check("hand-painted" not in from_subject, "hand-painted albedo wording stays off the other maps")
+    check(
+        "warm skin" in build_positive_prompt("albedo", {**settings, "subject": _DEFAULT_SETTINGS["subject"]}),
+        "albedo gen keeps the skin prompt the portrait needs",
+    )
     check(
         "professional albedo texture"
         in build_positive_prompt("albedo", {**settings, "subject": _DEFAULT_SETTINGS["subject"]}),
@@ -349,7 +361,81 @@ def main() -> None:
     check(DCC_FILE_NAMES.get("specular") == "Specular.png", "DCC specular name")
     check(PACK_LABEL_MAP.get("specular") == "specular", "Painter pack labels include specular")
     check(callable(pillow_available), "encoder retries Pillow import after pip")
-    check('"version": "0.4.2"' in _read(os.path.join(_ROOT, "addon.json")), "add-on catalog version matches re-think floor")
+    check('"version": "0.4.3"' in _read(os.path.join(_ROOT, "addon.json")), "add-on catalog version matches albedo ControlNet gate")
+    check("def _apply_consistency_gate" in init, "non-albedo maps park IP-Adapter and restore it after")
+    check('if map_key == "albedo"' in init, "albedo keeps the user's ControlNet and re-think")
+    live_units = [
+        {"index": 0, "model": "diffusers_xl_depth_full", "enabled": True, "weight": 1.0},
+        {"index": 1, "model": "ip-adapter-plus_sdxl_vit-h", "enabled": True, "weight": 0.3},
+        {"index": 2, "model": "ip-adapter-plus-face_sdxl_vit-h", "enabled": True, "weight": 1.09},
+    ]
+    parked = _park_plan(live_units)
+    check([u["index"] for u in parked] == [1, 2], "depth stays; both IP-Adapter units park")
+    check(not _cn_model_parks_for_non_albedo("diffusers_xl_depth_full"), "depth ControlNet is not appearance lock")
+    check(_park_plan([{"index": 1, "model": "ip-adapter-plus_sdxl_vit-h", "enabled": False, "weight": 0.3}]) == [], "a disabled IP-Adapter is left alone")
+    check(_denoise_target(0.6, _NON_ALBEDO_DENOISE) == _NON_ALBEDO_DENOISE, "non-albedo re-think floor is above the albedo reprint range")
+    check(_snip_appearance("smooth warm skin tones across head and body", "normal") == "", "skin clause drops on a normal map")
+    check("bald male" in _snip_appearance("full-body stylized hand-painted texture of a bald male character", "normal"), "character name survives the appearance snip")
+    check("hand-painted" in _snip_appearance("hand-painted bald male", "albedo"), "albedo snip is a no-op")
+
+    class _GateSd:
+        def __init__(self):
+            self.positive = "warm skin, bald male character"
+            self.negative = "blurry"
+            self.sets = []
+
+        def get_positive_prompt(self):
+            return self.positive
+
+        def get_negative_prompt(self):
+            return self.negative
+
+        def set_positive_prompt(self, prompt):
+            self.sets.append(("positive", prompt))
+            self.positive = prompt
+            return True
+
+        def set_negative_prompt(self, prompt):
+            self.sets.append(("negative", prompt))
+            self.negative = prompt
+            return True
+
+        def get_generation_options(self):
+            return {"success": True, "denoising_strength": 0.95}
+
+        def controlnet_unit_count(self):
+            return {"success": True, "count": 1}
+
+        def get_controlnet_model(self, index):
+            return {"success": True, "model": "ip-adapter-plus-face_sdxl_vit-h"}
+
+        def get_controlnet_enabled(self, index):
+            return {"success": True, "enabled": True}
+
+        def get_controlnet_weight(self, index):
+            return {"success": True, "weight": 1.09}
+
+        def set_controlnet_enabled(self, index, enabled):
+            self.sets.append(("cn", index, enabled))
+            return True
+
+        def set_controlnet_weight(self, index, weight):
+            self.sets.append(("cnw", index, weight))
+            return True
+
+    gate_sd = _GateSd()
+    albedo_snap = _apply_consistency_gate(gate_sd, "albedo")
+    check(albedo_snap.get("prompts") is None, "albedo does not snapshot or replace the portrait prompt")
+    check(gate_sd.sets == [], "albedo does not touch ControlNet")
+    normal_snap = _apply_consistency_gate(gate_sd, "normal")
+    check(normal_snap["prompts"]["positive"] == "warm skin, bald male character", "normal remembers the albedo prompt")
+    check(("cn", 0, False) in gate_sd.sets, "normal parks the IP-Adapter unit")
+    gate_sd.positive = "normalmap, black and white"
+    gate_sd.negative = "color, photograph"
+    _restore_consistency_gate(gate_sd, normal_snap)
+    check(gate_sd.positive == "warm skin, bald male character", "albedo positive prompt returns after the map")
+    check(gate_sd.negative == "blurry", "albedo negative prompt returns after the map")
+    check(("cn", 0, True) in gate_sd.sets, "IP-Adapter is enabled again after the map")
     check("def _raise_denoise_for_map" in init, "low re-think must be raised or every map reprints the albedo")
     check("def _warn_if_duplicate_uv" in init, "identical UV exports must be called out")
     check(_denoise_target(0.35) == _MAP_DENOISE_FLOOR, "re-think below the floor is raised")

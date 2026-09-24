@@ -27,4 +27,5 @@ Converts AI exports into DCC-friendly names and formats (OpenGL normals, graysca
 
 - After editing the add-on on disk, use **Load addons now** so Python re-imports (hot HTTP reload now invalidates bytecode).
 - Generation size **1024** is the usual SDXL sweet spot.
-- If every map icon still looks like the albedo, **Load addons now**, then check the right-hand prompt contains `<lora:texture-synthesis-3d-base-condensed:1>`. Re-think (img2img denoise) below **0.75** reprints the current UV; the add-on raises it for the gen and puts your slider back after.
+- **Albedo** keeps your re-think slider and ControlNet stack (depth plus IP-Adapter). That is the portrait.
+- **Normal, Roughness, Height, Specular, AO, Metallic** park IP-Adapter for that one generation, leave depth on, and raise re-think if it is below 0.85. Skin-tone sentences are left out of those prompts. When the map finishes, IP-Adapter, re-think, and the albedo positive/negative prompts go back.

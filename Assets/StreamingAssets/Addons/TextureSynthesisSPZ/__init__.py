@@ -153,8 +153,26 @@ MAP_ORDER: List[str] = [
     "metallic",
 ]
 
-# Img2img re-think below this reprints the current albedo onto every map slot.
+# Img2img re-think below this reprints the current albedo onto a non-albedo map.
+# Albedo itself keeps the user's re-think and ControlNet setup.
 _MAP_DENOISE_FLOOR = 0.75
+_NON_ALBEDO_DENOISE = 0.85
+
+# Phrases that describe the albedo portrait. They stay on Albedo and are cut from other maps.
+_APPEARANCE_SNIPS: tuple = (
+    "professional albedo texture for npr rendering",
+    "smooth warm skin tones across head and body",
+    "subtle painterly tone variation around joints and muscles",
+    "diffuse shading to define form without directional light",
+    "consistent tone mapping across uvs",
+    "clean skin detail",
+    "warm skin tones",
+    "skin tones",
+    "skin tone",
+    "hand-painted",
+    "hand painted",
+    "painterly",
+)
 
 # Substrings that must not survive a map switch (normalized). Bare "height"/"normal" are too broad.
 _MAP_PROSE_MARKERS: Dict[str, tuple] = {
@@ -605,6 +623,43 @@ def _marker_in_normalized(marker: str, nb: str) -> bool:
     return re.search(rf"(?:^| ){re.escape(marker)}(?:$| )", nb) is not None
 
 
+def _snip_appearance(bit: str, map_key: str) -> str:
+    """Albedo keeps skin/IP-Adapter prose. Other maps keep the character, not the portrait colors."""
+    if map_key == "albedo":
+        return (bit or "").strip()
+    text = bit or ""
+    for phrase in _APPEARANCE_SNIPS:
+        text = re.sub(re.escape(phrase), " ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\s+", " ", text).strip(" ,")
+    words = [w for w in re.split(r"[^a-z0-9-]+", text.lower()) if w]
+    glue = {"a", "an", "of", "the", "and", "texture", "stylized", "full-body", "full", "body", "across"}
+    if not words or all(w in glue for w in words):
+        return ""
+    return text
+
+
+def _cn_model_parks_for_non_albedo(model: str) -> bool:
+    """Depth stays. IP-Adapter units repaint every map as the albedo portrait."""
+    compact = re.sub(r"[^a-z0-9]", "", (model or "").lower())
+    return "ipadapter" in compact
+
+
+def _park_plan(units: List[dict]) -> List[dict]:
+    plan = []
+    for unit in units or []:
+        if not unit.get("enabled"):
+            continue
+        if not _cn_model_parks_for_non_albedo(str(unit.get("model") or "")):
+            continue
+        try:
+            index = int(unit["index"])
+            weight = float(unit.get("weight") or 0)
+        except (KeyError, TypeError, ValueError):
+            continue
+        plan.append({"index": index, "enabled": True, "weight": weight})
+    return plan
+
+
 def _bit_is_foreign_map_prose(bit: str, map_key: str) -> bool:
     """Drop leftover 'albedo texture' (etc.) when generating a different map type."""
     nb = _norm_bit(bit)
@@ -686,7 +741,9 @@ def build_positive_prompt(map_key: str, settings: dict, existing: str = "") -> s
             continue
         if _bit_is_foreign_map_prose(bit, map_key):
             continue
-        if nb in seen:
+        bit = _snip_appearance(bit, map_key)
+        nb = _norm_bit(bit)
+        if not nb or nb in seen:
             continue
         seen.add(nb)
         kept.append(bit)
@@ -707,6 +764,10 @@ def build_positive_prompt(map_key: str, settings: dict, existing: str = "") -> s
             if not nb or nb in seen:
                 continue
             if nb in known_map or _bit_is_foreign_map_prose(bit, map_key):
+                continue
+            bit = _snip_appearance(bit, map_key)
+            nb = _norm_bit(bit)
+            if not nb or nb in seen:
                 continue
             seen.add(nb)
             kept.append(bit)
@@ -751,14 +812,14 @@ def _denoise_target(current: Optional[float], floor: float = _MAP_DENOISE_FLOOR)
     return floor
 
 
-def _raise_denoise_for_map(sd) -> Optional[float]:
+def _raise_denoise_for_map(sd, floor: float = _MAP_DENOISE_FLOOR) -> Optional[float]:
     """Bump re-think for this gen. Returns the previous value to restore, or None."""
     try:
         opts = sd.get_generation_options()
     except Exception:
         return None
     current = _denoising_from_options(opts)
-    target = _denoise_target(current)
+    target = _denoise_target(current, floor)
     if target is None:
         return None
     try:
@@ -779,6 +840,117 @@ def _restore_denoise(sd, previous: Optional[float]) -> None:
         sd.set_denoising_strength(previous)
     except Exception as e:
         print(f"[{ADDON_ID}] could not restore re-think: {e}")
+
+
+def _read_cn_units(sd) -> List[dict]:
+    try:
+        count_raw = sd.controlnet_unit_count()
+    except Exception:
+        return []
+    if not isinstance(count_raw, dict) or not count_raw.get("success", False):
+        return []
+    try:
+        count = int(count_raw.get("count") or 0)
+    except (TypeError, ValueError):
+        return []
+    units = []
+    for i in range(max(0, count)):
+        try:
+            model_r = sd.get_controlnet_model(i)
+            en_r = sd.get_controlnet_enabled(i)
+            w_r = sd.get_controlnet_weight(i)
+        except Exception:
+            continue
+        model = str(model_r.get("model") or "") if isinstance(model_r, dict) and model_r.get("success") else ""
+        enabled = bool(isinstance(en_r, dict) and en_r.get("success") and en_r.get("enabled"))
+        weight = 0.0
+        if isinstance(w_r, dict) and w_r.get("success"):
+            try:
+                weight = float(w_r.get("weight") or 0)
+            except (TypeError, ValueError):
+                weight = 0.0
+        units.append({"index": i, "model": model, "enabled": enabled, "weight": weight})
+    return units
+
+
+def _snapshot_prompts(sd) -> dict:
+    """None means the read failed — restore must not blank the field."""
+    snap = {"positive": None, "negative": None}
+    if sd is None:
+        return snap
+    try:
+        snap["positive"] = sd.get_positive_prompt()
+    except Exception:
+        snap["positive"] = None
+    try:
+        snap["negative"] = sd.get_negative_prompt()
+    except Exception:
+        snap["negative"] = None
+    return snap
+
+
+def _restore_prompts(sd, snap: Optional[dict]) -> None:
+    if sd is None or not snap:
+        return
+    positive = snap.get("positive")
+    negative = snap.get("negative")
+    if positive is not None:
+        try:
+            sd.set_positive_prompt(positive)
+        except Exception as e:
+            print(f"[{ADDON_ID}] could not restore positive prompt: {e}")
+    if negative is not None:
+        try:
+            sd.set_negative_prompt(negative)
+        except Exception as e:
+            print(f"[{ADDON_ID}] could not restore negative prompt: {e}")
+
+
+def _apply_consistency_gate(sd, map_key: str) -> dict:
+    """Albedo keeps depth + IP-Adapter + re-think + the portrait prompt.
+
+    Other maps park IP-Adapter, raise re-think, and remember the prompt so the
+    albedo wording is put back when the map finishes.
+    """
+    snap = {"denoise": None, "units": [], "prompts": None, "map_key": map_key}
+    if map_key == "albedo" or map_key not in MAP_TYPES or sd is None:
+        return snap
+    snap["prompts"] = _snapshot_prompts(sd)
+    snap["denoise"] = _raise_denoise_for_map(sd, _NON_ALBEDO_DENOISE)
+    plan = _park_plan(_read_cn_units(sd))
+    parked = []
+    for unit in plan:
+        try:
+            ok = bool(sd.set_controlnet_enabled(unit["index"], False))
+        except Exception:
+            ok = False
+        if ok:
+            parked.append(unit)
+    snap["units"] = parked
+    if parked:
+        label = MAP_TYPES.get(map_key, {}).get("label", map_key)
+        _show(
+            f"{label}: parked IP-Adapter so this map can leave the albedo portrait. "
+            "Depth stays on. Those ControlNet settings return when the map finishes.",
+            duration=5.0,
+        )
+    return snap
+
+
+def _restore_consistency_gate(sd, snap: Optional[dict]) -> None:
+    if sd is None or not snap:
+        return
+    for unit in snap.get("units") or []:
+        try:
+            sd.set_controlnet_weight(unit["index"], unit["weight"])
+        except Exception as e:
+            print(f"[{ADDON_ID}] could not restore ControlNet weight {unit.get('index')}: {e}")
+        try:
+            sd.set_controlnet_enabled(unit["index"], True)
+        except Exception as e:
+            print(f"[{ADDON_ID}] could not restore ControlNet unit {unit.get('index')}: {e}")
+    _restore_denoise(sd, snap.get("denoise"))
+    _restore_prompts(sd, snap.get("prompts"))
 
 
 def _png_fingerprint(path: str) -> Optional[str]:
@@ -889,7 +1061,7 @@ def _generate_map(map_key: str) -> None:
 def _generate_map_worker(map_key: str, epoch: int) -> None:
     global _last_map_key
     sd = None
-    previous_denoise = None
+    gate = None
     try:
         if epoch != _run_epoch:
             return
@@ -901,13 +1073,13 @@ def _generate_map_worker(map_key: str, epoch: int) -> None:
         if epoch != _run_epoch:
             return
         sd = _api().sd
-        previous_denoise = _raise_denoise_for_map(sd)
+        gate = _apply_consistency_gate(sd, map_key)
         if not _apply_prompts_and_generate(map_key, settings):
             return
         _wait_generate_then_export(map_key, settings, epoch)
     finally:
-        if previous_denoise is not None and sd is not None:
-            _restore_denoise(sd, previous_denoise)
+        if sd is not None and gate is not None:
+            _restore_consistency_gate(sd, gate)
         if epoch == _run_epoch:
             _release_pipeline()
 
@@ -1002,32 +1174,39 @@ def _wait_until_generation_finishes(
 def _batch_worker() -> None:
     epoch = _run_epoch
     sd = None
-    previous_denoise = None
     try:
         sd = _api().sd
-        previous_denoise = _raise_denoise_for_map(sd)
         settings = _read_panel_settings()
         _save_settings_file(settings)
         for key in MAP_ORDER:
             if epoch != _run_epoch or _batch_stop.is_set():
                 break
-            if not _apply_prompts_and_generate(key, settings):
-                break
-            if not _wait_until_generation_finishes(sd, epoch=epoch):
-                if epoch != _run_epoch:
-                    break
-                if _batch_stop.is_set():
-                    _show("Batch cancelled")
+            gate = _apply_consistency_gate(sd, key)
+            stop_batch = False
+            try:
+                if not _apply_prompts_and_generate(key, settings):
+                    stop_batch = True
+                elif not _wait_until_generation_finishes(sd, epoch=epoch):
+                    stop_batch = True
+                    if epoch != _run_epoch:
+                        pass
+                    elif _batch_stop.is_set():
+                        _show("Batch cancelled")
+                    else:
+                        _show("Batch timed out waiting for generation")
                 else:
-                    _show("Batch timed out waiting for generation")
+                    time.sleep(0.35)
+                    if epoch == _run_epoch:
+                        settings["last_map_key"] = key
+                        _save_settings_file(settings)
+                        _after_generation_pass(key, settings)
+                        time.sleep(0.5)
+                    else:
+                        stop_batch = True
+            finally:
+                _restore_consistency_gate(sd, gate)
+            if stop_batch:
                 break
-            time.sleep(0.35)
-            if epoch != _run_epoch:
-                break
-            settings["last_map_key"] = key
-            _save_settings_file(settings)
-            _after_generation_pass(key, settings)
-            time.sleep(0.5)
         else:
             if epoch == _run_epoch and not _batch_stop.is_set():
                 if settings.get("auto_encode_pbr_after_batch", True):
@@ -1035,8 +1214,6 @@ def _batch_worker() -> None:
                 else:
                     _show("All maps generated — run Encode PBR pack if needed")
     finally:
-        if previous_denoise is not None and sd is not None:
-            _restore_denoise(sd, previous_denoise)
         if epoch != _run_epoch:
             return
         with _batch_lock:

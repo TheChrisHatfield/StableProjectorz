@@ -151,6 +151,8 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 			"Normal/roughness gens must not keep leftover albedo texture prose.");
 		Assert.That(init, Does.Contain("def _marker_in_normalized("),
 			"Albedo leftover match must not fire on hyphenated non-albedo.");
+		Assert.That(init, Does.Contain("def _apply_consistency_gate("),
+			"Non-albedo maps park IP-Adapter, then restore the albedo ControlNet setup.");
 		Assert.That(init, Does.Contain("def _raise_denoise_for_map("),
 			"Low img2img re-think reprints the current albedo onto every map.");
 		Assert.That(init, Does.Contain("<lora:"),
