@@ -59,4 +59,28 @@ public sealed class CameraNavViewportNullGuardContractTests {
 		Assert.That(inputSrc, Does.Contain("Mouse.current == null"));
 		Assert.That(inputSrc, Does.Contain("mouseScrollY()"));
 	}
+
+	[Test]
+	public void CameraNav_OnUpdate_NoopsWhenTheViewCameraIsDisabled() {
+		string[] rel = {
+			Path.Combine("Camera", "Navigation", "CameraMove.cs"),
+			Path.Combine("Camera", "Navigation", "CameraOrbit.cs"),
+			Path.Combine("Camera", "Navigation", "CameraPanning.cs"),
+			Path.Combine("Camera", "Navigation", "CameraDolly.cs"),
+			Path.Combine("Camera", "Navigation", "CameraFocus.cs"),
+		};
+		foreach (string r in rel) {
+			string path = Path.Combine(Directory.GetCurrentDirectory(), "Assets", "_gm", "Features", r);
+			string src = File.ReadAllText(path);
+			int i = src.IndexOf("void OnUpdate()", System.StringComparison.Ordinal);
+			Assert.That(i, Is.GreaterThan(0), r);
+			string body = src.Substring(i, System.Math.Min(400, src.Length - i));
+			Assert.That(body, Does.Contain("isActiveAndEnabled"),
+				"Navigation is a custom multicast — MultiView can disable a column while NearestToCursor still returns it as _curr. " + r);
+		}
+		string pan = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), "Assets", "_gm", "Features",
+			"Camera", "Navigation", "CameraPanning.cs"));
+		Assert.That(pan, Does.Contain("_myViewCam.contentCam.myCamera == null"),
+			"Pan FOV scale NREs when the content camera is already gone and aborts the shared navigation multicast (gizmo fly + orbit).");
+	}
 }

@@ -25,6 +25,7 @@ namespace spz {
 
 
 	    void OnUpdate(){
+	        if (!isActiveAndEnabled) { return; }
 	        if (UserCameras_MGR.instance == null) return;
 	        View_UserCamera nearestCam = UserCameras_MGR.instance.NearestToCursor();
 	        if(nearestCam==_cam){  StartMoveRotate_ifCan(); }

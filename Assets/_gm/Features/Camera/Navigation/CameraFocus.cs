@@ -314,6 +314,7 @@ namespace spz {
     
 	    void OnUpdate(){
 	        _corotineCode_run_durUpdate?.Invoke();//do whatever our Focus-coroutine wants to do. Needed for order of execution.
+	        if (!isActiveAndEnabled) { return; }
 	        if (UserCameras_MGR.instance == null) return;
 	        View_UserCamera nearestCam = UserCameras_MGR.instance.NearestToCursor();
 	        if(nearestCam != _view_camera_inParent){ return; }

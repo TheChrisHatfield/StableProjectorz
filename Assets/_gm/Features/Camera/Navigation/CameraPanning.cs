@@ -41,6 +41,7 @@ namespace spz {
 	    }
 
 	    void OnUpdate(){
+	        if (!isActiveAndEnabled) { return; }
 	        StartMoveRotate_ifCan();
 	        MoveRotate();
 	    }
@@ -125,6 +126,10 @@ namespace spz {
 
 
 	    void Pan(){
+	        if (_myViewCam == null || _myViewCam.contentCam == null || _myViewCam.contentCam.myCamera == null) {
+		        EndPanDrag();
+		        return;
+	        }
 	        float distToMeshes = _haveLockedPanDistance ? _lockedPanDistance : ResolvePanDistanceScale();
 
 	        // Reading values from Keyboard or another device if needed. -1* to invert it (for dragging)

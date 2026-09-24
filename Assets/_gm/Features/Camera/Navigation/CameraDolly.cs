@@ -25,6 +25,7 @@ namespace spz {
 
 
 	    void OnUpdate(){
+	        if (!isActiveAndEnabled) { return; }
 	        var cams = UserCameras_MGR.instance;
 	        var dims = DimensionMode_MGR.instance;
 	        if (cams == null || dims == null) {
