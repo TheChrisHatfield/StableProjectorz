@@ -42,6 +42,19 @@ namespace spz {
 		return Vector3.up;
 	}
 
+	/// <summary>
+	/// Distance used by F / lantern framing. Uses the FOV the user actually has, not a mid-render expanded
+	/// fieldOfView, and never divides by tan(0) (which sent the camera to infinity — the default "home" zoom).
+	/// </summary>
+	public static float FramingDistance(Bounds bounds, float verticalFovDeg, float minDistance = 0.25f) {
+		float fov = Mathf.Clamp(verticalFovDeg, 1f, 179f);
+		float tan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad);
+		if (tan < 1e-4f) {
+			tan = 1e-4f;
+		}
+		return Mathf.Max(minDistance, bounds.extents.magnitude / tan);
+	}
+
 	// interruptCurrentFly: retarget an in-flight lerp instead of dropping the request. Callers that only
 	// restore a saved POV keep the old behaviour; repeatable controls (viewport axis gizmo) opt in so a
 	// second click is not silently ignored.
@@ -166,18 +179,19 @@ namespace spz {
 
 
 	    float CalcDistanceToModel(Bounds bounds){
-	        //Position the camera at a distance away from the bounds center,
-	        //to ensure it's not inside them, for the math to work:
-	        Vector3 originalPosition = transform.position;
-	        Quaternion originalRotation = transform.rotation;
-
-	            float safeDistance = bounds.extents.magnitude + 10f; // Adjust the value as needed
-	            transform.position = bounds.center - safeDistance * Vector3.forward;
-	            float distanceToModel = bounds.extents.magnitude / Mathf.Tan(_view_camera_inParent.myCamera.fieldOfView*0.5f*Mathf.Deg2Rad);
-
-	        transform.position = originalPosition;
-	        transform.rotation = originalRotation;
-	        return distanceToModel;
+	        // Do not teleport the camera for a formula that never reads its position — that hitch was
+	        // visible as a one-frame jump toward the authored +Z home pose. Use the tracked FOV so a
+	        // click during content-cam FOV expansion does not recompute a default-looking distance.
+	        float fov = 60f;
+	        if (_view_camera_inParent != null) {
+		        float tracked = _view_camera_inParent.fovMgr != null ? _view_camera_inParent.fovMgr._trueCameraFov : -1f;
+		        if (tracked >= 1f && tracked <= 179f) {
+			        fov = tracked;
+		        } else if (_view_camera_inParent.myCamera != null) {
+			        fov = _view_camera_inParent.myCamera.fieldOfView;
+		        }
+	        }
+	        return FramingDistance(bounds, fov);
 	    }
 
 
@@ -196,6 +210,9 @@ namespace spz {
 	            // stays true forever and Restore_CameraPlacement (no interrupt) / F-key drop on the floor.
 	            _lerpFlyCamera_crtn = null;
 	            yield break;
+	        }
+	        if (dur < 0.01f) {
+		        dur = 0.01f; // unscaledTime / 0 never reaches elapsed01 == 1, so the fly never releases.
 	        }
         
 	        Quaternion pivotFromRot, pivotToRot;//rotation of our parent (like a selfie-stick)

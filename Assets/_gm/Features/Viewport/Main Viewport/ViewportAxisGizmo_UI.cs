@@ -48,7 +48,7 @@ namespace spz {
 	/// (see <see cref="ViewportAxisGizmo_AddonBridge"/>); <see cref="Addon_MGR"/> runs the same attach on the main
 	/// thread when Python never registers. Not a command-ribbon tab.
 	/// </summary>
-	public sealed class ViewportAxisGizmo_UI : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler {
+	public sealed class ViewportAxisGizmo_UI : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, ICancelHandler {
 
 		public const string RootName = "ViewportAxisGizmo";
 		public const string BackdropName = "GizmoBackdrop";
@@ -1021,6 +1021,10 @@ namespace spz {
 		}
 
 		public void OnEndDrag(PointerEventData eventData) {
+			EndGizmoOrbitIfArmed();
+		}
+
+		public void OnCancel(BaseEventData eventData) {
 			EndGizmoOrbitIfArmed();
 		}
 

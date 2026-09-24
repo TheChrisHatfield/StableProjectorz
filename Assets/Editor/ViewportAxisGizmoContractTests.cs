@@ -114,6 +114,18 @@ public sealed class ViewportAxisGizmoContractTests {
 	}
 
 	[Test]
+	public void LanternFramingDistanceUsesFovAndNeverGoesInfinite() {
+		var bounds = new Bounds(Vector3.zero, Vector3.one * 2f);
+		float at60 = CameraFocus.FramingDistance(bounds, 60f);
+		float at20 = CameraFocus.FramingDistance(bounds, 20f);
+		Assert.That(at20, Is.GreaterThan(at60),
+			"A tighter FOV must stand farther back so the mesh still fills the view.");
+		Assert.That(float.IsFinite(CameraFocus.FramingDistance(bounds, 0f)), Is.True,
+			"FOV 0 must not send the lantern fly to infinity (the authored home zoom).");
+		Assert.That(CameraFocus.FramingDistance(bounds, 0f), Is.GreaterThan(0.2f));
+	}
+
+	[Test]
 	public void ClickingTheAlignedAxisFlipsToTheOppositeSide() {
 		foreach (Vector3 axis in ViewportAxisGizmo_Math.AxisDirections) {
 			Quaternion rot = ViewportAxisGizmo_Math.CameraRotationForAxis(axis);
@@ -467,6 +479,10 @@ public sealed class ViewportAxisGizmoContractTests {
 		string skipBody = lerpBody.Substring(skip, Math.Min(280, lerpBody.Length - skip));
 		Assert.That(skipBody, Does.Contain("_lerpFlyCamera_crtn = null"),
 			"skip-only focus must clear isFlyingCamera; yield break alone leaves Restore/F-key blocked.");
+		Assert.That(lerpBody, Does.Contain("dur < 0.01f"),
+			"A zero restoration duration must not divide unscaledTime by 0 and never release isFlyingCamera.");
+		Assert.That(focus, Does.Contain("FramingDistance("),
+			"F / lantern must not teleport the camera to +Z just to compute a FOV distance.");
 
 		int focusSel = focus.IndexOf("public void Focus_Selection_maybe(", StringComparison.Ordinal);
 		Assert.That(focusSel, Is.GreaterThan(0));
@@ -511,6 +527,8 @@ public sealed class ViewportAxisGizmoContractTests {
 
 		string ui = ReadRepo("Assets/_gm/Features/Viewport/Main Viewport/ViewportAxisGizmo_UI.cs");
 		Assert.That(ui, Does.Contain("IBeginDragHandler"));
+		Assert.That(ui, Does.Contain("ICancelHandler"),
+			"A cancelled pointer (overlay / focus loss) must drop the gizmo nav lock, not only OnEndDrag.");
 		Assert.That(ui, Does.Contain("eligibleForClick = false"),
 			"A drag must not also fire the axis/lantern Button onClick.");
 		Assert.That(ui, Does.Contain("EndGizmoOrbitIfArmed"));
