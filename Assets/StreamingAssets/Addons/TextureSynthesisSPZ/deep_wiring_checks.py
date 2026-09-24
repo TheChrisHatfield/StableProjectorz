@@ -141,6 +141,8 @@ def main() -> None:
         build_positive_prompt,
         format_lora_tag,
         _DEFAULT_SETTINGS,
+        _bit_is_foreign_map_prose,
+        _is_lora_tag_for,
     )
 
     settings = {
@@ -327,6 +329,29 @@ def main() -> None:
     check("def _resolve_lora_tag_style" in init, "saved plain LoRA tag style must be coerced")
     check('_resolve_lora_tag_style(settings.get("lora_tag_style"))' in init, "prompt build must not read lora_tag_style plain by default")
     check("def _bit_is_foreign_map_prose" in init, "map switch must drop leftover albedo texture prose")
+    check("def _marker_in_normalized" in init, "albedo leftover match must use token bounds, not substring")
+    check(
+        not _bit_is_foreign_map_prose("non-albedo lighting", "normal"),
+        "hyphenated non-albedo must not count as an albedo leftover",
+    )
+    check(
+        _bit_is_foreign_map_prose("professional albedo texture for NPR rendering", "normal"),
+        "albedo texture clause is foreign on a normal gen",
+    )
+    check(
+        _is_lora_tag_for(
+            _DEFAULT_LORA_NAME,
+            "<lora:texture-synthesis-3d-base-condensed.safetensors:1>",
+        ),
+        "live prompt LoRA tags that include .safetensors still count as this LoRA",
+    )
+    tagged = build_positive_prompt(
+        "albedo",
+        settings,
+        existing="<lora:texture-synthesis-3d-base-condensed.safetensors:0.8>, rusty barrel",
+    )
+    check(tagged.count("texture-synthesis-3d-base-condensed") == 1, "do not keep a .safetensors LoRA tag plus a fresh one")
+    check("<lora:texture-synthesis-3d-base-condensed:1>" in tagged, "replace extension LoRA tag with the resolved alias")
     out = os.path.join(_ROOT, ".tmp_pbr_test_out")
     try:
         manifest = build_pbr_pack({}, out, "Test", {})

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -590,6 +591,15 @@ def _all_map_token_norms() -> set:
     return toks
 
 
+def _marker_in_normalized(marker: str, nb: str) -> bool:
+    marker = (marker or "").strip()
+    if not marker or not nb:
+        return False
+    if " " in marker:
+        return marker in nb
+    return re.search(rf"(?:^| ){re.escape(marker)}(?:$| )", nb) is not None
+
+
 def _bit_is_foreign_map_prose(bit: str, map_key: str) -> bool:
     """Drop leftover 'albedo texture' (etc.) when generating a different map type."""
     nb = _norm_bit(bit)
@@ -599,7 +609,7 @@ def _bit_is_foreign_map_prose(bit: str, map_key: str) -> bool:
         if other == map_key:
             continue
         for marker in markers:
-            if marker and marker in nb:
+            if _marker_in_normalized(marker, nb):
                 return True
     return False
 
@@ -626,8 +636,16 @@ def _is_lora_tag_for(name: str, bit: str) -> bool:
     n = (name or "").strip().lower()
     if not n:
         return False
+    for suffix in (".safetensors", ".ckpt", ".pt", ".bin"):
+        if n.endswith(suffix):
+            n = n[: -len(suffix)]
+            break
     compact = bit.lower().replace(" ", "")
-    return compact.startswith(f"lora:{n}:") or compact.startswith(f"<lora:{n}:")
+    needles = (n, f"{n}.safetensors", f"{n}.ckpt", f"{n}.pt", f"{n}.bin")
+    for needle in needles:
+        if compact.startswith(f"lora:{needle}:") or compact.startswith(f"<lora:{needle}:"):
+            return True
+    return False
 
 
 def _coerce_live_prompt(raw) -> str:

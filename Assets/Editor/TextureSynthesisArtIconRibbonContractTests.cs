@@ -147,6 +147,10 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 			"Blank LoRA filename must fall back to the condensed default.");
 		Assert.That(init, Does.Contain("def _resolve_lora_tag_style("),
 			"Forge extra-networks only load <lora:name:w>; do not emit plain lora:name:w.");
+		Assert.That(init, Does.Contain("def _bit_is_foreign_map_prose("),
+			"Normal/roughness gens must not keep leftover albedo texture prose.");
+		Assert.That(init, Does.Contain("def _marker_in_normalized("),
+			"Albedo leftover match must not fire on hyphenated non-albedo.");
 		Assert.That(init, Does.Contain("<lora:"),
 			"README/defaults must not be the only place the angle tag appears — format_lora_tag must emit it.");
 	}
