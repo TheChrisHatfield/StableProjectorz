@@ -1632,6 +1632,8 @@ namespace spz {
 					ShowStatus(success
 						? $"Add-on '{addonId}' installed successfully!"
 						: $"Installation failed: {message}", success);
+					if (success)
+						ScheduleRebuildFullscreenDockAfterShellFlush();
 				});
 				return;
 			}
@@ -1649,6 +1651,8 @@ namespace spz {
 				ShowStatus(success
 					? $"Add-on '{addonId}' installed successfully!"
 					: $"Installation failed: {message}", success);
+				if (success)
+					ScheduleRebuildFullscreenDockAfterShellFlush();
 			});
 		}
 		

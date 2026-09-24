@@ -104,4 +104,19 @@ public sealed class AddonManagerSaveFullscreenDockContractTests {
 		Assert.That(body, Does.Contain("RefitBuiltDocksAfterHostUi()"),
 			"Visible-but-broken FULL/SRN after Gen Art cancel-strip churn must refit, not skip.");
 	}
+
+	[Test]
+	public void InstallAddon_RebuildsDockAfterListRefresh() {
+		string src = Read("_gm/Features/AddonSystem/AddonManager_UI.cs");
+		int folder = src.IndexOf("InstallAddonFromFolder(", System.StringComparison.Ordinal);
+		int zip = src.IndexOf("InstallAddonFromZip(", System.StringComparison.Ordinal);
+		Assert.That(folder, Is.GreaterThan(0));
+		Assert.That(zip, Is.GreaterThan(0));
+		string folderCb = src.Substring(folder, 500);
+		string zipCb = src.Substring(zip, 500);
+		Assert.That(folderCb, Does.Contain("ScheduleRebuildFullscreenDockAfterShellFlush()"),
+			"Folder install list refresh must rebuild FULL/SRN after flush.");
+		Assert.That(zipCb, Does.Contain("ScheduleRebuildFullscreenDockAfterShellFlush()"),
+			"Zip install list refresh must rebuild FULL/SRN after flush.");
+	}
 }
