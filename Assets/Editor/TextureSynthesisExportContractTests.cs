@@ -57,6 +57,8 @@ public sealed class TextureSynthesisExportContractTests {
 		Assert.That(init, Does.Contain("def _encode_pack_worker("));
 		Assert.That(init, Does.Contain("def _export_current_worker("));
 		Assert.That(init, Does.Contain("epoch != _run_epoch"));
+		Assert.That(init, Does.Contain("TCP can return success a beat before the PNG is visible"));
+		Assert.That(init, Does.Contain("unknown_polls"));
 	}
 
 	[Test]

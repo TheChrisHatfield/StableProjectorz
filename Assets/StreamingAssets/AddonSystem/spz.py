@@ -672,8 +672,12 @@ class StableDiffusionAPI:
     def is_generating(self):
         """Check if generation is in progress"""
         result = self._client._send_request("spz.cmd.is_generating", {})
+        if isinstance(result, bool):
+            return result
+        if not isinstance(result, dict):
+            return False
         if result.get("success", False):
-            return result.get("generating", False)
+            return bool(result.get("generating", False))
         return False
     
     def is_connected(self):
@@ -830,7 +834,11 @@ class ExportAPI:
             "texture_base_path": str(texture_base_path),
             "is_dilate": bool(is_dilate),
         })
-        return result.get("success", False)
+        if isinstance(result, bool):
+            return result
+        if not isinstance(result, dict):
+            return False
+        return bool(result.get("success", False))
     
     def export_view_textures(self):
         """Export view textures (what camera sees)"""

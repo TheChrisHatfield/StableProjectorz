@@ -369,6 +369,13 @@ def _export_map_to_disk(map_key: str, settings: dict) -> Optional[str]:
                 return written
             last_err = "no PNG written" if ok else "busy"
         if ok:
+            # TCP can return success a beat before the PNG is visible; do not abort the wait.
+            for _ in range(24):
+                time.sleep(0.25)
+                written = _resolve_written_png(path)
+                if written:
+                    _record_raw_export(map_key, written)
+                    return written
             break
         time.sleep(0.5)
     _show(f"Export failed for {MAP_TYPES.get(map_key, {}).get('label', map_key)} ({last_err})")
@@ -689,6 +696,7 @@ def _wait_until_generation_finishes(
     deadline = time.time() + timeout
     never_busy_until = time.time() + never_busy_grace
     saw_busy = False
+    unknown_polls = 0
     while time.time() < deadline:
         if epoch is not None and epoch != _run_epoch:
             return False
@@ -696,8 +704,13 @@ def _wait_until_generation_finishes(
             return False
         try:
             busy = bool(sd.is_generating())
+            unknown_polls = 0
         except Exception:
-            busy = False
+            unknown_polls += 1
+            if unknown_polls >= 6:
+                return False
+            time.sleep(poll)
+            continue
         if busy:
             saw_busy = True
         elif saw_busy:

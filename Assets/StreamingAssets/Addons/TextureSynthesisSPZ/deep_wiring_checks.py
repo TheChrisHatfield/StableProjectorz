@@ -57,6 +57,8 @@ def main() -> None:
     check("_wait_until_generation_finishes" in init, "wait requires gen to run then finish")
     check("_resolve_written_png" in init, "UDIM tile names resolve after export")
     check("if ok:\n        _raw_exports" not in init, "no false-success export without a file")
+    check("TCP can return success a beat before the PNG is visible" in init, "export keeps polling after RPC success until the PNG exists")
+    check("unknown_polls" in init, "generation wait must not treat RPC exceptions as idle")
     check("_try_claim_pipeline" in init, "pipeline claim blocks overlapping gens")
     check("OpenGL normals" in init, "OpenGL Y-flip is opt-in")
     check('"normal_opengl": False' in init, "do not invert normals by default")
@@ -191,6 +193,15 @@ def main() -> None:
             _SeqSd([True, True, False]), poll=0.01, timeout=2.0, never_busy_grace=5.0, epoch=-1
         ),
         "stale reload epoch must not export a leftover gen into the new session",
+    )
+
+    class _BoomSd:
+        def is_generating(self):
+            raise RuntimeError("rpc down")
+
+    check(
+        not _wait_until_generation_finishes(_BoomSd(), poll=0.01, timeout=2.0, never_busy_grace=5.0),
+        "wait fails closed when is_generating keeps throwing",
     )
 
     scratch = tempfile.mkdtemp(prefix="spz_texsyn_")
