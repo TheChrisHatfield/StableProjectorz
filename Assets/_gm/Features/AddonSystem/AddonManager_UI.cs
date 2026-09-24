@@ -1980,6 +1980,7 @@ namespace spz {
 				ShowStatus("Rescan failed — list may be stale.", false);
 			}
 			RefreshAddonsList();
+			ScheduleRebuildFullscreenDockAfterShellFlush();
 		}
 
 		public void RefreshAddonsList() {

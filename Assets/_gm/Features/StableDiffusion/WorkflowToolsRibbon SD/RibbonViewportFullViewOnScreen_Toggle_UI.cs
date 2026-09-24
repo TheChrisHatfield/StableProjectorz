@@ -1525,6 +1525,8 @@ namespace spz {
 		void ApplyAdaptiveBottomGap(bool force = false) {
 			if (!_built || _builtRowRt == null || _builtRowRt.gameObject == null)
 				return;
+			if (AddonManager_UI.IsModalOpen)
+				return;
 			var vlgRoot = _builtRowRt.parent as RectTransform;
 			if (vlgRoot == null)
 				return;

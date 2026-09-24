@@ -66,6 +66,22 @@ public sealed class AddonManagerSaveFullscreenDockContractTests {
 			"Leave must not copy Nomad-light Gen Art TMP onto peach FULL/SRN.");
 		Assert.That(src, Does.Contain("c.gameObject == gbm.gameObject"),
 			"Rebuild must keep the Gen Art strip host and tear inactive workflow copies.");
+		int gap = src.IndexOf("void ApplyAdaptiveBottomGap(", System.StringComparison.Ordinal);
+		Assert.That(gap, Is.GreaterThan(0));
+		string gapBody = src.Substring(gap, System.Math.Min(400, src.Length - gap));
+		Assert.That(gapBody, Does.Contain("AddonManager_UI.IsModalOpen"),
+			"Build-time adaptive gap must not lock spacer from overlay world corners.");
+	}
+
+	[Test]
+	public void Rescan_RebuildsDockAfterListRefresh() {
+		string src = Read("_gm/Features/AddonSystem/AddonManager_UI.cs");
+		int i = src.IndexOf("public void RescanAndRefreshAddonsList()", System.StringComparison.Ordinal);
+		Assert.That(i, Is.GreaterThan(0));
+		int j = src.IndexOf("public void RefreshAddonsList()", i + 1, System.StringComparison.Ordinal);
+		string body = src.Substring(i, j - i);
+		Assert.That(body, Does.Contain("ScheduleRebuildFullscreenDockAfterShellFlush()"),
+			"Header Refresh flush is the same visible-but-broken dock class as Save.");
 	}
 
 	[Test]
