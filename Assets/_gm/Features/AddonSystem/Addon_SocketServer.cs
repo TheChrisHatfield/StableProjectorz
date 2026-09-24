@@ -2638,7 +2638,8 @@ namespace spz {
 						panelIdParam = @params["panel_id"]?.ToString() ?? "";
 						label = @params["label"]?.ToString() ?? "Text Input";
 						string defaultValueStr = @params["default"]?.ToString() ?? "";
-						string textInputId = uiMgr.AddTextInput(addonId, panelIdParam, label, defaultValueStr);
+						bool readOnly = @params["read_only"]?.ToObject<bool>() ?? false;
+						string textInputId = uiMgr.AddTextInput(addonId, panelIdParam, label, defaultValueStr, readOnly);
 						if (textInputId != null) {
 							result["success"] = true;
 							result["element_id"] = textInputId;

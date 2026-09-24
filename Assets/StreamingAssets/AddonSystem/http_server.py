@@ -327,6 +327,7 @@ class UIAddTextInputBody(BaseModel):
     panel_id: str = ""
     label: str = "Text Input"
     default: str = ""
+    read_only: bool = False
 
 
 class UIAddDropdownBody(BaseModel):
@@ -1412,6 +1413,7 @@ async def ui_add_text_input(body: UIAddTextInputBody):
         "panel_id": body.panel_id,
         "label": body.label,
         "default": body.default,
+        "read_only": body.read_only,
     })
 
 

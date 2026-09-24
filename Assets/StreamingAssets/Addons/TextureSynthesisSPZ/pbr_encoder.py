@@ -13,10 +13,29 @@ import os
 import shutil
 from typing import Any, Dict, Optional
 
-try:
-    from PIL import Image
-except ImportError:
-    Image = None  # type: ignore
+Image = None  # type: ignore
+
+
+def pillow_available() -> bool:
+    """True when Pillow can be imported now (retries after a mid-session pip install)."""
+    return _pil() is not None
+
+
+def _pil():
+    global Image
+    if Image is not None:
+        return Image
+    try:
+        import importlib
+
+        importlib.invalidate_caches()
+        from PIL import Image as PilImage
+
+        Image = PilImage
+        return Image
+    except ImportError:
+        Image = None
+        return None
 
 # Matches Substance Painter PBR Metallic Roughness pack labels (SPZ GO bridge).
 DCC_FILE_NAMES: Dict[str, str] = {
@@ -97,10 +116,11 @@ def _copy_or_encode(src: str, dest: str, map_key: str, options: Dict[str, Any]) 
     if not os.path.isfile(src):
         return
     os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
-    if Image is None:
+    pil = _pil()
+    if pil is None:
         shutil.copy2(src, dest)
         return
-    img = Image.open(src)
+    img = pil.open(src)
     try:
         img.load()
         flip_y = bool(options.get("normal_opengl", False))
@@ -148,7 +168,7 @@ def build_pbr_pack(
         "maps": {k: os.path.basename(v) for k, v in written.items()},
         "painter_pack_labels": PACK_LABEL_MAP,
         "encoder": "TextureSynthesisSPZ.pbr_encoder",
-        "pillow": Image is not None,
+        "pillow": pillow_available(),
         "note": (
             "AI-generated maps — verify normal space and roughness linearization in your DCC. "
             "Encoder normalizes normals and grayscale channels; it does not relight or delight albedo."

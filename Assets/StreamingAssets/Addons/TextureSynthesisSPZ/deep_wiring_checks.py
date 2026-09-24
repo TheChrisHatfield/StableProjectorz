@@ -57,6 +57,11 @@ def main() -> None:
     check("_try_claim_pipeline" in init, "pipeline claim blocks overlapping gens")
     check("OpenGL normals" in init, "OpenGL Y-flip is opt-in")
     check('"normal_opengl": False' in init, "do not invert normals by default")
+    check("_el[\"pillow_status\"]" in init, "Export & PBR shows a live Pillow installed indicator")
+    check("_el[\"pillow_action\"]" in init, "Pillow action button id is kept so pip can relabel it")
+    check("read_only=True" in init, "Pillow status field is not a fake editable setting")
+    check("_pillow_installing" in init, "overlapping pip installs are refused")
+    check("Installed — full PBR encode" in init and "Not installed — maps copy names only" in init, "Pillow status copy is honest")
 
     spz_path = os.path.normpath(os.path.join(_ROOT, "..", "..", "AddonSystem", "spz.py"))
     if os.path.isfile(spz_path):
@@ -165,11 +170,12 @@ def main() -> None:
     check(_safe_export_subdir("../secret") == "TextureSynthesisExports", "reject parent-path export folder")
     check(_safe_export_subdir("PbrOut") == "PbrOut", "allow simple export folder names")
 
-    from pbr_encoder import DCC_FILE_NAMES, PACK_LABEL_MAP, build_pbr_pack  # noqa: WPS433
+    from pbr_encoder import DCC_FILE_NAMES, PACK_LABEL_MAP, build_pbr_pack, pillow_available  # noqa: WPS433
 
     check("BaseColor.png" in DCC_FILE_NAMES.values(), "DCC base color name")
     check(DCC_FILE_NAMES.get("specular") == "Specular.png", "DCC specular name")
     check(PACK_LABEL_MAP.get("specular") == "specular", "Painter pack labels include specular")
+    check(callable(pillow_available), "encoder retries Pillow import after pip")
     check('"version": "0.4.0"' in _read(os.path.join(_ROOT, "addon.json")), "add-on catalog version matches NPR prompt template")
     check('get("lora_tag_style", "plain")' in init, "missing tag style must not fall back to angle brackets")
     out = os.path.join(_ROOT, ".tmp_pbr_test_out")

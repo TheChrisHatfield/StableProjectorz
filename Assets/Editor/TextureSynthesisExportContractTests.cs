@@ -58,4 +58,34 @@ public sealed class TextureSynthesisExportContractTests {
 		Assert.That(init, Does.Contain("def _export_current_worker("));
 		Assert.That(init, Does.Contain("epoch != _run_epoch"));
 	}
+
+	[Test]
+	public void Addon_ExportFoldoutOffersPillowInstallOrInfo() {
+		string init = Read("Assets", "StreamingAssets", "Addons", "TextureSynthesisSPZ", "__init__.py");
+		Assert.That(init, Does.Contain("def install_pillow("));
+		Assert.That(init, Does.Contain("def pillow_info("));
+		Assert.That(init, Does.Contain("Install Pillow"));
+		Assert.That(init, Does.Contain("Pillow installed (info)"));
+		Assert.That(init, Does.Contain("_el[\"pillow_status\"]"));
+		Assert.That(init, Does.Contain("def _refresh_pillow_indicator("));
+		Assert.That(init, Does.Contain("Installed — full PBR encode"));
+		Assert.That(init, Does.Contain("Not installed — maps copy names only"));
+		Assert.That(init, Does.Contain("_el[\"pillow_action\"]"));
+		Assert.That(init, Does.Contain("read_only=True"));
+		Assert.That(init, Does.Contain("\"-m\", \"pip\", \"install\", \"pillow\""));
+	}
+
+	[Test]
+	public void AddonUi_CanRelabelButtonsAndLockReadOnlyStatusFields() {
+		string ui = Read("Assets", "_gm", "Features", "AddonSystem", "AddonUI_MGR.cs");
+		Assert.That(ui, Does.Contain("bool readOnly = false"));
+		Assert.That(ui, Does.Contain("inputField.readOnly = readOnly"));
+		Assert.That(ui, Does.Contain("_uiElementComponents[buttonId] = buttonComponent"));
+		int set = ui.IndexOf("public bool SetUIElementValue(", System.StringComparison.Ordinal);
+		string setBody = ui.Substring(set, 2200);
+		Assert.That(setBody, Does.Contain("component is Button"),
+			"pip success must relabel Install Pillow via set_value.");
+		string sock = Read("Assets", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs");
+		Assert.That(sock, Does.Contain("read_only"));
+	}
 }

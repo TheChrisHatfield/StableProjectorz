@@ -43,6 +43,7 @@ _batch_thread: Optional[threading.Thread] = None
 _export_lock = threading.Lock()
 _pipeline_busy = False
 _run_epoch = 0
+_pillow_installing = False
 
 _DEFAULT_SETTINGS = {
     "lora_name": "texture-synthesis-3d-base-condensed",
@@ -777,15 +778,45 @@ _PILLOW_INFO = (
     "normalized normals, and optional OpenGL Y flip. Without it, exports keep standard "
     "filenames but are mostly copied, not converted."
 )
+_PILLOW_STATUS_ON = "Installed — full PBR encode"
+_PILLOW_STATUS_OFF = "Not installed — maps copy names only"
 
 
 def _pillow_is_installed() -> bool:
     try:
+        import importlib
+
+        importlib.invalidate_caches()
         from PIL import Image  # noqa: F401
 
         return True
     except ImportError:
         return False
+
+
+def _pillow_status_text() -> str:
+    return _PILLOW_STATUS_ON if _pillow_is_installed() else _PILLOW_STATUS_OFF
+
+
+def _pillow_action_label() -> str:
+    return "Pillow installed (info)" if _pillow_is_installed() else "Install Pillow"
+
+
+def _refresh_pillow_indicator() -> None:
+    if _panel is None:
+        return
+    status = _el.get("pillow_status")
+    if status:
+        try:
+            _panel.set_value(status, _pillow_status_text())
+        except Exception:
+            pass
+    action = _el.get("pillow_action")
+    if action:
+        try:
+            _panel.set_value(action, _pillow_action_label())
+        except Exception:
+            pass
 
 
 def pillow_info() -> None:
@@ -799,40 +830,50 @@ def pillow_info() -> None:
 
 
 def _pip_install_pillow_worker(epoch: int) -> None:
+    global _pillow_installing
     try:
-        proc = subprocess.run(
-            [sys.executable, "-m", "pip", "install", "pillow"],
-            capture_output=True,
-            text=True,
-            timeout=300,
-        )
-    except subprocess.TimeoutExpired:
-        if epoch == _run_epoch:
-            _show("Pillow install timed out — try again or install manually with pip.")
-        return
-    except Exception as e:
-        if epoch == _run_epoch:
-            _show(f"Pillow install error: {e}")
-        return
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-m", "pip", "install", "pillow"],
+                capture_output=True,
+                text=True,
+                timeout=300,
+            )
+        except subprocess.TimeoutExpired:
+            if epoch == _run_epoch:
+                _show("Pillow install timed out — try again or install manually with pip.")
+            return
+        except Exception as e:
+            if epoch == _run_epoch:
+                _show(f"Pillow install error: {e}")
+            return
 
-    if epoch != _run_epoch:
-        return
-    if proc.returncode == 0 and _pillow_is_installed():
-        _show(_PILLOW_INFO, duration=8.0)
-        return
-    if proc.returncode == 0:
-        _show("pip finished but Pillow could not be imported — check the add-on Python log.")
-        return
-    err = (proc.stderr or proc.stdout or "unknown error").strip()
-    if len(err) > 220:
-        err = err[:220] + "…"
-    _show(f"Pillow install failed: {err}", duration=6.0)
+        if epoch != _run_epoch:
+            return
+        if proc.returncode == 0 and _pillow_is_installed():
+            _refresh_pillow_indicator()
+            _show(_PILLOW_INFO, duration=8.0)
+            return
+        if proc.returncode == 0:
+            _show("pip finished but Pillow could not be imported — check the add-on Python log.")
+            return
+        err = (proc.stderr or proc.stdout or "unknown error").strip()
+        if len(err) > 220:
+            err = err[:220] + "…"
+        _show(f"Pillow install failed: {err}", duration=6.0)
+    finally:
+        _pillow_installing = False
 
 
 def install_pillow() -> None:
+    global _pillow_installing
     if _pillow_is_installed():
         pillow_info()
         return
+    if _pillow_installing:
+        _show("Pillow install already running")
+        return
+    _pillow_installing = True
     _show("Installing Pillow for the add-on Python…", duration=2.5)
     threading.Thread(
         target=_pip_install_pillow_worker,
@@ -890,10 +931,8 @@ def register() -> None:
         bool(settings.get("normal_opengl", False)),
         "on_auto_export_toggle",
     )
-    if _pillow_is_installed():
-        out_host.add_button("Pillow installed (info)", "pillow_info")
-    else:
-        out_host.add_button("Install Pillow", "install_pillow")
+    _el["pillow_status"] = out_host.add_text_input("Pillow", _pillow_status_text(), read_only=True)
+    _el["pillow_action"] = out_host.add_button(_pillow_action_label(), "install_pillow")
     out_host.add_button("Encode PBR pack", "encode_pbr_pack")
     out_host.add_button("Export UV now", "export_current_mesh_map")
 

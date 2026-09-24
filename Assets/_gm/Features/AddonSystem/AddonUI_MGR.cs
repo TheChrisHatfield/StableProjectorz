@@ -1173,8 +1173,13 @@ namespace spz {
 				_addonUIElements[addonId].Add(buttonObj);
 			}
 			SpzUiThemeOps.ApplyToAddonUiRoot(buttonObj);
-			
-			return buttonObj.GetInstanceID().ToString();
+
+			string buttonId = buttonObj.GetInstanceID().ToString();
+			if (buttonComponent != null) {
+				_uiElementComponents[buttonId] = buttonComponent;
+				_uiElementValues[buttonId] = label;
+			}
+			return buttonId;
 		}
 
 		/// <summary>
@@ -2761,7 +2766,7 @@ namespace spz {
 		/// <summary>
 		/// Adds a text input field to a panel
 		/// </summary>
-		public string AddTextInput(string addonId, string panelId, string label, string defaultValue) {
+		public string AddTextInput(string addonId, string panelId, string label, string defaultValue, bool readOnly = false) {
 			GameObject panelObj = FindUIElement(panelId);
 			if (panelObj == null) {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
@@ -2870,11 +2875,11 @@ namespace spz {
 			placeholderRect.offsetMin = Vector2.zero;
 			placeholderRect.offsetMax = Vector2.zero;
 			var placeholder = placeholderObj.AddComponent<TextMeshProUGUI>();
-			placeholder.text = LooksLikeUrlField(label) ? "https://\u2026" : "Path\u2026";
+			placeholder.text = readOnly ? "" : (LooksLikeUrlField(label) ? "https://\u2026" : "Path\u2026");
 			placeholder.fontSize = 12;
 			placeholder.color = new Color(0.5f, 0.5f, 0.5f, 1f);
 			placeholder.maskable = true;
-			placeholder.gameObject.SetActive(string.IsNullOrEmpty(defaultValue));
+			placeholder.gameObject.SetActive(!readOnly && string.IsNullOrEmpty(defaultValue));
 			ApplyRuntimeTmpFont(placeholder);
 
 			var inputField = fieldObj.AddComponent<TMP_InputField>();
@@ -2883,6 +2888,9 @@ namespace spz {
 			inputField.placeholder = placeholder;
 			inputField.lineType = TMP_InputField.LineType.SingleLine;
 			inputField.text = defaultValue;
+			inputField.readOnly = readOnly;
+			if (readOnly)
+				inputField.caretWidth = 0;
 			
 			// Update value when text changes
 			inputField.onValueChanged.AddListener((value) => {
@@ -3219,6 +3227,11 @@ namespace spz {
 				return toggle.isOn;
 			if (component is TMP_Dropdown dropdown)
 				return dropdown.value;
+			if (component is Button) {
+				var tmp = component.GetComponentInChildren<TextMeshProUGUI>(true);
+				if (tmp != null)
+					return tmp.text ?? "";
+			}
 			if (_uiElementValues.TryGetValue(elementId, out var cached))
 				return cached;
 			return null;
@@ -3280,6 +3293,13 @@ namespace spz {
 					}
 					dropdown.value = intValue;
 					_uiElementValues[elementId] = dropdown.value;
+					return true;
+				} else if (component is Button) {
+					var tmp = component.GetComponentInChildren<TextMeshProUGUI>(true);
+					if (tmp == null)
+						return false;
+					tmp.text = value.ToString();
+					_uiElementValues[elementId] = tmp.text;
 					return true;
 				} else if (component is Toggle toggle) {
 					// Accept bool, int, whole-number float/double 0/1 (JSON leftovers), or parseable string.

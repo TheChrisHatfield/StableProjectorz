@@ -1447,12 +1447,13 @@ class Panel:
             return result.get("element_id", None)
         return None
     
-    def add_text_input(self, label, default_text=""):
+    def add_text_input(self, label, default_text="", read_only=False):
         """Add a text input field to this panel
         
         Args:
             label: Input field label
             default_text: Default text value
+            read_only: If True, the field is an indicator (no typing).
             
         Returns:
             str: Element ID or None if failed
@@ -1461,7 +1462,8 @@ class Panel:
             "addon_id": self._addon_id,
             "panel_id": self._panel_id,
             "label": str(label),
-            "default": str(default_text)
+            "default": str(default_text),
+            "read_only": bool(read_only),
         })
         if result.get("success", False):
             return result.get("element_id", None)
