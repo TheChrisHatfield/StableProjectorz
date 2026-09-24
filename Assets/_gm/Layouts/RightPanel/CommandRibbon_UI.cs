@@ -39,8 +39,8 @@ namespace spz {
 	    /// <summary>Horizontal padding added to TMP preferred width so TabBg / active slice fully covers the label (incl. sliced borders).</summary>
 	    const float kRibbonStripTabLabelHorizontalPad = 28f;
 	    const float kRibbonStripTabMinWidthFloor = 48f;
-	    /// <summary>When many tabs exceed strip width, do not go below this min width before ellipsis (px).</summary>
-	    const float kRibbonStripTabMinWidthWhenCrowded = 36f;
+	    /// <summary>Runtime clip host so extra add-on tabs scroll inside the right-panel bar instead of drawing past it.</summary>
+	    const string kRibbonTabStripViewportName = "RibbonTabStripViewport";
 	    /// <summary>Fixed layout width for the soft vertical bar before each add-on strip tab (uGUI layout units).</summary>
 	    const float kRibbonAddonDividerLayoutWidth = 6f;
 
@@ -194,71 +194,171 @@ namespace spz {
 		    h.childForceExpandWidth = false;
 	    }
 
-	    /// <summary>If sum of tab <see cref="LayoutElement.minWidth"/> exceeds the strip, scale mins down proportionally so the row reflows instead of breaking layout.</summary>
-	    void RebalanceStripTabMinWidthsIfOverflowing(Transform strip)
-	    {
-		    var rt = strip as RectTransform;
-		    var hlg = strip != null ? strip.GetComponent<HorizontalLayoutGroup>() : null;
-		    if (rt == null || hlg == null) return;
+	    /// <summary>Parent that owns the tab bar in the right panel. Skips the scroll viewport inserted around the strip.</summary>
+	    static Transform StripHostParent(Transform tabStrip) {
+		    if (tabStrip == null) return null;
+		    Transform p = tabStrip.parent;
+		    if (p != null && p.name == kRibbonTabStripViewportName)
+			    return p.parent;
+		    return p;
+	    }
 
-		    var elements = new List<LayoutElement>();
-		    foreach (var te in strip.GetComponentsInChildren<TabsGroupElem_UI>(true))
-		    {
-			    if (te == null || te.transform.parent != strip) continue;
-			    var le = te.GetComponent<LayoutElement>();
-			    if (le != null && !le.ignoreLayout)
-				    elements.Add(le);
+	    /// <summary>
+	    /// When tab cells (built-in labels + add-on icons + dividers) are wider than the right-panel bar,
+	    /// clip them to that bar and scroll horizontally. Shrinking every cell to fit hid the tail of the row.
+	    /// </summary>
+	    static void ApplyRibbonTabStripScroll(RectTransform strip) {
+		    if (strip == null || strip.GetComponent<HorizontalLayoutGroup>() == null) return;
+		    RectTransform viewport = EnsureRibbonTabStripViewport(strip);
+		    if (viewport == null) return;
+
+		    LayoutRebuilder.ForceRebuildLayoutImmediate(strip);
+		    float preferred = LayoutUtility.GetPreferredWidth(strip);
+		    float viewW = viewport.rect.width;
+		    if (viewW < 8f) {
+			    var host = viewport.parent as RectTransform;
+			    if (host != null && host.rect.width > 8f)
+				    viewW = host.rect.width;
 		    }
-		    if (elements.Count == 0) return;
+		    if (viewW < 8f || preferred < 1f) return;
 
-		    UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
-		    float width = rt.rect.width;
-		    float budget = width - (float)(hlg.padding.left + hlg.padding.right)
-		                   - hlg.spacing * Mathf.Max(0, elements.Count - 1);
-		    if (budget < 8f) return;
-
-		    float sumMin = 0f;
-		    foreach (var le in elements)
-			    sumMin += Mathf.Max(1f, le.minWidth);
-		    if (sumMin <= budget) return;
-
-		    float factor = budget / sumMin;
-		    foreach (var le in elements)
-		    {
-			    float scaled = le.minWidth * factor;
-			    le.minWidth = Mathf.Max(kRibbonStripTabMinWidthWhenCrowded, scaled);
-		    }
-
-		    sumMin = 0f;
-		    foreach (var le in elements)
-			    sumMin += Mathf.Max(1f, le.minWidth);
-		    if (sumMin > budget && sumMin > 0.01f)
-		    {
-			    factor = budget / sumMin;
-			    foreach (var le in elements)
-				    le.minWidth = Mathf.Max(28f, le.minWidth * factor);
-		    }
-
-		    // 36px / 28px floors can still leave sum > budget (many tabs); shrink further until within budget or no progress.
-		    sumMin = 0f;
-		    foreach (var le in elements)
-			    sumMin += Mathf.Max(1f, le.minWidth);
-		    int guard = 0;
-		    while (sumMin > budget + 0.5f && sumMin > 0.01f && guard++ < 28)
-		    {
-			    factor = budget / sumMin;
-			    if (factor >= 0.999f)
-				    break;
-			    float beforeSum = sumMin;
-			    sumMin = 0f;
-			    foreach (var le in elements)
-			    {
-				    le.minWidth = Mathf.Max(1f, le.minWidth * factor);
-				    sumMin += Mathf.Max(1f, le.minWidth);
+		    var scroll = viewport.GetComponent<ScrollRect>();
+		    var fitter = strip.GetComponent<ContentSizeFitter>();
+		    bool overflow = preferred > viewW + 0.5f;
+		    if (!overflow) {
+			    if (fitter != null)
+				    fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+			    strip.anchorMin = Vector2.zero;
+			    strip.anchorMax = Vector2.one;
+			    strip.pivot = new Vector2(0.5f, 0.5f);
+			    strip.anchoredPosition = Vector2.zero;
+			    strip.sizeDelta = Vector2.zero;
+			    if (scroll != null) {
+				    scroll.horizontal = false;
+				    scroll.horizontalNormalizedPosition = 0f;
 			    }
-			    if (sumMin >= beforeSum - 0.01f)
-				    break;
+			    SetRibbonTabStripScrollbarVisible(viewport, scroll, false);
+			    LayoutRebuilder.ForceRebuildLayoutImmediate(strip);
+			    return;
 		    }
+
+		    if (fitter == null)
+			    fitter = strip.gameObject.AddComponent<ContentSizeFitter>();
+		    fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+		    fitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
+		    strip.anchorMin = new Vector2(0f, 0f);
+		    strip.anchorMax = new Vector2(0f, 1f);
+		    strip.pivot = new Vector2(0f, 0.5f);
+		    strip.anchoredPosition = Vector2.zero;
+		    strip.sizeDelta = new Vector2(preferred, 0f);
+		    float keepH = scroll != null && scroll.horizontal ? scroll.horizontalNormalizedPosition : 0f;
+		    if (scroll != null) {
+			    scroll.content = strip;
+			    scroll.viewport = viewport;
+			    scroll.horizontal = true;
+			    scroll.vertical = false;
+			    scroll.movementType = ScrollRect.MovementType.Clamped;
+			    scroll.inertia = false;
+			    scroll.scrollSensitivity = 28f;
+		    }
+		    SetRibbonTabStripScrollbarVisible(viewport, scroll, true);
+		    LayoutRebuilder.ForceRebuildLayoutImmediate(strip);
+		    if (scroll != null)
+			    scroll.horizontalNormalizedPosition = keepH;
+	    }
+
+	    static RectTransform EnsureRibbonTabStripViewport(RectTransform strip) {
+		    if (strip.parent is RectTransform existing && existing.name == kRibbonTabStripViewportName)
+			    return existing;
+		    if (strip.parent == null) return null;
+
+		    Transform host = strip.parent;
+		    int sib = strip.GetSiblingIndex();
+		    var go = new GameObject(kRibbonTabStripViewportName, typeof(RectTransform), typeof(RectMask2D), typeof(ScrollRect));
+		    var vp = go.GetComponent<RectTransform>();
+		    vp.SetParent(host, false);
+		    vp.SetSiblingIndex(sib);
+		    vp.anchorMin = strip.anchorMin;
+		    vp.anchorMax = strip.anchorMax;
+		    vp.pivot = strip.pivot;
+		    vp.anchoredPosition = strip.anchoredPosition;
+		    vp.sizeDelta = strip.sizeDelta;
+		    vp.localRotation = strip.localRotation;
+		    vp.localScale = strip.localScale;
+
+		    strip.SetParent(vp, false);
+		    strip.localRotation = Quaternion.identity;
+		    strip.localScale = Vector3.one;
+
+		    var scroll = go.GetComponent<ScrollRect>();
+		    scroll.content = strip;
+		    scroll.viewport = vp;
+		    scroll.horizontal = false;
+		    scroll.vertical = false;
+		    scroll.movementType = ScrollRect.MovementType.Clamped;
+		    scroll.inertia = false;
+		    scroll.scrollSensitivity = 28f;
+		    EnsureRibbonTabStripScrollbar(vp, scroll);
+		    return vp;
+	    }
+
+	    static void EnsureRibbonTabStripScrollbar(RectTransform viewport, ScrollRect scroll) {
+		    if (viewport == null || scroll == null) return;
+		    Transform existing = viewport.Find("RibbonTabStripScrollbar");
+		    if (existing != null) return;
+		    var sbGo = new GameObject("RibbonTabStripScrollbar", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
+		    sbGo.transform.SetParent(viewport, false);
+		    var sbRt = sbGo.GetComponent<RectTransform>();
+		    sbRt.anchorMin = new Vector2(0f, 0f);
+		    sbRt.anchorMax = new Vector2(1f, 0f);
+		    sbRt.pivot = new Vector2(0.5f, 0f);
+		    sbRt.sizeDelta = new Vector2(0f, 4f);
+		    sbRt.anchoredPosition = Vector2.zero;
+		    var track = sbGo.GetComponent<Image>();
+		    track.sprite = UiRuntimeSprites.SolidRect;
+		    track.type = Image.Type.Simple;
+		    track.color = new Color(1f, 1f, 1f, 0.12f);
+		    track.raycastTarget = true;
+
+		    var handleGo = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+		    handleGo.transform.SetParent(sbGo.transform, false);
+		    var handleRt = handleGo.GetComponent<RectTransform>();
+		    handleRt.anchorMin = Vector2.zero;
+		    handleRt.anchorMax = Vector2.one;
+		    handleRt.offsetMin = Vector2.zero;
+		    handleRt.offsetMax = Vector2.zero;
+		    var handle = handleGo.GetComponent<Image>();
+		    handle.sprite = UiRuntimeSprites.SolidRect;
+		    handle.type = Image.Type.Simple;
+		    handle.color = new Color(1f, 1f, 1f, 0.55f);
+		    handle.raycastTarget = true;
+
+		    var sb = sbGo.GetComponent<Scrollbar>();
+		    sb.handleRect = handleRt;
+		    sb.targetGraphic = handle;
+		    sb.direction = Scrollbar.Direction.LeftToRight;
+		    scroll.horizontalScrollbar = sb;
+		    scroll.horizontalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+		    sbGo.SetActive(false);
+		    scroll.horizontalScrollbar = null;
+	    }
+
+	    /// <summary>Width that should retrigger a strip reflow: the visible bar, not the scrolling content.</summary>
+	    public static float RibbonStripWidthForReflow(RectTransform strip) {
+		    if (strip == null) return 0f;
+		    var scroll = strip.GetComponentInParent<ScrollRect>();
+		    if (scroll != null && scroll.content == strip && scroll.viewport != null)
+			    return scroll.viewport.rect.width;
+		    return strip.rect.width;
+	    }
+
+	    static void SetRibbonTabStripScrollbarVisible(RectTransform viewport, ScrollRect scroll, bool visible) {
+		    if (viewport == null || scroll == null) return;
+		    var sb = viewport.Find("RibbonTabStripScrollbar")?.GetComponent<Scrollbar>();
+		    if (sb == null) return;
+		    if (sb.gameObject.activeSelf != visible)
+			    sb.gameObject.SetActive(visible);
+		    scroll.horizontalScrollbar = visible ? sb : null;
 	    }
 
 	    /// <summary>Apply shared min/max auto-size to every tab label on the strip so width changes reflow text (built-in + Paint + add-ons).</summary>
@@ -287,7 +387,6 @@ namespace spz {
 			    if (le != null)
 				    ApplyStripTabMinWidthForLabel(le, tmp, kRibbonStripTabLabelHorizontalPad);
 		    }
-		    RebalanceStripTabMinWidthsIfOverflowing(strip);
 	    }
 
 	    // One tab + one panel per addon (Blender N-panel style)
@@ -562,7 +661,9 @@ namespace spz {
 			    }
 			    // While a tab is being dragged, swaps change cell widths every frame — reflowing here fought the drag.
 			    else if (!RibbonTabDragReorder_UI.IsDraggingAnyTab) {
-				    float wPoll = stripRtPoll.rect.width;
+				    // Overflow mode grows the strip to the tabs. Poll the visible bar, or every
+				    // add-on width change retriggers a full theme refresh.
+				    float wPoll = RibbonStripWidthForReflow(stripRtPoll);
 				    if (_lastRibbonStripWidth < 0f)
 					    _lastRibbonStripWidth = wPoll;
 				    else if (Mathf.Abs(wPoll - _lastRibbonStripWidth) > 1f) {
@@ -726,8 +827,8 @@ namespace spz {
 	        if (!iconOnly)
 	            HarmonizeStripTabTypography();
 
-	        if (strip != null && strip is RectTransform stripRt)
-	            UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(stripRt);
+	        if (strip is RectTransform stripRt)
+		        ApplyRibbonTabStripScroll(stripRt);
 
 	        SnapshotStripTabSelectionChrome();
 	    }
@@ -1595,7 +1696,7 @@ namespace spz {
 	            _Paint_Panel = newPanelRect;
 	        var stripRect = tabStrip as RectTransform;
 	        if (stripRect != null) UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(stripRect);
-	        QueueTabStripRebuildNextFrame(tabStrip);
+	        QueueTabStripRebuildNextFrame(tabStrip, revealTail: true);
 	        UnityEngine.Debug.Log($"[CommandRibbon_UI] Paint tab created, parented to {tabElem.transform.parent.name}, siblingIndex={tabElem.transform.GetSiblingIndex()}, strip.childCount={tabStrip.childCount}");
 	    }
 
@@ -1670,8 +1771,8 @@ namespace spz {
 	        // Fallback: tab strip's sibling content area often has panels as children; 4th (index 3) is usually ControlNet
 	        if (_tabGroup != null){
 	            Transform strip = ResolveEffectiveTabStripTransform();
-	            if (strip != null && strip.parent != null){
-	                Transform container = strip.parent;
+	            if (strip != null && StripHostParent(strip) != null){
+	                Transform container = StripHostParent(strip);
 	                for (int i = 0; i < container.childCount; i++){
 	                    Transform c = container.GetChild(i);
 	                    if (c == strip) continue;
@@ -1730,8 +1831,10 @@ namespace spz {
 		    }
 		    // No serialized bodies: stack lives under the same rect as the tab strip row (e.g. RIGHT PANEL).
 		    // Do not pick "first child with childCount>=2" — that is often the Art panel root, which parents addon UI inside Art (overlay bug).
-		    if (tabStrip != null && tabStrip.parent != null)
-			    return tabStrip.parent;
+		    // Skip the scroll viewport — shells must not be parented into the 35px tab bar.
+		    Transform host = StripHostParent(tabStrip);
+		    if (host != null)
+			    return host;
 		    return null;
 	    }
 
@@ -2013,7 +2116,7 @@ namespace spz {
 
 	        UnityEngine.Debug.Log($"[CommandRibbon_UI] Addon tab created: {displayTitle}, tabGo.activeSelf={tabGo.activeSelf}, tabStrip.childCount={tabStrip.childCount}");
 
-	        RefreshRibbonTabStripLayout(tabStrip);
+	        RefreshRibbonTabStripLayout(tabStrip, revealTail: true);
 	        
 	        return panelRect;
 	    }
@@ -2130,34 +2233,46 @@ namespace spz {
 	        activeImg.color = template.color;
 	    }
 
-	    void QueueTabStripRebuildNextFrame(Transform tabStrip) {
+	    bool _rebuildTabStripRevealTail;
+
+	    void QueueTabStripRebuildNextFrame(Transform tabStrip, bool revealTail = false) {
 		    if (tabStrip == null) return;
+		    if (_rebuildTabStripLayout_crtn == null)
+			    _rebuildTabStripRevealTail = revealTail;
+		    else if (revealTail)
+			    _rebuildTabStripRevealTail = true;
 		    if (_rebuildTabStripLayout_crtn != null)
 			    StopCoroutine(_rebuildTabStripLayout_crtn);
 		    int seq = ++_rebuildTabStripLayoutSeq;
-		    _rebuildTabStripLayout_crtn = StartCoroutine(RebuildTabStripLayoutNextFrame(tabStrip, seq));
+		    bool reveal = _rebuildTabStripRevealTail;
+		    _rebuildTabStripLayout_crtn = StartCoroutine(RebuildTabStripLayoutNextFrame(tabStrip, seq, reveal));
 	    }
 
-	    IEnumerator RebuildTabStripLayoutNextFrame(Transform tabStrip, int seq){
+	    IEnumerator RebuildTabStripLayoutNextFrame(Transform tabStrip, int seq, bool revealTail){
 	        try {
 		        yield return null;
 		        if (tabStrip == null) yield break;
 		        var stripRect = tabStrip as RectTransform;
-		        if (stripRect != null) UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(stripRect);
-		        // Rebuild parents so ScrollRect content size / ContentSizeFitter updates
+		        if (stripRect != null) {
+			        ApplyRibbonTabStripScroll(stripRect);
+			        UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(stripRect);
+		        }
+		        // Rebuild parents so ScrollRect content size / ContentSizeFitter updates.
+		        // Stop at the strip viewport — rebuilding the whole canvas flashes the ribbon.
 		        Transform t = tabStrip.parent;
 		        UnityEngine.UI.ScrollRect scrollRect = null;
 		        while (t != null) {
 		            var rt = t as RectTransform;
 		            if (rt != null) UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
 		            if (scrollRect == null) scrollRect = t.GetComponent<UnityEngine.UI.ScrollRect>();
+		            if (scrollRect != null) break;
 		            t = t.parent;
 		        }
-		        // If tab bar is in a ScrollRect, scroll to right so new addon tab is visible
-		        if (scrollRect != null && scrollRect.horizontal) {
-		            scrollRect.horizontalNormalizedPosition = 1f;
-		        }
-		        Canvas.ForceUpdateCanvases();
+		        if (scrollRect != null && scrollRect.viewport != null)
+			        LayoutRebuilder.ForceRebuildLayoutImmediate(scrollRect.viewport);
+		        // Position after the viewport rebuild. A canvas-wide update flashes the ribbon and clears this.
+		        if (revealTail && scrollRect != null && scrollRect.horizontal)
+			        scrollRect.horizontalNormalizedPosition = 1f;
 	        } finally {
 		        if (seq == _rebuildTabStripLayoutSeq)
 			        _rebuildTabStripLayout_crtn = null;
@@ -2478,7 +2593,7 @@ namespace spz {
 	    }
 
 	    /// <summary>Re-apply strip HLG rules, label auto-size, layout rebuild, and optional ScrollRect (call after add/remove runtime tabs).</summary>
-	    void RefreshRibbonTabStripLayout(Transform tabStrip) {
+	    void RefreshRibbonTabStripLayout(Transform tabStrip, bool revealTail = false) {
 		    if (tabStrip == null) return;
 		    // Mid-drag: skip even a queued layout rebuild — that still snaps the floating cell and neighbors.
 		    // The drop commit does the full pass once the cell is back in the layout.
@@ -2490,7 +2605,7 @@ namespace spz {
 		    ApplyThemeTokens();
 		    ApplySavedTabOrder();
 		    RefreshTabReorderHandles();
-		    QueueTabStripRebuildNextFrame(tabStrip);
+		    QueueTabStripRebuildNextFrame(tabStrip, revealTail);
 	    }
 
 	    /// <summary>Public hook to reflow the ribbon tab row (e.g. after external hierarchy changes). Uses <see cref="ResolveEffectiveTabStripTransform"/>.</summary>
