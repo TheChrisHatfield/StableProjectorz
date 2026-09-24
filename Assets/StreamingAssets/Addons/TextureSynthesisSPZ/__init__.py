@@ -225,6 +225,12 @@ def _load_settings() -> dict:
 def _resolve_lora_name(raw: Any) -> str:
     """Blank LoRA filename always falls back to the condensed texture LoRA — never generate without it."""
     name = str(raw or "").strip()
+    lower = name.lower()
+    for suffix in (".safetensors", ".ckpt", ".pt", ".bin"):
+        if lower.endswith(suffix):
+            name = name[: -len(suffix)]
+            break
+    name = name.strip()
     return name or _DEFAULT_LORA_NAME
 
 

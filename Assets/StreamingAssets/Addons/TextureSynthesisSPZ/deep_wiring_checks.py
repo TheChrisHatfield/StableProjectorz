@@ -159,6 +159,10 @@ def main() -> None:
     check(_resolve_lora_tag_style("plain") == "angle", "saved plain tag style must not skip the extra-network load")
     check(_resolve_lora_name("") == _DEFAULT_LORA_NAME, "empty LoRA filename resolves to the condensed default")
     check(
+        _resolve_lora_name("texture-synthesis-3d-base-condensed.safetensors") == _DEFAULT_LORA_NAME,
+        "paste with .safetensors still matches the Forge extra-network alias",
+    )
+    check(
         "<lora:texture-synthesis-3d-base-condensed:1>"
         in build_positive_prompt("albedo", {**settings, "lora_name": "  "}),
         "erased LoRA filename still injects the condensed angle tag",
