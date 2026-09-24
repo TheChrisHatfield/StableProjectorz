@@ -73,5 +73,16 @@ public sealed class CameraFocusNavigationUnsubscribeTests {
 
 		Assert.That(body, Does.Contain("MultiView_Ribbon_UI.OnStartEditMode -= OnStartEditMode_MultiView;"));
 		Assert.That(body, Does.Contain("MultiView_Ribbon_UI.OnStop2_EditMode -= OnStop2EditMode_MultiView;"));
+		Assert.That(src, Does.Contain("void OnDisable()"));
+		int disable = src.IndexOf("void OnDisable()", StringComparison.Ordinal);
+		Assert.That(disable, Is.GreaterThan(0));
+		string disableBody = src.Substring(disable, Math.Min(500, src.Length - disable));
+		Assert.That(disableBody, Does.Contain("StopCurrentLerpAndRestoreParent()"),
+			"Disabled view cameras still receive the navigation multicast — an in-flight lerp must unparent first.");
+		int destroyPivot = body.IndexOf("Destroy(_tempPivot.gameObject)", StringComparison.Ordinal);
+		int restore = body.IndexOf("StopCurrentLerpAndRestoreParent()", StringComparison.Ordinal);
+		Assert.That(restore, Is.GreaterThan(0));
+		Assert.That(destroyPivot, Is.GreaterThan(restore),
+			"Destroying the selfie-stick while the camera is still parented to it destroys the view camera.");
 	}
 }

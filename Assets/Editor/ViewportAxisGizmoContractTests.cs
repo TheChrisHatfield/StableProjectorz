@@ -640,6 +640,8 @@ public sealed class ViewportAxisGizmoContractTests {
 		Assert.That(fov, Does.Contain("Coroutines_MGR.instance == null"),
 			"POV FOV restore rides the same fly duration — a missing coroutine host must no-op, not NRE.");
 		Assert.That(fov, Does.Contain("elapsed01 >= 1f"));
+		Assert.That(fov, Does.Contain("_viewCamera.myCamera == null"),
+			"SetFieldOfView is called from Restore_FOV_crtn while the view camera may already be gone.");
 	}
 
 	#region rpc + add-on wiring

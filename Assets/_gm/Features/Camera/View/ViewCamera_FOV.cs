@@ -36,6 +36,7 @@ namespace spz {
 
 
 	    public void SetFieldOfView(float wantedFOV, bool compensateByDistanceOffset=false){
+	        if (_viewCamera == null || _viewCamera.myCamera == null) { return; }
 	        _viewCamera.myCamera.fieldOfView  = _trueCameraFov  = wantedFOV;
         
 	        if(compensateByDistanceOffset){

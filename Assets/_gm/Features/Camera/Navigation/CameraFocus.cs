@@ -336,15 +336,23 @@ namespace spz {
 	    }
 
 
+	    void OnDisable(){
+	        // Navigation callbacks are a custom multicast — they still fire while this Behaviour is
+	        // disabled. Stop the selfie-stick fly and unparent the camera before MultiView deactivates
+	        // the GO, or Destroy(tempPivot) would destroy the camera (it is a child during the lerp).
+	        StopCurrentLerpAndRestoreParent();
+	    }
+
 	    void OnDestroy(){
 	        ModelsHandler_3D.Act_onImported -= OnUser_loaded3Dmodel;
 	        MultiView_Ribbon_UI.OnStartEditMode -= OnStartEditMode_MultiView;
 	        MultiView_Ribbon_UI.OnStop2_EditMode -= OnStop2EditMode_MultiView;
-	        if (_tempPivot != null){ Destroy(_tempPivot.gameObject);  }
-
-	        // Must be -=, never =. This delegate is shared with CameraOrbit/Panning/Dolly/Move, so an
-	        // assignment here drops all of them and leaves our destroyed OnUpdate as the only handler.
+	        StopCurrentLerpAndRestoreParent();
 	        Update_callbacks_MGR.navigation -= OnUpdate;
+	        if (_tempPivot != null){
+	            Destroy(_tempPivot.gameObject);
+	            _tempPivot = null;
+	        }
 	    }
 
 	}
