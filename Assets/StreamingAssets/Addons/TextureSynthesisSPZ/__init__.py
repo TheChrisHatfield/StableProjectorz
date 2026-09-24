@@ -1,7 +1,7 @@
 """
 TextureSynthesisSPZ
 
-Panel helpers for dog-god/texture-synthesis-sdxl-lora (SDXL).
+Panel helpers for texture-synthesis-3d-base-condensed (SDXL).
 Sets prompts + triggers SPZ texture generation; optional queue for all map types.
 """
 
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -44,12 +45,18 @@ _pipeline_busy = False
 _run_epoch = 0
 
 _DEFAULT_SETTINGS = {
-    "lora_name": "texture-synthesis-sdxl-lora",
+    "lora_name": "texture-synthesis-3d-base-condensed",
     "lora_weight": 1.0,
-    "view_phrase": "a front right view of a",
-    "subject": "a croissant, flaky, buttery, freshly baked",
-    "lora_tag_style": "angle",
-    "asset_name": "Material",
+    "view_phrase": "",
+    "subject": (
+        "full-body stylized hand-painted texture of a bald male character, "
+        "smooth warm skin tones across head and body, subtle painterly tone "
+        "variation around joints and muscles, diffuse shading to define form "
+        "without directional light, no shadows, clean skin detail, consistent "
+        "tone mapping across UVs, professional albedo texture for NPR rendering"
+    ),
+    "lora_tag_style": "plain",
+    "asset_name": "BaldMale",
     "export_subdir": "TextureSynthesisExports",
     "auto_export_after_gen": True,
     "auto_encode_pbr_after_batch": True,
@@ -67,7 +74,7 @@ MAP_TYPES: Dict[str, Dict[str, str]] = {
         "label": "Albedo",
         "map_phrase": "albedo map",
         "trigger": "colormap",
-        "extra": "muted realistic colors, colormap",
+        "extra": "muted realistic colors",
         "glyph": "Image",
         "face": "#C4A882",
         "negative": (
@@ -109,7 +116,7 @@ MAP_TYPES: Dict[str, Dict[str, str]] = {
         "extra": "black and white, specmap",
         "glyph": "Drop",
         "face": "#D4C48A",
-        "negative": "color albedo, strong lighting, photograph",
+        "negative": "color, albedo, strong lighting, photograph",
     },
     "ao": {
         "label": "AO",
@@ -170,7 +177,7 @@ def _load_settings() -> dict:
     settings["lora_name"] = str(settings.get("lora_name", "") or "").strip()
     settings["view_phrase"] = str(settings.get("view_phrase", "") or "").strip()
     settings["subject"] = str(settings.get("subject", "") or "").strip()
-    settings["lora_tag_style"] = str(settings.get("lora_tag_style", "angle") or "angle")
+    settings["lora_tag_style"] = str(settings.get("lora_tag_style", "plain") or "plain")
     settings["asset_name"] = str(settings.get("asset_name", "Material") or "Material").strip()
     settings["export_subdir"] = str(settings.get("export_subdir", "TextureSynthesisExports") or "TextureSynthesisExports").strip()
     settings["auto_export_after_gen"] = bool(settings.get("auto_export_after_gen", True))
@@ -249,9 +256,9 @@ def _read_panel_settings() -> dict:
     return {
         "lora_name": _panel_text("lora_name", base["lora_name"], keep_blank=True),
         "lora_weight": max(0.0, min(2.0, weight)),
-        "view_phrase": _panel_text("view_phrase", base["view_phrase"], keep_blank=False),
+        "view_phrase": _panel_text("view_phrase", base["view_phrase"], keep_blank=True),
         "subject": _panel_text("subject", base["subject"], keep_blank=True),
-        "lora_tag_style": base.get("lora_tag_style", "angle"),
+        "lora_tag_style": base.get("lora_tag_style", "plain"),
         "asset_name": _panel_text("asset_name", base["asset_name"], keep_blank=False),
         "export_subdir": _panel_text("export_subdir", base["export_subdir"], keep_blank=False),
         "auto_export_after_gen": _panel_bool("auto_export", base["auto_export_after_gen"]),
@@ -432,18 +439,21 @@ def build_positive_prompt(map_key: str, settings: dict) -> str:
     subject = (settings.get("subject") or "").strip()
     if not subject:
         raise ValueError("subject is empty")
-    view = (settings.get("view_phrase") or "a front right view of a").strip()
     lora = format_lora_tag(
         settings.get("lora_name", ""),
         float(settings.get("lora_weight", 1.0)),
-        settings.get("lora_tag_style", "angle"),
+        settings.get("lora_tag_style", "plain"),
     )
-    body = (
-        f"{view} {spec['map_phrase']} of a high quality 3D model of {subject}. "
-        f"{spec['extra']}, {spec['trigger']}"
-    )
-    parts = [p for p in (lora, body) if p]
-    return " ".join(parts)
+    bits = [spec["trigger"], spec["map_phrase"]]
+    extra = (spec.get("extra") or "").strip()
+    if extra and extra not in bits:
+        bits.append(extra)
+    view = (settings.get("view_phrase") or "").strip()
+    if view:
+        bits.append(view)
+    head = ", ".join(b for b in bits if b)
+    parts = [p for p in (head, lora, subject) if p]
+    return ", ".join(parts)
 
 
 def build_negative_prompt(map_key: str) -> str:
@@ -504,44 +514,51 @@ def _release_pipeline() -> None:
 
 
 def _generate_map(map_key: str) -> None:
-    global _last_map_key
-    settings = _read_panel_settings()
+    """Return before Unity RPCs so HTTP /invoke_callback cannot 8s-false-fail."""
     if not _try_claim_pipeline():
         return
     epoch = _run_epoch
-    with _raw_lock:
-        _last_map_key = map_key
-    settings["last_map_key"] = map_key
-    _save_settings_file(settings)
-    if not _apply_prompts_and_generate(map_key, settings):
-        if epoch == _run_epoch:
-            _release_pipeline()
-        return
     threading.Thread(
-        target=_wait_generate_then_export,
-        args=(map_key, settings, epoch),
-        name=f"{ADDON_ID}-export-{map_key}",
+        target=_generate_map_worker,
+        args=(map_key, epoch),
+        name=f"{ADDON_ID}-gen-{map_key}",
         daemon=True,
     ).start()
 
 
-def _wait_generate_then_export(map_key: str, settings: dict, epoch: int) -> None:
+def _generate_map_worker(map_key: str, epoch: int) -> None:
+    global _last_map_key
     try:
         if epoch != _run_epoch:
             return
-        sd = _api().sd
-        if not _wait_until_generation_finishes(sd, epoch=epoch):
-            _show("Timed out or cancelled — skipped export (would have been a stale map)")
-            return
+        settings = _read_panel_settings()
+        with _raw_lock:
+            _last_map_key = map_key
+        settings["last_map_key"] = map_key
+        _save_settings_file(settings)
         if epoch != _run_epoch:
             return
-        time.sleep(0.35)
-        if epoch != _run_epoch:
+        if not _apply_prompts_and_generate(map_key, settings):
             return
-        _after_generation_pass(map_key, settings)
+        _wait_generate_then_export(map_key, settings, epoch)
     finally:
         if epoch == _run_epoch:
             _release_pipeline()
+
+
+def _wait_generate_then_export(map_key: str, settings: dict, epoch: int) -> None:
+    if epoch != _run_epoch:
+        return
+    sd = _api().sd
+    if not _wait_until_generation_finishes(sd, epoch=epoch):
+        _show("Timed out or cancelled — skipped export (would have been a stale map)")
+        return
+    if epoch != _run_epoch:
+        return
+    time.sleep(0.35)
+    if epoch != _run_epoch:
+        return
+    _after_generation_pass(map_key, settings)
 
 
 def generate_albedo() -> None:
@@ -755,6 +772,76 @@ def on_auto_encode_toggle() -> None:
     save_settings()
 
 
+_PILLOW_INFO = (
+    "Pillow is installed. It runs full PBR encoding: grayscale roughness/metal/AO, "
+    "normalized normals, and optional OpenGL Y flip. Without it, exports keep standard "
+    "filenames but are mostly copied, not converted."
+)
+
+
+def _pillow_is_installed() -> bool:
+    try:
+        from PIL import Image  # noqa: F401
+
+        return True
+    except ImportError:
+        return False
+
+
+def pillow_info() -> None:
+    if _pillow_is_installed():
+        _show(_PILLOW_INFO, duration=7.0)
+    else:
+        _show(
+            "Pillow is not installed. Tap Install Pillow for full PBR map conversion.",
+            duration=5.0,
+        )
+
+
+def _pip_install_pillow_worker(epoch: int) -> None:
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-m", "pip", "install", "pillow"],
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
+    except subprocess.TimeoutExpired:
+        if epoch == _run_epoch:
+            _show("Pillow install timed out — try again or install manually with pip.")
+        return
+    except Exception as e:
+        if epoch == _run_epoch:
+            _show(f"Pillow install error: {e}")
+        return
+
+    if epoch != _run_epoch:
+        return
+    if proc.returncode == 0 and _pillow_is_installed():
+        _show(_PILLOW_INFO, duration=8.0)
+        return
+    if proc.returncode == 0:
+        _show("pip finished but Pillow could not be imported — check the add-on Python log.")
+        return
+    err = (proc.stderr or proc.stdout or "unknown error").strip()
+    if len(err) > 220:
+        err = err[:220] + "…"
+    _show(f"Pillow install failed: {err}", duration=6.0)
+
+
+def install_pillow() -> None:
+    if _pillow_is_installed():
+        pillow_info()
+        return
+    _show("Installing Pillow for the add-on Python…", duration=2.5)
+    threading.Thread(
+        target=_pip_install_pillow_worker,
+        args=(_run_epoch,),
+        name=f"{ADDON_ID}-pillow",
+        daemon=True,
+    ).start()
+
+
 def register() -> None:
     global _panel, _el, _pipeline_busy, _run_epoch, _batch_thread
     with _batch_lock:
@@ -803,6 +890,10 @@ def register() -> None:
         bool(settings.get("normal_opengl", False)),
         "on_auto_export_toggle",
     )
+    if _pillow_is_installed():
+        out_host.add_button("Pillow installed (info)", "pillow_info")
+    else:
+        out_host.add_button("Install Pillow", "install_pillow")
     out_host.add_button("Encode PBR pack", "encode_pbr_pack")
     out_host.add_button("Export UV now", "export_current_mesh_map")
 

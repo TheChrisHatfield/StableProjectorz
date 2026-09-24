@@ -77,8 +77,10 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 			"SPZ GO scroll sizing must not stretch its shell through the generic expand.");
 		Assert.That(src, Does.Contain("padding.vertical"),
 			"panel height must sit inside the ribbon shell padding or the last controls clip.");
-		Assert.That(src, Does.Contain("RefreshArtIconRowLayout("),
-			"Row height must follow cell count, not a magic 328px that clips the ribbon.");
+		Assert.That(src, Does.Contain("ApplyGenericScrollContentLayout("),
+			"Scroll content must apply row heights or the 7 map icons stay one row tall.");
+		Assert.That(src, Does.Contain("SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, h)"),
+			"Art-icon row rect must match the grid, not only LayoutElement.preferredHeight.");
 		Assert.That(src, Does.Contain(".png"),
 			"Preview load must fail closed on non-image paths.");
 	}
@@ -114,6 +116,11 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 			"Reload must restore map previews without treating the last MAP_ORDER file as the active UV slot.");
 		Assert.That(init, Does.Contain("_refresh_art_icon(key, written)"),
 			"Reload must restore already-exported map previews onto the cells.");
+		Assert.That(init, Does.Contain("texture-synthesis-3d-base-condensed"));
+		Assert.That(init, Does.Contain("colormap"));
+		Assert.That(init, Does.Contain("muted realistic colors"));
+		Assert.That(init, Does.Contain("def _generate_map_worker("),
+			"Albedo click must return before prompt RPCs or Unity HTTP 8s-fails.");
 	}
 
 	[Test]

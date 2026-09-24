@@ -1,6 +1,6 @@
 {
-  "version": "0.3.0",
+  "version": "0.4.0",
   "displayName": "Texture Synthesis (SDXL LoRA)",
-  "description": "Labeled Command Ribbon art icons for dog-god/texture-synthesis-sdxl-lora maps (albedo, normal, roughness, height, specular, AO, metallic), plus UV export and a DCC PBR pack.",
+  "description": "Labeled Command Ribbon art icons for texture-synthesis-3d-base-condensed maps (albedo, normal, roughness, height, specular, AO, metallic), plus UV export and a DCC PBR pack.",
   "author": "StableProjectorz"
 }

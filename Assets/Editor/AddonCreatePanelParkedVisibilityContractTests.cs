@@ -87,5 +87,12 @@ public sealed class AddonCreatePanelParkedVisibilityContractTests {
 		int making = src.IndexOf("Creating panel content under", create, System.StringComparison.Ordinal);
 		Assert.That(adopt, Is.GreaterThan(create));
 		Assert.That(adopt, Is.LessThan(making), "must adopt parked before creating a duplicate shell panel");
+		int adoptFn = src.IndexOf("GameObject TryAdoptParkedPanelForCreate(", System.StringComparison.Ordinal);
+		int adoptEnd = src.IndexOf("void PurgeParkedForAddon(", adoptFn, System.StringComparison.Ordinal);
+		string adoptBody = src.Substring(adoptFn, adoptEnd - adoptFn);
+		Assert.That(adoptBody, Does.Contain("RecycleAddonPanelForPythonRebuild(best, title)"),
+			"Adopting a parked Texture Synthesis panel must drop croissant widgets before Python re-adds Subject/LoRA.");
+		Assert.That(src, Does.Contain("void RecycleAddonPanelForPythonRebuild("));
+		Assert.That(src, Does.Contain("RecycleAddonPanelForPythonRebuild(go, title)"));
 	}
 }

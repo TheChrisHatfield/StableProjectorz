@@ -110,7 +110,9 @@ def _load_addon_unlocked(addon_info):
             print(f"[Addon Server] Warning: unregister() for {addon_id} before reload: {e}")
     
     try:
-        # Load the add-on module
+        # Drop bytecode so disk edits (prompt template, LoRA name) apply on HTTP reload.
+        importlib.invalidate_caches()
+        sys.modules.pop(f"addon_{addon_id}", None)
         spec = importlib.util.spec_from_file_location(f"addon_{addon_id}", init_file)
         if spec is None or spec.loader is None:
             print(f"Error: Could not load add-on {addon_id}")

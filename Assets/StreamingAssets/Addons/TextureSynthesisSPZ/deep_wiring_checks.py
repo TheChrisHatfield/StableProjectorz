@@ -30,7 +30,7 @@ def main() -> None:
     check("def build_positive_prompt" in init, "prompt builder is testable")
     check("colormap" in init and "normalmap" in init and "roughmap" in init, "HF trigger tokens")
     check("_panel_text(" in init, "panel text distinguishes blank vs missing")
-    check('subject or base["subject"]' not in init, "cleared subject must not silently become the default croissant")
+    check('subject or base["subject"]' not in init, "cleared subject must not silently become the default subject")
     check("_raw_png_path(settings, map_key, create=True)" in init, "mkdir only when actually exporting")
     check("os.makedirs(raw_dir, exist_ok=True)" in init, "export still creates the raw folder")
     check("generate_albedo" in init and "generate_all_maps" in init, "button callbacks exported")
@@ -43,6 +43,8 @@ def main() -> None:
     check("_batch_thread = None" in init, "reload drops leftover batch thread handle so Generate all is not stuck")
     check("_refresh_art_icon(key, written)" in init, "register restores existing map previews")
     check('host.add_button("Albedo"' not in init, "map gens are not a foldout of text buttons")
+    check("def _generate_map_worker" in init, "map gen returns before Unity prompt RPCs so HTTP invoke_callback cannot 8s-false-fail")
+    check('name=f"{ADDON_ID}-gen-{map_key}"' in init, "albedo worker is a daemon thread")
     check("def _encode_pack_worker" in init, "PBR encode returns before Pillow so HTTP invoke_callback cannot false-fail")
     check("def _export_current_worker" in init, "Export UV now returns before Save_MGR wait so HTTP cannot false-fail")
     check('name=f"{ADDON_ID}-encode"' in init, "encode worker is a daemon thread")
@@ -63,6 +65,12 @@ def main() -> None:
         check("def add_art_icon(" in spz_txt, "spz.py Panel.add_art_icon")
         check("def add_art_icon_row(" in spz_txt, "spz.py Panel.add_art_icon_row")
         check("def set_art_icon_image(" in spz_txt, "spz.py Panel.set_art_icon_image")
+
+    server_path = os.path.normpath(os.path.join(_ROOT, "..", "..", "AddonSystem", "addon_server.py"))
+    if os.path.isfile(server_path):
+        server = _read(server_path)
+        check("importlib.invalidate_caches()" in server, "HTTP reload drops bytecode so prompt-template edits apply")
+        check('sys.modules.pop(f"addon_{addon_id}", None)' in server, "reload pops the old addon module name")
 
     socket_path = os.path.normpath(
         os.path.join(_ROOT, "..", "..", "..", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs")
@@ -90,15 +98,20 @@ def main() -> None:
     )
 
     settings = {
-        "lora_name": "texture-synthesis-sdxl-lora",
+        "lora_name": "texture-synthesis-3d-base-condensed",
         "lora_weight": 1.0,
-        "view_phrase": "a front right view of a",
-        "subject": "a test asset",
-        "lora_tag_style": "angle",
+        "view_phrase": "",
+        "subject": "full-body stylized hand-painted texture of a bald male character",
+        "lora_tag_style": "plain",
     }
-    pos = build_positive_prompt("normal", settings)
-    check("<lora:texture-synthesis-sdxl-lora:1>" in pos, "LoRA tag in prompt")
-    check("normalmap" in pos and "a test asset" in pos, "subject and trigger in prompt")
+    pos = build_positive_prompt("albedo", settings)
+    check("colormap, albedo map, muted realistic colors" in pos, "albedo basis tokens")
+    check("lora:texture-synthesis-3d-base-condensed:1" in pos, "plain condensed LoRA tag")
+    check("bald male character" in pos, "subject in prompt")
+    check("a front right view" not in pos, "empty view phrase is omitted")
+    pos_n = build_positive_prompt("normal", {**settings, "lora_tag_style": "angle"})
+    check("<lora:texture-synthesis-3d-base-condensed:1>" in pos_n, "angle LoRA tag still works")
+    check("normalmap" in pos_n, "normal trigger in prompt")
     plain = format_lora_tag("foo", 1.0, "plain")
     check(plain == "lora:foo:1", "plain lora tag style")
 
@@ -157,7 +170,8 @@ def main() -> None:
     check("BaseColor.png" in DCC_FILE_NAMES.values(), "DCC base color name")
     check(DCC_FILE_NAMES.get("specular") == "Specular.png", "DCC specular name")
     check(PACK_LABEL_MAP.get("specular") == "specular", "Painter pack labels include specular")
-    check('"version": "0.3.0"' in _read(os.path.join(_ROOT, "addon.json")), "add-on catalog version matches art-icon UI")
+    check('"version": "0.4.0"' in _read(os.path.join(_ROOT, "addon.json")), "add-on catalog version matches NPR prompt template")
+    check('get("lora_tag_style", "plain")' in init, "missing tag style must not fall back to angle brackets")
     out = os.path.join(_ROOT, ".tmp_pbr_test_out")
     try:
         manifest = build_pbr_pack({}, out, "Test", {})

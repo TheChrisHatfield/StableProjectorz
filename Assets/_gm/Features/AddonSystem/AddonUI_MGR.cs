@@ -269,29 +269,7 @@ namespace spz {
 					Addon_MGR.instance.RegisterAddonUI(addonId, go);
 				}
 				// Reload / second create_panel: clear widgets so add_button does not stack duplicates.
-				ClearAddonPanelChildren(go.transform);
-				var reuseTitle = go.GetComponentInChildren<TextMeshProUGUI>(true);
-				if (reuseTitle != null) {
-					reuseTitle.text = title;
-					if (reuseTitle.GetComponent<LayoutElement>() == null) {
-						var titleLe = reuseTitle.gameObject.AddComponent<LayoutElement>();
-						titleLe.preferredHeight = ProjectUiScale.Space(3);
-						titleLe.minHeight = ProjectUiScale.Space(2);
-						titleLe.flexibleWidth = 1f;
-					}
-				} else {
-					var titleObj = new GameObject("Title");
-					titleObj.transform.SetParent(go.transform, false);
-					var titleLe = titleObj.AddComponent<LayoutElement>();
-					titleLe.preferredHeight = ProjectUiScale.Space(3);
-					titleLe.minHeight = ProjectUiScale.Space(2);
-					titleLe.flexibleWidth = 1f;
-					reuseTitle = titleObj.AddComponent<TextMeshProUGUI>();
-					reuseTitle.text = title;
-					reuseTitle.fontSize = 18;
-					reuseTitle.overflowMode = TextOverflowModes.Ellipsis;
-					ApplyRuntimeTmpFont(reuseTitle);
-				}
+				RecycleAddonPanelForPythonRebuild(go, title);
 				SpzUiThemeOps.ApplyToAddonUiRoot(go);
 				if (!parkedPendingRibbon) {
 					PurgeParkedForAddon(addonId, go);
@@ -434,6 +412,8 @@ namespace spz {
 				_addonUIElements[addonId].Add(best);
 			if (Addon_MGR.instance != null)
 				Addon_MGR.instance.RegisterAddonUI(addonId, best);
+			// Same rebuild as in-shell reuse: keep-alive must not preserve croissant Subject / LoRA widgets.
+			RecycleAddonPanelForPythonRebuild(best, title);
 			EnsureGenericAddonPanelScroll(best);
 			SpzUiThemeOps.ApplyToAddonUiRoot(best);
 			ClearAddonShellWaitingPlaceholder(shell);
@@ -1402,6 +1382,9 @@ namespace spz {
 			le.minHeight = grid.cellSize.y;
 			le.preferredHeight = h;
 			le.flexibleHeight = 0f;
+			var rt = host as RectTransform;
+			if (rt != null)
+				rt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, h);
 		}
 
 		void ReleaseArtIconSprite(string elementId) {
@@ -2363,6 +2346,7 @@ namespace spz {
 				contentRt.pivot = new Vector2(0.5f, 1f);
 				contentRt.anchoredPosition = Vector2.zero;
 				contentRt.sizeDelta = new Vector2(0f, 0f);
+				ApplyGenericScrollContentLayout(contentRt);
 
 				scroll = scrollGo.AddComponent<ScrollRect>();
 				scroll.content = contentRt;
@@ -2376,6 +2360,7 @@ namespace spz {
 				contentRt = scrollT.Find("Viewport/" + GenericScrollContentName) as RectTransform;
 				if (contentRt == null && scroll != null)
 					contentRt = scroll.content;
+				ApplyGenericScrollContentLayout(contentRt);
 			}
 
 			var scrollRt = scrollT as RectTransform;
@@ -2435,6 +2420,21 @@ namespace spz {
 
 		void SizeGenericAddonScrollToFillPanel(GameObject panel) {
 			SizeNamedAddonScrollToFillPanel(panel, GenericScrollViewName, GenericScrollbarWidth);
+		}
+
+		/// <summary>
+		/// Scroll content must apply LayoutElement heights. childControlHeight false leaves the
+		/// art-icon row at a zero rect while its preferred height claims three rows — maps overlap
+		/// Generate all or get clipped.
+		/// </summary>
+		static void ApplyGenericScrollContentLayout(RectTransform contentRt) {
+			if (contentRt == null) return;
+			var contentVlg = contentRt.GetComponent<VerticalLayoutGroup>();
+			if (contentVlg == null) return;
+			contentVlg.childControlWidth = true;
+			contentVlg.childControlHeight = true;
+			contentVlg.childForceExpandWidth = true;
+			contentVlg.childForceExpandHeight = false;
 		}
 
 		/// <summary>
@@ -3470,6 +3470,37 @@ namespace spz {
 				return true;
 			return TryParseAddonPanelName(goName, out string parsedId, out _)
 			       && string.Equals(parsedId, addonId, StringComparison.Ordinal);
+		}
+
+		/// <summary>
+		/// Reload/adopt: drop leftover widgets (and value-map ids) then restore a Title so
+		/// Python register() can re-add Subject/LoRA from current settings.json.
+		/// </summary>
+		void RecycleAddonPanelForPythonRebuild(GameObject go, string title) {
+			if (go == null) return;
+			ClearAddonPanelChildren(go.transform);
+			var reuseTitle = go.GetComponentInChildren<TextMeshProUGUI>(true);
+			if (reuseTitle != null) {
+				reuseTitle.text = title;
+				if (reuseTitle.GetComponent<LayoutElement>() == null) {
+					var titleLe = reuseTitle.gameObject.AddComponent<LayoutElement>();
+					titleLe.preferredHeight = ProjectUiScale.Space(3);
+					titleLe.minHeight = ProjectUiScale.Space(2);
+					titleLe.flexibleWidth = 1f;
+				}
+			} else {
+				var titleObj = new GameObject("Title");
+				titleObj.transform.SetParent(go.transform, false);
+				var titleLe = titleObj.AddComponent<LayoutElement>();
+				titleLe.preferredHeight = ProjectUiScale.Space(3);
+				titleLe.minHeight = ProjectUiScale.Space(2);
+				titleLe.flexibleWidth = 1f;
+				reuseTitle = titleObj.AddComponent<TextMeshProUGUI>();
+				reuseTitle.text = title;
+				reuseTitle.fontSize = 18;
+				reuseTitle.overflowMode = TextOverflowModes.Ellipsis;
+				ApplyRuntimeTmpFont(reuseTitle);
+			}
 		}
 
 		/// <summary>
