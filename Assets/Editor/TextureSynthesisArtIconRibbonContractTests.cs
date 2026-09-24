@@ -129,6 +129,16 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 			"RPC prompt payloads may be dicts; unwrap before merge.");
 		Assert.That(init, Does.Contain("Could not read the live prompt"),
 			"Failed prompt read must fail closed instead of substituting Subject.");
+		Assert.That(init, Does.Contain("_panel.add_slider(\"LoRA weight\""),
+			"LoRA weight must stay on the main strip.");
+		Assert.That(init, Does.Contain("_panel.add_dropdown(\"View phrase\""),
+			"View phrase must be preset templates, not a blank to memorize.");
+		Assert.That(init, Does.Contain("_panel.add_text_input(\"Custom view phrase\""),
+			"Users must still be able to type a free-text view phrase.");
+		Assert.That(init, Does.Contain("def _view_phrase_strip_norms("),
+			"Changing View phrase must not stack camera sentences in the live prompt.");
+		Assert.That(init, Does.Contain("VIEW_PHRASE_PRESETS"),
+			"View phrase dropdown options are a named template list.");
 		Assert.That(init, Does.Contain("add_foldout(\"Advanced\", start_open=True)"),
 			"LoRA filename TMP must be parented while the Advanced drop-tab is still active.");
 		Assert.That(init, Does.Contain("collapse_foldout(adv)"),

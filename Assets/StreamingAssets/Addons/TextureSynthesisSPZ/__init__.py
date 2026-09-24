@@ -150,6 +150,22 @@ MAP_ORDER: List[str] = [
     "metallic",
 ]
 
+# Dropdown labels inject these exact strings. Index 0 is empty (recommended for UV sheets).
+VIEW_PHRASE_NONE_LABEL = "(none)"
+VIEW_PHRASE_PRESETS: List[str] = [
+    "",
+    "a front view",
+    "a front right view",
+    "a front left view",
+    "a three-quarter view",
+    "a back view",
+    "a side view",
+    "a top view",
+    "a bottom view",
+    "orthographic character UV layout",
+]
+_view_phrase_inject: List[str] = list(VIEW_PHRASE_PRESETS)
+
 
 def _api():
     return spz.get_api()
@@ -247,6 +263,60 @@ def _panel_text(key: str, fallback: str, *, keep_blank: bool) -> str:
     return text if keep_blank else fallback
 
 
+def _view_phrase_labels(injects: Optional[List[str]] = None) -> List[str]:
+    rows = injects if injects is not None else VIEW_PHRASE_PRESETS
+    return [VIEW_PHRASE_NONE_LABEL if not (p or "").strip() else p for p in rows]
+
+
+def _view_phrase_index(phrase: str, injects: Optional[List[str]] = None) -> int:
+    rows = injects if injects is not None else VIEW_PHRASE_PRESETS
+    want = " ".join((phrase or "").lower().split())
+    for i, preset in enumerate(rows):
+        if " ".join((preset or "").lower().split()) == want:
+            return i
+    return 0
+
+
+def _phrase_matches_preset(phrase: str, injects: Optional[List[str]] = None) -> bool:
+    rows = injects if injects is not None else VIEW_PHRASE_PRESETS
+    want = " ".join((phrase or "").lower().split())
+    for preset in rows:
+        if " ".join((preset or "").lower().split()) == want:
+            return True
+    return False
+
+
+def _split_saved_view_phrase(saved: str) -> tuple:
+    """Preset dropdown index + custom field seed. Custom wins at generate time if non-empty."""
+    saved = (saved or "").strip()
+    if _phrase_matches_preset(saved):
+        return _view_phrase_index(saved), ""
+    return 0, saved
+
+
+def _resolve_view_phrase(custom: str, dropdown_raw, fallback: str = "") -> str:
+    custom = (custom or "").strip()
+    if custom:
+        return custom
+    if dropdown_raw is None or isinstance(dropdown_raw, bool):
+        return (fallback or "").strip()
+    if isinstance(dropdown_raw, str) and not dropdown_raw.strip().replace(".", "", 1).isdigit():
+        return dropdown_raw.strip()
+    try:
+        ix = int(float(dropdown_raw))
+    except (TypeError, ValueError):
+        return str(dropdown_raw).strip()
+    if 0 <= ix < len(_view_phrase_inject):
+        return (_view_phrase_inject[ix] or "").strip()
+    return (fallback or "").strip()
+
+
+def _view_phrase_from_panel(fallback: str) -> str:
+    custom = _panel_text("view_phrase_custom", "", keep_blank=True)
+    raw = _panel_value("view_phrase", None) if _el.get("view_phrase") else None
+    return _resolve_view_phrase(custom, raw, fallback)
+
+
 def _remembered_map_key(settings: Optional[dict] = None) -> str:
     if _last_map_key in MAP_TYPES:
         return _last_map_key
@@ -266,7 +336,7 @@ def _read_panel_settings() -> dict:
     return {
         "lora_name": _resolve_lora_name(_panel_text("lora_name", base["lora_name"], keep_blank=False)),
         "lora_weight": max(0.0, min(2.0, weight)),
-        "view_phrase": _panel_text("view_phrase", base["view_phrase"], keep_blank=True),
+        "view_phrase": _view_phrase_from_panel(base["view_phrase"]),
         "subject": _panel_text("subject", base["subject"], keep_blank=True),
         "lora_tag_style": base.get("lora_tag_style", "plain"),
         "asset_name": _panel_text("asset_name", base["asset_name"], keep_blank=False),
@@ -487,6 +557,24 @@ def _all_map_token_norms() -> set:
     return toks
 
 
+def _view_phrase_strip_norms(settings: Optional[dict] = None) -> set:
+    """Drop previous camera templates so changing View phrase does not stack angles."""
+    toks = set()
+    for preset in VIEW_PHRASE_PRESETS:
+        p = (preset or "").strip()
+        if not p:
+            continue
+        toks.add(_norm_bit(p))
+        for piece in _split_prompt_bits(p):
+            toks.add(_norm_bit(piece))
+    extra = ((settings or {}).get("view_phrase") or "").strip()
+    if extra:
+        toks.add(_norm_bit(extra))
+        for piece in _split_prompt_bits(extra):
+            toks.add(_norm_bit(piece))
+    return toks
+
+
 def _is_lora_tag_for(name: str, bit: str) -> bool:
     n = (name or "").strip().lower()
     if not n:
@@ -519,11 +607,12 @@ def build_positive_prompt(map_key: str, settings: dict, existing: str = "") -> s
         settings.get("lora_tag_style", "plain"),
     )
     known_map = _all_map_token_norms()
+    known_view = _view_phrase_strip_norms(settings)
     kept: List[str] = []
     seen = set()
     for bit in _split_prompt_bits(existing):
         nb = _norm_bit(bit)
-        if nb in known_map or _is_lora_tag_for(lora_name, bit):
+        if nb in known_map or nb in known_view or _is_lora_tag_for(lora_name, bit):
             continue
         if nb in seen:
             continue
@@ -1095,7 +1184,7 @@ def uninstall_pillow() -> None:
 
 
 def register() -> None:
-    global _panel, _el, _pipeline_busy, _run_epoch, _batch_thread, _pillow_busy
+    global _panel, _el, _pipeline_busy, _run_epoch, _batch_thread, _pillow_busy, _view_phrase_inject
     with _batch_lock:
         _run_epoch += 1
         _batch_stop.clear()
@@ -1113,7 +1202,13 @@ def register() -> None:
     _el = {}
 
     _el["subject"] = _panel.add_text_input("Subject", settings["subject"])
-    _el["view_phrase"] = _panel.add_text_input("View phrase", settings["view_phrase"])
+    _el["lora_weight"] = _panel.add_slider("LoRA weight", 0.0, 2.0, float(settings["lora_weight"]))
+    _view_phrase_inject = list(VIEW_PHRASE_PRESETS)
+    view_ix, custom_seed = _split_saved_view_phrase(settings.get("view_phrase", ""))
+    view_dd = _panel.add_dropdown("View phrase", _view_phrase_labels(_view_phrase_inject), view_ix)
+    if view_dd:
+        _el["view_phrase"] = view_dd
+    _el["view_phrase_custom"] = _panel.add_text_input("Custom view phrase", custom_seed)
     _el["asset_name"] = _panel.add_text_input("Asset name", settings["asset_name"])
     _el["export_subdir"] = _panel.add_text_input("Export folder", settings["export_subdir"])
 
@@ -1121,7 +1216,6 @@ def register() -> None:
     if adv:
         adv_host = type(_panel)(_panel._client, adv, ADDON_ID)
         _el["lora_name"] = adv_host.add_text_input("LoRA filename", settings["lora_name"])
-        _el["lora_weight"] = adv_host.add_slider("LoRA weight", 0.0, 2.0, float(settings["lora_weight"]))
         _panel.collapse_foldout(adv)
 
     out = _panel.add_foldout("Export & PBR", start_open=True)
@@ -1192,12 +1286,13 @@ def register() -> None:
 
 
 def unregister() -> None:
-    global _panel, _el, _run_epoch, _batch_thread, _pipeline_busy
+    global _panel, _el, _run_epoch, _batch_thread, _pipeline_busy, _view_phrase_inject
     with _batch_lock:
         _run_epoch += 1
         _batch_stop.set()
         _batch_thread = None
         _pipeline_busy = False
+    _view_phrase_inject = list(VIEW_PHRASE_PRESETS)
     _panel = None
     _el = {}
     print(f"[{ADDON_ID}] unregistered")

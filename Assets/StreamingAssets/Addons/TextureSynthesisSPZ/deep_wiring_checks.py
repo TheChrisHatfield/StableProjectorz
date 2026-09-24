@@ -33,6 +33,11 @@ def main() -> None:
     check('subject or base["subject"]' not in init, "cleared subject must not silently become the default subject")
     check("_raw_png_path(settings, map_key, create=True)" in init, "mkdir only when actually exporting")
     check("os.makedirs(raw_dir, exist_ok=True)" in init, "export still creates the raw folder")
+    check('_panel.add_slider("LoRA weight"' in init, "LoRA weight stays on the main strip")
+    check('_panel.add_dropdown("View phrase"' in init, "View phrase is a preset dropdown, not a blank to memorize")
+    check("def _view_phrase_strip_norms" in init, "changing View phrase must strip the previous camera sentence")
+    check("VIEW_PHRASE_PRESETS" in init and "a front right view" in init, "View phrase dropdown includes traditional camera templates")
+    check("adv_host.add_slider" not in init, "LoRA weight is not buried in Advanced")
     check('add_foldout("Advanced", start_open=True)' in init, "Advanced is seeded open so LoRA filename TMP gets a real rect")
     check("collapse_foldout(adv)" in init, "Advanced collapses after widgets so LoRA filename is not on the main strip")
     check("if adv else _panel" not in init, "failed Advanced foldout must not dump LoRA filename onto the main panel")
@@ -72,7 +77,7 @@ def main() -> None:
     check("_el[\"pillow_status\"]" in init, "Export & PBR shows a live Pillow installed indicator")
     check("_el[\"pillow_action\"]" in init, "Pillow action button id is kept so pip can relabel it")
     check("read_only=True" in init, "Pillow status field is not a fake editable setting")
-    check("global _panel, _el, _pipeline_busy, _run_epoch, _batch_thread, _pillow_busy" in init, "register assigns the Pillow pip lock, not a local")
+    check("global _panel, _el, _pipeline_busy, _run_epoch, _batch_thread, _pillow_busy, _view_phrase_inject" in init, "register assigns the Pillow pip lock, not a local")
     check("Could not start Pillow pip" in init, "failed Thread.start must release the pip lock")
     check("def uninstall_pillow" in init, "Export & PBR can uninstall Pillow")
     check('pip", "uninstall", "-y", "pillow"' in init, "uninstall uses pip -y so HTTP invoke can return immediately")
@@ -120,11 +125,17 @@ def main() -> None:
         check("sdHub._generating || sdHub._finalPreparations_beforeGen" in fast, "IsGenerating counts prep")
 
     from __init__ import (  # noqa: WPS433
+        VIEW_PHRASE_NONE_LABEL,
+        VIEW_PHRASE_PRESETS,
         _DEFAULT_LORA_NAME,
         _pip_err_tail,
         _resolve_lora_name,
         _resolve_written_png,
         _safe_export_subdir,
+        _view_phrase_index,
+        _view_phrase_labels,
+        _resolve_view_phrase,
+        _split_saved_view_phrase,
         _wait_until_generation_finishes,
         build_positive_prompt,
         format_lora_tag,
@@ -148,6 +159,32 @@ def main() -> None:
     )
     check("bald male character" in pos, "subject in prompt")
     check("a front right view" not in pos, "empty view phrase is omitted")
+    check(_view_phrase_index("") == 0, "none is the first View phrase preset")
+    check(_view_phrase_labels()[0] == VIEW_PHRASE_NONE_LABEL, "empty inject is labeled (none)")
+    check("a front right view" in VIEW_PHRASE_PRESETS, "front-right is a selectable template")
+    check(_view_phrase_index("a front right view") == VIEW_PHRASE_PRESETS.index("a front right view"), "saved front-right restores the same dropdown row")
+    extra_ix, extra_custom = _split_saved_view_phrase("from above, slight 3/4")
+    check(extra_ix == 0 and extra_custom == "from above, slight 3/4", "unknown saved phrase lands in the custom field")
+    check(_resolve_view_phrase("over the shoulder", 2, "") == "over the shoulder", "non-empty custom view phrase overrides the dropdown")
+    check(_resolve_view_phrase("  ", 2, "") == VIEW_PHRASE_PRESETS[2], "blank custom defers to the selected preset")
+    check(
+        "a front right view" in build_positive_prompt("albedo", {**settings, "view_phrase": "a front right view"}),
+        "picked View phrase is injected with the map tokens",
+    )
+    swapped = build_positive_prompt(
+        "albedo",
+        {**settings, "view_phrase": "a back view"},
+        existing="colormap, a front view, rusty barrel",
+    )
+    check("a back view" in swapped and "a front view" not in swapped, "switching View phrase replaces the old camera sentence")
+    check("rusty barrel" in swapped, "prose survives a View phrase switch")
+    cleared = build_positive_prompt(
+        "albedo",
+        {**settings, "view_phrase": ""},
+        existing="colormap, a three-quarter view, rusty barrel",
+    )
+    check("a three-quarter view" not in cleared, "(none) strips a leftover camera template")
+    check(_resolve_view_phrase("", 2.0, "") == VIEW_PHRASE_PRESETS[2], "dropdown index may arrive as a float from JSON")
     live = (
         "colormap, albedo map, muted realistic colors, "
         "lora:texture-synthesis-3d-base-condensed:1, "
