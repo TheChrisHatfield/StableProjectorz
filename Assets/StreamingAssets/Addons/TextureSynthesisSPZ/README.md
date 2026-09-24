@@ -12,7 +12,7 @@ Friendly buttons for the **texture-synthesis-3d-base-condensed** SDXL LoRA insid
 
 ## Everyday use
 
-1. **Subject** defaults to a bald-male NPR albedo paragraph; edit it if you are texturing something else.
+1. **Subject** is used when the right-hand SD prompt is empty. If that prompt already has your description, map clicks inject colormap/LoRA tags into it and skip duplicates.
 2. Set **Asset name** and **Export folder** (subdir under your project data dir).
 3. Click a labeled map icon (Albedo, Normal, Roughness, …).
 4. Albedo prompts look like: `colormap, albedo map, muted realistic colors, lora:texture-synthesis-3d-base-condensed:1, {subject}`.

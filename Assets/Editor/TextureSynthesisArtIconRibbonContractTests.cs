@@ -121,6 +121,12 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 		Assert.That(init, Does.Contain("muted realistic colors"));
 		Assert.That(init, Does.Contain("def _generate_map_worker("),
 			"Albedo click must return before prompt RPCs or Unity HTTP 8s-fails.");
+		Assert.That(init, Does.Contain("sd.get_positive_prompt()"),
+			"Map generate must merge into the live right-hand prompt, not replace it.");
+		Assert.That(init, Does.Contain("def _coerce_live_prompt("),
+			"RPC prompt payloads may be dicts; unwrap before merge.");
+		Assert.That(init, Does.Contain("Could not read the live prompt"),
+			"Failed prompt read must fail closed instead of substituting Subject.");
 	}
 
 	[Test]

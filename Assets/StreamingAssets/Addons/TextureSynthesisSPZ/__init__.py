@@ -433,28 +433,100 @@ def format_lora_tag(lora_name: str, weight: float, style: str = "angle") -> str:
     return f"<lora:{name}:{w}>"
 
 
-def build_positive_prompt(map_key: str, settings: dict) -> str:
+def _norm_bit(text: str) -> str:
+    return " ".join((text or "").lower().split())
+
+
+def _split_prompt_bits(text: str) -> List[str]:
+    return [p.strip() for p in (text or "").split(",") if p.strip()]
+
+
+def _map_inject_bits(map_key: str, settings: dict) -> List[str]:
+    spec = MAP_TYPES[map_key]
+    bits = [spec["trigger"], spec["map_phrase"]]
+    extra = (spec.get("extra") or "").strip()
+    if extra:
+        for piece in _split_prompt_bits(extra):
+            if piece and piece not in bits:
+                bits.append(piece)
+    view = (settings.get("view_phrase") or "").strip()
+    if view:
+        bits.append(view)
+    return [b for b in bits if b]
+
+
+def _all_map_token_norms() -> set:
+    toks = set()
+    for spec in MAP_TYPES.values():
+        for key in ("trigger", "map_phrase", "extra"):
+            raw = (spec.get(key) or "").strip()
+            if not raw:
+                continue
+            toks.add(_norm_bit(raw))
+            for piece in _split_prompt_bits(raw):
+                toks.add(_norm_bit(piece))
+    return toks
+
+
+def _is_lora_tag_for(name: str, bit: str) -> bool:
+    n = (name or "").strip().lower()
+    if not n:
+        return False
+    compact = bit.lower().replace(" ", "")
+    return compact.startswith(f"lora:{n}:") or compact.startswith(f"<lora:{n}:")
+
+
+def _coerce_live_prompt(raw) -> str:
+    if raw is None:
+        return ""
+    if isinstance(raw, dict):
+        raw = raw.get("prompt") or raw.get("value") or raw.get("positive") or ""
+    return str(raw).strip()
+
+
+def build_positive_prompt(map_key: str, settings: dict, existing: str = "") -> str:
+    """Inject map tokens + LoRA into the live right-hand prompt; skip bits already present."""
     spec = MAP_TYPES.get(map_key)
     if not spec:
         raise ValueError(f"unknown map type: {map_key}")
     subject = (settings.get("subject") or "").strip()
-    if not subject:
+    existing = _coerce_live_prompt(existing)
+    if not existing and not subject:
         raise ValueError("subject is empty")
+    lora_name = settings.get("lora_name", "")
     lora = format_lora_tag(
-        settings.get("lora_name", ""),
+        lora_name,
         float(settings.get("lora_weight", 1.0)),
         settings.get("lora_tag_style", "plain"),
     )
-    bits = [spec["trigger"], spec["map_phrase"]]
-    extra = (spec.get("extra") or "").strip()
-    if extra and extra not in bits:
-        bits.append(extra)
-    view = (settings.get("view_phrase") or "").strip()
-    if view:
-        bits.append(view)
-    head = ", ".join(b for b in bits if b)
-    parts = [p for p in (head, lora, subject) if p]
-    return ", ".join(parts)
+    known_map = _all_map_token_norms()
+    kept: List[str] = []
+    seen = set()
+    for bit in _split_prompt_bits(existing):
+        nb = _norm_bit(bit)
+        if nb in known_map or _is_lora_tag_for(lora_name, bit):
+            continue
+        if nb in seen:
+            continue
+        seen.add(nb)
+        kept.append(bit)
+
+    head: List[str] = []
+    for bit in _map_inject_bits(map_key, settings):
+        nb = _norm_bit(bit)
+        if nb in seen:
+            continue
+        seen.add(nb)
+        head.append(bit)
+    if lora:
+        head.append(lora)
+
+    if not kept and subject:
+        kept = [subject]
+    elif not kept and not subject:
+        raise ValueError("subject is empty")
+
+    return ", ".join(p for p in (head + kept) if p)
 
 
 def build_negative_prompt(map_key: str) -> str:
@@ -479,7 +551,15 @@ def _apply_prompts_and_generate(map_key: str, settings: dict) -> bool:
         _show("Already generating — wait or Stop in SPZ")
         return False
     try:
-        positive = build_positive_prompt(map_key, settings)
+        existing = ""
+        try:
+            existing = sd.get_positive_prompt()
+        except Exception:
+            existing = None
+        if existing is None:
+            _show("Could not read the live prompt — not replacing it blindly")
+            return False
+        positive = build_positive_prompt(map_key, settings, existing=existing)
     except ValueError as e:
         _show(str(e))
         return False

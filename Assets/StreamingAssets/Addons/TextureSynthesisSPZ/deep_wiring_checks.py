@@ -50,6 +50,9 @@ def main() -> None:
     check('name=f"{ADDON_ID}-encode"' in init, "encode worker is a daemon thread")
     check("export_projection_textures_to_path" in init, "headless UV export RPC")
     check("trigger_generation" in init, "calls SPZ generate")
+    check("get_positive_prompt" in init, "map gen reads the live right-hand prompt before injecting")
+    check("Could not read the live prompt" in init, "failed get_positive_prompt must not substitute Subject")
+    check("for piece in _split_prompt_bits(extra)" in init, "map extra is split so trigger tokens are not duplicated")
     check("set_positive_prompt" in init and "set_negative_prompt" in init, "prompt RPC path")
     check("_wait_until_generation_finishes" in init, "wait requires gen to run then finish")
     check("_resolve_written_png" in init, "UDIM tile names resolve after export")
@@ -76,6 +79,8 @@ def main() -> None:
         spz_txt = _read(spz_path)
         check("export_projection_textures_to_path" in spz_txt, "spz.py export to path")
         check("def add_art_icon(" in spz_txt, "spz.py Panel.add_art_icon")
+        check("isinstance(result, str)" in spz_txt, "get_positive_prompt accepts a raw string result")
+        check("isinstance(result, dict)" in spz_txt, "get_positive_prompt does not .get() a non-dict RPC result")
         check("def add_art_icon_row(" in spz_txt, "spz.py Panel.add_art_icon_row")
         check("def set_art_icon_image(" in spz_txt, "spz.py Panel.set_art_icon_image")
 
@@ -123,6 +128,30 @@ def main() -> None:
     check("lora:texture-synthesis-3d-base-condensed:1" in pos, "plain condensed LoRA tag")
     check("bald male character" in pos, "subject in prompt")
     check("a front right view" not in pos, "empty view phrase is omitted")
+    live = (
+        "colormap, albedo map, muted realistic colors, "
+        "lora:texture-synthesis-3d-base-condensed:1, "
+        "full-body stylized hand-painted texture of a bald male character"
+    )
+    merged = build_positive_prompt("albedo", settings, existing=live)
+    check(merged.count("colormap") == 1, "do not stack colormap if the right-hand prompt already has it")
+    check(merged.count("bald male character") == 1, "do not duplicate Subject already in the live prompt")
+    switched = build_positive_prompt("normal", settings, existing=live)
+    check("normalmap" in switched and "colormap" not in switched, "switching maps replaces map tokens, keeps prose")
+    check("bald male character" in switched, "established prompt body survives a map switch")
+    other = build_positive_prompt(
+        "albedo",
+        {**settings, "subject": "unused default subject"},
+        existing="rusty iron barrel, industrial",
+    )
+    check("rusty iron barrel" in other, "live right-hand prompt is the body when already set")
+    check("unused default subject" not in other, "do not append Subject on top of an established prompt")
+    wrapped = build_positive_prompt("albedo", settings, existing={"prompt": "rusty iron barrel, industrial"})
+    check("rusty iron barrel" in wrapped, "RPC prompt dict unwraps to live text")
+    check(build_positive_prompt("albedo", settings, existing=None).count("bald male") == 1, "None live prompt falls back to Subject")
+    rough = build_positive_prompt("roughness", settings)
+    check(rough.count("roughmap") == 1, "roughness extra must not re-append the trigger token")
+    check("black and white" in rough and "small roughness variations" in rough, "roughness extra pieces stay after split")
     pos_n = build_positive_prompt("normal", {**settings, "lora_tag_style": "angle"})
     check("<lora:texture-synthesis-3d-base-condensed:1>" in pos_n, "angle LoRA tag still works")
     check("normalmap" in pos_n, "normal trigger in prompt")

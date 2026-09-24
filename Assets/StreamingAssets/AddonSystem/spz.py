@@ -622,8 +622,13 @@ class StableDiffusionAPI:
     def get_positive_prompt(self):
         """Get current positive prompt"""
         result = self._client._send_request("spz.cmd.get_positive_prompt", {})
+        if isinstance(result, str):
+            return result
+        if not isinstance(result, dict):
+            return None
         if result.get("success", False):
-            return result.get("prompt", "")
+            prompt = result.get("prompt", "")
+            return "" if prompt is None else str(prompt)
         return None
     
     def set_positive_prompt(self, prompt):
@@ -636,8 +641,13 @@ class StableDiffusionAPI:
     def get_negative_prompt(self):
         """Get current negative prompt"""
         result = self._client._send_request("spz.cmd.get_negative_prompt", {})
+        if isinstance(result, str):
+            return result
+        if not isinstance(result, dict):
+            return None
         if result.get("success", False):
-            return result.get("prompt", "")
+            prompt = result.get("prompt", "")
+            return "" if prompt is None else str(prompt)
         return None
     
     def set_negative_prompt(self, prompt):
