@@ -54,6 +54,11 @@ namespace spz {
 	    public bool isCloudInferenceConnected { get; private set; } = false;
 
 	    string _authoredDimText;
+	    bool _chipLayoutCaptured;
+	    bool _authoredCaptionAutoSize = true;
+	    float _authoredTextWidth = 20.6297f;
+	    float _authoredButtonWidth = 50.9278f;
+	    const float kSignalBarsReservePx = 20f;
 	    // Sentence case + middot: keep chip identity (2D) and show source as metadata.
 	    const string EmblemCloud = "2D \u00b7 Cloud";
 	    const string EmblemLocal = "2D \u00b7 Local";
@@ -225,9 +230,58 @@ namespace spz {
 	        if (!connected) {
 	            if (!string.IsNullOrEmpty(_authoredDimText))
 	                _dim_text.text = _authoredDimText;
+	            FitServChipBesideSignalIcon();
 	            return;
 	        }
 	        _dim_text.text = cloudInference ? EmblemCloud : EmblemLocal;
+	        FitServChipBesideSignalIcon();
+	    }
+
+	    /// <summary>
+	    /// Authored chip is "2D" plus the signal bars. "2D · Local" was widened into those bars and
+	    /// ellipsized to "2D - Lo". Grow the chip so the caption sits beside the original icon.
+	    /// </summary>
+	    void FitServChipBesideSignalIcon() {
+		    if (_dim_text == null) return;
+		    var textRt = _dim_text.rectTransform;
+		    if (textRt == null) return;
+		    var btnRt = _openPanel_button != null ? _openPanel_button.transform as RectTransform : null;
+		    if (!_chipLayoutCaptured) {
+			    _authoredTextWidth = textRt.sizeDelta.x;
+			    _authoredCaptionAutoSize = _dim_text.enableAutoSizing;
+			    if (btnRt != null)
+				    _authoredButtonWidth = btnRt.sizeDelta.x;
+			    _chipLayoutCaptured = true;
+		    }
+		    string caption = _dim_text.text ?? "";
+		    bool wide = caption == EmblemCloud || caption == EmblemLocal;
+		    _dim_text.overflowMode = TextOverflowModes.Overflow;
+		    _dim_text.textWrappingMode = TextWrappingModes.NoWrap;
+		    if (!wide) {
+			    _dim_text.enableAutoSizing = _authoredCaptionAutoSize;
+			    textRt.sizeDelta = new Vector2(_authoredTextWidth, textRt.sizeDelta.y);
+			    SetServChipButtonWidth(btnRt, _authoredButtonWidth);
+			    return;
+		    }
+		    _dim_text.enableAutoSizing = false;
+		    float labelW = 0f;
+		    if (_dim_text.font != null) {
+			    try { labelW = _dim_text.GetPreferredValues(caption, 800f, 40f).x; }
+			    catch (System.Exception) { labelW = 0f; }
+		    }
+		    if (labelW < 8f)
+			    labelW = Mathf.Max(8f, caption.Length * Mathf.Max(11f, _dim_text.fontSize) * 0.55f);
+		    bool barsVisible = _connectionIcon != null && _connectionIcon.enabled;
+		    float reserve = barsVisible ? kSignalBarsReservePx : 4f;
+		    float left = Mathf.Abs(textRt.anchoredPosition.x);
+		    float buttonW = Mathf.Max(_authoredButtonWidth, left + labelW + reserve + 4f);
+		    textRt.sizeDelta = new Vector2(Mathf.Max(_authoredTextWidth, buttonW - left - reserve), textRt.sizeDelta.y);
+		    SetServChipButtonWidth(btnRt, buttonW);
+	    }
+
+	    static void SetServChipButtonWidth(RectTransform btnRt, float width) {
+		    if (btnRt == null || width < 1f) return;
+		    btnRt.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
 	    }
 
 	    /// <summary>
