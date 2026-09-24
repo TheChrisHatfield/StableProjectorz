@@ -80,6 +80,7 @@ def main() -> None:
     if os.path.isfile(spz_path):
         spz_txt = _read(spz_path)
         check("export_projection_textures_to_path" in spz_txt, "spz.py export to path")
+        check('"spz.cmd.export_projection_textures_to_path"' in spz_txt, "to-path UV export uses the 300s long-op socket timeout")
         check("def add_art_icon(" in spz_txt, "spz.py Panel.add_art_icon")
         check("isinstance(result, str)" in spz_txt, "get_positive_prompt accepts a raw string result")
         check("isinstance(result, dict)" in spz_txt, "get_positive_prompt does not .get() a non-dict RPC result")

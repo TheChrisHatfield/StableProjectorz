@@ -18,6 +18,12 @@ public sealed class TextureSynthesisExportContractTests {
 			Addon_SocketServer.DefersResponseUntilProjectSaveIdle("spz.cmd.export_projection_textures_to_path"),
 			Is.True,
 			"Add-on must not see success before the PNG hits disk.");
+		string spz = Read("Assets", "StreamingAssets", "AddonSystem", "spz.py");
+		int longOps = spz.IndexOf("_LONG_OP_METHODS", System.StringComparison.Ordinal);
+		Assert.That(longOps, Is.GreaterThanOrEqualTo(0));
+		string longBody = spz.Substring(longOps, System.Math.Min(900, spz.Length - longOps));
+		Assert.That(longBody, Does.Contain("spz.cmd.export_projection_textures_to_path"),
+			"Python client must not use the 5s default timeout while Unity waits for Save_MGR idle.");
 	}
 
 	[Test]

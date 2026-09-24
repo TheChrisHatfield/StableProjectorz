@@ -37,6 +37,7 @@ class SPZClient:
         "spz.cmd.save_project",
         "spz.cmd.load_project",
         "spz.cmd.export_projection_textures",
+        "spz.cmd.export_projection_textures_to_path",
         "spz.cmd.export_view_textures",
     }
     
