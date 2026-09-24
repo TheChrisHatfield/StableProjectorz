@@ -39,4 +39,24 @@ public sealed class CameraNavViewportNullGuardContractTests {
 		Assert.That(body, Does.Contain("if (!focus)"));
 		Assert.That(body, Does.Contain("StopMoveRotate"));
 	}
+
+	[Test]
+	public void DollyAndUvZoom_DoNotReadMouseScrollWithoutANullGuard() {
+		string[] rel = {
+			Path.Combine("Camera", "Navigation", "CameraDolly.cs"),
+			Path.Combine("Camera", "Navigation", "Camera_UV_NavigateHelper.cs"),
+		};
+		foreach (string r in rel) {
+			string path = Path.Combine(Directory.GetCurrentDirectory(), "Assets", "_gm", "Features", r);
+			string src = File.ReadAllText(path);
+			Assert.That(src, Does.Not.Contain("Mouse.current.scroll"),
+				"Unguarded Mouse.current.scroll NREs on pen-only / pre-device frames and aborts the shared navigation multicast (gizmo fly + orbit). " + r);
+			Assert.That(src, Does.Contain("KeyMousePenInput.mouseScrollY()"), path);
+		}
+		string input = Path.Combine(Directory.GetCurrentDirectory(), "Assets", "_gm", "_Core", "IO",
+			"Keyboard Mouse Input", "KeyMousePenInput.cs");
+		string inputSrc = File.ReadAllText(input);
+		Assert.That(inputSrc, Does.Contain("Mouse.current == null"));
+		Assert.That(inputSrc, Does.Contain("mouseScrollY()"));
+	}
 }

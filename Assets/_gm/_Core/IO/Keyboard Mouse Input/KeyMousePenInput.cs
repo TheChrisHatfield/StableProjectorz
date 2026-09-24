@@ -314,6 +314,12 @@ namespace spz {
 	        return Keyboard.current.altKey.wasPressedThisFrame;
 	    }
 
+	    /// <summary>Wheel delta Y. 0 when there is no mouse (pen-only / device not ready) so nav callbacks do not NRE.</summary>
+	    public static float mouseScrollY(){
+	        if (Mouse.current == null){ return 0f; }
+	        return Mouse.current.scroll.ReadValue().y;
+	    }
+
 	    // For example, text is being typed into an text prompt, etc.
 	    // Usually we check it before recognising viewport shorcuts like 'R', or 'TAB'.
 	    public static bool isSomeInputFieldActive() {
