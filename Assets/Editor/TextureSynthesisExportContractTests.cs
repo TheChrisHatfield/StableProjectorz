@@ -73,6 +73,10 @@ public sealed class TextureSynthesisExportContractTests {
 		Assert.That(init, Does.Contain("_el[\"pillow_action\"]"));
 		Assert.That(init, Does.Contain("read_only=True"));
 		Assert.That(init, Does.Contain("\"-m\", \"pip\", \"install\", \"pillow\""));
+		Assert.That(init, Does.Contain("def uninstall_pillow("));
+		Assert.That(init, Does.Contain("Uninstall Pillow"));
+		Assert.That(init, Does.Contain("_el[\"pillow_uninstall\"]"));
+		Assert.That(init, Does.Contain("\"uninstall\", \"-y\", \"pillow\""));
 	}
 
 	[Test]

@@ -37,6 +37,17 @@ def _pil():
         Image = None
         return None
 
+
+def release_pillow() -> None:
+    """Drop a cached PIL module so uninstall is visible without restarting Python."""
+    global Image
+    Image = None
+    import sys
+
+    for name in list(sys.modules):
+        if name == "PIL" or name.startswith("PIL."):
+            sys.modules.pop(name, None)
+
 # Matches Substance Painter PBR Metallic Roughness pack labels (SPZ GO bridge).
 DCC_FILE_NAMES: Dict[str, str] = {
     "albedo": "BaseColor.png",

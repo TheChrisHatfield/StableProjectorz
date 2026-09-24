@@ -60,7 +60,12 @@ def main() -> None:
     check("_el[\"pillow_status\"]" in init, "Export & PBR shows a live Pillow installed indicator")
     check("_el[\"pillow_action\"]" in init, "Pillow action button id is kept so pip can relabel it")
     check("read_only=True" in init, "Pillow status field is not a fake editable setting")
-    check("_pillow_installing" in init, "overlapping pip installs are refused")
+    check("global _panel, _el, _pipeline_busy, _run_epoch, _batch_thread, _pillow_busy" in init, "register assigns the Pillow pip lock, not a local")
+    check("Could not start Pillow pip" in init, "failed Thread.start must release the pip lock")
+    check("def uninstall_pillow" in init, "Export & PBR can uninstall Pillow")
+    check('pip", "uninstall", "-y", "pillow"' in init, "uninstall uses pip -y so HTTP invoke can return immediately")
+    check("_el[\"pillow_uninstall\"]" in init, "Uninstall Pillow button id is kept for relabel")
+    check("def release_pillow" in _read(os.path.join(_ROOT, "pbr_encoder.py")), "encoder drops cached PIL after uninstall")
     check("Installed — full PBR encode" in init and "Not installed — maps copy names only" in init, "Pillow status copy is honest")
 
     spz_path = os.path.normpath(os.path.join(_ROOT, "..", "..", "AddonSystem", "spz.py"))

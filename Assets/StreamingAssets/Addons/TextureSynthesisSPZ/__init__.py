@@ -43,7 +43,7 @@ _batch_thread: Optional[threading.Thread] = None
 _export_lock = threading.Lock()
 _pipeline_busy = False
 _run_epoch = 0
-_pillow_installing = False
+_pillow_busy = False
 
 _DEFAULT_SETTINGS = {
     "lora_name": "texture-synthesis-3d-base-condensed",
@@ -782,6 +782,20 @@ _PILLOW_STATUS_ON = "Installed — full PBR encode"
 _PILLOW_STATUS_OFF = "Not installed — maps copy names only"
 
 
+def _drop_loaded_pillow() -> None:
+    import sys
+
+    for name in list(sys.modules):
+        if name == "PIL" or name.startswith("PIL."):
+            sys.modules.pop(name, None)
+    try:
+        from pbr_encoder import release_pillow
+
+        release_pillow()
+    except Exception:
+        pass
+
+
 def _pillow_is_installed() -> bool:
     try:
         import importlib
@@ -817,6 +831,15 @@ def _refresh_pillow_indicator() -> None:
             _panel.set_value(action, _pillow_action_label())
         except Exception:
             pass
+    uninstall = _el.get("pillow_uninstall")
+    if uninstall:
+        try:
+            _panel.set_value(
+                uninstall,
+                "Uninstall Pillow" if _pillow_is_installed() else "Pillow not installed",
+            )
+        except Exception:
+            pass
 
 
 def pillow_info() -> None:
@@ -829,31 +852,51 @@ def pillow_info() -> None:
         )
 
 
-def _pip_install_pillow_worker(epoch: int) -> None:
-    global _pillow_installing
+def _pip_pillow_worker(epoch: int, uninstall: bool) -> None:
+    global _pillow_busy
+    cmd = (
+        [sys.executable, "-m", "pip", "uninstall", "-y", "pillow"]
+        if uninstall
+        else [sys.executable, "-m", "pip", "install", "pillow"]
+    )
     try:
         try:
-            proc = subprocess.run(
-                [sys.executable, "-m", "pip", "install", "pillow"],
-                capture_output=True,
-                text=True,
-                timeout=300,
-            )
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
         except subprocess.TimeoutExpired:
             if epoch == _run_epoch:
-                _show("Pillow install timed out — try again or install manually with pip.")
+                _show("Pillow pip timed out — try again or run pip manually.")
             return
         except Exception as e:
             if epoch == _run_epoch:
-                _show(f"Pillow install error: {e}")
+                _show(f"Pillow pip error: {e}")
             return
 
         if epoch != _run_epoch:
+            # Reload may have rebuilt the panel; still apply pip outcome to the live widgets.
+            pass
+        if uninstall:
+            _drop_loaded_pillow()
+            gone = not _pillow_is_installed()
+            _refresh_pillow_indicator()
+            if proc.returncode == 0 and gone:
+                _show(
+                    "Pillow uninstalled — Encode PBR will copy names only until you install it again.",
+                    duration=6.0,
+                )
+                return
+            if proc.returncode == 0:
+                _show("pip uninstall finished but Pillow still imports — another copy may be on PYTHONPATH.")
+                return
+            err = (proc.stderr or proc.stdout or "unknown error").strip()
+            if len(err) > 220:
+                err = err[:220] + "…"
+            _show(f"Pillow uninstall failed: {err}", duration=6.0)
             return
         if proc.returncode == 0 and _pillow_is_installed():
             _refresh_pillow_indicator()
             _show(_PILLOW_INFO, duration=8.0)
             return
+        _refresh_pillow_indicator()
         if proc.returncode == 0:
             _show("pip finished but Pillow could not be imported — check the add-on Python log.")
             return
@@ -862,34 +905,53 @@ def _pip_install_pillow_worker(epoch: int) -> None:
             err = err[:220] + "…"
         _show(f"Pillow install failed: {err}", duration=6.0)
     finally:
-        _pillow_installing = False
+        _pillow_busy = False
+
+
+def _start_pillow_pip(*, uninstall: bool) -> None:
+    global _pillow_busy
+    if _pillow_busy:
+        _show("Pillow pip already running")
+        return
+    _pillow_busy = True
+    _show(
+        "Uninstalling Pillow…" if uninstall else "Installing Pillow for the add-on Python…",
+        duration=2.5,
+    )
+    try:
+        threading.Thread(
+            target=_pip_pillow_worker,
+            args=(_run_epoch, uninstall),
+            name=f"{ADDON_ID}-pillow",
+            daemon=True,
+        ).start()
+    except Exception as e:
+        _pillow_busy = False
+        _show(f"Could not start Pillow pip: {e}")
 
 
 def install_pillow() -> None:
-    global _pillow_installing
     if _pillow_is_installed():
         pillow_info()
         return
-    if _pillow_installing:
-        _show("Pillow install already running")
+    _start_pillow_pip(uninstall=False)
+
+
+def uninstall_pillow() -> None:
+    if not _pillow_is_installed():
+        _show("Pillow is not installed.")
         return
-    _pillow_installing = True
-    _show("Installing Pillow for the add-on Python…", duration=2.5)
-    threading.Thread(
-        target=_pip_install_pillow_worker,
-        args=(_run_epoch,),
-        name=f"{ADDON_ID}-pillow",
-        daemon=True,
-    ).start()
+    _start_pillow_pip(uninstall=True)
 
 
 def register() -> None:
-    global _panel, _el, _pipeline_busy, _run_epoch, _batch_thread
+    global _panel, _el, _pipeline_busy, _run_epoch, _batch_thread, _pillow_busy
     with _batch_lock:
         _run_epoch += 1
         _batch_stop.clear()
         _pipeline_busy = False
         _batch_thread = None
+        _pillow_busy = False
     api = _api()
     _panel = api.ui.create_panel(ADDON_ID, ADDON_TITLE)
     if not _panel:
@@ -933,6 +995,10 @@ def register() -> None:
     )
     _el["pillow_status"] = out_host.add_text_input("Pillow", _pillow_status_text(), read_only=True)
     _el["pillow_action"] = out_host.add_button(_pillow_action_label(), "install_pillow")
+    _el["pillow_uninstall"] = out_host.add_button(
+        "Uninstall Pillow" if _pillow_is_installed() else "Pillow not installed",
+        "uninstall_pillow",
+    )
     out_host.add_button("Encode PBR pack", "encode_pbr_pack")
     out_host.add_button("Export UV now", "export_current_mesh_map")
 

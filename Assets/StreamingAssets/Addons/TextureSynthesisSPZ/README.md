@@ -21,7 +21,7 @@ Friendly buttons for the **texture-synthesis-3d-base-condensed** SDXL LoRA insid
 
 ## PBR encoder
 
-Converts AI exports into DCC-friendly names and formats (OpenGL normals, grayscale roughness/metal/AO). **Export & PBR** shows a **Pillow** field (`Installed — full PBR encode` or `Not installed — maps copy names only`). Use **Install Pillow** when missing; after pip succeeds the field updates in place. **Pillow installed (info)** explains what encoding does. Without Pillow, files are copied with standard names only.
+Converts AI exports into DCC-friendly names and formats (OpenGL normals, grayscale roughness/metal/AO). **Export & PBR** shows a **Pillow** field (`Installed — full PBR encode` or `Not installed — maps copy names only`). **Install Pillow** / **Uninstall Pillow** run pip on the add-on Python and refresh the field in place. Without Pillow, files are copied with standard names only.
 
 ## Tips
 
