@@ -453,6 +453,18 @@ public sealed class ViewportAxisGizmoContractTests {
 		string flyBody = focus.Substring(fly, Math.Min(1600, focus.Length - fly));
 		Assert.That(flyBody, Does.Contain("PivotUpForFlight(pivotToCamera_dir)"),
 			"F / lantern destination rotation must use the same vertical up hint as the selfie-stick LookAt.");
+		Assert.That(flyBody, Does.Contain("_tempPivot == null"),
+			"Lantern/F fly must not start a selfie-stick lerp before Awake created the temp pivot.");
+
+		int lerp = focus.IndexOf("IEnumerator LerpFlyCamera_crtn(", StringComparison.Ordinal);
+		Assert.That(lerp, Is.GreaterThan(0));
+		string lerpBody = focus.Substring(lerp, Math.Min(1600, focus.Length - lerp));
+		Assert.That(lerpBody, Does.Contain("skip_and_onlyDoEvent"), "Import-at-boot still dispatches the focus event.");
+		int skip = lerpBody.IndexOf("if(skip_and_onlyDoEvent)", StringComparison.Ordinal);
+		Assert.That(skip, Is.GreaterThan(0));
+		string skipBody = lerpBody.Substring(skip, Math.Min(280, lerpBody.Length - skip));
+		Assert.That(skipBody, Does.Contain("_lerpFlyCamera_crtn = null"),
+			"skip-only focus must clear isFlyingCamera; yield break alone leaves Restore/F-key blocked.");
 
 		int focusSel = focus.IndexOf("public void Focus_Selection_maybe(", StringComparison.Ordinal);
 		Assert.That(focusSel, Is.GreaterThan(0));

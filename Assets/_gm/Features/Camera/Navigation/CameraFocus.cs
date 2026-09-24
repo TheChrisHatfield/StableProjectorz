@@ -137,6 +137,9 @@ namespace spz {
 	        if(Coroutines_MGR.instance == null || _view_camera_inParent == null || _view_camera_inParent.myCamera == null){
 	            return false;
 	        }
+	        if(!dontFly_onlyDoEvent && _tempPivot == null){
+	            return false;
+	        }
 	        Vector3 boundsCenter  = totalBounds.center;
 
 	        float distanceToModel = CalcDistanceToModel(totalBounds);
@@ -183,7 +186,12 @@ namespace spz {
 	    IEnumerator LerpFlyCamera_crtn( Vector3 destin,  Vector3 boundsCenter,  Quaternion camDestinRotation,  
 	                                    float dur,  bool skip_and_onlyDoEvent ){
 	        _Act_onFocused?.Invoke(this, boundsCenter);
-	        if(skip_and_onlyDoEvent){ yield break; }
+	        if(skip_and_onlyDoEvent){
+	            // yield break still leaves this IEnumerator "started"; clear the handle or isFlyingCamera
+	            // stays true forever and Restore_CameraPlacement (no interrupt) / F-key drop on the floor.
+	            _lerpFlyCamera_crtn = null;
+	            yield break;
+	        }
         
 	        Quaternion pivotFromRot, pivotToRot;//rotation of our parent (like a selfie-stick)
 	        Quaternion myFromRot = transform.rotation;//our own rotation (we will be at the end of the stick)
