@@ -140,6 +140,7 @@ def main() -> None:
         _wait_until_generation_finishes,
         build_positive_prompt,
         format_lora_tag,
+        _DEFAULT_SETTINGS,
     )
 
     settings = {
@@ -203,6 +204,24 @@ def main() -> None:
     switched = build_positive_prompt("normal", settings, existing=live)
     check("normalmap" in switched and "colormap" not in switched, "switching maps replaces map tokens, keeps prose")
     check("bald male character" in switched, "established prompt body survives a map switch")
+    albedo_loaded = build_positive_prompt(
+        "normal",
+        settings,
+        existing=(
+            "colormap, professional albedo texture for NPR rendering, "
+            "full-body stylized hand-painted texture of a bald male character"
+        ),
+    )
+    check("professional albedo texture" not in albedo_loaded, "do not keep albedo-only prose on a normal gen")
+    check("bald male character" in albedo_loaded, "character prose survives stripping albedo leftovers")
+    from_subject = build_positive_prompt("normal", {**settings, "subject": _DEFAULT_SETTINGS["subject"]})
+    check("professional albedo texture" not in from_subject, "Subject albedo clause must not ride along on other maps")
+    check("bald male character" in from_subject, "non-albedo gen still keeps the character description")
+    check(
+        "professional albedo texture"
+        in build_positive_prompt("albedo", {**settings, "subject": _DEFAULT_SETTINGS["subject"]}),
+        "albedo gen still uses the albedo Subject clause",
+    )
     other = build_positive_prompt(
         "albedo",
         {**settings, "subject": "unused default subject"},
@@ -297,6 +316,7 @@ def main() -> None:
     check('"version": "0.4.1"' in _read(os.path.join(_ROOT, "addon.json")), "add-on catalog version matches Forge LoRA tag fix")
     check("def _resolve_lora_tag_style" in init, "saved plain LoRA tag style must be coerced")
     check('_resolve_lora_tag_style(settings.get("lora_tag_style"))' in init, "prompt build must not read lora_tag_style plain by default")
+    check("def _bit_is_foreign_map_prose" in init, "map switch must drop leftover albedo texture prose")
     out = os.path.join(_ROOT, ".tmp_pbr_test_out")
     try:
         manifest = build_pbr_pack({}, out, "Test", {})

@@ -151,6 +151,17 @@ MAP_ORDER: List[str] = [
     "metallic",
 ]
 
+# Substrings that must not survive a map switch (normalized). Bare "height"/"normal" are too broad.
+_MAP_PROSE_MARKERS: Dict[str, tuple] = {
+    "albedo": ("colormap", "albedo map", "albedo texture", "albedo", "muted realistic colors"),
+    "normal": ("normalmap", "normal map"),
+    "roughness": ("roughmap", "roughness map", "roughness variations"),
+    "height": ("heighmap", "height map", "height displacement"),
+    "specular": ("specmap", "specular map"),
+    "ao": ("ambmap", "ambient occlusion"),
+    "metallic": ("metalmap", "metallic map"),
+}
+
 # Dropdown labels inject these exact strings. Index 0 is empty (recommended for UV sheets).
 VIEW_PHRASE_NONE_LABEL = "(none)"
 VIEW_PHRASE_PRESETS: List[str] = [
@@ -565,6 +576,20 @@ def _all_map_token_norms() -> set:
     return toks
 
 
+def _bit_is_foreign_map_prose(bit: str, map_key: str) -> bool:
+    """Drop leftover 'albedo texture' (etc.) when generating a different map type."""
+    nb = _norm_bit(bit)
+    if not nb:
+        return False
+    for other, markers in _MAP_PROSE_MARKERS.items():
+        if other == map_key:
+            continue
+        for marker in markers:
+            if marker and marker in nb:
+                return True
+    return False
+
+
 def _view_phrase_strip_norms(settings: Optional[dict] = None) -> set:
     """Drop previous camera templates so changing View phrase does not stack angles."""
     toks = set()
@@ -622,6 +647,8 @@ def build_positive_prompt(map_key: str, settings: dict, existing: str = "") -> s
         nb = _norm_bit(bit)
         if nb in known_map or nb in known_view or _is_lora_tag_for(lora_name, bit):
             continue
+        if _bit_is_foreign_map_prose(bit, map_key):
+            continue
         if nb in seen:
             continue
         seen.add(nb)
@@ -637,9 +664,16 @@ def build_positive_prompt(map_key: str, settings: dict, existing: str = "") -> s
     if lora:
         head.append(lora)
 
-    if not kept and subject:
-        kept = [subject]
-    elif not kept and not subject:
+    if not kept:
+        for bit in _split_prompt_bits(subject):
+            nb = _norm_bit(bit)
+            if not nb or nb in seen:
+                continue
+            if nb in known_map or _bit_is_foreign_map_prose(bit, map_key):
+                continue
+            seen.add(nb)
+            kept.append(bit)
+    if not kept:
         raise ValueError("subject is empty")
 
     return ", ".join(p for p in (head + kept) if p)
