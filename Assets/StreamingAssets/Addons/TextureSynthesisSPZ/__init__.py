@@ -7,6 +7,7 @@ Sets prompts + triggers SPZ texture generation; optional queue for all map types
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -151,6 +152,9 @@ MAP_ORDER: List[str] = [
     "ao",
     "metallic",
 ]
+
+# Img2img re-think below this reprints the current albedo onto every map slot.
+_MAP_DENOISE_FLOOR = 0.75
 
 # Substrings that must not survive a map switch (normalized). Bare "height"/"normal" are too broad.
 _MAP_PROSE_MARKERS: Dict[str, tuple] = {
@@ -544,6 +548,7 @@ def _after_generation_pass(map_key: str, settings: dict) -> None:
         label = MAP_TYPES.get(map_key, {}).get("label", map_key)
         _show(f"Saved raw {label} → {path}", duration=4.0)
         _refresh_art_icon(map_key, path)
+        _warn_if_duplicate_uv(map_key, path)
 
 
 def format_lora_tag(lora_name: str, weight: float, style: str = "angle") -> str:
@@ -724,6 +729,94 @@ def build_negative_prompt(map_key: str) -> str:
     return base
 
 
+def _denoising_from_options(opts) -> Optional[float]:
+    if not isinstance(opts, dict) or opts.get("success") is False:
+        return None
+    raw = opts.get("denoising_strength")
+    if raw is None:
+        return None
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return None
+    if value != value:
+        return None
+    return value
+
+
+def _denoise_target(current: Optional[float], floor: float = _MAP_DENOISE_FLOOR) -> Optional[float]:
+    """Return the floor when img2img re-think would reprint the current albedo."""
+    if current is None or current >= floor:
+        return None
+    return floor
+
+
+def _raise_denoise_for_map(sd) -> Optional[float]:
+    """Bump re-think for this gen. Returns the previous value to restore, or None."""
+    try:
+        opts = sd.get_generation_options()
+    except Exception:
+        return None
+    current = _denoising_from_options(opts)
+    target = _denoise_target(current)
+    if target is None:
+        return None
+    try:
+        ok = bool(sd.set_denoising_strength(target))
+    except Exception:
+        ok = False
+    if not ok:
+        _show("Could not raise re-think — low denoise keeps the current albedo on every map")
+        return None
+    _show(f"Raised re-think to {target:.2f} so this map is not a copy of the current UV", duration=4.0)
+    return current
+
+
+def _restore_denoise(sd, previous: Optional[float]) -> None:
+    if sd is None or previous is None:
+        return
+    try:
+        sd.set_denoising_strength(previous)
+    except Exception as e:
+        print(f"[{ADDON_ID}] could not restore re-think: {e}")
+
+
+def _png_fingerprint(path: str) -> Optional[str]:
+    try:
+        size = os.path.getsize(path)
+        with open(path, "rb") as f:
+            head = f.read(65536)
+            tail = b""
+            if size > 65536:
+                f.seek(size - 65536)
+                tail = f.read(65536)
+    except OSError:
+        return None
+    digest = hashlib.sha256()
+    digest.update(str(size).encode("ascii"))
+    digest.update(head)
+    digest.update(tail)
+    return digest.hexdigest()
+
+
+def _warn_if_duplicate_uv(map_key: str, path: str) -> None:
+    fp = _png_fingerprint(path)
+    if not fp:
+        return
+    with _raw_lock:
+        others = [(k, p) for k, p in _raw_exports.items() if k != map_key and p and p != path]
+    for other, other_path in others:
+        if _png_fingerprint(other_path) != fp:
+            continue
+        label = MAP_TYPES.get(map_key, {}).get("label", map_key)
+        other_label = MAP_TYPES.get(other, {}).get("label", other)
+        _show(
+            f"{label} UV matches {other_label} — re-think was too low or the LoRA did not load",
+            duration=6.0,
+        )
+        return
+
+
 def _apply_prompts_and_generate(map_key: str, settings: dict) -> bool:
     sd = _api().sd
     if not sd.is_connected():
@@ -795,6 +888,8 @@ def _generate_map(map_key: str) -> None:
 
 def _generate_map_worker(map_key: str, epoch: int) -> None:
     global _last_map_key
+    sd = None
+    previous_denoise = None
     try:
         if epoch != _run_epoch:
             return
@@ -805,10 +900,14 @@ def _generate_map_worker(map_key: str, epoch: int) -> None:
         _save_settings_file(settings)
         if epoch != _run_epoch:
             return
+        sd = _api().sd
+        previous_denoise = _raise_denoise_for_map(sd)
         if not _apply_prompts_and_generate(map_key, settings):
             return
         _wait_generate_then_export(map_key, settings, epoch)
     finally:
+        if previous_denoise is not None and sd is not None:
+            _restore_denoise(sd, previous_denoise)
         if epoch == _run_epoch:
             _release_pipeline()
 
@@ -902,8 +1001,11 @@ def _wait_until_generation_finishes(
 
 def _batch_worker() -> None:
     epoch = _run_epoch
+    sd = None
+    previous_denoise = None
     try:
         sd = _api().sd
+        previous_denoise = _raise_denoise_for_map(sd)
         settings = _read_panel_settings()
         _save_settings_file(settings)
         for key in MAP_ORDER:
@@ -933,6 +1035,8 @@ def _batch_worker() -> None:
                 else:
                     _show("All maps generated — run Encode PBR pack if needed")
     finally:
+        if previous_denoise is not None and sd is not None:
+            _restore_denoise(sd, previous_denoise)
         if epoch != _run_epoch:
             return
         with _batch_lock:

@@ -143,6 +143,10 @@ def main() -> None:
         _DEFAULT_SETTINGS,
         _bit_is_foreign_map_prose,
         _is_lora_tag_for,
+        _MAP_DENOISE_FLOOR,
+        _denoising_from_options,
+        _denoise_target,
+        _png_fingerprint,
     )
 
     settings = {
@@ -322,6 +326,17 @@ def main() -> None:
         with open(ao_tile, "w", encoding="utf-8") as f:
             f.write("ao-udim")
         check(_resolve_written_png(ao_want) == ao_tile, "AO UDIM tile still resolves when the exact PNG is missing")
+        same_a = os.path.join(scratch, "a.png")
+        same_b = os.path.join(scratch, "b.png")
+        with open(same_a, "wb") as f:
+            f.write(b"same-bytes")
+        with open(same_b, "wb") as f:
+            f.write(b"same-bytes")
+        other = os.path.join(scratch, "c.png")
+        with open(other, "wb") as f:
+            f.write(b"different")
+        check(_png_fingerprint(same_a) == _png_fingerprint(same_b), "identical UV bytes share a fingerprint")
+        check(_png_fingerprint(same_a) != _png_fingerprint(other), "different UV bytes do not share a fingerprint")
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 
@@ -334,7 +349,16 @@ def main() -> None:
     check(DCC_FILE_NAMES.get("specular") == "Specular.png", "DCC specular name")
     check(PACK_LABEL_MAP.get("specular") == "specular", "Painter pack labels include specular")
     check(callable(pillow_available), "encoder retries Pillow import after pip")
-    check('"version": "0.4.1"' in _read(os.path.join(_ROOT, "addon.json")), "add-on catalog version matches Forge LoRA tag fix")
+    check('"version": "0.4.2"' in _read(os.path.join(_ROOT, "addon.json")), "add-on catalog version matches re-think floor")
+    check("def _raise_denoise_for_map" in init, "low re-think must be raised or every map reprints the albedo")
+    check("def _warn_if_duplicate_uv" in init, "identical UV exports must be called out")
+    check(_denoise_target(0.35) == _MAP_DENOISE_FLOOR, "re-think below the floor is raised")
+    check(_denoise_target(0.9) is None, "re-think already above the floor is left alone")
+    check(_denoise_target(None) is None, "missing re-think reading does not invent a write")
+    check(
+        _denoising_from_options({"success": False, "denoising_strength": 0.2}) is None,
+        "failed workflow-options RPC is not a denoise of 0.2",
+    )
     check("def _resolve_lora_tag_style" in init, "saved plain LoRA tag style must be coerced")
     check('_resolve_lora_tag_style(settings.get("lora_tag_style"))' in init, "prompt build must not read lora_tag_style plain by default")
     check("def _bit_is_foreign_map_prose" in init, "map switch must drop leftover albedo texture prose")

@@ -27,4 +27,4 @@ Converts AI exports into DCC-friendly names and formats (OpenGL normals, graysca
 
 - After editing the add-on on disk, use **Load addons now** so Python re-imports (hot HTTP reload now invalidates bytecode).
 - Generation size **1024** is the usual SDXL sweet spot.
-- If the LoRA does nothing, open **Advanced** and check **LoRA filename** matches the file on disk (no `.safetensors`). A cleared field still uses the condensed default. Map icons that all look like a painted albedo usually mean the angle tag never made it into the prompt — reload the add-on so it injects `<lora:…>` instead of plain `lora:…`.
+- If every map icon still looks like the albedo, **Load addons now**, then check the right-hand prompt contains `<lora:texture-synthesis-3d-base-condensed:1>`. Re-think (img2img denoise) below **0.75** reprints the current UV; the add-on raises it for the gen and puts your slider back after.

@@ -151,6 +151,8 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 			"Normal/roughness gens must not keep leftover albedo texture prose.");
 		Assert.That(init, Does.Contain("def _marker_in_normalized("),
 			"Albedo leftover match must not fire on hyphenated non-albedo.");
+		Assert.That(init, Does.Contain("def _raise_denoise_for_map("),
+			"Low img2img re-think reprints the current albedo onto every map.");
 		Assert.That(init, Does.Contain("<lora:"),
 			"README/defaults must not be the only place the angle tag appears — format_lora_tag must emit it.");
 	}
