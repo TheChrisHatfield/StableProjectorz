@@ -25,4 +25,18 @@ public sealed class CameraNavViewportNullGuardContractTests {
 				"unguarded hover in " + r);
 		}
 	}
+
+	[Test]
+	public void CameraMove_ClearsStickyLockOnFocusLossInEditor() {
+		string path = Path.Combine(Directory.GetCurrentDirectory(), "Assets", "_gm", "Features",
+			"Camera", "Navigation", "CameraMove.cs");
+		string src = File.ReadAllText(path);
+		int i = src.IndexOf("void OnApplicationFocus", System.StringComparison.Ordinal);
+		Assert.That(i, Is.GreaterThan(0));
+		string body = src.Substring(i, System.Math.Min(700, src.Length - i));
+		Assert.That(body, Does.Not.Contain("UNITY_EDITOR"),
+			"Skipping focus-loss in the Editor left RMB fly + nav lock stuck after a file dialog — same class of bug as CameraOrbit.");
+		Assert.That(body, Does.Contain("if (!focus)"));
+		Assert.That(body, Does.Contain("StopMoveRotate"));
+	}
 }

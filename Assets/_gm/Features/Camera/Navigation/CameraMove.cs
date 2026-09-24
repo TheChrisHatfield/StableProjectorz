@@ -17,10 +17,8 @@ namespace spz {
 	    private void OnApplicationFocus(bool focus){
 	        //important! Feb 2024 user told that after opening File window they couldn't
 	        //manipulate camera anymore, even after focusing the stable projectorz
-	        #if UNITY_EDITOR
-	        return;
-	        #endif
 	        // Only clear sticky nav on focus *loss* — clearing on focus-gain aborted a fresh RMB fly.
+	        // Do not skip this in the Editor: file dialogs are the usual way the lock gets stuck here.
 	        if (!focus)
 	            StopMoveRotate();
 	    }
