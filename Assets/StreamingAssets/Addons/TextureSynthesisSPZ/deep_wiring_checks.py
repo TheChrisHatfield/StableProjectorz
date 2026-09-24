@@ -301,6 +301,12 @@ def main() -> None:
         resolved = _resolve_written_png(missing)
         check(resolved == tiled, "UDIM tile wins over missing exact path")
         check(resolved != ao, "AO sidecar is not treated as the map")
+        ao_want = os.path.join(scratch, "hero_ao.png")
+        check(_resolve_written_png(ao_want) is None, "hero_ao must not resolve to hero_albedo.png")
+        ao_tile = os.path.join(scratch, "hero_ao_1001.png")
+        with open(ao_tile, "w", encoding="utf-8") as f:
+            f.write("ao-udim")
+        check(_resolve_written_png(ao_want) == ao_tile, "AO UDIM tile still resolves when the exact PNG is missing")
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 

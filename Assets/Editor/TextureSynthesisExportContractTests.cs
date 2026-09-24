@@ -64,7 +64,7 @@ public sealed class TextureSynthesisExportContractTests {
 		Assert.That(init, Does.Contain("def _export_current_worker("));
 		Assert.That(init, Does.Contain("epoch != _run_epoch"));
 		Assert.That(init, Does.Contain("TCP can return success a beat before the PNG is visible"));
-		Assert.That(init, Does.Contain("unknown_polls"));
+		Assert.That(init, Does.Contain("Do not let `hero_ao` steal `hero_albedo.png`."));
 	}
 
 	[Test]

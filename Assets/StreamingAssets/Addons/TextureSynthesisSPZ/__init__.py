@@ -436,12 +436,20 @@ def _resolve_written_png(path: str) -> Optional[str]:
     for name in os.listdir(directory):
         if not name.lower().endswith(ext_l):
             continue
-        if not name.startswith(stem):
+        other, _ = os.path.splitext(name)
+        if other == stem:
+            matches.append(os.path.join(directory, name))
             continue
-        rest = name[len(stem):]
-        if rest.upper().startswith("_AO"):
+        prefix = stem + "_"
+        if not other.startswith(prefix):
             continue
-        matches.append(os.path.join(directory, name))
+        tile = other[len(prefix):]
+        # Save_MGR may write `{stem}_AO.png` dilation sidecars; never treat those as the map.
+        if tile.upper() == "AO" or tile.upper().startswith("AO"):
+            continue
+        # UDIM tiles are digits (1001). Do not let `hero_ao` steal `hero_albedo.png`.
+        if tile.isdigit():
+            matches.append(os.path.join(directory, name))
     if not matches:
         return None
     matches.sort()
