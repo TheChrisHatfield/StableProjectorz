@@ -696,8 +696,10 @@ namespace spz {
 		void OnGenerateFinished_MaybeRestoreFullscreenDock(bool canceled) {
 			if (!IsAddonEnabled(RibbonOnlyFullscreenAddonId))
 				return;
-			if (RibbonViewportFullViewOnScreen_Toggle_UI.IsAnyVisibleBuiltDock())
+			if (RibbonViewportFullViewOnScreen_Toggle_UI.IsAnyVisibleBuiltDock()) {
+				RibbonViewportFullViewOnScreen_Toggle_UI.RefitBuiltDocksAfterHostUi();
 				return;
+			}
 			StartEnsureRibbonOnlyFullscreenViewportDock();
 		}
 		
@@ -1878,6 +1880,32 @@ namespace spz {
 			if (_ribbonOnlyDockEnsureCrtn != null)
 				StopCoroutine(_ribbonOnlyDockEnsureCrtn);
 			_ribbonOnlyDockEnsureCrtn = StartCoroutine(CoEnsureRibbonOnlyFullscreenViewportDock());
+		}
+
+		/// <summary>
+		/// Add-on Manager Save can restyle / ForceUpdateCanvases while the FULL/SRN dock stays
+		/// visible-but-broken. <see cref="CoEnsureRibbonOnlyFullscreenViewportDock"/> then yields
+		/// because <see cref="RibbonViewportFullViewOnScreen_Toggle_UI.IsAnyVisibleBuiltDock"/> is true.
+		/// Rebuild rows the same way disable→enable does, without flipping the dial.
+		/// </summary>
+		public void RebuildRibbonOnlyFullscreenDockAfterHostUi() {
+			if (!IsAddonEnabled(RibbonOnlyFullscreenAddonId))
+				return;
+			RibbonViewportFullViewOnScreen_Toggle_UI.RebuildAllDocksAfterHostUi();
+			StartEnsureRibbonOnlyFullscreenViewportDock();
+		}
+
+		/// <summary>
+		/// After the Add-on Manager overlay closes, re-fit a built dock (face insets, theme,
+		/// OPEN RIGHT, adaptive spacer) so skipped modal-layout ticks do not stick.
+		/// </summary>
+		public void RefitRibbonOnlyFullscreenDockAfterHostUi() {
+			if (!IsAddonEnabled(RibbonOnlyFullscreenAddonId))
+				return;
+			if (RibbonViewportFullViewOnScreen_Toggle_UI.HasAnyDockComponent())
+				RibbonViewportFullViewOnScreen_Toggle_UI.RefitBuiltDocksAfterHostUi();
+			if (!RibbonViewportFullViewOnScreen_Toggle_UI.IsAnyVisibleBuiltDock())
+				StartEnsureRibbonOnlyFullscreenViewportDock();
 		}
 
 		/// <summary>

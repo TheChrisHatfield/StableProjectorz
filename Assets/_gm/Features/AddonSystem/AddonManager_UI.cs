@@ -1286,6 +1286,54 @@ namespace spz {
 			// Panel status is hidden with the modal — mirror the close warning to the viewport toast.
 			if (!string.IsNullOrEmpty(closeWarn) && Viewport_StatusText.instance != null)
 				Viewport_StatusText.instance.ShowStatusText(closeWarn, false, 5f, false);
+			ScheduleRefitFullscreenDockAfterClose();
+		}
+
+		Coroutine _refitFullscreenDockAfterCloseCo;
+		Coroutine _rebuildDockAfterFlushCo;
+
+		void ScheduleRefitFullscreenDockAfterClose() {
+			if (Addon_MGR.instance == null || !Addon_MGR.instance.IsAddonEnabled(Addon_MGR.RibbonOnlyFullscreenAddonId))
+				return;
+			if (!isActiveAndEnabled || !gameObject.activeInHierarchy) {
+				Addon_MGR.instance.RefitRibbonOnlyFullscreenDockAfterHostUi();
+				return;
+			}
+			if (_refitFullscreenDockAfterCloseCo != null)
+				StopCoroutine(_refitFullscreenDockAfterCloseCo);
+			_refitFullscreenDockAfterCloseCo = StartCoroutine(CoRefitFullscreenDockAfterClose());
+		}
+
+		IEnumerator CoRefitFullscreenDockAfterClose() {
+			yield return null;
+			if (Addon_MGR.instance != null)
+				Addon_MGR.instance.RefitRibbonOnlyFullscreenDockAfterHostUi();
+			_refitFullscreenDockAfterCloseCo = null;
+		}
+
+		/// <summary>
+		/// Wait until <see cref="ScheduleFlushAddonManagerShellLayout"/> finishes ForceUpdateCanvases
+		/// so Save/Load Now do not rebuild FULL/SRN then have the two-frame shell flush scramble it.
+		/// </summary>
+		void ScheduleRebuildFullscreenDockAfterShellFlush() {
+			if (Addon_MGR.instance == null || !Addon_MGR.instance.IsAddonEnabled(Addon_MGR.RibbonOnlyFullscreenAddonId))
+				return;
+			if (!isActiveAndEnabled || !gameObject.activeInHierarchy) {
+				Addon_MGR.instance.RebuildRibbonOnlyFullscreenDockAfterHostUi();
+				return;
+			}
+			if (_rebuildDockAfterFlushCo != null)
+				StopCoroutine(_rebuildDockAfterFlushCo);
+			_rebuildDockAfterFlushCo = StartCoroutine(CoRebuildFullscreenDockAfterShellFlush());
+		}
+
+		IEnumerator CoRebuildFullscreenDockAfterShellFlush() {
+			while (_flushShellLayoutCo != null)
+				yield return null;
+			yield return null;
+			if (Addon_MGR.instance != null)
+				Addon_MGR.instance.RebuildRibbonOnlyFullscreenDockAfterHostUi();
+			_rebuildDockAfterFlushCo = null;
 		}
 		
 		bool _loadAddonsNowInFlight;
@@ -1331,6 +1379,7 @@ namespace spz {
 					RefreshAddonsList();
 					if (!string.IsNullOrEmpty(loadStatus))
 						ShowStatus(loadStatus, loadOk);
+					ScheduleRebuildFullscreenDockAfterShellFlush();
 				});
 			} else {
 				_loadAddonsNowInFlight = false;
@@ -1384,6 +1433,10 @@ namespace spz {
 						: $"Settings saved — {changed} add-on(s) applied; preferences persisted (Remember off — selection not restored next launch).",
 					true);
 			}
+			// Overlay ForceUpdateCanvases + enable apply can leave FULL/SRN + OPEN RIGHT
+			// visible-but-broken; ensure then no-ops until a manual disable→enable.
+			// Wait until the two-frame shell flush finishes so it cannot scramble the rebuild.
+			ScheduleRebuildFullscreenDockAfterShellFlush();
 		}
 
 		string KeepNextLaunchHint() {

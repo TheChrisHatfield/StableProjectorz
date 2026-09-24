@@ -262,6 +262,78 @@ namespace spz {
 			}
 		}
 
+		/// <summary>
+		/// Same visual outcome as disable→enable of RibbonOnlyFullscreen without flipping the dial:
+		/// tear injected FULL/SRN + OPEN RIGHT rows and rebuild on the Gen Art strip. Needed after
+		/// Add-on Manager Save settings because a visible-but-broken dock makes
+		/// <see cref="IsAnyVisibleBuiltDock"/> skip <see cref="Addon_MGR"/> ensure.
+		/// Only the GenerateButtons host is rebuilt — inactive workflow-ribbon copies must not
+		/// CoBuild a second row.
+		/// </summary>
+		public static void RebuildAllDocksAfterHostUi() {
+			PruneRegisteredInstances();
+			var gbm = ResolveGenerateButtonsMain();
+			for (int i = RegisteredInstances.Count - 1; i >= 0; i--) {
+				var c = RegisteredInstances[i];
+				if (c == null) {
+					RegisteredInstances.RemoveAt(i);
+					continue;
+				}
+				if (gbm != null && c.gameObject == gbm.gameObject)
+					continue;
+				c.TeardownForAddonDisabled();
+				RegisteredInstances.RemoveAt(i);
+				UnityEngine.Object.Destroy(c);
+			}
+			if (gbm != null) {
+				var keep = gbm.GetComponent<RibbonViewportFullViewOnScreen_Toggle_UI>();
+				if (keep != null)
+					keep.NotifyAttachRequested();
+				else
+					TryEnsureOnGenerateButtonsStrip(RibbonDock_ButtonSpec.FromRpc(null));
+			}
+		}
+
+		/// <summary>
+		/// Re-fit face insets, theme, OPEN RIGHT visibility, and adaptive spacer without tearing.
+		/// Used when the Add-on Manager overlay closes so skipped modal-layout ticks catch up.
+		/// </summary>
+		public static void RefitBuiltDocksAfterHostUi() {
+			PruneRegisteredInstances();
+			for (int i = 0; i < RegisteredInstances.Count; i++) {
+				var c = RegisteredInstances[i];
+				if (c == null)
+					continue;
+				c.RefitAfterHostUi();
+			}
+		}
+
+		void RefitAfterHostUi() {
+			if (_built && (_builtRowRt == null || _builtRowRt.gameObject == null)) {
+				_built = false;
+				_builtRowRt = null;
+			}
+			if (!_built) {
+				NudgeOrRebuildWithoutTear();
+				return;
+			}
+			var genArt = ResolveGenerateButtonsMain()?.GenArtButtonRectTransform;
+			Image genRefImg = FindGenArtReferenceImage(genArt);
+			var face = _dockButton != null
+				? _dockButton.transform as RectTransform
+				: SpzUiThemeOps.FindDirectChildIncludingInactive(_builtRowRt, "DockButtonFace") as RectTransform;
+			if (face != null)
+				ApplyFaceRectLayout(face, genArt, genRefImg);
+			if (_fullViewMenuRt != null) {
+				var openRt = SpzUiThemeOps.FindDirectChildIncludingInactive(_fullViewMenuRt, "OpenRightDock") as RectTransform;
+				SyncOpenRightDockLayout(openRt, genRefImg);
+			}
+			ViewportFullViewOnScreen_Driver.SyncFromCurrentSkeleton();
+			ApplyThemeTokens();
+			RefreshActiveFill();
+			ApplyAdaptiveBottomGap(force: true);
+		}
+
 		/// <summary>Removes all dock <see cref="MonoBehaviour"/> instances (e.g. when <see cref="Addon_MGR.RibbonOnlyFullscreenAddonId"/> is disabled). Tears down rows/coroutines first, then strips orphans by name, then removes behaviours.</summary>
 		public static void TeardownAllDocksForAddonDisabled() {
 			var all = UnityEngine.Object.FindObjectsByType<RibbonViewportFullViewOnScreen_Toggle_UI>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -1239,7 +1311,9 @@ namespace spz {
 			var gbm = ResolveGenerateButtonsMain();
 			if (gbm != null && gbm.GenArtButtonRectTransform != null) {
 				var genTmp = gbm.GenArtButtonRectTransform.GetComponentInChildren<TextMeshProUGUI>(true);
-				if (genTmp != null)
+				// Leave/Save can run while Gen Art TMP is still Nomad-light; copying that onto peach
+				// and resnapshotting stuck white FULL/SRN until the add-on was toggled off/on.
+				if (genTmp != null && genTmp.color.grayscale < 0.55f)
 					col = genTmp.color;
 			}
 			label.color = col;
@@ -1729,7 +1803,10 @@ namespace spz {
 		}
 
 		void Update() {
-			if (_built && _builtRowRt != null) {
+			if (_built && _builtRowRt != null && !AddonManager_UI.IsModalOpen) {
+				// Skip adaptive gap while the manager overlay ForceUpdateCanvases every canvas;
+				// measuring dim-mode world corners under that pass wrote a bad spacer / OPEN RIGHT
+				// layout that stayed until RibbonOnlyFullscreen was toggled off and on.
 				// Driver.ActiveChanged only fires when center-only IsActive flips. OPEN RIGHT → restore left
 				// keeps IsActive false, so poll session/right and refresh fill + secondary row.
 				bool sessionOn = IsInOnScreenFullViewSession();
@@ -1919,9 +1996,10 @@ namespace spz {
 
 			LayoutRebuilder.ForceRebuildLayoutImmediate(vlgRoot);
 			ViewportFullViewOnScreen_Driver.SyncFromCurrentSkeleton();
-			RefreshActiveFill();
 			_builtRowRt = wrapperRt;
 			_built = true;
+			ApplyThemeTokens();
+			RefreshActiveFill();
 			ApplyAdaptiveBottomGap(force: true);
 			return true;
 		}
