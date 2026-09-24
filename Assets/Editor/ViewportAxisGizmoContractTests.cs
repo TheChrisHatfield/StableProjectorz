@@ -539,6 +539,18 @@ public sealed class ViewportAxisGizmoContractTests {
 		Assert.That(ui, Does.Contain("eligibleForClick = false"),
 			"A drag must not also fire the axis/lantern Button onClick.");
 		Assert.That(ui, Does.Contain("EndGizmoOrbitIfArmed"));
+		Assert.That(ui, Does.Contain("void OnDisable()"),
+			"Disabling the widget (UV hide / teardown SetActive) must drop the nav lock before Destroy runs.");
+		int refresh = ui.IndexOf("public void RefreshFromCamera()", StringComparison.Ordinal);
+		Assert.That(refresh, Is.GreaterThan(0));
+		string refreshBody = ui.Substring(refresh, Math.Min(2200, ui.Length - refresh));
+		Assert.That(refreshBody, Does.Contain("EndGizmoOrbitIfArmed()"),
+			"Switching off 3D nav mid-gizmo-drag must release the camera lock, not only hide the chrome.");
+		int tear = ui.IndexOf("public void MarkTornDown()", StringComparison.Ordinal);
+		Assert.That(tear, Is.GreaterThan(0));
+		string tearBody = ui.Substring(tear, Math.Min(500, ui.Length - tear));
+		Assert.That(tearBody, Does.Contain("EndGizmoOrbitIfArmed()"),
+			"Add-on disable must drop the orbit lock immediately, not wait for delayed Destroy.");
 
 		string focus = ReadRepo("Assets/_gm/Features/Camera/Navigation/CameraFocus.cs");
 		Assert.That(focus, Does.Contain("public void InterruptCurrentFly()"));
@@ -623,6 +635,11 @@ public sealed class ViewportAxisGizmoContractTests {
 		Assert.That(focus, Does.Contain("bool interruptCurrentFly=false"),
 			"Existing POV-restore callers must keep the old drop-if-busy behaviour by default.");
 		Assert.That(focus, Does.Contain("public bool isFlyingCamera"));
+
+		string fov = ReadRepo("Assets/_gm/Features/Camera/View/ViewCamera_FOV.cs");
+		Assert.That(fov, Does.Contain("Coroutines_MGR.instance == null"),
+			"POV FOV restore rides the same fly duration — a missing coroutine host must no-op, not NRE.");
+		Assert.That(fov, Does.Contain("elapsed01 >= 1f"));
 	}
 
 	#region rpc + add-on wiring

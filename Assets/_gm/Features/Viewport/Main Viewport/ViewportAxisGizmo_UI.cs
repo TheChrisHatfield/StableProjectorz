@@ -261,6 +261,7 @@ namespace spz {
 		/// onto the viewport for one last frame.
 		/// </summary>
 		public void MarkTornDown() {
+			EndGizmoOrbitIfArmed();
 			_tornDown = true;
 			Registered.Remove(this);
 			if (_root != null) {
@@ -722,6 +723,8 @@ namespace spz {
 				}
 			}
 			if (!usable) {
+				// UV / 2D nav: drop a mid-drag lock so orbit/pan is not stuck after the gizmo hides.
+				EndGizmoOrbitIfArmed();
 				return;
 			}
 
@@ -1072,6 +1075,10 @@ namespace spz {
 				_themeHooked = false;
 			}
 			Registered.Remove(this);
+		}
+
+		void OnDisable() {
+			EndGizmoOrbitIfArmed();
 		}
 
 		void OnApplicationFocus(bool focus) {

@@ -46,11 +46,13 @@ namespace spz {
 
 
 	    public void Restore_FieldOfView(float fov){
+	        if (Coroutines_MGR.instance == null || _viewCamera == null || _viewCamera.cameraFocus == null) { return; }
 	        Coroutines_MGR.instance.StartCoroutine( Restore_FOV_crtn(fov, _viewCamera.cameraFocus.restorationDur) );
 	    }
 
 
 	    IEnumerator Restore_FOV_crtn(float wantedFOV, float dur){
+	        if (dur < 0.01f) { dur = 0.01f; }
 	        float fromTime = Time.unscaledTime;
 	        float fromFOV = _trueCameraFov;
 	        while (true){
@@ -59,7 +61,7 @@ namespace spz {
 	            float lerpFactor01 = Mathf.SmoothStep(0, 1, elapsed01);
 	            float fov = Mathf.Lerp(fromFOV, wantedFOV, lerpFactor01);
 	            SetFieldOfView(fov);
-	            if (elapsed01 == 1) { break; }
+	            if (elapsed01 >= 1f) { break; }
 	            yield return null;
 	        }
 	    }
