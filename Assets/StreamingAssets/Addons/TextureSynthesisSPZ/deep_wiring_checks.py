@@ -64,6 +64,9 @@ def main() -> None:
     check("Could not start Pillow pip" in init, "failed Thread.start must release the pip lock")
     check("def uninstall_pillow" in init, "Export & PBR can uninstall Pillow")
     check('pip", "uninstall", "-y", "pillow"' in init, "uninstall uses pip -y so HTTP invoke can return immediately")
+    check("def _pillow_pkg_present" in init, "uninstall must not import _imaging.pyd before pip")
+    check("encoding=\"utf-8\"" in init and "errors=\"replace\"" in init, "pip stderr must not UnicodeDecode-crash on Windows")
+    check("CREATE_NO_WINDOW" in init, "pip must not flash a console over the viewport")
     check("_el[\"pillow_uninstall\"]" in init, "Uninstall Pillow button id is kept for relabel")
     check("def release_pillow" in _read(os.path.join(_ROOT, "pbr_encoder.py")), "encoder drops cached PIL after uninstall")
     check("Installed — full PBR encode" in init and "Not installed — maps copy names only" in init, "Pillow status copy is honest")
@@ -100,6 +103,7 @@ def main() -> None:
         check("sdHub._generating || sdHub._finalPreparations_beforeGen" in fast, "IsGenerating counts prep")
 
     from __init__ import (  # noqa: WPS433
+        _pip_err_tail,
         _resolve_written_png,
         _safe_export_subdir,
         _wait_until_generation_finishes,
@@ -124,6 +128,13 @@ def main() -> None:
     check("normalmap" in pos_n, "normal trigger in prompt")
     plain = format_lora_tag("foo", 1.0, "plain")
     check(plain == "lora:foo:1", "plain lora tag style")
+    class _PipOut:
+        stderr = "head " + ("x" * 400) + " PermissionError: [WinError 5]"
+        stdout = ""
+
+    tail = _pip_err_tail(_PipOut())
+    check(tail.startswith("…"), "pip error toast uses the traceback tail, not pip's first frame")
+    check("WinError" in tail, "Windows file-lock errors must survive truncation")
 
     class _SeqSd:
         def __init__(self, seq):

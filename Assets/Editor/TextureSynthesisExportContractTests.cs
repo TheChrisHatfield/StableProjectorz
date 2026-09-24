@@ -77,6 +77,9 @@ public sealed class TextureSynthesisExportContractTests {
 		Assert.That(init, Does.Contain("Uninstall Pillow"));
 		Assert.That(init, Does.Contain("_el[\"pillow_uninstall\"]"));
 		Assert.That(init, Does.Contain("\"uninstall\", \"-y\", \"pillow\""));
+		Assert.That(init, Does.Contain("def _pillow_pkg_present("));
+		Assert.That(init, Does.Contain("encoding=\"utf-8\""));
+		Assert.That(init, Does.Contain("CREATE_NO_WINDOW"));
 	}
 
 	[Test]

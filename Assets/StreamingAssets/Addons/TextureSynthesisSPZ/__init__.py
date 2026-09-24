@@ -783,6 +783,7 @@ _PILLOW_STATUS_OFF = "Not installed — maps copy names only"
 
 
 def _drop_loaded_pillow() -> None:
+    import gc
     import sys
 
     for name in list(sys.modules):
@@ -794,6 +795,20 @@ def _drop_loaded_pillow() -> None:
         release_pillow()
     except Exception:
         pass
+    gc.collect()
+
+
+def _pillow_pkg_present() -> bool:
+    """True if pip still has a Pillow dist — does not load _imaging.pyd (Windows uninstall lock)."""
+    try:
+        import importlib
+        import importlib.metadata as md
+
+        importlib.invalidate_caches()
+        md.version("pillow")
+        return True
+    except Exception:
+        return False
 
 
 def _pillow_is_installed() -> bool:
@@ -806,6 +821,14 @@ def _pillow_is_installed() -> bool:
         return True
     except ImportError:
         return False
+
+
+def _pip_err_tail(proc) -> str:
+    raw = ((proc.stderr or "") + "\n" + (proc.stdout or "")).strip()
+    raw = " ".join(raw.split())
+    if len(raw) > 280:
+        raw = "…" + raw[-280:]
+    return raw or "unknown error"
 
 
 def _pillow_status_text() -> str:
@@ -852,16 +875,36 @@ def pillow_info() -> None:
         )
 
 
+def _run_pip(cmd) -> subprocess.CompletedProcess:
+    env = dict(os.environ)
+    env["PIP_DISABLE_PIP_VERSION_CHECK"] = "1"
+    kw = dict(
+        args=cmd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=300,
+        env=env,
+    )
+    if os.name == "nt":
+        kw["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    return subprocess.run(**kw)
+
+
 def _pip_pillow_worker(epoch: int, uninstall: bool) -> None:
     global _pillow_busy
     cmd = (
-        [sys.executable, "-m", "pip", "uninstall", "-y", "pillow"]
+        [sys.executable, "-m", "pip", "uninstall", "-y", "pillow", "Pillow"]
         if uninstall
         else [sys.executable, "-m", "pip", "install", "pillow"]
     )
     try:
+        if uninstall:
+            # Parent process must release _imaging.pyd before pip can delete it on Windows.
+            _drop_loaded_pillow()
         try:
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+            proc = _run_pip(cmd)
         except subprocess.TimeoutExpired:
             if epoch == _run_epoch:
                 _show("Pillow pip timed out — try again or run pip manually.")
@@ -871,26 +914,25 @@ def _pip_pillow_worker(epoch: int, uninstall: bool) -> None:
                 _show(f"Pillow pip error: {e}")
             return
 
-        if epoch != _run_epoch:
-            # Reload may have rebuilt the panel; still apply pip outcome to the live widgets.
-            pass
+        if uninstall and proc.returncode != 0:
+            _drop_loaded_pillow()
+            try:
+                proc = _run_pip(cmd)
+            except Exception:
+                pass
+
         if uninstall:
             _drop_loaded_pillow()
-            gone = not _pillow_is_installed()
+            gone = not _pillow_pkg_present()
             _refresh_pillow_indicator()
-            if proc.returncode == 0 and gone:
+            if gone:
                 _show(
                     "Pillow uninstalled — Encode PBR will copy names only until you install it again.",
                     duration=6.0,
                 )
                 return
-            if proc.returncode == 0:
-                _show("pip uninstall finished but Pillow still imports — another copy may be on PYTHONPATH.")
-                return
-            err = (proc.stderr or proc.stdout or "unknown error").strip()
-            if len(err) > 220:
-                err = err[:220] + "…"
-            _show(f"Pillow uninstall failed: {err}", duration=6.0)
+            err = _pip_err_tail(proc)
+            _show(f"Pillow uninstall failed: {err}", duration=8.0)
             return
         if proc.returncode == 0 and _pillow_is_installed():
             _refresh_pillow_indicator()
@@ -900,10 +942,7 @@ def _pip_pillow_worker(epoch: int, uninstall: bool) -> None:
         if proc.returncode == 0:
             _show("pip finished but Pillow could not be imported — check the add-on Python log.")
             return
-        err = (proc.stderr or proc.stdout or "unknown error").strip()
-        if len(err) > 220:
-            err = err[:220] + "…"
-        _show(f"Pillow install failed: {err}", duration=6.0)
+        _show(f"Pillow install failed: {_pip_err_tail(proc)}", duration=8.0)
     finally:
         _pillow_busy = False
 
@@ -938,9 +977,11 @@ def install_pillow() -> None:
 
 
 def uninstall_pillow() -> None:
-    if not _pillow_is_installed():
+    if not _pillow_pkg_present() and not _pillow_is_installed():
         _show("Pillow is not installed.")
         return
+    # Drop C-extension before pip so Windows can delete _imaging.pyd.
+    _drop_loaded_pillow()
     _start_pillow_pip(uninstall=True)
 
 
