@@ -63,6 +63,83 @@ public sealed class ViewportAxisGizmoContractTests {
 	}
 
 	[Test]
+	public void SnapFraming_KeepsTheZoomInFrontOfTheCamera() {
+		// Bounds center sits off to the side. Euclidean distance is the long "home" radius;
+		// the zoom the user sees is the short depth along the view.
+		Vector3 pivot = new Vector3(6f, 0f, 0f);
+		Vector3 cam = new Vector3(0f, 2f, -1.25f);
+		ViewportAxisGizmo_Math.ResolveSnapFraming(cam, Vector3.forward, pivot, out Vector3 framed, out float distance);
+
+		float homeRadius = Vector3.Distance(cam, pivot);
+		Assert.That(distance, Is.EqualTo(1.25f).Within(0.001f),
+			"Axis snap must keep the current view depth, not fly back out to the bounds center.");
+		Assert.That(distance, Is.LessThan(homeRadius - 1f));
+		Assert.That(Vector3.Distance(framed, new Vector3(0f, 2f, 0f)), Is.LessThan(0.001f),
+			"The look-at stays on the view ray so the snap does not recenter onto the bounds center.");
+
+		Vector3 dest = ViewportAxisGizmo_Math.CameraPositionForAxis(framed, Vector3.right, distance);
+		Assert.That(Vector3.Distance(dest, framed), Is.EqualTo(distance).Within(0.001f),
+			"The snapped camera stays at the current zoom from the framed point.");
+		Quaternion rot = ViewportAxisGizmo_Math.CameraRotationForAxis(Vector3.right);
+		Assert.That(Vector3.Dot(rot * Vector3.forward, (framed - dest).normalized), Is.EqualTo(1f).Within(0.001f));
+	}
+
+	[Test]
+	public void SnapFraming_LookingStraightAtThePivotKeepsThatDistance() {
+		Vector3 pivot = new Vector3(2f, -1f, 4f);
+		Vector3 cam = pivot + new Vector3(0f, 3f, -4f);
+		Vector3 fwd = (pivot - cam).normalized;
+		ViewportAxisGizmo_Math.ResolveSnapFraming(cam, fwd, pivot, out Vector3 framed, out float distance);
+		Assert.That(distance, Is.EqualTo(Vector3.Distance(cam, pivot)).Within(0.001f));
+		Assert.That(Vector3.Distance(framed, pivot), Is.LessThan(0.001f));
+	}
+
+	[Test]
+	public void SnapFraming_FallsBackToThePivotWhenItIsBehindTheCamera() {
+		Vector3 pivot = new Vector3(0f, 0f, -5f);
+		Vector3 cam = Vector3.zero;
+		ViewportAxisGizmo_Math.ResolveSnapFraming(cam, Vector3.forward, pivot, out Vector3 framed, out float distance);
+		Assert.That(framed, Is.EqualTo(pivot));
+		Assert.That(distance, Is.EqualTo(5f).Within(0.001f));
+	}
+
+	[Test]
+	public void VerticalAxisFlightDoesNotUseAnUpVectorParallelToTheStick() {
+		Assert.That(CameraFocus.PivotUpForFlight(Vector3.right), Is.EqualTo(Vector3.up),
+			"Side-axis snaps keep world up.");
+		Assert.That(CameraFocus.PivotUpForFlight(Vector3.up), Is.EqualTo(Vector3.forward),
+			"Top view cannot LookAt with world up — that returns identity and parks the camera on the default front axis.");
+		Assert.That(CameraFocus.PivotUpForFlight(Vector3.down), Is.EqualTo(Vector3.forward));
+		Assert.That(Mathf.Abs(Vector3.Dot(CameraFocus.PivotUpForFlight(Vector3.up), Vector3.up)), Is.LessThan(0.01f));
+	}
+
+	[Test]
+	public void ClickingTheAlignedAxisFlipsToTheOppositeSide() {
+		foreach (Vector3 axis in ViewportAxisGizmo_Math.AxisDirections) {
+			Quaternion rot = ViewportAxisGizmo_Math.CameraRotationForAxis(axis);
+			Assert.That(ViewportAxisGizmo_Math.IsViewAlignedToAxis(rot, axis), Is.True,
+				$"Snap pose for {axis} must count as aligned to that handle.");
+			Assert.That(ViewportAxisGizmo_Math.IsViewAlignedToAxis(rot, -axis), Is.False,
+				"The opposite handle is not aligned while looking from this side.");
+
+			Vector3 flipped = ViewportAxisGizmo_Math.ResolveClickedSnapAxis(rot, axis);
+			Assert.That(flipped, Is.EqualTo(-axis),
+				"Blender gizmo: click the axis you are already on → opposite side.");
+
+			Vector3 keep = ViewportAxisGizmo_Math.ResolveClickedSnapAxis(rot, -axis);
+			Assert.That(keep, Is.EqualTo(-axis),
+				"Clicking the opposite handle from an aligned view still snaps to that opposite side.");
+		}
+
+		Quaternion identity = Quaternion.identity; // looks down +Z, so aligned to -Z (camera at origin looking forward)
+		Assert.That(ViewportAxisGizmo_Math.IsViewAlignedToAxis(identity, Vector3.back), Is.True,
+			"Default Unity camera looks along +Z, which is the snap pose for the -Z handle.");
+		Assert.That(ViewportAxisGizmo_Math.ResolveClickedSnapAxis(identity, Vector3.back), Is.EqualTo(Vector3.forward));
+		Assert.That(ViewportAxisGizmo_Math.ResolveClickedSnapAxis(identity, Vector3.right), Is.EqualTo(Vector3.right),
+			"A click on an axis you are not on must keep that axis.");
+	}
+
+	[Test]
 	public void TopAndBottomViewsUseAZUpHintSoLookRotationStaysValid() {
 		Assert.That(ViewportAxisGizmo_Math.UpHintForAxis(Vector3.up), Is.EqualTo(Vector3.forward));
 		Assert.That(ViewportAxisGizmo_Math.UpHintForAxis(Vector3.down), Is.EqualTo(Vector3.back));
@@ -97,10 +174,14 @@ public sealed class ViewportAxisGizmoContractTests {
 
 			Assert.That(root.GetComponent<MainViewport_RaycastBlocker>(), Is.Not.Null,
 				"Paint / orbit must not fire under the gizmo.");
+			Assert.That(gizmo, Is.InstanceOf<UnityEngine.EventSystems.IBeginDragHandler>(),
+				"Blender gizmo: LMB-drag the sphere must orbit, so the root must receive drag events.");
+			Assert.That(gizmo, Is.InstanceOf<UnityEngine.EventSystems.IDragHandler>());
+			Assert.That(gizmo, Is.InstanceOf<UnityEngine.EventSystems.IEndDragHandler>());
 			var backdrop = root.Find(ViewportAxisGizmo_UI.BackdropName);
-			Assert.That(backdrop, Is.Not.Null);
-			Assert.That(backdrop.GetComponent<Image>().raycastTarget, Is.True,
-				"The backdrop is what makes the widget area block the 3D view.");
+			Assert.That(backdrop, Is.Not.Null, "Soft circular plate behind the axes (not the lantern square badge).");
+			Assert.That(backdrop.GetComponent<Image>().raycastTarget, Is.True);
+			Assert.That(backdrop.GetComponent<Image>().sprite, Is.EqualTo(UiRuntimeSprites.CircleFilled));
 
 			var center = root.Find(ViewportAxisGizmo_UI.CenterName);
 			Assert.That(center, Is.Not.Null, "The lantern overview button lives in the middle of the gizmo.");
@@ -108,9 +189,8 @@ public sealed class ViewportAxisGizmoContractTests {
 			var centerImg = center.GetComponent<Image>();
 			Assert.That(centerImg.sprite, Is.Not.Null);
 			Assert.That(centerImg.color, Is.EqualTo(ViewportAxisGizmo_UI.CenterGlyphTint),
-				"Lantern must draw as a soft grey translucent glyph, not an opaque white badge.");
-			Assert.That(centerImg.color.a, Is.LessThan(1f),
-				"Center lantern alpha must stay below 1 so axis handles remain readable through it.");
+				"Lantern stays the soft grey glyph — axis discs punch solid instead.");
+			Assert.That(centerImg.color.a, Is.LessThan(1f));
 			Assert.That(centerImg.alphaHitTestMinimumThreshold, Is.GreaterThan(0f),
 				"Transparent lantern pixels must pass clicks through to the axis handle underneath.");
 
@@ -125,6 +205,56 @@ public sealed class ViewportAxisGizmoContractTests {
 			foreach (string label in new[] { "+X", "+Y", "+Z" }) {
 				Assert.That(root.Find(ViewportAxisGizmo_UI.HandlePrefix + label), Is.Not.Null);
 			}
+		}
+		finally {
+			UnityEngine.Object.DestroyImmediate(host.gameObject);
+		}
+	}
+
+	[Test]
+	public void AxesBecomeSolidWhenHoveringLanternOrCollapsedOnCenter() {
+		Assert.That(ViewportAxisGizmo_Math.IsCollapsedOntoCenter(Vector2.zero, 24f), Is.True);
+		Assert.That(ViewportAxisGizmo_Math.IsCollapsedOntoCenter(new Vector2(40f, 0f), 24f), Is.False);
+
+		var p = ViewportAxisGizmo_Palette.SpzDefault;
+		Color softPlusX = p.HandleColor(true, 0.35f);
+		Color solidPlusX = p.HandleColorSolid(true);
+		Assert.That(solidPlusX.a, Is.EqualTo(1f));
+		Assert.That(solidPlusX.a, Is.GreaterThan(softPlusX.a),
+			"Solid reveal must be more opaque than a mid-depth soft handle.");
+
+		string ui = ReadRepo("Assets/_gm/Features/Viewport/Main Viewport/ViewportAxisGizmo_UI.cs");
+		Assert.That(ui, Does.Contain("CenterPointerRelay"));
+		Assert.That(ui, Does.Contain("SetCenterPointerHover"));
+		Assert.That(ui, Does.Contain("HandleColorSolid"));
+		Assert.That(ui, Does.Contain("solidReveal"));
+
+		RectTransform host = NewHost();
+		try {
+			ViewportAxisGizmo_UI gizmo = ViewportAxisGizmo_UI.BuildInto(host, ViewportAxisGizmo_Spec.Default);
+			var centerImg = gizmo.RootRect.Find(ViewportAxisGizmo_UI.CenterName).GetComponent<Image>();
+			var plusX = gizmo.RootRect.Find(ViewportAxisGizmo_UI.HandlePrefix + "+X").GetComponent<Image>();
+			var minusZ = gizmo.RootRect.Find(ViewportAxisGizmo_UI.HandlePrefix + "-Z").GetComponent<Image>();
+
+			gizmo.ApplyOrientation(Quaternion.identity);
+			Assert.That(centerImg.color, Is.EqualTo(ViewportAxisGizmo_UI.CenterGlyphTint),
+				"Lantern must stay soft even when ±Z park on it.");
+			Assert.That(minusZ.color, Is.EqualTo(p.HandleColorSolid(false)),
+				"A handle landed on the center must go solid so it stays readable under the soft lantern.");
+
+			gizmo.ApplyOrientation(Quaternion.Euler(28f, 42f, 0f));
+			Color softX = plusX.color;
+			Assert.That(softX.a, Is.LessThan(1f),
+				"Three-quarter view with no hover keeps depth-softened handles.");
+
+			gizmo.SetCenterPointerHover(true);
+			Assert.That(centerImg.color, Is.EqualTo(ViewportAxisGizmo_UI.CenterGlyphTint),
+				"Hovering the lantern must NOT punch the lantern — only the other objects.");
+			Assert.That(plusX.color, Is.EqualTo(p.HandleColorSolid(true)),
+				"Hovering the lantern makes the axis discs solid.");
+			gizmo.SetCenterPointerHover(false);
+			Assert.That(plusX.color, Is.EqualTo(softX),
+				"Leaving the lantern restores the soft depth-based handle colors.");
 		}
 		finally {
 			UnityEngine.Object.DestroyImmediate(host.gameObject);
@@ -312,9 +442,25 @@ public sealed class ViewportAxisGizmoContractTests {
 
 		int restore = focus.IndexOf("public void Restore_CameraPlacement(", StringComparison.Ordinal);
 		Assert.That(restore, Is.GreaterThan(0));
-		string restoreBody = focus.Substring(restore, Math.Min(900, focus.Length - restore));
+		string restoreBody = focus.Substring(restore, Math.Min(1100, focus.Length - restore));
 		Assert.That(restoreBody, Does.Contain("Coroutines_MGR.instance == null"),
 			"Axis snap uses Restore_CameraPlacement — a missing coroutine host must no-op, not NRE.");
+		Assert.That(restoreBody, Does.Contain("_tempPivot == null"),
+			"Restore must not NRE if Awake has not created the selfie-stick yet.");
+
+		int fly = focus.IndexOf("bool FlyToFrameBounds(", StringComparison.Ordinal);
+		Assert.That(fly, Is.GreaterThan(0));
+		string flyBody = focus.Substring(fly, Math.Min(1600, focus.Length - fly));
+		Assert.That(flyBody, Does.Contain("PivotUpForFlight(pivotToCamera_dir)"),
+			"F / lantern destination rotation must use the same vertical up hint as the selfie-stick LookAt.");
+
+		int focusSel = focus.IndexOf("public void Focus_Selection_maybe(", StringComparison.Ordinal);
+		Assert.That(focusSel, Is.GreaterThan(0));
+		string focusSelBody = focus.Substring(focusSel, Math.Min(2200, focus.Length - focusSel));
+		Assert.That(focusSelBody, Does.Contain("dimSel != null"),
+			"F-key must not NRE when DimensionMode is not in the scene (same contract as Frame_Bounds_maybe).");
+		Assert.That(focusSelBody, Does.Contain("ModelsHandler_3D.instance == null"),
+			"F-key must not NRE while models are still loading.");
 	}
 
 	[Test]
@@ -324,8 +470,55 @@ public sealed class ViewportAxisGizmoContractTests {
 			"Axis snap should prefer the selection pivot when something is selected.");
 		Assert.That(ops, Does.Contain("GetTotalBounds_ofAllMeshes"),
 			"With nothing selected, snap must orbit the loaded scene — not silent world origin.");
+		Assert.That(ops, Does.Contain("ResolveSnapFraming"),
+			"Axis snap must keep the current view depth, not the straight-line distance that recenters onto a home radius.");
+		Assert.That(ops, Does.Contain("Coroutines_MGR.instance == null"),
+			"TrySnapToAxis must not report success when Restore_CameraPlacement will no-op.");
 		Assert.That(ViewportAxisGizmo_CameraOps.ResolvePivot(), Is.EqualTo(Vector3.zero),
 			"EditMode has no models; pivot stays at origin without inventing a bounds center.");
+	}
+
+	[Test]
+	public void GizmoClickAndDragMatchBlenderNavigationGizmo() {
+		string ops = ReadRepo("Assets/_gm/Features/Viewport/Main Viewport/ViewportAxisGizmo_CameraOps.cs");
+		Assert.That(ops, Does.Contain("ResolveClickedSnapAxis"),
+			"Axis click must flip when already aligned (Blender: click same axis → opposite side).");
+		Assert.That(ops, Does.Contain("BeginGizmoOrbit"),
+			"LMB drag on the sphere must start an orbit, not fall through to paint.");
+		Assert.That(ops, Does.Contain("TryOrbitByScreenDelta"));
+		Assert.That(ops, Does.Contain("InterruptCurrentFly"),
+			"Starting a gizmo orbit mid-snap must abort the lerp or the camera fights itself.");
+		Assert.That(ops, Does.Contain("ApplyTurntableDeltaPixels"),
+			"Gizmo orbit must reuse the same turntable as Alt+LMB.");
+
+		string ui = ReadRepo("Assets/_gm/Features/Viewport/Main Viewport/ViewportAxisGizmo_UI.cs");
+		Assert.That(ui, Does.Contain("IBeginDragHandler"));
+		Assert.That(ui, Does.Contain("eligibleForClick = false"),
+			"A drag must not also fire the axis/lantern Button onClick.");
+		Assert.That(ui, Does.Contain("EndGizmoOrbitIfArmed"));
+
+		string focus = ReadRepo("Assets/_gm/Features/Camera/Navigation/CameraFocus.cs");
+		Assert.That(focus, Does.Contain("public void InterruptCurrentFly()"));
+	}
+
+	[Test]
+	public void TurntableOrbitYawKeepsLookingAtPivot() {
+		var go = new GameObject("GizmoOrbitCam");
+		try {
+			go.transform.position = new Vector3(0f, 0f, -5f);
+			go.transform.LookAt(Vector3.zero);
+			Vector3 before = go.transform.position;
+			CameraOrbit.ApplyTurntableDeltaNormalized(go.transform, Vector3.zero, new Vector2(0.08f, 0f), 300f);
+			Assert.That(go.transform.position.y, Is.EqualTo(before.y).Within(0.001f),
+				"Yaw around world up must not lift the camera.");
+			Assert.That((go.transform.position - before).sqrMagnitude, Is.GreaterThan(0.0001f),
+				"A non-zero delta must actually orbit.");
+			Assert.That(Vector3.Dot(go.transform.forward, -go.transform.position.normalized), Is.GreaterThan(0.99f),
+				"Turntable must keep the camera looking at the pivot.");
+		}
+		finally {
+			UnityEngine.Object.DestroyImmediate(go);
+		}
 	}
 
 	[Test]
@@ -467,6 +660,8 @@ public sealed class ViewportAxisGizmoContractTests {
 	[Test]
 	public void SpzDefaultPaletteIsCoolGreyNotBlenderPrimaryRgb() {
 		var p = ViewportAxisGizmo_Palette.SpzDefault;
+		Assert.That(p.Backdrop.a, Is.GreaterThan(0.2f).And.LessThan(0.7f),
+			"Soft circular plate stays translucent charcoal glass.");
 		Assert.That(p.FacingAccent.b, Is.GreaterThan(p.FacingAccent.r),
 			"SPZ facing cue is sky-blue accent, not a red Blender +X ball.");
 		Assert.That(Vector3.Distance(
@@ -506,24 +701,30 @@ public sealed class ViewportAxisGizmoContractTests {
 			"Shipped lantern.png is a full-color opaque square — load must strip it to a white+alpha silhouette.");
 		Assert.That(src, Does.Contain("CenterGlyphTint"),
 			"Center image must multiply a soft grey translucent tint.");
+		Assert.That(src, Does.Contain("v2-circle-mask"),
+			"Cache version must invalidate old square-bracket conversions.");
 
-		var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+		var tex = new Texture2D(8, 8, TextureFormat.RGBA32, false);
 		try {
-			// Navy background with a bright “lantern” blob in the middle.
+			// Navy square badge with bright “lantern” blob in the middle + bright corner brackets
+			// (the ugly square frame the user asked to remove — must die under the circle mask).
 			Color navy = new Color(0.05f, 0.08f, 0.20f, 1f);
 			Color ink = new Color(0.95f, 0.70f, 0.20f, 1f);
-			for (int y = 0; y < 4; y++) {
-				for (int x = 0; x < 4; x++) {
-					bool mid = x >= 1 && x <= 2 && y >= 1 && y <= 2;
-					tex.SetPixel(x, y, mid ? ink : navy);
+			Color bracket = new Color(0.90f, 0.92f, 0.95f, 1f);
+			for (int y = 0; y < 8; y++) {
+				for (int x = 0; x < 8; x++) {
+					bool mid = x >= 3 && x <= 4 && y >= 3 && y <= 4;
+					bool cornerBracket = (x <= 1 && y <= 1) || (x >= 6 && y <= 1) || (x <= 1 && y >= 6) || (x >= 6 && y >= 6);
+					tex.SetPixel(x, y, mid ? ink : (cornerBracket ? bracket : navy));
 				}
 			}
 			tex.Apply();
 			ViewportAxisGizmo_UI.ConvertToTintableMonoGlyph(tex);
 			Color corner = tex.GetPixel(0, 0);
-			Color midPx = tex.GetPixel(1, 1);
-			Assert.That(corner.a, Is.LessThan(0.15f), "Background must become transparent.");
-			Assert.That(midPx.a, Is.GreaterThan(0.5f), "Lantern shape must keep ink alpha.");
+			Color midPx = tex.GetPixel(3, 3);
+			Assert.That(corner.a, Is.LessThan(0.08f),
+				"Corner brackets / square frame outside the circle must be fully masked out.");
+			Assert.That(midPx.a, Is.GreaterThan(0.5f), "Round lantern body must keep ink alpha.");
 			Assert.That(midPx.r, Is.EqualTo(1f).Within(0.01f), "RGB must be white so grey Image tint multiplies cleanly.");
 		}
 		finally {

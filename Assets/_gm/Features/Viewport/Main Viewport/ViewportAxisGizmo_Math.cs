@@ -71,6 +71,65 @@ namespace spz {
 		/// <summary>Keeps the current framing when snapping: distance from the pivot is preserved, with a floor for degenerate poses.</summary>
 		public static float SnapDistance(Vector3 cameraPosition, Vector3 pivot, float minDistance = 0.25f) =>
 			Mathf.Max(minDistance, Vector3.Distance(cameraPosition, pivot));
+
+		/// <summary>
+		/// Zoom and look-at to keep when an axis is clicked.
+		/// Distance is the depth of <paramref name="orbitPivot"/> along the view ray (what the user currently
+		/// has framed), not the straight-line distance back to that pivot. A camera zoomed onto a detail
+		/// beside the bounds center must not fly back out to that longer "home" radius and recenter.
+		/// When the pivot is behind the camera, falls back to orbiting the pivot at
+		/// <see cref="SnapDistance"/>.
+		/// </summary>
+		public static void ResolveSnapFraming(
+			Vector3 cameraPosition,
+			Vector3 cameraForward,
+			Vector3 orbitPivot,
+			out Vector3 focusPoint,
+			out float distance,
+			float minDistance = 0.01f) {
+			Vector3 fwd = cameraForward.sqrMagnitude > 1e-8f ? cameraForward.normalized : Vector3.forward;
+			float depth = Vector3.Dot(orbitPivot - cameraPosition, fwd);
+			if (depth >= minDistance) {
+				distance = depth;
+				focusPoint = cameraPosition + fwd * depth;
+				return;
+			}
+			distance = SnapDistance(cameraPosition, orbitPivot);
+			focusPoint = orbitPivot;
+		}
+
+		/// <summary>
+		/// True when the camera is already looking along -<paramref name="worldAxis"/> (the snap pose for that handle).
+		/// ~10° of slop so a finished animated snap still counts as aligned.
+		/// </summary>
+		public static bool IsViewAlignedToAxis(Quaternion cameraRotation, Vector3 worldAxis, float minDot = 0.985f) {
+			if (worldAxis.sqrMagnitude < 1e-8f) {
+				return false;
+			}
+			Vector3 look = cameraRotation * Vector3.forward;
+			Vector3 expectedLook = -worldAxis.normalized;
+			return Vector3.Dot(look, expectedLook) >= minDot;
+		}
+
+		/// <summary>
+		/// Blender navigation-gizmo click: align to the handle; clicking the axis you are already on
+		/// switches to the opposite side of the same axis.
+		/// </summary>
+		public static Vector3 ResolveClickedSnapAxis(Quaternion cameraRotation, Vector3 clickedAxis) {
+			if (IsViewAlignedToAxis(cameraRotation, clickedAxis)) {
+				return -clickedAxis;
+			}
+			return clickedAxis;
+		}
+
+		/// <summary>
+		/// Front/side/top snaps park the view-aligned handles on the lantern. Inside this radius the
+		/// lantern must read as the center control, not as a ghost under a disc.
+		/// </summary>
+		public static bool IsCollapsedOntoCenter(Vector2 handleOffset, float handleDiameterPx) {
+			float r = Mathf.Max(4f, handleDiameterPx * 0.42f);
+			return handleOffset.sqrMagnitude <= r * r;
+		}
 	}
 
 	/// <summary>
@@ -104,7 +163,7 @@ namespace spz {
 			CenterTint = centerTint;
 		}
 
-		/// <summary>Authored SPZ look — cool graphite discs, sky-blue depth cue, soft grey lantern.</summary>
+		/// <summary>Authored SPZ look — soft disc plate, cool graphite handles, sky depth cue, round lantern glyph.</summary>
 		public static ViewportAxisGizmo_Palette SpzDefault => new ViewportAxisGizmo_Palette(
 			backdrop: new Color(0.10f, 0.11f, 0.14f, 0.42f),
 			positiveIdle: new Color(0.42f, 0.45f, 0.52f, 1f),
@@ -115,7 +174,7 @@ namespace spz {
 			centerTint: new Color(0.72f, 0.74f, 0.78f, 0.70f)
 		);
 
-		/// <summary>Nomad-inspired: charcoal discs, gold facing cue, warm sand lantern (from active theme tokens).</summary>
+		/// <summary>Nomad-inspired: charcoal plate + discs, gold facing cue, warm sand lantern.</summary>
 		public static ViewportAxisGizmo_Palette FromThemeTokens(SpzUiThemeOps.ThemeTokens t) {
 			if (t == null) {
 				return SpzDefault;
@@ -153,6 +212,23 @@ namespace spz {
 		public Color LabelColor(float towardsViewer01) {
 			Color c = LabelInk;
 			c.a = ViewportAxisGizmo_Math.HandleAlpha(towardsViewer01, true);
+			return c;
+		}
+
+		/// <summary>
+		/// Full-opacity axis disc/ring used while the lantern is hovered, or when that handle is parked on the
+		/// lantern — the lantern stays soft; the other objects punch solid so the user can still read them.
+		/// </summary>
+		public Color HandleColorSolid(bool positive) {
+			Color idle = positive ? PositiveIdle : NegativeIdle;
+			Color c = Color.Lerp(idle, FacingAccent, positive ? 0.72f : 0.50f);
+			c.a = 1f;
+			return c;
+		}
+
+		public Color LabelColorSolid() {
+			Color c = LabelInk;
+			c.a = 1f;
 			return c;
 		}
 	}

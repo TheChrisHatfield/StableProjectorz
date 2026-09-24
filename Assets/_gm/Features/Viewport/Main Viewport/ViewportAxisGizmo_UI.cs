@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace spz {
@@ -35,6 +36,8 @@ namespace spz {
 	/// camera rotation (+X/+Y/+Z labelled and filled, negatives as rings), with the SPZ lantern in the
 	/// middle as an "overview" button that frames the whole scene (every loaded mesh).
 	/// Chrome is cool-grey + sky accent by default; Nomad restyles via gated BoundChrome (charcoal + gold).
+	/// Operation matches Blender's navigation gizmo: LMB-drag the sphere to orbit, click an axis to snap,
+	/// click the same axis again to flip to the opposite side. Lantern frames the whole scene.
 	///
 	/// Parented to <see cref="MainViewport_UI.mainViewportRect"/> (drawn above the view RawImage) and pinned to the
 	/// top-right of <see cref="MainViewport_UI.innerViewportRect"/> (the aspect-fitted image). The size-reference
@@ -45,7 +48,7 @@ namespace spz {
 	/// (see <see cref="ViewportAxisGizmo_AddonBridge"/>); <see cref="Addon_MGR"/> runs the same attach on the main
 	/// thread when Python never registers. Not a command-ribbon tab.
 	/// </summary>
-	public sealed class ViewportAxisGizmo_UI : MonoBehaviour {
+	public sealed class ViewportAxisGizmo_UI : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler {
 
 		public const string RootName = "ViewportAxisGizmo";
 		public const string BackdropName = "GizmoBackdrop";
@@ -57,6 +60,9 @@ namespace spz {
 
 		/// <summary>Default SPZ lantern tint (grey translucent silhouette). Nomad overrides via theme tokens.</summary>
 		public static Color CenterGlyphTint => ViewportAxisGizmo_Palette.SpzDefault.CenterTint;
+
+		/// <summary>Bumps the center-sprite cache when silhouette conversion changes (circle-mask vs square badge).</summary>
+		const string CenterSpriteCacheVersion = "v2-circle-mask";
 
 		static readonly List<ViewportAxisGizmo_UI> Registered = new List<ViewportAxisGizmo_UI>();
 		static readonly Dictionary<string, Sprite> CenterSpriteCache = new Dictionary<string, Sprite>();
@@ -91,6 +97,8 @@ namespace spz {
 		ViewportAxisGizmo_Palette _palette = ViewportAxisGizmo_Palette.SpzDefault;
 		bool _tornDown;
 		bool _themeHooked;
+		bool _gizmoOrbitArmed;
+		bool _centerHovered;
 		RectTransform _root;
 		CanvasGroup _canvasGroup;
 		Image _backdropImage;
@@ -406,15 +414,9 @@ namespace spz {
 
 			var button = centerRt.gameObject.AddComponent<Button>();
 			button.targetGraphic = img;
-			button.transition = Selectable.Transition.ColorTint;
-			var colors = button.colors;
-			colors.normalColor = Color.white;
-			colors.highlightedColor = new Color(1.18f, 1.18f, 1.18f, 1f);
-			colors.pressedColor = new Color(0.82f, 0.82f, 0.82f, 1f);
-			colors.selectedColor = colors.normalColor;
-			colors.fadeDuration = 0.08f;
-			button.colors = colors;
+			button.transition = Selectable.Transition.None;
 			button.onClick.AddListener(OnCenterClicked);
+			centerRt.gameObject.AddComponent<CenterPointerRelay>().Bind(this);
 
 			_centerRt = centerRt;
 			_centerImage = img;
@@ -422,9 +424,8 @@ namespace spz {
 		}
 
 		/// <summary>
-		/// Grey translucent multiply tint. Transparent pixels must not eat axis-handle clicks — the lantern
-		/// sits last-sibling on top of the collapsed handle, and a full-rect raycast made the "see-through"
-		/// glyph still block the view.
+		/// Soft grey lantern glyph (always). Axis discs punch solid on lantern hover / center-collapse instead —
+		/// inverse of emphasizing the lantern. Transparent lantern pixels still pass clicks to the handle under it.
 		/// </summary>
 		void ApplyCenterGlyphAppearance(Image img) {
 			if (img == null) {
@@ -437,11 +438,32 @@ namespace spz {
 			if (!img.raycastTarget) {
 				img.raycastTarget = true;
 			}
-			// Unity only alpha-tests when the sprite texture is readable (our lantern PNG load keeps it so).
 			Texture2D tex = img.sprite != null ? img.sprite.texture : null;
 			float hit = tex != null && tex.isReadable ? 0.1f : 0f;
 			if (!Mathf.Approximately(img.alphaHitTestMinimumThreshold, hit)) {
 				img.alphaHitTestMinimumThreshold = hit;
+			}
+			if (_centerRt != null) {
+				float baseSize = _spec.SizePx * 0.34f;
+				var wanted = new Vector2(baseSize, baseSize);
+				if (_centerRt.sizeDelta != wanted) {
+					_centerRt.sizeDelta = wanted;
+				}
+			}
+		}
+
+		/// <summary>
+		/// Hovering the soft lantern reveals the axis handles as solid discs (not the lantern itself).
+		/// </summary>
+		public void SetCenterPointerHover(bool hovered) {
+			if (_centerHovered == hovered) {
+				return;
+			}
+			_centerHovered = hovered;
+			if (_hasAppliedOrientation) {
+				ReassertAuthoredAxisColors(_lastAppliedRotation);
+			} else {
+				ApplyCenterGlyphAppearance(_centerImage);
 			}
 		}
 
@@ -464,7 +486,7 @@ namespace spz {
 			if (string.IsNullOrEmpty(path)) {
 				return null;
 			}
-			if (CenterSpriteCache.TryGetValue(path, out Sprite cached) && cached != null) {
+			if (CenterSpriteCache.TryGetValue(CacheKey(path), out Sprite cached) && cached != null) {
 				return cached;
 			}
 			try {
@@ -481,7 +503,7 @@ namespace spz {
 				tex.wrapMode = TextureWrapMode.Clamp;
 				ConvertToTintableMonoGlyph(tex);
 				var sprite = Sprite.Create(tex, new Rect(0f, 0f, tex.width, tex.height), new Vector2(0.5f, 0.5f));
-				CenterSpriteCache[path] = sprite;
+				CenterSpriteCache[CacheKey(path)] = sprite;
 				return sprite;
 			}
 			catch (IOException e) {
@@ -490,65 +512,93 @@ namespace spz {
 			}
 		}
 
+		static string CacheKey(string path) => path + "#" + CenterSpriteCacheVersion;
+
 		/// <summary>
-		/// Turns an opaque full-color badge (navy grid + bronze lantern) into a tintable silhouette:
-		/// pixels near the corner background become transparent; the lantern shape keeps alpha; RGB becomes white
-		/// so <see cref="CenterGlyphTint"/> multiplies to soft grey.
+		/// Turns the shipped lantern badge into a round tintable silhouette: key out navy/grid, keep the lantern
+		/// body, then circular-mask so corner brackets / square frame never draw (that square was the ugly bit).
 		/// </summary>
 		public static void ConvertToTintableMonoGlyph(Texture2D tex) {
 			if (tex == null) {
 				return;
 			}
-			Color[] pixels = tex.GetPixels();
-			if (pixels == null || pixels.Length == 0) {
-				return;
-			}
 			int w = tex.width;
 			int h = tex.height;
+			if (w <= 0 || h <= 0) {
+				return;
+			}
+			// Prefer GetPixel over GetPixels — EditMode/script textures have been observed to return an
+			// all-clear GetPixels buffer here, which would wipe the lantern instead of keying it.
+			Color[] pixels = new Color[w * h];
+			for (int y = 0; y < h; y++) {
+				for (int x = 0; x < w; x++) {
+					pixels[y * w + x] = tex.GetPixel(x, y);
+				}
+			}
 			Color bg = SampleCornerBackground(pixels, w, h);
+			float bgLum = Luminance(bg);
 
-			float maxDist = 0.001f;
-			for (int i = 0; i < pixels.Length; i++) {
-				maxDist = Mathf.Max(maxDist, ColorDistanceRgb(pixels[i], bg));
-			}
+			// Circle inside the square badge — brackets and diamond ticks live outside this radius.
+			float cx = (w - 1) * 0.5f;
+			float cy = (h - 1) * 0.5f;
+			float radius = Mathf.Min(w, h) * 0.42f;
+			// Soft edge scales with size (a fixed 1.5px floor crushed tiny unit-test textures).
+			float soft = Mathf.Max(0.75f, radius * 0.1f);
 
-			for (int i = 0; i < pixels.Length; i++) {
-				Color c = pixels[i];
-				float dist01 = Mathf.Clamp01(ColorDistanceRgb(c, bg) / maxDist);
-				// Soft threshold: kill the navy grid, keep lantern / glow / brackets as ink.
-				float alpha = Mathf.SmoothStep(0.10f, 0.42f, dist01);
-				// Existing PNG alpha (if any) still gates the result.
-				alpha *= c.a;
-				pixels[i] = new Color(1f, 1f, 1f, alpha);
+			for (int y = 0; y < h; y++) {
+				for (int x = 0; x < w; x++) {
+					int i = y * w + x;
+					Color c = pixels[i];
+					float lum = Luminance(c);
+					// Keep pixels brighter than the navy badge field; kill grid that matches bg.
+					float alpha = EdgeSmoothStep(bgLum + 0.04f, bgLum + 0.22f, lum) * c.a;
+					float d = Vector2.Distance(new Vector2(x, y), new Vector2(cx, cy));
+					float circle = 1f - EdgeSmoothStep(radius - soft, radius + soft, d);
+					alpha *= circle;
+					tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+				}
 			}
-			tex.SetPixels(pixels);
 			// Keep CPU-readable: Image.alphaHitTestMinimumThreshold needs it so empty lantern pixels
 			// do not steal clicks from the axis handle that collapses onto the center.
 			tex.Apply(updateMipmaps: false, makeNoLongerReadable: false);
 		}
 
+		/// <summary>
+		/// GLSL-style smoothstep (edge0/edge1 → 0..1). Do not use <see cref="Mathf.SmoothStep"/> —
+		/// that API interpolates from→to by t, which zeroed our circle mask.
+		/// </summary>
+		static float EdgeSmoothStep(float edge0, float edge1, float x) {
+			if (edge1 <= edge0) {
+				return x >= edge1 ? 1f : 0f;
+			}
+			float t = Mathf.Clamp01((x - edge0) / (edge1 - edge0));
+			return t * t * (3f - 2f * t);
+		}
+
+		static float Luminance(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+
 		static Color SampleCornerBackground(Color[] pixels, int w, int h) {
-			// Average a few corner samples so a single bright pixel cannot poison the key.
-			Color sum = Color.black;
-			int n = 0;
+			// Prefer the darkest near-corner / edge sample so white L-brackets on the badge do not poison the key
+			// (averaging brackets + navy would make the navy grid look like “ink” and leave a square ghost).
+			Color darkest = new Color(0.05f, 0.08f, 0.18f, 1f);
+			float darkestLum = float.MaxValue;
 			void Acc(int x, int y) {
 				x = Mathf.Clamp(x, 0, w - 1);
 				y = Mathf.Clamp(y, 0, h - 1);
-				sum += pixels[y * w + x];
-				n++;
+				Color c = pixels[y * w + x];
+				float lum = Luminance(c);
+				if (lum < darkestLum) {
+					darkestLum = lum;
+					darkest = c;
+				}
 			}
-			Acc(0, 0); Acc(1, 0); Acc(0, 1);
-			Acc(w - 1, 0); Acc(w - 2, 0); Acc(w - 1, 1);
-			Acc(0, h - 1); Acc(1, h - 1); Acc(0, h - 2);
-			Acc(w - 1, h - 1); Acc(w - 2, h - 1); Acc(w - 1, h - 2);
-			return n > 0 ? sum / n : new Color(0.05f, 0.08f, 0.18f, 1f);
-		}
-
-		static float ColorDistanceRgb(Color a, Color b) {
-			float dr = a.r - b.r;
-			float dg = a.g - b.g;
-			float db = a.b - b.b;
-			return Mathf.Sqrt(dr * dr + dg * dg + db * db);
+			Acc(0, 0); Acc(1, 0); Acc(0, 1); Acc(2, 0); Acc(0, 2);
+			Acc(w - 1, 0); Acc(w - 2, 0); Acc(w - 1, 1); Acc(w - 3, 0); Acc(w - 1, 2);
+			Acc(0, h - 1); Acc(1, h - 1); Acc(0, h - 2); Acc(2, h - 1); Acc(0, h - 3);
+			Acc(w - 1, h - 1); Acc(w - 2, h - 1); Acc(w - 1, h - 2); Acc(w - 3, h - 1); Acc(w - 1, h - 3);
+			// Edge midpoints are usually pure badge navy even when corners are bracketed.
+			Acc(w / 2, 0); Acc(w / 2, h - 1); Acc(0, h / 2); Acc(w - 1, h / 2);
+			return darkestLum < float.MaxValue ? darkest : new Color(0.05f, 0.08f, 0.18f, 1f);
 		}
 
 		#endregion
@@ -705,6 +755,7 @@ namespace spz {
 				bool positive = ViewportAxisGizmo_Math.IsPositiveAxis(axis);
 				Vector2 offset = ViewportAxisGizmo_Math.AxisHandleOffset(cameraRotation, axis, radius);
 				float towards = ViewportAxisGizmo_Math.TowardsViewer01(cameraRotation, axis);
+				bool collapsed = ViewportAxisGizmo_Math.IsCollapsedOntoCenter(offset, diameter);
 
 				var handleRt = _handleRects[i];
 				if (handleRt != null) {
@@ -713,7 +764,7 @@ namespace spz {
 					handleRt.sizeDelta = new Vector2(scaled, scaled);
 				}
 
-				ApplyAuthoredHandleColors(i, axis, positive, towards);
+				ApplyAuthoredHandleColors(i, axis, positive, towards, collapsed);
 				UpdateAxisLine(i, offset, towards);
 
 				var label = _handleLabels[i];
@@ -744,6 +795,7 @@ namespace spz {
 					_centerRt.SetAsLastSibling();
 				}
 			}
+			ApplyCenterGlyphAppearance(_centerImage);
 			return true;
 		}
 
@@ -753,13 +805,20 @@ namespace spz {
 		/// </summary>
 		void ReassertAuthoredAxisColors(Quaternion cameraRotation) {
 			var axes = ViewportAxisGizmo_Math.AxisDirections;
+			float radius = OrbitRadiusPx;
+			float diameter = HandleDiameterPx;
 			for (int i = 0; i < axes.Length && i < _handleRects.Count; i++) {
 				Vector3 axis = axes[i];
 				bool positive = ViewportAxisGizmo_Math.IsPositiveAxis(axis);
+				Vector2 offset = ViewportAxisGizmo_Math.AxisHandleOffset(cameraRotation, axis, radius);
 				float towards = ViewportAxisGizmo_Math.TowardsViewer01(cameraRotation, axis);
-				ApplyAuthoredHandleColors(i, axis, positive, towards);
+				bool collapsed = ViewportAxisGizmo_Math.IsCollapsedOntoCenter(offset, diameter);
+				ApplyAuthoredHandleColors(i, axis, positive, towards, collapsed);
 				if (i < _lineImages.Count && _lineImages[i] != null) {
 					Color c = _palette.StemColor(towards);
+					if (_centerHovered) {
+						c.a = 1f;
+					}
 					if (_lineImages[i].color != c) {
 						_lineImages[i].color = c;
 					}
@@ -771,17 +830,24 @@ namespace spz {
 			ApplyCenterGlyphAppearance(_centerImage);
 		}
 
-		void ApplyAuthoredHandleColors(int i, Vector3 axis, bool positive, float towards) {
+		void ApplyAuthoredHandleColors(int i, Vector3 axis, bool positive, float towards, bool collapsed) {
+			// Inverse of punching the lantern: soft lantern stays put; axis discs go solid on hover /
+			// when that handle is parked on the center so the user can still read X/Y/Z.
+			bool solidReveal = _centerHovered || collapsed;
 			var img = i < _handleImages.Count ? _handleImages[i] : null;
 			if (img != null) {
-				Color c = _palette.HandleColor(positive, towards);
+				Color c = solidReveal
+					? _palette.HandleColorSolid(positive)
+					: _palette.HandleColor(positive, towards);
 				if (img.color != c) {
 					img.color = c;
 				}
 			}
 			var label = i < _handleLabels.Count ? _handleLabels[i] : null;
 			if (label != null) {
-				Color lc = _palette.LabelColor(towards);
+				Color lc = solidReveal
+					? _palette.LabelColorSolid()
+					: _palette.LabelColor(towards);
 				if (label.color != lc) {
 					label.color = lc;
 				}
@@ -817,6 +883,9 @@ namespace spz {
 				return;
 			}
 			Color c = _palette.StemColor(towardsViewer01);
+			if (_centerHovered) {
+				c.a = 1f;
+			}
 			if (img.color != c) {
 				img.color = c;
 			}
@@ -894,6 +963,7 @@ namespace spz {
 			}
 			if (_centerImage != null) {
 				SpzUiThemeOps.ApplyBoundChromeIconTint(_centerImage, _palette.CenterTint);
+				ApplyCenterGlyphAppearance(_centerImage);
 			}
 			_hasAppliedOrientation = false;
 		}
@@ -929,13 +999,50 @@ namespace spz {
 
 		#endregion
 
-		#region clicks
+		#region clicks + blender-style orbit drag
+
+		public void OnBeginDrag(PointerEventData eventData) {
+			if (eventData == null || !ViewportAxisGizmo_CameraOps.IsGizmoUsable()) {
+				return;
+			}
+			_gizmoOrbitArmed = ViewportAxisGizmo_CameraOps.BeginGizmoOrbit(this);
+			if (_gizmoOrbitArmed) {
+				// Stop child Buttons (axis / lantern) from firing onClick after the drag.
+				eventData.eligibleForClick = false;
+			}
+		}
+
+		public void OnDrag(PointerEventData eventData) {
+			if (!_gizmoOrbitArmed || eventData == null) {
+				return;
+			}
+			eventData.eligibleForClick = false;
+			ViewportAxisGizmo_CameraOps.TryOrbitByScreenDelta(eventData.delta);
+		}
+
+		public void OnEndDrag(PointerEventData eventData) {
+			EndGizmoOrbitIfArmed();
+		}
+
+		void EndGizmoOrbitIfArmed() {
+			if (!_gizmoOrbitArmed) {
+				return;
+			}
+			_gizmoOrbitArmed = false;
+			ViewportAxisGizmo_CameraOps.EndGizmoOrbit(this);
+		}
 
 		void OnAxisClicked(Vector3 worldAxis) {
+			if (_gizmoOrbitArmed) {
+				return;
+			}
 			ViewportAxisGizmo_CameraOps.TrySnapToAxis(worldAxis);
 		}
 
 		void OnCenterClicked() {
+			if (_gizmoOrbitArmed) {
+				return;
+			}
 			EnsureCommandsRegistered();
 			string command = string.IsNullOrEmpty(_spec.CenterCommandId) ? OverviewCommandId : _spec.CenterCommandId;
 			RibbonDock_CommandBridge.TryInvoke(command);
@@ -955,11 +1062,35 @@ namespace spz {
 		}
 
 		void OnDestroy() {
+			EndGizmoOrbitIfArmed();
 			if (_themeHooked) {
 				SpzUiThemeOps.ThemeChanged -= ApplyThemeTokens;
 				_themeHooked = false;
 			}
 			Registered.Remove(this);
+		}
+
+		void OnApplicationFocus(bool focus) {
+			if (!focus) {
+				EndGizmoOrbitIfArmed();
+			}
+		}
+
+		/// <summary>Lantern-only hover — root IPointerEnter would also fire for axis discs.</summary>
+		sealed class CenterPointerRelay : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler {
+			ViewportAxisGizmo_UI _owner;
+
+			public void Bind(ViewportAxisGizmo_UI owner) {
+				_owner = owner;
+			}
+
+			public void OnPointerEnter(PointerEventData eventData) {
+				_owner?.SetCenterPointerHover(true);
+			}
+
+			public void OnPointerExit(PointerEventData eventData) {
+				_owner?.SetCenterPointerHover(false);
+			}
 		}
 	}
 }

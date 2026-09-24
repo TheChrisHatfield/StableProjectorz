@@ -76,8 +76,10 @@ namespace spz {
 		}
 
 		/// <summary>
-		/// Fly the current view camera onto <paramref name="worldAxis"/> (direction from pivot towards the camera),
-		/// keeping the current distance and FOV. False when no camera / 3D navigation is off.
+		/// Fly the current view camera onto <paramref name="worldAxis"/> (direction from the framed point
+		/// towards the camera), keeping the current zoom (depth along the view) and FOV. Does not recenter
+		/// onto the mesh bounds or the startup camera pose. Clicking the axis the view is already aligned to
+		/// flips to the opposite side (Blender navigation gizmo). False when no camera / 3D navigation is off.
 		/// </summary>
 		public static bool TrySnapToAxis(Vector3 worldAxis) {
 			if (worldAxis.sqrMagnitude < 1e-6f) {
@@ -88,17 +90,80 @@ namespace spz {
 			}
 			var cam = ResolveGizmoCamera();
 			var focus = cam != null ? cam.cameraFocus : null;
-			if (focus == null) {
+			if (focus == null || Coroutines_MGR.instance == null) {
 				return false;
 			}
-			Vector3 pivot = ResolvePivot();
-			float distance = ViewportAxisGizmo_Math.SnapDistance(cam.transform.position, pivot);
-			Vector3 destPos = ViewportAxisGizmo_Math.CameraPositionForAxis(pivot, worldAxis, distance);
-			Quaternion destRot = ViewportAxisGizmo_Math.CameraRotationForAxis(worldAxis);
+			Vector3 snapAxis = ViewportAxisGizmo_Math.ResolveClickedSnapAxis(cam.transform.rotation, worldAxis);
+			ViewportAxisGizmo_Math.ResolveSnapFraming(
+				cam.transform.position, cam.transform.forward, ResolvePivot(),
+				out Vector3 framed, out float distance);
+			Vector3 destPos = ViewportAxisGizmo_Math.CameraPositionForAxis(framed, snapAxis, distance);
+			Quaternion destRot = ViewportAxisGizmo_Math.CameraRotationForAxis(snapAxis);
 			var pov = new CameraPovInfo(true, destPos, destRot, ResolveFov(cam), cam._projectionMat_center);
 			// Clicking a second axis mid-flight must retarget, not be dropped on the floor.
-			focus.Restore_CameraPlacement(pov, pivot, interruptCurrentFly: true);
+			focus.Restore_CameraPlacement(pov, framed, interruptCurrentFly: true);
 			return true;
+		}
+
+		static Vector3 _lockedGizmoPivot;
+		static bool _hasLockedGizmoPivot;
+
+		/// <summary>
+		/// Start a Blender-style LMB drag-orbit on the gizmo sphere. Locks the resolved view camera so
+		/// multiview cannot jump columns mid-drag, and aborts an in-flight snap/overview lerp.
+		/// The orbit pivot is the current view framing (same point an axis click keeps), captured once
+		/// so a drag cannot recenter onto the bounds center.
+		/// </summary>
+		public static bool BeginGizmoOrbit(object lockOwner) {
+			if (lockOwner == null || !IsGizmoUsable()) {
+				return false;
+			}
+			var cam = ResolveGizmoCamera();
+			if (cam == null) {
+				return false;
+			}
+			cam.cameraFocus?.InterruptCurrentFly();
+			ViewportAxisGizmo_Math.ResolveSnapFraming(
+				cam.transform.position, cam.transform.forward, ResolvePivot(),
+				out _lockedGizmoPivot, out _);
+			_hasLockedGizmoPivot = true;
+			var mgr = UserCameras_MGR.instance;
+			if (mgr != null) {
+				int ix = mgr.ix_specificViewCam(cam);
+				mgr.LockNavigationCamera(ix, lockOwner, stealIfHeldByOther: true);
+			}
+			return true;
+		}
+
+		/// <summary>Apply one EventSystem drag delta as a turntable orbit around the gizmo pivot (same math as Alt+LMB).</summary>
+		public static bool TryOrbitByScreenDelta(Vector2 pixelDelta) {
+			if (pixelDelta.sqrMagnitude < 1e-8f) {
+				return false;
+			}
+			if (!IsGizmoUsable()) {
+				return false;
+			}
+			var cam = ResolveGizmoCamera();
+			if (cam == null) {
+				return false;
+			}
+			Vector3 pivot = _hasLockedGizmoPivot
+				? _lockedGizmoPivot
+				: FramedPivot(cam);
+			CameraOrbit.ApplyTurntableDeltaPixels(cam.transform, pivot, pixelDelta);
+			return true;
+		}
+
+		public static void EndGizmoOrbit(object lockOwner) {
+			_hasLockedGizmoPivot = false;
+			UserCameras_MGR.instance?.ClearNavigationCameraLock(lockOwner);
+		}
+
+		static Vector3 FramedPivot(View_UserCamera cam) {
+			ViewportAxisGizmo_Math.ResolveSnapFraming(
+				cam.transform.position, cam.transform.forward, ResolvePivot(),
+				out Vector3 framed, out _);
+			return framed;
 		}
 
 		/// <summary>

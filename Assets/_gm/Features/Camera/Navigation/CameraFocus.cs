@@ -27,6 +27,21 @@ namespace spz {
 	/// <summary>True while a focus / restore lerp owns this camera (it is reparented onto the temp pivot).</summary>
 	public bool isFlyingCamera => _lerpFlyCamera_crtn != null;
 
+	/// <summary>
+	/// World up for the selfie-stick <c>LookAt</c>. Horizontal flights keep world up. A vertical stick
+	/// (top / bottom axis snap, or framing from directly above) cannot use world up — it is parallel to
+	/// the direction and Unity's LookAt returns identity, which drops the camera onto +Z.
+	/// </summary>
+	public static Vector3 PivotUpForFlight(Vector3 worldDirection) {
+		if (worldDirection.sqrMagnitude < 1e-8f) {
+			return Vector3.up;
+		}
+		if (Mathf.Abs(Vector3.Dot(worldDirection.normalized, Vector3.up)) > 0.99f) {
+			return Vector3.forward;
+		}
+		return Vector3.up;
+	}
+
 	// interruptCurrentFly: retarget an in-flight lerp instead of dropping the request. Callers that only
 	// restore a saved POV keep the old behaviour; repeatable controls (viewport axis gizmo) opt in so a
 	// second click is not silently ignored.
@@ -36,7 +51,7 @@ namespace spz {
 	            if(!interruptCurrentFly){ return; }//avoids initiating it twice, because might already be reparented, etc.
 	            StopCurrentLerpAndRestoreParent();
 	        }
-	        if(Coroutines_MGR.instance == null){ return; }
+	        if(Coroutines_MGR.instance == null || _tempPivot == null){ return; }
         
 	        Vector3 destinPos    = povInfo.camera_pos;
 	        Quaternion destinRot = povInfo.camera_rot;
@@ -62,7 +77,9 @@ namespace spz {
 	        if(!forceTheFocus  &&  KeyMousePenInput.isSomeInputFieldActive()){ return; }//maybe typing a prompt
 	        if(KeyMousePenInput.isKey_CtrlOrCommand_pressed()){ return; }
 	        if(KeyMousePenInput.isKey_Shift_pressed()){ return; }
-	        if(DimensionMode_MGR.instance.is_3d_navigation_allowed == false){  return; }
+	        var dimSel = DimensionMode_MGR.instance;
+	        if(dimSel != null && dimSel.is_3d_navigation_allowed == false){  return; }
+	        if(ModelsHandler_3D.instance == null){ return; }
 
 	        IReadOnlyList<SD_3D_Mesh> selected = ModelsHandler_3D.instance.selectedMeshes;
 	        if(selected == null || selected.Count==0){ return; }
@@ -130,7 +147,9 @@ namespace spz {
 	        if (pivotToCamera_dir.sqrMagnitude < 1e-8f) { pivotToCamera_dir = -transform.forward; }
 	        Vector3 destinationPosition = boundsCenter + pivotToCamera_dir*distanceToModel;
 
-	        Quaternion destinRot = Quaternion.LookRotation( -pivotToCamera_dir ); //Important! NEGATIVE, towards the center
+	        // Same up hint as the selfie-stick LookAt: default LookRotation(world up) is parallel to a
+	        // top/bottom frame and collapses toward the authored +Z home view.
+	        Quaternion destinRot = Quaternion.LookRotation( -pivotToCamera_dir, PivotUpForFlight(pivotToCamera_dir) );
 
 	        _lerpFlyCamera_crtn = Coroutines_MGR.instance.StartCoroutine(  LerpFlyCamera_crtn( destin:destinationPosition,  boundsCenter:boundsCenter,
 	                                                                                           destinRot,  dur:0.35f,  dontFly_onlyDoEvent));
@@ -171,10 +190,14 @@ namespace spz {
 	        Quaternion myToRot = camDestinRotation;
 	        {
 	            _tempPivot.position = boundsCenter;
-	            _tempPivot.LookAt(transform, Vector3.up);
+	            // Vector3.up is parallel to a top/bottom flight and LookAt collapses to identity, which
+	            // parks the camera on +Z (the startup front view) instead of the requested axis.
+	            Vector3 fromDir = transform.position - boundsCenter;
+	            Vector3 toDir = destin - boundsCenter;
+	            _tempPivot.LookAt(transform.position, PivotUpForFlight(fromDir));
 	            pivotFromRot = _tempPivot.rotation.normalized;
 
-	            _tempPivot.transform.LookAt(destin, Vector3.up);
+	            _tempPivot.LookAt(destin, PivotUpForFlight(toDir));
 	            pivotToRot = _tempPivot.rotation.normalized;
 
 	            _tempPivot.rotation = pivotFromRot;
