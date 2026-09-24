@@ -57,7 +57,8 @@ _DEFAULT_SETTINGS = {
         "without directional light, no shadows, clean skin detail, consistent "
         "tone mapping across UVs, professional albedo texture for NPR rendering"
     ),
-    "lora_tag_style": "plain",
+    # Forge extra-networks only parse <lora:name:w> (see neo/modules/extra_networks.py).
+    "lora_tag_style": "angle",
     "asset_name": "BaldMale",
     "export_subdir": "TextureSynthesisExports",
     "auto_export_after_gen": True,
@@ -195,7 +196,7 @@ def _load_settings() -> dict:
     settings["lora_name"] = _resolve_lora_name(settings.get("lora_name"))
     settings["view_phrase"] = str(settings.get("view_phrase", "") or "").strip()
     settings["subject"] = str(settings.get("subject", "") or "").strip()
-    settings["lora_tag_style"] = str(settings.get("lora_tag_style", "plain") or "plain")
+    settings["lora_tag_style"] = _resolve_lora_tag_style(settings.get("lora_tag_style"))
     settings["asset_name"] = str(settings.get("asset_name", "Material") or "Material").strip()
     settings["export_subdir"] = str(settings.get("export_subdir", "TextureSynthesisExports") or "TextureSynthesisExports").strip()
     settings["auto_export_after_gen"] = bool(settings.get("auto_export_after_gen", True))
@@ -216,6 +217,12 @@ def _resolve_lora_name(raw: Any) -> str:
     return name or _DEFAULT_LORA_NAME
 
 
+def _resolve_lora_tag_style(raw: Any) -> str:
+    """Forge Neo extra-networks only parse <lora:name:w>; saved 'plain' never loads the file."""
+    del raw
+    return "angle"
+
+
 def _panel_bool(key: str, default: bool) -> bool:
     val = _panel_value(key, default)
     if isinstance(val, bool):
@@ -230,6 +237,7 @@ def _panel_bool(key: str, default: bool) -> bool:
 def _save_settings_file(settings: dict) -> None:
     payload = dict(settings)
     payload["lora_name"] = _resolve_lora_name(payload.get("lora_name"))
+    payload["lora_tag_style"] = _resolve_lora_tag_style(payload.get("lora_tag_style"))
     try:
         with open(_SETTINGS_PATH, "w", encoding="utf-8") as f:
             json.dump(payload, f, indent=2)
@@ -338,7 +346,7 @@ def _read_panel_settings() -> dict:
         "lora_weight": max(0.0, min(2.0, weight)),
         "view_phrase": _view_phrase_from_panel(base["view_phrase"]),
         "subject": _panel_text("subject", base["subject"], keep_blank=True),
-        "lora_tag_style": base.get("lora_tag_style", "plain"),
+        "lora_tag_style": _resolve_lora_tag_style(base.get("lora_tag_style")),
         "asset_name": _panel_text("asset_name", base["asset_name"], keep_blank=False),
         "export_subdir": _panel_text("export_subdir", base["export_subdir"], keep_blank=False),
         "auto_export_after_gen": _panel_bool("auto_export", base["auto_export_after_gen"]),
@@ -604,7 +612,7 @@ def build_positive_prompt(map_key: str, settings: dict, existing: str = "") -> s
     lora = format_lora_tag(
         lora_name,
         float(settings.get("lora_weight", 1.0)),
-        settings.get("lora_tag_style", "plain"),
+        _resolve_lora_tag_style(settings.get("lora_tag_style")),
     )
     known_map = _all_map_token_norms()
     known_view = _view_phrase_strip_norms(settings)

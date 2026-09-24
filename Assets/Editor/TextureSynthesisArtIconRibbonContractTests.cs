@@ -145,6 +145,10 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 			"Advanced must collapse after seed so LoRA filename is not on the main strip.");
 		Assert.That(init, Does.Contain("def _resolve_lora_name("),
 			"Blank LoRA filename must fall back to the condensed default.");
+		Assert.That(init, Does.Contain("def _resolve_lora_tag_style("),
+			"Forge extra-networks only load <lora:name:w>; do not emit plain lora:name:w.");
+		Assert.That(init, Does.Contain("<lora:"),
+			"README/defaults must not be the only place the angle tag appears — format_lora_tag must emit it.");
 	}
 
 	[Test]

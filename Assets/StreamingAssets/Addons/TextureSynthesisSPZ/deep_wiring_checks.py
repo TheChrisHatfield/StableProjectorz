@@ -130,6 +130,7 @@ def main() -> None:
         _DEFAULT_LORA_NAME,
         _pip_err_tail,
         _resolve_lora_name,
+        _resolve_lora_tag_style,
         _resolve_written_png,
         _safe_export_subdir,
         _view_phrase_index,
@@ -150,12 +151,16 @@ def main() -> None:
     }
     pos = build_positive_prompt("albedo", settings)
     check("colormap, albedo map, muted realistic colors" in pos, "albedo basis tokens")
-    check("lora:texture-synthesis-3d-base-condensed:1" in pos, "plain condensed LoRA tag")
+    check(
+        "<lora:texture-synthesis-3d-base-condensed:1>" in pos,
+        "Forge extra-networks require angle LoRA tags",
+    )
+    check(_resolve_lora_tag_style("plain") == "angle", "saved plain tag style must not skip the extra-network load")
     check(_resolve_lora_name("") == _DEFAULT_LORA_NAME, "empty LoRA filename resolves to the condensed default")
     check(
-        "lora:texture-synthesis-3d-base-condensed:1"
+        "<lora:texture-synthesis-3d-base-condensed:1>"
         in build_positive_prompt("albedo", {**settings, "lora_name": "  "}),
-        "erased LoRA filename still injects the condensed tag",
+        "erased LoRA filename still injects the condensed angle tag",
     )
     check("bald male character" in pos, "subject in prompt")
     check("a front right view" not in pos, "empty view phrase is omitted")
@@ -191,7 +196,9 @@ def main() -> None:
         "full-body stylized hand-painted texture of a bald male character"
     )
     merged = build_positive_prompt("albedo", settings, existing=live)
-    check(merged.count("colormap") == 1, "do not stack colormap if the right-hand prompt already has it")
+    check("colormap" in merged and merged.count("colormap") == 1, "do not stack colormap if the right-hand prompt already has it")
+    check("<lora:texture-synthesis-3d-base-condensed:1>" in merged, "replace leftover plain LoRA text with a Forge extra-network tag")
+    check(merged.count("texture-synthesis-3d-base-condensed") == 1, "do not keep both plain and angle LoRA tags")
     check(merged.count("bald male character") == 1, "do not duplicate Subject already in the live prompt")
     switched = build_positive_prompt("normal", settings, existing=live)
     check("normalmap" in switched and "colormap" not in switched, "switching maps replaces map tokens, keeps prose")
@@ -287,8 +294,9 @@ def main() -> None:
     check(DCC_FILE_NAMES.get("specular") == "Specular.png", "DCC specular name")
     check(PACK_LABEL_MAP.get("specular") == "specular", "Painter pack labels include specular")
     check(callable(pillow_available), "encoder retries Pillow import after pip")
-    check('"version": "0.4.0"' in _read(os.path.join(_ROOT, "addon.json")), "add-on catalog version matches NPR prompt template")
-    check('get("lora_tag_style", "plain")' in init, "missing tag style must not fall back to angle brackets")
+    check('"version": "0.4.1"' in _read(os.path.join(_ROOT, "addon.json")), "add-on catalog version matches Forge LoRA tag fix")
+    check("def _resolve_lora_tag_style" in init, "saved plain LoRA tag style must be coerced")
+    check('_resolve_lora_tag_style(settings.get("lora_tag_style"))' in init, "prompt build must not read lora_tag_style plain by default")
     out = os.path.join(_ROOT, ".tmp_pbr_test_out")
     try:
         manifest = build_pbr_pack({}, out, "Test", {})
