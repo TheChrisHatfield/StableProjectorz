@@ -1250,6 +1250,7 @@ namespace spz {
 			// List/footer layout is wrong until Canvas rebuilds — without this, Remember is a giant
 			// square overlapping Status until the user clicks.
 			ScheduleFlushAddonManagerShellLayout();
+			ScheduleRebuildFullscreenDockAfterShellFlush();
 		}
 		
 		/// <summary>
@@ -2925,6 +2926,7 @@ namespace spz {
 			yield return null;
 			_deferredListRefresh = null;
 			RefreshAddonsList();
+			ScheduleRebuildFullscreenDockAfterShellFlush();
 		}
 
 		void RefreshStatusCountsOnly() {
@@ -4101,6 +4103,8 @@ namespace spz {
 							RefreshAddonsList();
 						// RefreshAddonsList overwrites status with "Showing N of M…" — restore outcome.
 						ShowStatus(message, success);
+						if (success)
+							ScheduleRebuildFullscreenDockAfterShellFlush();
 					});
 				},
 				// Archive used onNo:null — keep a quiet status so Esc/dimmer is honest without noise.

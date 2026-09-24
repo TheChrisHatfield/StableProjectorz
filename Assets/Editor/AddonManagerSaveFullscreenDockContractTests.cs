@@ -119,4 +119,23 @@ public sealed class AddonManagerSaveFullscreenDockContractTests {
 		Assert.That(zipCb, Does.Contain("ScheduleRebuildFullscreenDockAfterShellFlush()"),
 			"Zip install list refresh must rebuild FULL/SRN after flush.");
 	}
+
+	[Test]
+	public void OpenPanelAndUninstall_RebuildDockAfterFlush() {
+		string src = Read("_gm/Features/AddonSystem/AddonManager_UI.cs");
+		int open = src.IndexOf("public void OpenPanel()", System.StringComparison.Ordinal);
+		int close = src.IndexOf("public void ClosePanel()", open, System.StringComparison.Ordinal);
+		string openBody = src.Substring(open, close - open);
+		Assert.That(openBody, Does.Contain("ScheduleRebuildFullscreenDockAfterShellFlush()"),
+			"Opening the manager ForceUpdateCanvases the same way Save does.");
+		int remove = src.IndexOf("RemoveAddon(addonId,", System.StringComparison.Ordinal);
+		Assert.That(remove, Is.GreaterThan(0));
+		string removeCb = src.Substring(remove, 450);
+		Assert.That(removeCb, Does.Contain("ScheduleRebuildFullscreenDockAfterShellFlush()"),
+			"Uninstall list refresh must rebuild FULL/SRN after flush.");
+		int deferred = src.IndexOf("IEnumerator CoRefreshAddonsListDeferred()", System.StringComparison.Ordinal);
+		string defBody = src.Substring(deferred, 280);
+		Assert.That(defBody, Does.Contain("ScheduleRebuildFullscreenDockAfterShellFlush()"),
+			"Dial-driven list refresh flush must rebuild FULL/SRN.");
+	}
 }

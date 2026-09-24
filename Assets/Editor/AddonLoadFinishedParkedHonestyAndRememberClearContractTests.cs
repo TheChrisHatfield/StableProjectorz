@@ -31,7 +31,8 @@ public sealed class AddonLoadFinishedParkedHonestyAndRememberClearContractTests 
 			"Assets", "_gm", "Features", "AddonSystem", "AddonManager_UI.cs");
 		string src = File.ReadAllText(path);
 		int i = src.IndexOf("public void OpenPanel()", System.StringComparison.Ordinal);
-		string body = src.Substring(i, System.Math.Min(900, src.Length - i));
+		int close = src.IndexOf("public void ClosePanel()", i, System.StringComparison.Ordinal);
+		string body = close > i ? src.Substring(i, close - i) : src.Substring(i, System.Math.Min(2500, src.Length - i));
 		Assert.That(body, Does.Contain("RequestMigrateParkedPanelsNow()"));
 	}
 
