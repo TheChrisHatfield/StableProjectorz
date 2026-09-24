@@ -93,6 +93,7 @@ namespace spz {
 			if (focus == null || Coroutines_MGR.instance == null) {
 				return false;
 			}
+			AbortConflictingNavGestures();
 			Vector3 snapAxis = ViewportAxisGizmo_Math.ResolveClickedSnapAxis(cam.transform.rotation, worldAxis);
 			ViewportAxisGizmo_Math.ResolveSnapFraming(
 				cam.transform.position, cam.transform.forward, ResolvePivot(),
@@ -122,9 +123,7 @@ namespace spz {
 				return false;
 			}
 			cam.cameraFocus?.InterruptCurrentFly();
-			CameraOrbit.StopCurrentOrbitIfAny();
-			CameraPanning.StopCurrentPanIfAny();
-			CameraMove.StopCurrentMoveIfAny();
+			AbortConflictingNavGestures();
 			ViewportAxisGizmo_Math.ResolveSnapFraming(
 				cam.transform.position, cam.transform.forward, ResolvePivot(),
 				out _lockedGizmoPivot, out _);
@@ -159,6 +158,12 @@ namespace spz {
 		public static void EndGizmoOrbit(object lockOwner) {
 			_hasLockedGizmoPivot = false;
 			UserCameras_MGR.instance?.ClearNavigationCameraLock(lockOwner);
+		}
+
+		static void AbortConflictingNavGestures() {
+			CameraOrbit.StopCurrentOrbitIfAny();
+			CameraPanning.StopCurrentPanIfAny();
+			CameraMove.StopCurrentMoveIfAny();
 		}
 
 		static Vector3 FramedPivot(View_UserCamera cam) {
@@ -196,6 +201,7 @@ namespace spz {
 			if (focus == null) {
 				return false;
 			}
+			AbortConflictingNavGestures();
 			// Frame_Bounds_maybe returns false when the fly cannot start (missing camera / coroutine host).
 			if (!HasSomethingToFrame()) {
 				Viewport_StatusText.instance?.ShowStatusText(
