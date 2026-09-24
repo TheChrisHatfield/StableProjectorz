@@ -65,6 +65,8 @@ public sealed class TextureSynthesisExportContractTests {
 		Assert.That(init, Does.Contain("epoch != _run_epoch"));
 		Assert.That(init, Does.Contain("TCP can return success a beat before the PNG is visible"));
 		Assert.That(init, Does.Contain("Do not let `hero_ao` steal `hero_albedo.png`."));
+		Assert.That(init, Does.Contain("If the busy flag is never sampled, fail closed"),
+			"Missing the busy flag must not export the previous UV onto this map.");
 	}
 
 	[Test]

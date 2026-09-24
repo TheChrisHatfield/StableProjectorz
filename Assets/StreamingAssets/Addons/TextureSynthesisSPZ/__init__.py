@@ -867,10 +867,10 @@ def _wait_until_generation_finishes(
 ) -> bool:
     """Wait until a triggered gen actually runs, then finishes.
 
-    Polling `is_generating()` as idle on the first sample used to export the previous UV:
-    Trigger can succeed during prep while `_generating` is still false, or the job can
-    finish between RPCs. Fail closed on cancel/timeout. A bumped `_run_epoch` (reload)
-    aborts so a leftover thread cannot write into the new panel session.
+    Polling `is_generating()` as idle on the first sample used to export the previous UV.
+    If the busy flag is never sampled, fail closed: exporting anyway stamps the last albedo
+    onto Normal / Roughness / Height. A bumped `_run_epoch` (reload) aborts so a leftover
+    thread cannot write into the new panel session.
     """
     deadline = time.time() + timeout
     never_busy_until = time.time() + never_busy_grace
@@ -895,8 +895,7 @@ def _wait_until_generation_finishes(
         elif saw_busy:
             return True
         elif time.time() > never_busy_until:
-            # Trigger already returned success; we never sampled the busy flag (RPC gap).
-            return True
+            return False
         time.sleep(poll)
     return False
 

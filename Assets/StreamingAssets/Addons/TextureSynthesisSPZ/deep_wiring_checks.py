@@ -291,6 +291,15 @@ def main() -> None:
         "wait fails closed when is_generating keeps throwing",
     )
 
+    class _NeverBusy:
+        def is_generating(self):
+            return False
+
+    check(
+        not _wait_until_generation_finishes(_NeverBusy(), poll=0.01, timeout=2.0, never_busy_grace=0.05),
+        "never-busy must not export — that stamps the previous UV onto this map slot",
+    )
+
     scratch = tempfile.mkdtemp(prefix="spz_texsyn_")
     try:
         exact = os.path.join(scratch, "hero_normal.png")
