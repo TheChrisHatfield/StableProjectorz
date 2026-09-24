@@ -94,5 +94,11 @@ public sealed class AddonCreatePanelParkedVisibilityContractTests {
 			"Adopting a parked Texture Synthesis panel must drop croissant widgets before Python re-adds Subject/LoRA.");
 		Assert.That(src, Does.Contain("void RecycleAddonPanelForPythonRebuild("));
 		Assert.That(src, Does.Contain("RecycleAddonPanelForPythonRebuild(go, title)"));
+		int recycleGo = src.IndexOf("RecycleAddonPanelForPythonRebuild(go, title)", System.StringComparison.Ordinal);
+		int ensureAfter = src.IndexOf("EnsureGenericAddonPanelScroll(go)", recycleGo, System.StringComparison.Ordinal);
+		int applyAfter = src.IndexOf("SpzUiThemeOps.ApplyToAddonUiRoot(go)", recycleGo, System.StringComparison.Ordinal);
+		Assert.That(ensureAfter, Is.GreaterThan(recycleGo));
+		Assert.That(applyAfter, Is.GreaterThan(ensureAfter),
+			"In-shell reload must recreate AddonScrollView after wiping widgets, then Nomad-theme it.");
 	}
 }

@@ -270,6 +270,7 @@ namespace spz {
 				}
 				// Reload / second create_panel: clear widgets so add_button does not stack duplicates.
 				RecycleAddonPanelForPythonRebuild(go, title);
+				EnsureGenericAddonPanelScroll(go);
 				SpzUiThemeOps.ApplyToAddonUiRoot(go);
 				if (!parkedPendingRibbon) {
 					PurgeParkedForAddon(addonId, go);
