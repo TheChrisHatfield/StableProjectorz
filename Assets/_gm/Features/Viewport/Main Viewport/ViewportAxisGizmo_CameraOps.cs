@@ -122,6 +122,9 @@ namespace spz {
 				return false;
 			}
 			cam.cameraFocus?.InterruptCurrentFly();
+			CameraOrbit.StopCurrentOrbitIfAny();
+			CameraPanning.StopCurrentPanIfAny();
+			CameraMove.StopCurrentMoveIfAny();
 			ViewportAxisGizmo_Math.ResolveSnapFraming(
 				cam.transform.position, cam.transform.forward, ResolvePivot(),
 				out _lockedGizmoPivot, out _);

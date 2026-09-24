@@ -529,6 +529,10 @@ public sealed class ViewportAxisGizmoContractTests {
 		Assert.That(ops, Does.Contain("TryOrbitByScreenDelta"));
 		Assert.That(ops, Does.Contain("InterruptCurrentFly"),
 			"Starting a gizmo orbit mid-snap must abort the lerp or the camera fights itself.");
+		Assert.That(ops, Does.Contain("StopCurrentOrbitIfAny"),
+			"Gizmo stealIfHeldByOther must also stop Alt+LMB or both turntables fight on the same transform.");
+		Assert.That(ops, Does.Contain("StopCurrentPanIfAny"));
+		Assert.That(ops, Does.Contain("StopCurrentMoveIfAny"));
 		Assert.That(ops, Does.Contain("ApplyTurntableDeltaPixels"),
 			"Gizmo orbit must reuse the same turntable as Alt+LMB.");
 

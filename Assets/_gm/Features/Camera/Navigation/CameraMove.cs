@@ -53,6 +53,11 @@ namespace spz {
 	        _currentMover =  _currentMover==this?  null : _currentMover;
 	    }
 
+	    /// <summary>Viewport gizmo LMB steal: RMB fly must not keep moving after the gizmo takes the lock.</summary>
+	    public static void StopCurrentMoveIfAny() {
+		    _currentMover?.StopMoveRotate();
+	    }
+
 
 	    void MoveRotate(){ 
 	        // RMB release must win over modifier early-outs: otherwise releasing RMB while Alt/Ctrl/Shift

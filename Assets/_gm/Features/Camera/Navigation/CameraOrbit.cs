@@ -119,6 +119,14 @@ namespace spz {
 	        _theCurrentlyOrbiting =  _theCurrentlyOrbiting==this?  null : _theCurrentlyOrbiting;
 	    }
 
+	    /// <summary>
+	    /// Viewport gizmo LMB steal: Alt+LMB on the same view must not keep applying turntable
+	    /// after the gizmo takes the nav lock.
+	    /// </summary>
+	    public static void StopCurrentOrbitIfAny() {
+		    _theCurrentlyOrbiting?.StopOrbit_ifWas();
+	    }
+
 	    void ClearPivotLock(){ _havePivotLock = false; }
     
 

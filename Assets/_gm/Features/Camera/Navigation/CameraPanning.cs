@@ -118,6 +118,11 @@ namespace spz {
 	        }
 	    }
 
+	    /// <summary>Viewport gizmo LMB steal: MMB pan must not keep translating after the gizmo takes the lock.</summary>
+	    public static void StopCurrentPanIfAny() {
+		    _theCurrentlyPanning?.EndPanDrag();
+	    }
+
 
 	    void Pan(){
 	        float distToMeshes = _haveLockedPanDistance ? _lockedPanDistance : ResolvePanDistanceScale();
