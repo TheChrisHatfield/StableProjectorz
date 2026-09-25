@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import sys
 import tempfile
 
 _ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -105,6 +106,11 @@ def main() -> None:
         server = _read(server_path)
         check("importlib.invalidate_caches()" in server, "HTTP reload drops bytecode so prompt-template edits apply")
         check('sys.modules.pop(f"addon_{addon_id}", None)' in server, "reload pops the old addon module name")
+        check("_addon_lifecycle_lock" in server, "button callbacks do not share the notify registry lock")
+        sys.path.insert(0, os.path.dirname(server_path))
+        import addon_server  # noqa: WPS433
+        addon_server.self_check_notify_during_callback()
+        check(True, "value-change notify is not stuck behind a button callback")
 
     socket_path = os.path.normpath(
         os.path.join(_ROOT, "..", "..", "..", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs")

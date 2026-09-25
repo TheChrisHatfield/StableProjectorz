@@ -66,7 +66,11 @@ def clear_http_fail_marker(http_port):
 
 # Registry of loaded addon modules by id (for invoking callbacks from Unity)
 _loaded_addon_modules = {}
+# Short lock: dict lookup only. Never hold this across a Unity socket call.
 _addon_registry_lock = threading.RLock()
+# Load, unload, and button callbacks. Notify must not take this lock: Unity posts
+# notify_value_change while a callback or register() is still waiting on the socket.
+_addon_lifecycle_lock = threading.RLock()
 
 
 
@@ -96,12 +100,13 @@ def discover_addons(addons_dir):
 
 
 def _load_addon_unlocked(addon_info):
-    """Load and register an add-on"""
+    """Load and register an add-on. Caller holds the lifecycle lock, not the registry lock."""
     addon_id = addon_info["id"]
     init_file = addon_info["init_file"]
 
     # If Unity (or user) requests load again, unload first so register() does not stack duplicate Unity panels.
-    old_mod = _loaded_addon_modules.pop(addon_id, None)
+    with _addon_registry_lock:
+        old_mod = _loaded_addon_modules.pop(addon_id, None)
     if old_mod is not None:
         try:
             if hasattr(old_mod, "unregister"):
@@ -123,9 +128,11 @@ def _load_addon_unlocked(addon_info):
         spec.loader.exec_module(module)
         
         # Store module so we can invoke button callbacks from Unity
-        _loaded_addon_modules[addon_id] = module
+        with _addon_registry_lock:
+            _loaded_addon_modules[addon_id] = module
 
-        # Call register() if it exists
+        # Call register() if it exists. Unity echoes widget changes on another thread;
+        # that notify must not wait on a lock this call still holds.
         if hasattr(module, "register"):
             try:
                 print(f"[Addon Server] Calling register() for {addon_id} (this will send create_panel to Unity over socket)...")
@@ -134,15 +141,20 @@ def _load_addon_unlocked(addon_info):
                 return True
             except Exception as e:
                 print(f"Error registering add-on {addon_id}: {e}")
-                _loaded_addon_modules.pop(addon_id, None)
+                with _addon_registry_lock:
+                    if _loaded_addon_modules.get(addon_id) is module:
+                        _loaded_addon_modules.pop(addon_id, None)
                 return False
         else:
             print(f"Warning: Add-on {addon_id} has no register() function")
-            _loaded_addon_modules.pop(addon_id, None)
+            with _addon_registry_lock:
+                if _loaded_addon_modules.get(addon_id) is module:
+                    _loaded_addon_modules.pop(addon_id, None)
             return False
             
     except Exception as e:
-        _loaded_addon_modules.pop(addon_id, None)  # avoid broken module staying in registry
+        with _addon_registry_lock:
+            _loaded_addon_modules.pop(addon_id, None)  # avoid broken module staying in registry
         print(f"Error loading add-on {addon_id}: {e}")
         import traceback
         traceback.print_exc()
@@ -150,15 +162,16 @@ def _load_addon_unlocked(addon_info):
 
 
 def load_addon(addon_info):
-    """Serialize load/reload against disable requests for the same process."""
-    with _addon_registry_lock:
+    """Serialize load/reload against disable and button callbacks."""
+    with _addon_lifecycle_lock:
         return _load_addon_unlocked(addon_info)
 
 
 def unload_addon_by_id(addon_id):
     """Call unregister() and remove a loaded add-on module. Idempotent."""
-    with _addon_registry_lock:
-        module = _loaded_addon_modules.get(addon_id)
+    with _addon_lifecycle_lock:
+        with _addon_registry_lock:
+            module = _loaded_addon_modules.get(addon_id)
         if module is None:
             print(f"[Addon Server] unload_addon({addon_id}): already unloaded")
             return True
@@ -166,15 +179,17 @@ def unload_addon_by_id(addon_id):
             unregister = getattr(module, "unregister", None)
             if callable(unregister):
                 unregister()
-            _loaded_addon_modules.pop(addon_id, None)
-            sys.modules.pop(f"addon_{addon_id}", None)
-            print(f"[Addon Server] Unloaded add-on: {addon_id}")
-            return True
         except Exception as e:
             print(f"[Addon Server] Error unregistering add-on {addon_id}: {e}")
             import traceback
             traceback.print_exc()
             return False
+        with _addon_registry_lock:
+            if _loaded_addon_modules.get(addon_id) is module:
+                _loaded_addon_modules.pop(addon_id, None)
+        sys.modules.pop(f"addon_{addon_id}", None)
+        print(f"[Addon Server] Unloaded add-on: {addon_id}")
+        return True
 
 
 def load_addon_by_id(addon_id, addons_dir):
@@ -190,51 +205,44 @@ def load_addon_by_id(addon_id, addons_dir):
     return False
 
 
-def _invoke_addon_callback_unlocked(addon_id, callback_name):
-    """Invoke a named function in a loaded addon. Called by Unity when user clicks an addon button.
+def invoke_addon_callback(addon_id, callback_name):
+    """Run a button callback without holding the registry lock across Unity RPCs.
 
     If the handler returns ``False``, HTTP ``success`` is false (early abort without exception).
     ``None`` / other truthy values count as success so void handlers stay compatible.
     """
-    module = _loaded_addon_modules.get(addon_id)
-    if module is None:
-        print(f"[Addon Server] Addon not loaded: {addon_id}")
-        return False
-    func = getattr(module, callback_name, None)
-    if not callable(func):
-        print(f"[Addon Server] Callback not found or not callable: {addon_id}.{callback_name}")
-        return False
-    try:
-        result = func()
-        if result is False:
-            print(f"[Addon Server] Callback reported failure: {addon_id}.{callback_name}")
+    with _addon_lifecycle_lock:
+        with _addon_registry_lock:
+            module = _loaded_addon_modules.get(addon_id)
+            func = getattr(module, callback_name, None) if module is not None else None
+        if module is None:
+            print(f"[Addon Server] Addon not loaded: {addon_id}")
             return False
-        return True
-    except Exception as e:
-        print(f"[Addon Server] Error invoking {addon_id}.{callback_name}: {e}")
-        import traceback
-        traceback.print_exc()
-        return False
+        if not callable(func):
+            print(f"[Addon Server] Callback not found or not callable: {addon_id}.{callback_name}")
+            return False
+        try:
+            result = func()
+            if result is False:
+                print(f"[Addon Server] Callback reported failure: {addon_id}.{callback_name}")
+                return False
+            return True
+        except Exception as e:
+            print(f"[Addon Server] Error invoking {addon_id}.{callback_name}: {e}")
+            import traceback
+            traceback.print_exc()
+            return False
 
 
-def invoke_addon_callback(addon_id, callback_name):
-    """Serialize callbacks against reload/unload lifecycle transitions."""
+def notify_addon_value_change(addon_id, element_id, element_type, value):
+    """Deliver a widget change. Must not wait on a callback that is itself talking to Unity."""
     with _addon_registry_lock:
-        return _invoke_addon_callback_unlocked(addon_id, callback_name)
-
-
-def _notify_addon_value_change_unlocked(addon_id, element_id, element_type, value):
-    """Deliver a Unity widget value change to the loaded add-on module.
-
-    Optional hook: ``on_value_change(element_id, element_type, value)``.
-    Returns True when the add-on is loaded (delivery succeeded); False if missing.
-    Handler exceptions return False.
-    """
-    module = _loaded_addon_modules.get(addon_id)
-    if module is None:
+        module = _loaded_addon_modules.get(addon_id)
+        func = getattr(module, "on_value_change", None) if module is not None else None
+        loaded = module is not None
+    if not loaded:
         print(f"[Addon Server] Value change for unloaded addon: {addon_id}.{element_id}")
         return False
-    func = getattr(module, "on_value_change", None)
     if not callable(func):
         return True
     try:
@@ -247,10 +255,37 @@ def _notify_addon_value_change_unlocked(addon_id, element_id, element_type, valu
         return False
 
 
-def notify_addon_value_change(addon_id, element_id, element_type, value):
-    """Serialize value-change notifies against reload/unload lifecycle transitions."""
+def self_check_notify_during_callback() -> None:
+    """A widget notify must finish while a button callback is still inside Unity I/O."""
+    addon_id = "_lock_probe"
+    arrived = threading.Event()
+
+    class _Mod:
+        def generate_normal(self):
+            def _notify():
+                notify_addon_value_change(addon_id, "derive", "toggle", True)
+                arrived.set()
+            threading.Thread(target=_notify, daemon=True).start()
+            if not arrived.wait(2.0):
+                raise RuntimeError("notify_value_change blocked behind the button callback")
+
+        def on_value_change(self, element_id, element_type, value):
+            del element_id, element_type, value
+
     with _addon_registry_lock:
-        return _notify_addon_value_change_unlocked(addon_id, element_id, element_type, value)
+        previous = _loaded_addon_modules.get(addon_id)
+        _loaded_addon_modules[addon_id] = _Mod()
+    try:
+        if not invoke_addon_callback(addon_id, "generate_normal"):
+            raise RuntimeError("probe callback failed")
+        if invoke_addon_callback(addon_id, "missing") is not False:
+            raise RuntimeError("missing callback must report failure")
+    finally:
+        with _addon_registry_lock:
+            if previous is None:
+                _loaded_addon_modules.pop(addon_id, None)
+            else:
+                _loaded_addon_modules[addon_id] = previous
 
 
 def main():
