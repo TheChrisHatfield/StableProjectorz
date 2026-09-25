@@ -1731,7 +1731,7 @@ def register() -> None:
     settings = _load_settings()
     _el = {}
 
-    _el["subject"] = _panel.add_text_input("Subject", settings["subject"])
+    _el["subject"] = _panel.add_text_input("Subject", settings["subject"], grow=True)
     _el["lora_weight"] = _panel.add_slider("LoRA weight", 0.0, 2.0, float(settings["lora_weight"]))
     _view_phrase_inject = list(VIEW_PHRASE_PRESETS)
     view_ix, custom_seed = _split_saved_view_phrase(settings.get("view_phrase", ""))

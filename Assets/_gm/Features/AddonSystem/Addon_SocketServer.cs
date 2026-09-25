@@ -2660,7 +2660,8 @@ namespace spz {
 						label = @params["label"]?.ToString() ?? "Text Input";
 						string defaultValueStr = @params["default"]?.ToString() ?? "";
 						bool readOnly = @params["read_only"]?.ToObject<bool>() ?? false;
-						string textInputId = uiMgr.AddTextInput(addonId, panelIdParam, label, defaultValueStr, readOnly);
+						bool growField = @params["grow"]?.ToObject<bool>() ?? false;
+						string textInputId = uiMgr.AddTextInput(addonId, panelIdParam, label, defaultValueStr, readOnly, growField);
 						if (textInputId != null) {
 							result["success"] = true;
 							result["element_id"] = textInputId;

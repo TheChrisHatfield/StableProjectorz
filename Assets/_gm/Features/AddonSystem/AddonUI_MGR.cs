@@ -2766,7 +2766,7 @@ namespace spz {
 		/// <summary>
 		/// Adds a text input field to a panel
 		/// </summary>
-		public string AddTextInput(string addonId, string panelId, string label, string defaultValue, bool readOnly = false) {
+		public string AddTextInput(string addonId, string panelId, string label, string defaultValue, bool readOnly = false, bool grow = false) {
 			GameObject panelObj = FindUIElement(panelId);
 			if (panelObj == null) {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
@@ -2782,7 +2782,7 @@ namespace spz {
 			inputObj.transform.SetParent(panelObj.transform, false);
 			
 			var inputRect = (RectTransform)inputObj.transform;
-			float rowH = ProjectUiScale.Space(2) + ProjectUiScale.Space(4) + 4f; // label ~16 + field ~36
+			float rowH = ProjectUiScale.Space(2) + (grow ? Mathf.Max(ProjectUiScale.Space(4) + 4f, 72f) : ProjectUiScale.Space(4) + 4f) + (grow ? 8f : 0f);
 			inputRect.sizeDelta = new Vector2(0f, rowH);
 			var rowLe = inputObj.AddComponent<LayoutElement>();
 			rowLe.preferredHeight = rowH;
@@ -2821,6 +2821,10 @@ namespace spz {
 			var fieldObj = new GameObject("InputField", typeof(RectTransform));
 			fieldObj.transform.SetParent(inputObj.transform, false);
 			float fieldH = ProjectUiScale.Space(4) + 4f;
+			float growMin = Mathf.Max(fieldH * 2.4f, 72f);
+			float growMax = 200f;
+			if (grow)
+				fieldH = growMin;
 			var fieldRt = (RectTransform)fieldObj.transform;
 			fieldRt.sizeDelta = new Vector2(0f, fieldH);
 			var fieldLe = fieldObj.AddComponent<LayoutElement>();
@@ -2862,8 +2866,10 @@ namespace spz {
 			text.color = Color.white;
 			// Do not use Ellipsis on the editable component — long paths must remain fully editable/selectable.
 			text.overflowMode = TextOverflowModes.Overflow;
-			text.enableWordWrapping = false;
+			text.enableWordWrapping = grow;
 			text.maskable = true;
+			if (grow)
+				text.alignment = TextAlignmentOptions.TopLeft;
 			ApplyRuntimeTmpFont(text);
 
 			var placeholderObj = new GameObject("Placeholder");
@@ -2875,10 +2881,12 @@ namespace spz {
 			placeholderRect.offsetMin = Vector2.zero;
 			placeholderRect.offsetMax = Vector2.zero;
 			var placeholder = placeholderObj.AddComponent<TextMeshProUGUI>();
-			placeholder.text = readOnly ? "" : (LooksLikeUrlField(label) ? "https://\u2026" : "Path\u2026");
+			placeholder.text = readOnly ? "" : (grow ? "Prompt\u2026" : (LooksLikeUrlField(label) ? "https://\u2026" : "Path\u2026"));
 			placeholder.fontSize = 12;
 			placeholder.color = new Color(0.5f, 0.5f, 0.5f, 1f);
 			placeholder.maskable = true;
+			if (grow)
+				placeholder.alignment = TextAlignmentOptions.TopLeft;
 			placeholder.gameObject.SetActive(!readOnly && string.IsNullOrEmpty(defaultValue));
 			ApplyRuntimeTmpFont(placeholder);
 
@@ -2886,19 +2894,53 @@ namespace spz {
 			inputField.textViewport = textAreaRect;
 			inputField.textComponent = text;
 			inputField.placeholder = placeholder;
-			inputField.lineType = TMP_InputField.LineType.SingleLine;
+			inputField.lineType = grow
+				? TMP_InputField.LineType.MultiLineNewline
+				: TMP_InputField.LineType.SingleLine;
 			inputField.text = defaultValue;
 			inputField.readOnly = readOnly;
 			if (readOnly)
 				inputField.caretWidth = 0;
+
+			AddonGrowTextField growField = null;
+			if (grow) {
+				var gripObj = new GameObject("ResizeGrip", typeof(RectTransform));
+				gripObj.transform.SetParent(inputObj.transform, false);
+				var gripLe = gripObj.AddComponent<LayoutElement>();
+				gripLe.preferredHeight = 8f;
+				gripLe.minHeight = 8f;
+				gripLe.flexibleWidth = 1f;
+				gripLe.flexibleHeight = 0f;
+				var gripImg = gripObj.AddComponent<Image>();
+				gripImg.sprite = UiRuntimeSprites.SolidRect;
+				gripImg.type = Image.Type.Simple;
+				gripImg.color = new Color(1f, 1f, 1f, 0.22f);
+				gripImg.raycastTarget = true;
+				growField = gripObj.AddComponent<AddonGrowTextField>();
+				growField.rowLe = rowLe;
+				growField.fieldLe = fieldLe;
+				growField.field = inputField;
+				growField.labelHeight = ProjectUiScale.Space(2);
+				growField.gripHeight = 8f;
+				growField.minFieldHeight = growMin;
+				growField.maxFieldHeight = growMax;
+				fieldLe.minHeight = growMin;
+			}
 			
 			// Update value when text changes
 			inputField.onValueChanged.AddListener((value) => {
-				string elementId = inputObj.GetInstanceID().ToString();
-				_uiElementValues[elementId] = value;
+				string changedId = inputObj.GetInstanceID().ToString();
+				_uiElementValues[changedId] = value;
 				PersistSpzGoHostPathIfNeeded(addonId, inputObj.transform, label, value);
-				SendValueChangeToPython(addonId, elementId, "text", value);
+				SendValueChangeToPython(addonId, changedId, "text", value);
+				if (growField != null)
+					growField.Refit();
 			});
+			if (growField != null) {
+				growField.Refit();
+				if (Application.isPlaying && isActiveAndEnabled)
+					StartCoroutine(CoRefitGrowField(growField));
+			}
 			
 			// Register
 			string elementId = inputObj.GetInstanceID().ToString();
@@ -2911,6 +2953,16 @@ namespace spz {
 			SpzUiThemeOps.ApplyToAddonUiRoot(inputObj);
 			
 			return elementId;
+		}
+
+		System.Collections.IEnumerator CoRefitGrowField(AddonGrowTextField sizer) {
+			// The row has no width on the create frame, so one Refit leaves the saved prompt clipped.
+			for (int i = 0; i < 8 && sizer != null; i++) {
+				yield return null;
+				sizer.Refit();
+				if (sizer.HasLayoutWidth())
+					yield break;
+			}
 		}
 		
 		/// <summary>

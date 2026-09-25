@@ -164,6 +164,11 @@ public sealed class AddonUiToggleWidgetTests {
 			SpzUiThemeOps.ApplyToAddonUiRoot(panel);
 			Assert.That(handle.color, Is.EqualTo(authored),
 				"builtin default must keep the authored scrollbar (silo).");
+			var track = bar.GetComponent<Image>();
+			Assert.That(track.color.a, Is.EqualTo(SpzUiThemeOps.AddonScrollbarTrackAlpha).Within(0.02f),
+				"add-on scroll track must stay semi-transparent so it does not hide the panel.");
+			Assert.That(handle.color.a, Is.EqualTo(SpzUiThemeOps.AddonScrollbarHandleAlpha).Within(0.02f),
+				"add-on scroll thumb must stay semi-transparent.");
 
 			Assert.That(SpzUiThemeOps.TryApplyTheme(
 				"p1-experiment",
@@ -175,8 +180,12 @@ public sealed class AddonUiToggleWidgetTests {
 				"replace",
 				out string error), Is.True, error);
 			SpzUiThemeOps.ApplyToAddonUiRoot(panel);
-			Assert.That(handle.color, Is.EqualTo(SpzUiThemeOps.Active.handle),
-				"Nomad must tint Texture Synthesis / generic add-on scroll thumbs.");
+			var nomadHandle = SpzUiThemeOps.Active.handle;
+			Assert.That(handle.color.r, Is.EqualTo(nomadHandle.r).Within(0.02f));
+			Assert.That(handle.color.g, Is.EqualTo(nomadHandle.g).Within(0.02f));
+			Assert.That(handle.color.b, Is.EqualTo(nomadHandle.b).Within(0.02f));
+			Assert.That(handle.color.a, Is.EqualTo(SpzUiThemeOps.AddonScrollbarHandleAlpha).Within(0.02f),
+				"Nomad must tint the thumb without making the scrollbar opaque.");
 
 			SpzUiThemeOps.ResetTheme();
 			SpzUiThemeOps.RestoreBoundChromeUnder(panel.transform);
@@ -284,6 +293,50 @@ public sealed class AddonUiToggleWidgetTests {
 	}
 
 	[Test]
+	public void ArtIconRow_SevenMapsOccupyThreeRows() {
+		var host = new GameObject("ArtIconRowHost");
+		try {
+			var mgr = host.AddComponent<AddonUI_MGR>();
+			var field = typeof(AddonUI_MGR).GetField("_addonUIElements",
+				BindingFlags.Instance | BindingFlags.NonPublic);
+			var dict = (System.Collections.IDictionary)field.GetValue(mgr);
+			const string addonId = "ArtRowAddon";
+			dict[addonId] = new System.Collections.Generic.List<GameObject>();
+
+			var panel = new GameObject("AddonPanel_ArtRow");
+			panel.transform.SetParent(host.transform, false);
+			panel.AddComponent<RectTransform>();
+			panel.AddComponent<Image>();
+			((System.Collections.Generic.List<GameObject>)dict[addonId]).Add(panel);
+			string panelId = panel.GetInstanceID().ToString();
+
+			string rowId = mgr.AddArtIconRow(addonId, panelId);
+			Assert.That(rowId, Is.Not.Null.And.Not.Empty);
+			string[] labels = { "Albedo", "Normal", "Roughness", "Height", "Specular", "AO", "Metallic" };
+			foreach (string label in labels)
+				Assert.That(mgr.AddArtIconButton(addonId, rowId, label, "generate_" + label, "Image", "#888888"),
+					Is.Not.Null.And.Not.Empty, label);
+
+			var row = panel.GetComponentInChildren<GridLayoutGroup>(true);
+			Assert.That(row, Is.Not.Null);
+			var rowRt = row.GetComponent<RectTransform>();
+			var le = row.GetComponent<LayoutElement>();
+			Assert.That(le.preferredHeight, Is.GreaterThan(200f),
+				"seven maps at 3 columns need three rows, not a 108px stub");
+			Assert.That(rowRt.rect.height, Is.GreaterThan(200f).And.EqualTo(le.preferredHeight).Within(0.5f),
+				"row rect must match preferred height or lower maps overlap Generate all");
+
+			var contentVlg = row.transform.parent.GetComponent<VerticalLayoutGroup>();
+			Assert.That(contentVlg, Is.Not.Null);
+			Assert.That(contentVlg.childControlHeight, Is.True);
+			Assert.That(contentVlg.childForceExpandHeight, Is.False);
+		} finally {
+			Object.DestroyImmediate(host);
+			SpzUiThemeOps.ResetTheme();
+		}
+	}
+
+	[Test]
 	public void BuildNotifyValueChangeRequestBody_SerializesToggleAndSlider() {
 		string toggleBody = AddonUI_MGR.BuildNotifyValueChangeRequestBody("demo", "el1", "toggle", true);
 		Assert.That(toggleBody, Does.Contain("\"addon_id\":\"demo\""));
@@ -294,5 +347,61 @@ public sealed class AddonUiToggleWidgetTests {
 		string sliderBody = AddonUI_MGR.BuildNotifyValueChangeRequestBody("demo", "el2", "slider", 0.5f);
 		Assert.That(sliderBody, Does.Contain("\"element_type\":\"slider\""));
 		Assert.That(sliderBody, Does.Contain("\"value\":0.5"));
+	}
+
+	[Test]
+	public void GrowTextInput_IsMultilineWithAResizeGrip_SingleLineStaysSingleLine() {
+		var host = new GameObject("GrowFieldHost");
+		try {
+			var mgr = host.AddComponent<AddonUI_MGR>();
+			var field = typeof(AddonUI_MGR).GetField("_addonUIElements",
+				BindingFlags.Instance | BindingFlags.NonPublic);
+			var dict = (System.Collections.IDictionary)field.GetValue(mgr);
+			const string addonId = "GrowFieldAddon";
+			dict[addonId] = new System.Collections.Generic.List<GameObject>();
+
+			var panel = new GameObject("AddonPanel_Grow");
+			panel.transform.SetParent(host.transform, false);
+			var panelRt = panel.AddComponent<RectTransform>();
+			panelRt.sizeDelta = new Vector2(280f, 400f);
+			panel.AddComponent<Image>();
+			((System.Collections.Generic.List<GameObject>)dict[addonId]).Add(panel);
+			string panelId = panel.GetInstanceID().ToString();
+
+			mgr.AddTextInput(addonId, panelId, "Subject",
+				"full-body stylized hand-painted texture of a bald male character, smooth warm skin tones",
+				false, true);
+			mgr.AddTextInput(addonId, panelId, "Asset name", "BaldMale");
+
+			var subject = FindNamed(panel.transform, "TextInput_Subject");
+			Assert.That(subject, Is.Not.Null);
+			var subjectField = subject.GetComponentInChildren<TMP_InputField>(true);
+			Assert.That(subjectField.lineType, Is.EqualTo(TMP_InputField.LineType.MultiLineNewline));
+			Assert.That(subjectField.textComponent.enableWordWrapping, Is.True);
+			var grip = subject.Find("ResizeGrip");
+			Assert.That(grip, Is.Not.Null, "Subject needs a grip so the prompt box can be pulled taller.");
+			var sizer = grip.GetComponent<AddonGrowTextField>();
+			Assert.That(sizer, Is.Not.Null);
+			Assert.That(sizer.minFieldHeight, Is.GreaterThanOrEqualTo(72f));
+			var fieldRt = subjectField.GetComponent<RectTransform>();
+			fieldRt.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 260f);
+			sizer.Refit();
+			Assert.That(subjectField.GetComponent<LayoutElement>().preferredHeight,
+				Is.GreaterThanOrEqualTo(sizer.minFieldHeight));
+
+			var asset = FindNamed(panel.transform, "TextInput_Asset name");
+			var assetField = asset.GetComponentInChildren<TMP_InputField>(true);
+			Assert.That(assetField.lineType, Is.EqualTo(TMP_InputField.LineType.SingleLine));
+			Assert.That(asset.Find("ResizeGrip"), Is.Null);
+		} finally {
+			Object.DestroyImmediate(host);
+		}
+	}
+
+	static Transform FindNamed(Transform root, string name) {
+		foreach (var t in root.GetComponentsInChildren<Transform>(true)) {
+			if (t.name == name) return t;
+		}
+		return null;
 	}
 }

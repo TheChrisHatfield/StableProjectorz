@@ -35,6 +35,7 @@ def main() -> None:
     check("_raw_png_path(settings, map_key, create=True)" in init, "mkdir only when actually exporting")
     check("os.makedirs(raw_dir, exist_ok=True)" in init, "export still creates the raw folder")
     check('_panel.add_slider("LoRA weight"' in init, "LoRA weight stays on the main strip")
+    check('_panel.add_text_input("Subject", settings["subject"], grow=True)' in init, "Subject prompt grows with the text")
     check('_panel.add_dropdown("View phrase"' in init, "View phrase is a preset dropdown, not a blank to memorize")
     check("def _view_phrase_strip_norms" in init, "changing View phrase must strip the previous camera sentence")
     check("VIEW_PHRASE_PRESETS" in init and "a front right view" in init, "View phrase dropdown includes traditional camera templates")

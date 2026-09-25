@@ -465,7 +465,7 @@ namespace spz {
 			trackImg.sprite = UiRuntimeSprites.SolidRect;
 			trackImg.type = Image.Type.Simple;
 			SpzUiThemeOps.ApplyRoundedControlSprite(trackImg, markEligible: true);
-			trackImg.color = new Color(30f / 255f, 30f / 255f, 33f / 255f, 0.85f);
+			trackImg.color = new Color(30f / 255f, 30f / 255f, 33f / 255f, SpzUiThemeOps.AddonScrollbarTrackAlpha);
 			trackImg.raycastTarget = true;
 
 			var areaObj = new GameObject("Sliding Area");
@@ -489,7 +489,7 @@ namespace spz {
 			handleImg.sprite = UiRuntimeSprites.SolidRect;
 			handleImg.type = Image.Type.Simple;
 			SpzUiThemeOps.ApplyRoundedControlSprite(handleImg, markEligible: true);
-			handleImg.color = new Color(88f / 255f, 88f / 255f, 96f / 255f, 0.95f);
+			handleImg.color = new Color(88f / 255f, 88f / 255f, 96f / 255f, SpzUiThemeOps.AddonScrollbarHandleAlpha);
 			handleImg.raycastTarget = true;
 
 			var bar = barObj.AddComponent<Scrollbar>();

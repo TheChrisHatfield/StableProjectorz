@@ -34,6 +34,10 @@ namespace spz {
 		public const float RibbonIconOnlyMin = 0f;
 		public const float RibbonIconOnlyMax = 1f;
 		public const float DefaultRibbonIconOnly = 0f;
+		/// <summary>Add-on scroll track stays see-through so it does not hide the panel behind it.</summary>
+		public const float AddonScrollbarTrackAlpha = 0.32f;
+		/// <summary>Thumb stays grabbable while the controls beside it stay readable.</summary>
+		public const float AddonScrollbarHandleAlpha = 0.55f;
 
 		const string PrefsActiveThemeId = "SpzUiTheme.ActiveThemeId";
 		const string PrefsActiveTokensJson = "SpzUiTheme.ActiveTokensJson";
@@ -2334,13 +2338,17 @@ namespace spz {
 					continue;
 				var track = bar.GetComponent<Image>();
 				if (track != null) {
-					ApplyBoundChromeGraphic(track, tokens.fieldBg);
+					var trackColor = tokens.fieldBg;
+					trackColor.a = AddonScrollbarTrackAlpha;
+					ApplyBoundChromeGraphic(track, trackColor);
 					ApplyRoundedControlSprite(track, markEligible: true);
 				}
 				if (bar.handleRect != null) {
 					var handleImage = bar.handleRect.GetComponent<Image>();
 					if (handleImage != null) {
-						ApplyBoundChromeGraphic(handleImage, tokens.handle);
+						var handleColor = tokens.handle;
+						handleColor.a = AddonScrollbarHandleAlpha;
+						ApplyBoundChromeGraphic(handleImage, handleColor);
 						ApplyRoundedControlSprite(handleImage, markEligible: true);
 					}
 				}
