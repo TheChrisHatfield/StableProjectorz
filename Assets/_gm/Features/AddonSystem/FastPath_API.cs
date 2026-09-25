@@ -1996,6 +1996,24 @@ namespace spz {
 			
 			return unit.currModelName();
 		}
+
+		public string GetControlNetWhatToSend(int unitIndex) {
+			var unit = GetControlNetUnit(unitIndex);
+			if (unit == null) return null;
+			return unit._whatImageToSend.ToString();
+		}
+
+		/// <summary>
+		/// Point a ControlNet unit at Depth, ContentCam, Normals, and so on.
+		/// ContentCam is the current projector view, which is the finalized UV on the mesh.
+		/// </summary>
+		public bool SetControlNetWhatToSend(int unitIndex, string what) {
+			var unit = GetControlNetUnit(unitIndex);
+			if (unit == null || string.IsNullOrWhiteSpace(what)) return false;
+			if (!Enum.TryParse(typeof(WhatImageToSend_CTRLNET), what.Trim(), true, out object parsed) || parsed == null)
+				return false;
+			return unit.TrySetWhatImageToSend((WhatImageToSend_CTRLNET)parsed, allowOpenFileDialog: false);
+		}
 		
 		// ============================================
 		// BACKGROUND/SKYBOX OPERATIONS

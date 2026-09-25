@@ -9,5 +9,6 @@
   "auto_export_after_gen": true,
   "auto_encode_pbr_after_batch": true,
   "export_dilate": true,
-  "normal_opengl": false
+  "normal_opengl": false,
+  "derive_from_final_uv": true
 }

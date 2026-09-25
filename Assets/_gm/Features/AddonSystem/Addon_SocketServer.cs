@@ -703,6 +703,7 @@ namespace spz {
 				"spz.cmd.get_camera_fov", "spz.cmd.get_camera_rot",
 				"spz.cmd.get_controlnet_unit_count", "spz.cmd.get_controlnet_unit_enabled",
 				"spz.cmd.get_controlnet_unit_model", "spz.cmd.get_controlnet_unit_weight",
+				"spz.cmd.get_controlnet_unit_what_to_send", "spz.cmd.set_controlnet_unit_what_to_send",
 				"spz.cmd.get_cursor_state",
 				"spz.cmd.get_display_mode",
 				"spz.cmd.get_editor_layout",
@@ -2004,6 +2005,25 @@ namespace spz {
 						} else {
 							result["success"] = false;
 						}
+						break;
+
+					case "spz.cmd.get_controlnet_unit_what_to_send":
+						unitIdx = @params["unit_index"]?.ToObject<int>() ?? 0;
+						string whatSend = fastPath.GetControlNetWhatToSend(unitIdx);
+						if (whatSend != null) {
+							result["success"] = true;
+							result["what_to_send"] = whatSend;
+						} else {
+							result["success"] = false;
+						}
+						break;
+
+					case "spz.cmd.set_controlnet_unit_what_to_send":
+						unitIdx = @params["unit_index"]?.ToObject<int>() ?? 0;
+						string whatSet = @params["what_to_send"]?.ToString() ?? "";
+						result["success"] = fastPath.SetControlNetWhatToSend(unitIdx, whatSet);
+						if (!(bool)result["success"])
+							result["error"] = "what_to_send must be None|Depth|Normals|VertexColors|ContentCam|CustomFile";
 						break;
 						
 					case "spz.cmd.set_mesh_positions":

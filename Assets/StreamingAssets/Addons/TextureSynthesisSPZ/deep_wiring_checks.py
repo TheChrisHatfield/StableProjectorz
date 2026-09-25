@@ -145,10 +145,14 @@ def main() -> None:
         _is_lora_tag_for,
         _MAP_DENOISE_FLOOR,
         _NON_ALBEDO_DENOISE,
+        _DERIVE_DENOISE,
         _denoising_from_options,
         _denoise_target,
+        _map_denoise_target,
         _png_fingerprint,
         _park_plan,
+        _tile_arm_plan,
+        _cn_model_is_tile,
         _snip_appearance,
         _cn_model_parks_for_non_albedo,
         _apply_consistency_gate,
@@ -361,7 +365,17 @@ def main() -> None:
     check(DCC_FILE_NAMES.get("specular") == "Specular.png", "DCC specular name")
     check(PACK_LABEL_MAP.get("specular") == "specular", "Painter pack labels include specular")
     check(callable(pillow_available), "encoder retries Pillow import after pip")
-    check('"version": "0.4.3"' in _read(os.path.join(_ROOT, "addon.json")), "add-on catalog version matches albedo ControlNet gate")
+    check('"version": "0.4.4"' in _read(os.path.join(_ROOT, "addon.json")), "add-on catalog version matches derive-from-final-UV")
+    check("Derive maps from final UV" in init, "derive switch is on the Texture Synthesis panel")
+    check("def _tile_arm_plan" in init, "a loaded tile ControlNet can follow the finished UV")
+    repo = os.path.abspath(os.path.join(_ROOT, "..", "..", "..", ".."))
+    fast = _read(os.path.join(repo, "Assets", "_gm", "Features", "AddonSystem", "FastPath_API.cs"))
+    sock = _read(os.path.join(repo, "Assets", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs"))
+    spz_py = _read(os.path.join(repo, "Assets", "StreamingAssets", "AddonSystem", "spz.py"))
+    check("SetControlNetWhatToSend" in fast, "Unity can point a ControlNet unit at ContentCam")
+    check("unit.ToggleSection();" in fast, "ControlNet enable stays on the shared toggle path")
+    check("spz.cmd.set_controlnet_unit_what_to_send" in sock, "addon socket exposes what-to-send")
+    check("def set_controlnet_what_to_send" in spz_py, "Python client can set ControlNet what-to-send")
     check("def _apply_consistency_gate" in init, "non-albedo maps park IP-Adapter and restore it after")
     check('if map_key == "albedo"' in init, "albedo keeps the user's ControlNet and re-think")
     live_units = [
@@ -374,6 +388,20 @@ def main() -> None:
     check(not _cn_model_parks_for_non_albedo("diffusers_xl_depth_full"), "depth ControlNet is not appearance lock")
     check(_park_plan([{"index": 1, "model": "ip-adapter-plus_sdxl_vit-h", "enabled": False, "weight": 0.3}]) == [], "a disabled IP-Adapter is left alone")
     check(_denoise_target(0.6, _NON_ALBEDO_DENOISE) == _NON_ALBEDO_DENOISE, "non-albedo re-think floor is above the albedo reprint range")
+    check(_map_denoise_target(0.9, True) == _DERIVE_DENOISE, "derive eases a high re-think onto the finished UV")
+    check(_map_denoise_target(0.6, True) is None, "derive keeps a careful re-think")
+    check(_map_denoise_target(0.4, False) == _NON_ALBEDO_DENOISE, "derive off still raises a low re-think")
+    tile_units = [
+        {"index": 0, "model": "diffusers_xl_depth_full", "enabled": True, "weight": 1.0, "what_to_send": "Depth"},
+        {"index": 3, "model": "control_v11f1e_sd15_tile", "enabled": True, "weight": 0.8, "what_to_send": "Depth"},
+        {"index": 4, "model": "ip-adapter-plus_sdxl_vit-h", "enabled": True, "weight": 0.3, "what_to_send": "ContentCam"},
+    ]
+    tile_plan = _tile_arm_plan(tile_units)
+    check(tile_plan is not None and tile_plan["index"] == 3, "an enabled tile unit is retargeted; depth and IP-Adapter are not")
+    check(_tile_arm_plan([{"index": 0, "model": "diffusers_xl_depth_full", "enabled": True, "what_to_send": "Depth"}]) is None, "depth is not treated as tile")
+    check(_tile_arm_plan([{"index": 3, "model": "control_v11f1e_sd15_tile", "enabled": False, "what_to_send": "Depth"}]) is None, "a switched-off tile unit stays off")
+    check(not _cn_model_is_tile("versatile_depth_xl"), "versatile is not a tile ControlNet")
+    check(_tile_arm_plan([{"index": 3, "model": "control_v11f1e_sd15_tile", "enabled": True, "what_to_send": ""}]) is None, "tile is not armed when the previous image cannot be restored")
     check(_snip_appearance("smooth warm skin tones across head and body", "normal") == "", "skin clause drops on a normal map")
     check("bald male" in _snip_appearance("full-body stylized hand-painted texture of a bald male character", "normal"), "character name survives the appearance snip")
     check("hand-painted" in _snip_appearance("hand-painted bald male", "albedo"), "albedo snip is a no-op")
@@ -437,6 +465,73 @@ def main() -> None:
     check(gate_sd.negative == "blurry", "albedo negative prompt returns after the map")
     check(("cn", 0, True) in gate_sd.sets, "IP-Adapter is enabled again after the map")
     check("def _raise_denoise_for_map" in init, "low re-think must be raised or every map reprints the albedo")
+
+    class _DeriveSd(_GateSd):
+        def __init__(self):
+            super().__init__()
+            self.denoise = 0.95
+            self.what = {0: "Depth", 1: "Depth"}
+            self.enabled = {0: True, 1: True}
+            self.weight = {0: 0.8, 1: 1.09}
+
+        def get_generation_options(self):
+            return {"success": True, "denoising_strength": self.denoise}
+
+        def set_denoising_strength(self, value):
+            self.sets.append(("denoise", value))
+            self.denoise = float(value)
+            return True
+
+        def controlnet_unit_count(self):
+            return {"success": True, "count": 2}
+
+        def get_controlnet_model(self, index):
+            name = "control_v11f1e_sd15_tile" if index == 0 else "ip-adapter-plus-face_sdxl_vit-h"
+            return {"success": True, "model": name}
+
+        def get_controlnet_enabled(self, index):
+            return {"success": True, "enabled": self.enabled[index]}
+
+        def get_controlnet_weight(self, index):
+            return {"success": True, "weight": self.weight[index]}
+
+        def get_controlnet_what_to_send(self, index):
+            return {"success": True, "what_to_send": self.what[index]}
+
+        def set_controlnet_what_to_send(self, index, what):
+            self.sets.append(("what", index, what))
+            self.what[index] = what
+            return True
+
+        def set_controlnet_enabled(self, index, enabled):
+            self.sets.append(("cn", index, enabled))
+            self.enabled[index] = bool(enabled)
+            return True
+
+        def set_controlnet_weight(self, index, weight):
+            self.sets.append(("cnw", index, weight))
+            self.weight[index] = float(weight)
+            return True
+
+    derive_sd = _DeriveSd()
+    albedo_derive = _apply_consistency_gate(derive_sd, "albedo", True)
+    check(albedo_derive.get("tile") is None and derive_sd.sets == [], "derive does not touch albedo")
+    derive_snap = _apply_consistency_gate(derive_sd, "normal", True)
+    check(("denoise", _DERIVE_DENOISE) in derive_sd.sets, "derive eases re-think from 0.95 to 0.55")
+    check(("what", 0, "ContentCam") in derive_sd.sets, "derive points an enabled tile unit at the finished UV")
+    check(("cn", 0, True) not in derive_sd.sets, "derive does not toggle a tile unit that is already on")
+    check(("cn", 1, False) in derive_sd.sets, "derive still parks IP-Adapter")
+    careful = _DeriveSd()
+    careful.denoise = 0.60
+    careful_snap = _apply_consistency_gate(careful, "roughness", True)
+    check(not any(item[0] == "denoise" for item in careful.sets), "derive leaves a 0.60 re-think alone")
+    _restore_consistency_gate(derive_sd, derive_snap)
+    check(derive_sd.what[0] == "Depth", "tile image source returns after the map")
+    check(derive_sd.enabled[0] is True, "tile unit stays on after the map")
+    check(abs(derive_sd.weight[0] - 0.8) < 0.001, "tile weight is not rewritten")
+    check(abs(derive_sd.denoise - 0.95) < 0.001, "re-think returns after a derived map")
+    check(derive_sd.enabled[1] is True, "IP-Adapter returns after a derived map")
+    check(careful_snap.get("tile") is not None, "a careful re-think still arms tile")
     check("def _warn_if_duplicate_uv" in init, "identical UV exports must be called out")
     check(_denoise_target(0.35) == _MAP_DENOISE_FLOOR, "re-think below the floor is raised")
     check(_denoise_target(0.9) is None, "re-think already above the floor is left alone")

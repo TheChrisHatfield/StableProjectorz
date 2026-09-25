@@ -67,6 +67,8 @@ _DEFAULT_SETTINGS = {
     "auto_encode_pbr_after_batch": True,
     "export_dilate": True,
     "normal_opengl": False,
+    # Other maps iterate on the finished UV photo instead of inventing a new texture.
+    "derive_from_final_uv": True,
 }
 
 _raw_exports: Dict[str, str] = {}
@@ -157,6 +159,9 @@ MAP_ORDER: List[str] = [
 # Albedo itself keeps the user's re-think and ControlNet setup.
 _MAP_DENOISE_FLOOR = 0.75
 _NON_ALBEDO_DENOISE = 0.85
+# Derive-from-final-UV eases a high re-think so the map translates the finished photo.
+_DERIVE_DENOISE = 0.55
+_DERIVE_DENOISE_CEILING = 0.65
 
 # Phrases that describe the albedo portrait. They stay on Albedo and are cut from other maps.
 _APPEARANCE_SNIPS: tuple = (
@@ -237,6 +242,7 @@ def _load_settings() -> dict:
     settings["auto_encode_pbr_after_batch"] = bool(settings.get("auto_encode_pbr_after_batch", True))
     settings["export_dilate"] = bool(settings.get("export_dilate", True))
     settings["normal_opengl"] = bool(settings.get("normal_opengl", False))
+    settings["derive_from_final_uv"] = bool(settings.get("derive_from_final_uv", True))
     last = settings.get("last_map_key")
     if last in MAP_TYPES:
         settings["last_map_key"] = last
@@ -393,6 +399,7 @@ def _read_panel_settings() -> dict:
         "auto_encode_pbr_after_batch": _panel_bool("auto_encode_pbr", base["auto_encode_pbr_after_batch"]),
         "export_dilate": _panel_bool("export_dilate", base["export_dilate"]),
         "normal_opengl": _panel_bool("normal_opengl", base.get("normal_opengl", False)),
+        "derive_from_final_uv": _panel_bool("derive_from_final", base.get("derive_from_final_uv", True)),
         "last_map_key": _remembered_map_key(base),
     }
 
@@ -812,24 +819,51 @@ def _denoise_target(current: Optional[float], floor: float = _MAP_DENOISE_FLOOR)
     return floor
 
 
+def _map_denoise_target(current: Optional[float], derive: bool) -> Optional[float]:
+    """Fresh maps raise a low re-think. Derive eases a high one so the finished UV stays."""
+    if current is None:
+        return None
+    if derive:
+        if current > _DERIVE_DENOISE_CEILING:
+            return _DERIVE_DENOISE
+        return None
+    return _denoise_target(current, _NON_ALBEDO_DENOISE)
+
+
 def _raise_denoise_for_map(sd, floor: float = _MAP_DENOISE_FLOOR) -> Optional[float]:
     """Bump re-think for this gen. Returns the previous value to restore, or None."""
     try:
         opts = sd.get_generation_options()
     except Exception:
         return None
+    return _adjust_denoise_for_map(sd, _denoise_target(_denoising_from_options(opts), floor), derive=False)
+
+
+def _adjust_denoise_for_map(sd, target: Optional[float], *, derive: bool) -> Optional[float]:
+    """Set re-think to target. Returns the previous value, or None when unchanged."""
+    if sd is None or target is None:
+        return None
+    try:
+        opts = sd.get_generation_options()
+    except Exception:
+        return None
     current = _denoising_from_options(opts)
-    target = _denoise_target(current, floor)
-    if target is None:
+    if current is None or abs(current - target) < 0.02:
         return None
     try:
         ok = bool(sd.set_denoising_strength(target))
     except Exception:
         ok = False
     if not ok:
-        _show("Could not raise re-think — low denoise keeps the current albedo on every map")
+        if derive:
+            _show("Could not ease re-think — this map may wander off the finished UV")
+        else:
+            _show("Could not raise re-think — low denoise keeps the current albedo on every map")
         return None
-    _show(f"Raised re-think to {target:.2f} so this map is not a copy of the current UV", duration=4.0)
+    if derive:
+        _show(f"Eased re-think to {target:.2f} so this map stays on the finished UV", duration=4.0)
+    else:
+        _show(f"Raised re-think to {target:.2f} so this map is not a copy of the current UV", duration=4.0)
     return current
 
 
@@ -869,8 +903,78 @@ def _read_cn_units(sd) -> List[dict]:
                 weight = float(w_r.get("weight") or 0)
             except (TypeError, ValueError):
                 weight = 0.0
-        units.append({"index": i, "model": model, "enabled": enabled, "weight": weight})
+        what = ""
+        getter = getattr(sd, "get_controlnet_what_to_send", None)
+        if callable(getter):
+            try:
+                what_r = getter(i)
+            except Exception:
+                what_r = None
+            if isinstance(what_r, dict) and what_r.get("success"):
+                what = str(what_r.get("what_to_send") or "")
+        units.append({
+            "index": i,
+            "model": model,
+            "enabled": enabled,
+            "weight": weight,
+            "what_to_send": what,
+        })
     return units
+
+
+def _cn_model_is_tile(model: str) -> bool:
+    """Match a tile model name, not a substring inside words like versatile."""
+    parts = re.sub(r"[^a-z0-9]+", " ", (model or "").lower()).split()
+    if "ipadapter" in "".join(parts):
+        return False
+    return "tile" in parts
+
+
+def _tile_arm_plan(units: List[dict]) -> Optional[dict]:
+    """An already-on tile ControlNet can follow the finished UV via ContentCam.
+
+    A switched-off tile unit stays off. Turning it on would copy the albedo photo
+    onto normal / roughness / metal.
+    """
+    for unit in units or []:
+        if not unit.get("enabled"):
+            continue
+        model = str(unit.get("model") or "")
+        if not _cn_model_is_tile(model):
+            continue
+        what = str(unit.get("what_to_send") or "")
+        if not what:
+            continue
+        return {
+            "index": int(unit["index"]),
+            "model": model,
+            "enabled": True,
+            "weight": float(unit.get("weight") or 0),
+            "what_to_send": what,
+        }
+    return None
+
+
+def _arm_tile_from_final_uv(sd, units: List[dict]) -> Optional[dict]:
+    plan = _tile_arm_plan(units)
+    if plan is None or not hasattr(sd, "set_controlnet_what_to_send"):
+        return None
+    if str(plan.get("what_to_send") or "") == "ContentCam":
+        return None
+    idx = plan["index"]
+    try:
+        ok = bool(sd.set_controlnet_what_to_send(idx, "ContentCam"))
+    except Exception:
+        ok = False
+    if not ok:
+        return None
+    return {
+        "index": idx,
+        "what_to_send": plan["what_to_send"],
+        "enabled": True,
+        "weight": plan["weight"],
+        "weight_changed": False,
+    }
 
 
 def _snapshot_prompts(sd) -> dict:
@@ -906,18 +1010,28 @@ def _restore_prompts(sd, snap: Optional[dict]) -> None:
             print(f"[{ADDON_ID}] could not restore negative prompt: {e}")
 
 
-def _apply_consistency_gate(sd, map_key: str) -> dict:
+def _apply_consistency_gate(sd, map_key: str, derive_from_final: bool = False) -> dict:
     """Albedo keeps depth + IP-Adapter + re-think + the portrait prompt.
 
-    Other maps park IP-Adapter, raise re-think, and remember the prompt so the
-    albedo wording is put back when the map finishes.
+    Other maps park IP-Adapter and remember the prompt. With Derive maps from
+    final UV they ease a high re-think and point a loaded tile ControlNet at
+    the current projector view. Without it they raise a low re-think to 0.85.
     """
-    snap = {"denoise": None, "units": [], "prompts": None, "map_key": map_key}
+    snap = {"denoise": None, "units": [], "prompts": None, "map_key": map_key, "tile": None}
     if map_key == "albedo" or map_key not in MAP_TYPES or sd is None:
         return snap
+    derive = bool(derive_from_final)
     snap["prompts"] = _snapshot_prompts(sd)
-    snap["denoise"] = _raise_denoise_for_map(sd, _NON_ALBEDO_DENOISE)
-    plan = _park_plan(_read_cn_units(sd))
+    try:
+        opts = sd.get_generation_options()
+    except Exception:
+        opts = None
+    current = _denoising_from_options(opts)
+    snap["denoise"] = _adjust_denoise_for_map(
+        sd, _map_denoise_target(current, derive), derive=derive
+    )
+    units = _read_cn_units(sd)
+    plan = _park_plan(units)
     parked = []
     for unit in plan:
         try:
@@ -927,8 +1041,22 @@ def _apply_consistency_gate(sd, map_key: str) -> dict:
         if ok:
             parked.append(unit)
     snap["units"] = parked
-    if parked:
-        label = MAP_TYPES.get(map_key, {}).get("label", map_key)
+    if derive:
+        snap["tile"] = _arm_tile_from_final_uv(sd, units)
+    label = MAP_TYPES.get(map_key, {}).get("label", map_key)
+    if derive:
+        tile_note = (
+            " Tile ControlNet is using that same view."
+            if snap.get("tile")
+            else " Depth stays on the mesh."
+        )
+        park_note = " IP-Adapter parked." if parked else ""
+        _show(
+            f"{label}: deriving from the finished UV.{park_note}{tile_note} "
+            "Those settings return when the map finishes.",
+            duration=5.0,
+        )
+    elif parked:
         _show(
             f"{label}: parked IP-Adapter so this map can leave the albedo portrait. "
             "Depth stays on. Those ControlNet settings return when the map finishes.",
@@ -937,9 +1065,32 @@ def _apply_consistency_gate(sd, map_key: str) -> dict:
     return snap
 
 
+def _restore_tile_unit(sd, tile: Optional[dict]) -> None:
+    if sd is None or not tile:
+        return
+    idx = tile.get("index")
+    previous = tile.get("what_to_send")
+    if previous and hasattr(sd, "set_controlnet_what_to_send"):
+        try:
+            sd.set_controlnet_what_to_send(idx, previous)
+        except Exception as e:
+            print(f"[{ADDON_ID}] could not restore tile ControlNet image: {e}")
+    if tile.get("weight_changed"):
+        try:
+            sd.set_controlnet_weight(idx, tile.get("weight"))
+        except Exception as e:
+            print(f"[{ADDON_ID}] could not restore tile ControlNet weight: {e}")
+    if not tile.get("enabled"):
+        try:
+            sd.set_controlnet_enabled(idx, False)
+        except Exception as e:
+            print(f"[{ADDON_ID}] could not restore tile ControlNet enable: {e}")
+
+
 def _restore_consistency_gate(sd, snap: Optional[dict]) -> None:
     if sd is None or not snap:
         return
+    _restore_tile_unit(sd, snap.get("tile"))
     for unit in snap.get("units") or []:
         try:
             sd.set_controlnet_weight(unit["index"], unit["weight"])
@@ -1073,7 +1224,9 @@ def _generate_map_worker(map_key: str, epoch: int) -> None:
         if epoch != _run_epoch:
             return
         sd = _api().sd
-        gate = _apply_consistency_gate(sd, map_key)
+        gate = _apply_consistency_gate(
+            sd, map_key, bool(settings.get("derive_from_final_uv", True))
+        )
         if not _apply_prompts_and_generate(map_key, settings):
             return
         _wait_generate_then_export(map_key, settings, epoch)
@@ -1181,7 +1334,9 @@ def _batch_worker() -> None:
         for key in MAP_ORDER:
             if epoch != _run_epoch or _batch_stop.is_set():
                 break
-            gate = _apply_consistency_gate(sd, key)
+            gate = _apply_consistency_gate(
+                sd, key, bool(settings.get("derive_from_final_uv", True))
+            )
             stop_batch = False
             try:
                 if not _apply_prompts_and_generate(key, settings):
@@ -1315,6 +1470,10 @@ def _export_current_worker(settings: dict, epoch: int) -> None:
     finally:
         if epoch == _run_epoch:
             _release_pipeline()
+
+
+def on_derive_toggle() -> None:
+    save_settings()
 
 
 def on_auto_export_toggle() -> None:
@@ -1565,6 +1724,11 @@ def register() -> None:
     _el["view_phrase_custom"] = _panel.add_text_input("Custom view phrase", custom_seed)
     _el["asset_name"] = _panel.add_text_input("Asset name", settings["asset_name"])
     _el["export_subdir"] = _panel.add_text_input("Export folder", settings["export_subdir"])
+    _el["derive_from_final"] = _panel.add_toggle(
+        "Derive maps from final UV",
+        bool(settings.get("derive_from_final_uv", True)),
+        "on_derive_toggle",
+    )
 
     adv = _panel.add_foldout("Advanced", start_open=True)
     if adv:

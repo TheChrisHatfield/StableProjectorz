@@ -766,6 +766,19 @@ class StableDiffusionAPI:
     def get_controlnet_model(self, unit_index: int):
         return self._client._send_request("spz.cmd.get_controlnet_unit_model", {"unit_index": int(unit_index)})
 
+    def get_controlnet_what_to_send(self, unit_index: int):
+        return self._client._send_request(
+            "spz.cmd.get_controlnet_unit_what_to_send",
+            {"unit_index": int(unit_index)},
+        )
+
+    def set_controlnet_what_to_send(self, unit_index: int, what: str):
+        r = self._client._send_request(
+            "spz.cmd.set_controlnet_unit_what_to_send",
+            {"unit_index": int(unit_index), "what_to_send": str(what)},
+        )
+        return r.get("success", False) if isinstance(r, dict) else False
+
     def get_skybox_top_color(self):
         return self._client._send_request("spz.cmd.get_skybox_top_color", {})
 
