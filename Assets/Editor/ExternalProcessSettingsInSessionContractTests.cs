@@ -60,6 +60,8 @@ public sealed class ExternalProcessSettingsInSessionContractTests {
 		if (j < 0) j = Math.Min(src.Length, i + 2500);
 		string body = src.Substring(i, j - i);
 		Assert.That(body, Does.Contain("RequestLoadEnabledAddonsAfterDelay"));
+		Assert.That(body, Does.Contain("pids.Add((uint)_pythonProcess.Id)"),
+			"Editor Python process must be in the live window set, not only the HTTP listener list");
 		Assert.That(body, Does.Contain("_pythonServerStartedWithVisibleConsole"));
 		Assert.That(body, Does.Contain("needRestartForHide"));
 		Assert.That(src, Does.Contain("StartRequestLoadEnabledAddonsAfterDelay"));

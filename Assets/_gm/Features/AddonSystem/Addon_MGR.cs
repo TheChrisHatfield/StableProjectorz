@@ -563,6 +563,13 @@ namespace spz {
 				else
 					ClearStalePythonServerRunningFlag();
 			}
+#elif UNITY_EDITOR
+			// Player stores a Win32 PID. In the Editor the Python Process exists, but the window
+			// toggle never saw it unless netstat happened to list the HTTP listener.
+			try {
+				if (_pythonProcess != null && !_pythonProcess.HasExited && _pythonProcess.Id > 0)
+					pids.Add((uint)_pythonProcess.Id);
+			} catch (Exception) { /* process handle already gone */ }
 #endif
 			if (_enableHttpServer) {
 				foreach (uint p in AddonPortHelper.TryGetListeningPidsOnPort(_httpServerPort))
