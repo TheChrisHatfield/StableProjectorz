@@ -109,6 +109,9 @@ namespace Lavender.Systems
 	    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
 	    static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
 
+	    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+	    static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+
 	    delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
 	    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -261,6 +264,45 @@ namespace Lavender.Systems
 	        return pi.dwProcessId;
 	    }
 
+	    /// <summary>
+	    /// Open a classic console (conhost) that stays alive for the life of the window.
+	    /// A GUI parent's CREATE_NEW_CONSOLE is often invisible on Windows 11; conhost is the black box.
+	    /// The returned PID is that host, so callers can taskkill it to hide the window.
+	    /// </summary>
+	    public static uint RunVisibleConsoleBat(string batPath, string workingDir) {
+	        if (string.IsNullOrEmpty(batPath)) return 0;
+	        if (string.IsNullOrEmpty(workingDir))
+	            workingDir = Path.GetTempPath();
+	        string conhost = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "conhost.exe");
+	        string quotedBat = batPath.Replace("\"", "");
+	        if (File.Exists(conhost)) {
+	            string commandLine = "\"" + conhost + "\" cmd.exe /k \"call \"\"" + quotedBat + "\"\"\"";
+	            uint pid = CreateVisibleProcess(commandLine, workingDir);
+	            if (pid != 0) return pid;
+	        }
+	        return Run_Bat_or_Shortcut_or_Command(
+	            batPath, isJustFile: true, workingDir, keepWindow: true, hidden: false, attachToConsole: false);
+	    }
+
+	    static uint CreateVisibleProcess(string commandLine, string workingDir) {
+	        STARTUPINFO si = new STARTUPINFO();
+	        PROCESS_INFORMATION pi;
+	        si.cb = Marshal.SizeOf(si);
+	        si.dwFlags = STARTF_USESHOWWINDOW;
+	        si.wShowWindow = (short)SW_SHOW;
+	        bool success = CreateProcessW(null, commandLine, IntPtr.Zero, IntPtr.Zero, false,
+	            NORMAL_PRIORITY_CLASS, IntPtr.Zero, workingDir, ref si, out pi);
+	        if (!success) {
+	            int error = Marshal.GetLastWin32Error();
+	            Debug.LogWarning($"[StartExternalProcess] Visible console launch failed ({error}: {new Win32Exception(error).Message}).");
+	            return 0;
+	        }
+	        Debug.Log($"[StartExternalProcess] Visible console PID {pi.dwProcessId}: {commandLine}");
+	        CloseHandle(pi.hProcess);
+	        CloseHandle(pi.hThread);
+	        return pi.dwProcessId;
+	    }
+
 
 	    public static bool KillProcess(uint processId){
 	        IntPtr hProcess = OpenProcess(PROCESS_TERMINATE, false, processId);
@@ -287,6 +329,86 @@ namespace Lavender.Systems
 	        if (IsProcessRunning(processId))
 	            return KillProcess(processId);
 	        return true;
+	    }
+
+	    /// <summary>
+	    /// Close the console that owns <paramref name="processId"/> (cmd / conhost / OpenConsole),
+	    /// not only the python PID. A <c>start</c> window is not a child of the short-lived launcher.
+	    /// Never climbs to Windows Terminal or this process.
+	    /// </summary>
+	    public static void KillConsoleOwnerTree(uint processId) {
+	        if (processId == 0 || processId == GetCurrentProcessId()) return;
+	        uint owner = FindConsoleOwnerPid(processId);
+	        if (owner == 0 || owner == GetCurrentProcessId()) return;
+	        KillProcessTree(owner);
+	    }
+
+	    /// <summary>Close consoles whose title we set with <c>start "SPZ WebUI"</c> / <c>start "SPZ Add-on"</c>.</summary>
+	    public static void KillTitledConsoles(string titleFragment) {
+	        if (string.IsNullOrEmpty(titleFragment)) return;
+	        uint self = GetCurrentProcessId();
+	        var pids = new List<uint>();
+	        EnumWindows((hWnd, _) => {
+	            if (!IsConsoleWindow(hWnd)) return true;
+	            var title = new StringBuilder(256);
+	            if (GetWindowText(hWnd, title, title.Capacity) == 0) return true;
+	            if (title.ToString().IndexOf(titleFragment, StringComparison.OrdinalIgnoreCase) < 0) return true;
+	            if (GetWindowThreadProcessId(hWnd, out uint pid) == 0) return true;
+	            if (pid == 0 || pid == self) return true;
+	            pids.Add(pid);
+	            return true;
+	        }, IntPtr.Zero);
+	        foreach (uint pid in pids)
+	            KillConsoleOwnerTree(pid);
+	    }
+
+	    static uint FindConsoleOwnerPid(uint processId) {
+	        IntPtr snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+	        if (snap == IntPtr.Zero || snap == new IntPtr(-1))
+	            return processId;
+	        try {
+	            var entry = new PROCESSENTRY32 { dwSize = (uint)Marshal.SizeOf(typeof(PROCESSENTRY32)) };
+	            var rows = new List<(uint pid, uint parent, string exe)>();
+	            if (!Process32FirstW(snap, ref entry))
+	                return processId;
+	            do {
+	                rows.Add((entry.th32ProcessID, entry.th32ParentProcessID, entry.szExeFile ?? ""));
+	                entry.dwSize = (uint)Marshal.SizeOf(typeof(PROCESSENTRY32));
+	            } while (Process32NextW(snap, ref entry));
+
+	            uint self = GetCurrentProcessId();
+	            uint current = processId;
+	            uint best = 0;
+	            for (int hop = 0; hop < 8; hop++) {
+	                if (current == 0 || current == self) break;
+	                bool found = false;
+	                uint parent = 0;
+	                string exe = "";
+	                foreach (var row in rows) {
+	                    if (row.pid != current) continue;
+	                    found = true;
+	                    parent = row.parent;
+	                    exe = row.exe;
+	                    break;
+	                }
+	                if (!found || !IsSafeConsoleKillExe(exe)) break;
+	                best = current;
+	                current = parent;
+	            }
+	            return best != 0 ? best : processId;
+	        } finally {
+	            CloseHandle(snap);
+	        }
+	    }
+
+	    static bool IsSafeConsoleKillExe(string exe) {
+	        if (string.IsNullOrEmpty(exe)) return false;
+	        if (exe.IndexOf("WindowsTerminal", StringComparison.OrdinalIgnoreCase) >= 0) return false;
+	        if (exe.IndexOf("explorer", StringComparison.OrdinalIgnoreCase) >= 0) return false;
+	        return exe.IndexOf("conhost", StringComparison.OrdinalIgnoreCase) >= 0
+	            || exe.IndexOf("cmd.exe", StringComparison.OrdinalIgnoreCase) >= 0
+	            || exe.IndexOf("python", StringComparison.OrdinalIgnoreCase) >= 0
+	            || exe.IndexOf("OpenConsole", StringComparison.OrdinalIgnoreCase) >= 0;
 	    }
 
 	    /// <summary>Current process ID (Unity/game exe). Use to avoid killing self when freeing ports.</summary>

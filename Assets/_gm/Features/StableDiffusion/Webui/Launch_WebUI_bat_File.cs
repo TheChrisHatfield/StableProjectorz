@@ -89,6 +89,9 @@ namespace spz {
 	        }
 	        // PID can point to a short-lived wrapper cmd.exe while WebUI python keeps running.
 	        // Always sweep the WebUI listener port so GPU-switch restarts are deterministic.
+	        StartExternalProcess.KillTitledConsoles("SPZ WebUI");
+	        foreach (uint p in AddonPortHelper.TryGetListeningPidsOnPort(WebUiHttpPort))
+	            StartExternalProcess.KillConsoleOwnerTree(p);
 	        try {
 	            AddonPortHelper.TryKillProcessesOnPort(WebUiHttpPort);
 	        } catch (Exception e) {
@@ -268,15 +271,14 @@ namespace spz {
 	        foreach (uint p in AddonPortHelper.TryGetListeningPidsOnPort(WebUiHttpPort))
 	            pids.Add(p);
 
-	        int touched = StartExternalProcess.TrySetWindowsVisibleForProcessIds(pids, wantShow);
-	        UnityEngine.Debug.Log($"[LaunchWebUI] In-session Black box {(wantShow ? "show" : "hide")}: touched={touched}, pids={pids.Count}");
+	        UnityEngine.Debug.Log($"[LaunchWebUI] In-session Black box {(wantShow ? "show" : "hide")}: pids={pids.Count}, launchedVisible={_lastWebUiLaunchedWithVisibleConsole}");
 
-	        bool liveWebUi = pids.Count > 0 || Connection_MGR.is_sd_connected || _webUiSpawnedThisSession;
-	        // CREATE_NO_WINDOW has no console to raise. A ShowWindow hit on conhost/Windows Terminal
-	        // can report success while the user still sees no Black box until the next app start.
-	        // If this session launched hidden, relaunch now with a console. Hide still tries ShowWindow first.
-	        bool needRestartForShow = wantShow && liveWebUi && !_lastWebUiLaunchedWithVisibleConsole;
-	        bool needRestartForHide = !wantShow && _lastWebUiLaunchedWithVisibleConsole && liveWebUi && touched == 0;
+	        // Local process only. A cloud connection must not spawn a Forge just to flip this toggle.
+	        bool localWebUi = pids.Count > 0 || _webUiSpawnedThisSession;
+	        // ShowWindow cannot create a console for CREATE_NO_WINDOW, and it misses the Windows Terminal
+	        // tab the user actually sees. Both directions relaunch the local WebUI in this session.
+	        bool needRestartForShow = wantShow && localWebUi;
+	        bool needRestartForHide = !wantShow && localWebUi;
 	        if (needRestartForShow || needRestartForHide) {
 	            bool busy = GenerateButtons_UI.isGenerating || GenerateButtons_UI.isGeneratingPaused;
 	            float since = Time.unscaledTime - _lastExternalWindowsRelaunchUnscaledTime;
@@ -300,11 +302,13 @@ namespace spz {
 	                        false, 4f, false);
 	                bool suppressBrowser = UnityEngine.PlayerPrefs.GetInt("WebUI_OpenBrowserOnStartup", 0) == 0;
 	                instance.LaunchWebui_Manually(printStatusText_ifNotFound: false, suppressBrowserOpenForThisLaunch: suppressBrowser);
+	            } else {
+	                UnityEngine.Debug.LogWarning(
+	                    "[LaunchWebUI] Black box toggle needs a LaunchWebUIBatFile in the scene to relaunch WebUI.");
+	                // Hide can still close live consoles/ports without the component.
+	                if (!wantShow)
+	                    TryCloseLastLaunchedWebUi();
 	            }
-	        } else if (!wantShow && touched > 0) {
-	            _lastWebUiLaunchedWithVisibleConsole = false;
-	        } else if (wantShow && touched > 0) {
-	            _lastWebUiLaunchedWithVisibleConsole = true;
 	        }
 #endif
 	        if (Addon_MGR.instance != null)
@@ -755,18 +759,25 @@ namespace spz {
 	            workingDir = Path.GetTempPath();
 
 	        try {
-	            // Default first-run: hide (ShowExternalProcessWindows = 0). Toggle ON shows the Forge console.
 	            bool showExternalWindows = PrefsWantShowExternalProcessWindows();
-	            // keepWindow must stay false: /K leaves a zombie CMD after Forge exits and falsifies IsProcessRunning.
-	            // Visibility is only hidden/CREATE_NO_WINDOW vs CREATE_NEW_CONSOLE.
-	            uint pid = StartExternalProcess.Run_Bat_or_Shortcut_or_Command(
-	                launchPath,
-	                isJustFile: true,
-	                workingDir,
-	                keepWindow: false,
-	                hidden: !showExternalWindows,
-	                attachToConsole: false
-	            );
+	            // conhost stays up for the life of the black box. A detached `start` PID exits immediately
+	            // and the next ready-check would treat the server as dead.
+	            uint pid;
+	            if (showExternalWindows) {
+	                string starter = Path.Combine(Path.GetTempPath(), "spz_webui_show_console.bat");
+	                string quoted = launchPath.Replace("\"", "");
+	                File.WriteAllText(starter, "@echo off\r\ntitle SPZ WebUI\r\ncall \"" + quoted + "\"\r\n");
+	                pid = StartExternalProcess.RunVisibleConsoleBat(starter, workingDir);
+	            } else {
+	                pid = StartExternalProcess.Run_Bat_or_Shortcut_or_Command(
+	                    launchPath,
+	                    isJustFile: true,
+	                    workingDir,
+	                    keepWindow: false,
+	                    hidden: true,
+	                    attachToConsole: false
+	                );
+	            }
 	            if (pid != 0) {
 	                SetLastLaunchedWebUiPid(pid);
 	                SetLastWebUiLaunchedWithVisibleConsole(showExternalWindows);

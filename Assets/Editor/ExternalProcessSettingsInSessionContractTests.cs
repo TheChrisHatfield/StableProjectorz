@@ -29,8 +29,16 @@ public sealed class ExternalProcessSettingsInSessionContractTests {
 		Assert.That(src, Does.Contain("OpenWebUiInBrowserNow"));
 		Assert.That(src, Does.Contain("_lastWebUiLaunchedWithVisibleConsole"));
 		Assert.That(src, Does.Contain("needRestartForHide"));
-		Assert.That(src, Does.Contain("needRestartForShow = wantShow && liveWebUi && !_lastWebUiLaunchedWithVisibleConsole"),
-			"a hidden CREATE_NO_WINDOW WebUI must relaunch in-session when Show Black box turns on");
+		Assert.That(src, Does.Contain("needRestartForShow = wantShow && localWebUi"),
+			"Show Black box must relaunch a live local WebUI in this session");
+		Assert.That(src, Does.Contain("needRestartForHide = !wantShow && localWebUi"),
+			"Hide Black box must relaunch a live local WebUI in this session");
+		Assert.That(src, Does.Contain("spz_webui_show_console.bat"));
+		Assert.That(src, Does.Contain("RunVisibleConsoleBat"),
+			"show must open a conhost black box whose PID stays alive for hide");
+		Assert.That(src, Does.Contain("KillTitledConsoles"));
+		Assert.That(src, Does.Contain("Black box toggle needs a LaunchWebUIBatFile"));
+		Assert.That(src, Does.Not.Contain("needRestartForHide = !wantShow && _lastWebUiLaunchedWithVisibleConsole && liveWebUi && touched == 0"));
 		Assert.That(src, Does.Contain("A1111_IP_AND_PORT"));
 		Assert.That(src, Does.Contain("ResetLaunchWebUiStatics"));
 		Assert.That(src, Does.Contain("isGeneratingPaused"));
@@ -64,10 +72,13 @@ public sealed class ExternalProcessSettingsInSessionContractTests {
 		Assert.That(body, Does.Contain("RequestLoadEnabledAddonsAfterDelay"));
 		Assert.That(body, Does.Contain("pids.Add((uint)_pythonProcess.Id)"),
 			"Editor Python process must be in the live window set, not only the HTTP listener list");
-		Assert.That(body, Does.Contain("_pythonServerStartedWithVisibleConsole"));
-		Assert.That(body, Does.Contain("needRestartForHide"));
-		Assert.That(body, Does.Contain("needRestartForShow = wantShow && serverAlive && !_pythonServerStartedWithVisibleConsole"),
-			"a hidden add-on Python server must relaunch in-session when Show Black box turns on");
+		Assert.That(body, Does.Contain("needRestartForShow = wantShow && serverAlive"),
+			"Show Black box must relaunch a live add-on server in this session");
+		Assert.That(body, Does.Contain("needRestartForHide = !wantShow && serverAlive"),
+			"Hide Black box must relaunch a live add-on server in this session");
+		Assert.That(src, Does.Contain("spz_addon_show_console.bat"));
+		Assert.That(src, Does.Contain("spz_addon_editor_show_console.bat"));
+		Assert.That(src, Does.Contain("KillTitledConsoles(\"SPZ Add-on\")"));
 		Assert.That(src, Does.Contain("StartRequestLoadEnabledAddonsAfterDelay"));
 		Assert.That(src, Does.Contain("_requestLoadEnabledAddonsCrtn"));
 	}
@@ -92,6 +103,16 @@ public sealed class ExternalProcessSettingsInSessionContractTests {
 		Assert.That(body, Does.Contain("FreeConsole()"));
 		Assert.That(body, Does.Contain("ConsoleWindowClass"));
 		Assert.That(body, Does.Contain("if (changed == 0)"));
+		Assert.That(src, Does.Contain("RunVisibleConsoleBat"));
+		Assert.That(src, Does.Contain("conhost.exe"));
+		Assert.That(src, Does.Contain("KillConsoleOwnerTree"));
+		Assert.That(src, Does.Contain("KillTitledConsoles"));
+		Assert.That(src, Does.Contain("IsSafeConsoleKillExe"));
+		int killAt = src.IndexOf("static bool IsSafeConsoleKillExe", System.StringComparison.Ordinal);
+		Assert.That(killAt, Is.GreaterThanOrEqualTo(0));
+		string killBody = src.Substring(killAt, Math.Min(500, src.Length - killAt));
+		Assert.That(killBody, Does.Contain("WindowsTerminal"));
+		Assert.That(killBody, Does.Contain("return false"));
 	}
 
 	[Test]
