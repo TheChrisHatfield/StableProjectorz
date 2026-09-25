@@ -40,6 +40,47 @@ namespace spz {
 	        set_useVSync(PlayerPrefs.GetInt("UseVSync", 1) == 1);
 	    }
 
+	    /// <summary>Opt-in unlock for dragging CommandRibbon tabs (ControlNet, Art, add-ons). Locked by default so tabs cannot move by accident.</summary>
+	    bool _ui_dynamicTabMovement = false;
+	    public bool get_ui_dynamicTabMovement() => _ui_dynamicTabMovement;
+	    public void set_ui_dynamicTabMovement(bool unlocked) {
+	        _ui_dynamicTabMovement = unlocked;
+	        RibbonTabOrder_Prefs.SetDynamicTabMovementEnabled(unlocked);
+	        var toggle = EventsBinder.FindComponent<Toggle>("Settings:set_ui_dynamicTabMovement");
+	        if (toggle != null) toggle.SetIsOnWithoutNotify(unlocked);
+	        CommandRibbon_UI.ApplyDynamicTabMovementSetting();
+	        if (_settingsInSessionApplyEnabled && Viewport_StatusText.instance != null) {
+	            Viewport_StatusText.instance.ShowStatusText(unlocked
+	                ? "Tab drag unlocked: drag ribbon tabs, then press Save Tab Order."
+	                : "Tab drag locked.", false, 3f, false);
+	        }
+	    }
+	    void tryLoad_ui_dynamicTabMovement() {
+	        set_ui_dynamicTabMovement(RibbonTabOrder_Prefs.IsDynamicTabMovementEnabled());
+	    }
+
+	    /// <summary>Settings button: keep the current ribbon tab order for the next launch.</summary>
+	    public void OnButton_SaveRibbonTabOrder() {
+	        var ribbon = CommandRibbon_UI.instance;
+	        bool saved = ribbon != null && ribbon.PersistCurrentTabOrder();
+	        if (Viewport_StatusText.instance != null) {
+	            Viewport_StatusText.instance.ShowStatusText(saved
+	                ? "Tab order saved."
+	                : "Could not save tab order: command ribbon not available.", false, 3f, false);
+	        }
+	    }
+
+	    /// <summary>Settings button: drop the saved order and restore the authored tab layout.</summary>
+	    public void OnButton_ResetRibbonTabOrder() {
+	        var ribbon = CommandRibbon_UI.instance;
+	        if (ribbon != null)
+	            ribbon.RestoreDefaultTabOrder();
+	        else
+	            RibbonTabOrder_Prefs.ClearOrder();
+	        if (Viewport_StatusText.instance != null)
+	            Viewport_StatusText.instance.ShowStatusText("Tab order reset to default.", false, 3f, false);
+	    }
+
 	    //allows for smooth fps after user drag-and-drops some file, etc.
 	    float _dontThrottle_any_FPS_until = -1;
 	    public void dontThrottle_any_FPS_until(float timestamp) => _dontThrottle_any_FPS_until = timestamp;
@@ -759,6 +800,9 @@ namespace spz {
 	        StaticEvents.SubscribeUnique<bool>("Settings:set_sd_inpaintingMaskInvert", set_sd_inpaintingMaskInvert);
 	        StaticEvents.SubscribeUnique<bool>("Settings:set_paintUndo_enabled", set_paintUndo_enabled);
 	        StaticEvents.SubscribeUnique<int>("Settings:set_paintUndo_maxDepth", set_paintUndo_maxDepth);
+	        StaticEvents.SubscribeUnique<bool>("Settings:set_ui_dynamicTabMovement", set_ui_dynamicTabMovement);
+	        StaticEvents.SubscribeUnique("Settings:OnButton_SaveRibbonTabOrder", OnButton_SaveRibbonTabOrder);
+	        StaticEvents.SubscribeUnique("Settings:OnButton_ResetRibbonTabOrder", OnButton_ResetRibbonTabOrder);
 	        tryLoad_useVSync();
 	        tryLoad_targetFrameRate();
 	        tryLoad_brushPrecision_res();
@@ -786,6 +830,7 @@ namespace spz {
 	        tryLoad_webUiOpenBrowserOnStartup();
 	        tryLoad_paintUndo_enabled();
 	        tryLoad_paintUndo_maxDepth();
+	        tryLoad_ui_dynamicTabMovement();
 	        isLaunchFastWebui = PlayerPrefs.GetInt("isLaunchFastWebui", 0) > 0;
 	        _settingsInSessionApplyEnabled = true;
 	    }
@@ -843,6 +888,9 @@ namespace spz {
 	        StaticEvents.Unsubscribe<bool>("Settings:set_sd_inpaintingMaskInvert", set_sd_inpaintingMaskInvert);
 	        StaticEvents.Unsubscribe<bool>("Settings:set_paintUndo_enabled", set_paintUndo_enabled);
 	        StaticEvents.Unsubscribe<int>("Settings:set_paintUndo_maxDepth", set_paintUndo_maxDepth);
+	        StaticEvents.Unsubscribe<bool>("Settings:set_ui_dynamicTabMovement", set_ui_dynamicTabMovement);
+	        StaticEvents.Unsubscribe("Settings:OnButton_SaveRibbonTabOrder", OnButton_SaveRibbonTabOrder);
+	        StaticEvents.Unsubscribe("Settings:OnButton_ResetRibbonTabOrder", OnButton_ResetRibbonTabOrder);
 	    }
 	}
 }//end namespace

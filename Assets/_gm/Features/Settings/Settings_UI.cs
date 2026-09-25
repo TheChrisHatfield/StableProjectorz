@@ -936,15 +936,21 @@ namespace spz {
 	        rt.offsetMax = Vector2.zero;
 	    }
 
+	    const string SettingsScrollbarName = "SettingsScrollbar";
+	    const float SettingsScrollbarWidth = 12f;
+
 	    /// <summary>
 	    /// Runtime option rows were ~28px with long labels and parent spacing 0 → text overlapped.
 	    /// Enforce readable row height, label wrap, and vertical gaps; kill negative TMP lineSpacing.
+	    /// Also wire the missing vertical bar + wheel catcher (prefab ScrollRect has neither).
 	    /// </summary>
 	    public void FixSettingsScrollReadability() {
 	        if (_settingsPanel_go == null) return;
 	        ClampSettingsPanelHitRect();
 	        var scrollRect = _settingsPanel_go.GetComponentInChildren<ScrollRect>(true);
-	        RectTransform content = scrollRect != null ? scrollRect.content : null;
+	        if (scrollRect == null) return;
+	        EnsureSettingsScrollChrome(scrollRect);
+	        RectTransform content = scrollRect.content;
 	        if (content == null) return;
 
 	        var vlg = content.GetComponent<VerticalLayoutGroup>();
@@ -972,7 +978,146 @@ namespace spz {
 	        }
 
 	        LayoutRebuilder.ForceRebuildLayoutImmediate(content);
-	        Canvas.ForceUpdateCanvases();
+	        var scrollRt = scrollRect.transform as RectTransform;
+	        if (scrollRt != null)
+	            LayoutRebuilder.ForceRebuildLayoutImmediate(scrollRt);
+	    }
+
+	    /// <summary>
+	    /// Prefab ScrollRect has no <see cref="ScrollRect.verticalScrollbar"/> and no viewport graphic,
+	    /// so overflow rows were unreachable except by hoping a child Graphic ate the wheel (and the
+	    /// camera still stole scroll when the pointer sat in empty padding). Connectivity: bar + wheel
+	    /// catcher are both required; do not keep one half.
+	    /// </summary>
+	    public Scrollbar EnsureSettingsScrollChrome(ScrollRect scroll) {
+	        if (scroll == null) return null;
+	        scroll.horizontal = false;
+	        scroll.vertical = true;
+	        if (scroll.scrollSensitivity < 24f)
+	            scroll.scrollSensitivity = 40f;
+	        scroll.movementType = ScrollRect.MovementType.Clamped;
+	        EnsureSettingsWheelCatcher(scroll);
+	        Scrollbar bar = EnsureSettingsScrollbar(scroll);
+	        if (bar == null || bar.handleRect == null) {
+	            Debug.LogWarning("[Settings_UI] Could not build the settings scrollbar — wheel scrolling still works.");
+	            return null;
+	        }
+	        if (scroll.content != null) {
+	            var csf = scroll.content.GetComponent<ContentSizeFitter>();
+	            if (csf == null)
+	                csf = scroll.content.gameObject.AddComponent<ContentSizeFitter>();
+	            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+	            var vlg = scroll.content.GetComponent<VerticalLayoutGroup>();
+	            if (vlg != null) {
+	                var pad = vlg.padding;
+	                pad.right = Mathf.Max(pad.right, Mathf.CeilToInt(SettingsScrollbarWidth) + 2);
+	                vlg.padding = pad;
+	            }
+	        }
+	        var le = scroll.GetComponent<LayoutElement>();
+	        if (le != null)
+	            le.flexibleHeight = 1f;
+	        ThemeSettingsScrollbar(scroll);
+	        return bar;
+	    }
+
+	    /// <summary>Transparent Image so IScrollHandler fires over empty padding, not the viewport behind.</summary>
+	    static void EnsureSettingsWheelCatcher(ScrollRect scroll) {
+	        if (scroll == null) return;
+	        var img = scroll.GetComponent<Image>();
+	        if (img == null)
+	            img = scroll.gameObject.AddComponent<Image>();
+	        // RectMask2D does not need alpha; Color.clear still raycasts when raycastTarget is on.
+	        if (img.color.a > 0.05f)
+	            img.color = new Color(0f, 0f, 0f, 0f);
+	        img.raycastTarget = true;
+	        if (img.sprite == null)
+	            img.sprite = UiRuntimeSprites.SolidRect;
+	        if (scroll.viewport == null)
+	            scroll.viewport = scroll.transform as RectTransform;
+	    }
+
+	    Scrollbar EnsureSettingsScrollbar(ScrollRect scroll) {
+	        if (scroll == null) return null;
+	        Scrollbar bar = scroll.verticalScrollbar;
+	        if (bar == null) {
+	            Transform existing = scroll.transform.Find(SettingsScrollbarName);
+	            bar = existing != null ? existing.GetComponent<Scrollbar>() : null;
+	        }
+	        if (bar == null)
+	            bar = BuildSettingsVerticalScrollbar(scroll.transform);
+	        if (bar == null || bar.handleRect == null)
+	            return null;
+	        scroll.verticalScrollbar = bar;
+	        scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+	        scroll.verticalScrollbarSpacing = 0f;
+	        return bar;
+	    }
+
+	    static Scrollbar BuildSettingsVerticalScrollbar(Transform parent) {
+	        if (parent == null) return null;
+	        var barObj = new GameObject(SettingsScrollbarName);
+	        barObj.layer = parent.gameObject.layer;
+	        barObj.transform.SetParent(parent, false);
+	        barObj.transform.SetAsLastSibling();
+	        var barRect = barObj.AddComponent<RectTransform>();
+	        barRect.anchorMin = new Vector2(1f, 0f);
+	        barRect.anchorMax = new Vector2(1f, 1f);
+	        barRect.pivot = new Vector2(1f, 1f);
+	        barRect.sizeDelta = new Vector2(SettingsScrollbarWidth, 0f);
+	        barRect.anchoredPosition = Vector2.zero;
+	        var trackImg = barObj.AddComponent<Image>();
+	        trackImg.sprite = UiRuntimeSprites.SolidRect;
+	        trackImg.type = Image.Type.Simple;
+	        trackImg.color = new Color(30f / 255f, 30f / 255f, 33f / 255f, 0.85f);
+	        trackImg.raycastTarget = true;
+
+	        var areaObj = new GameObject("Sliding Area");
+	        areaObj.layer = barObj.layer;
+	        areaObj.transform.SetParent(barObj.transform, false);
+	        var areaRect = areaObj.AddComponent<RectTransform>();
+	        areaRect.anchorMin = Vector2.zero;
+	        areaRect.anchorMax = Vector2.one;
+	        areaRect.sizeDelta = Vector2.zero;
+	        areaRect.anchoredPosition = Vector2.zero;
+
+	        var handleObj = new GameObject("Handle");
+	        handleObj.layer = barObj.layer;
+	        handleObj.transform.SetParent(areaObj.transform, false);
+	        var handleRect = handleObj.AddComponent<RectTransform>();
+	        handleRect.anchorMin = Vector2.zero;
+	        handleRect.anchorMax = Vector2.one;
+	        handleRect.sizeDelta = Vector2.zero;
+	        handleRect.anchoredPosition = Vector2.zero;
+	        var handleImg = handleObj.AddComponent<Image>();
+	        handleImg.sprite = UiRuntimeSprites.SolidRect;
+	        handleImg.type = Image.Type.Simple;
+	        handleImg.color = new Color(88f / 255f, 88f / 255f, 96f / 255f, 0.95f);
+	        handleImg.raycastTarget = true;
+
+	        var bar = barObj.AddComponent<Scrollbar>();
+	        bar.direction = Scrollbar.Direction.BottomToTop;
+	        bar.handleRect = handleRect;
+	        bar.targetGraphic = handleImg;
+	        bar.transition = Selectable.Transition.ColorTint;
+	        return bar;
+	    }
+
+	    void ThemeSettingsScrollbar(ScrollRect scroll = null) {
+	        if (scroll == null && _settingsPanel_go != null)
+	            scroll = _settingsPanel_go.GetComponentInChildren<ScrollRect>(true);
+	        if (scroll == null || scroll.verticalScrollbar == null) return;
+	        var bar = scroll.verticalScrollbar;
+	        if (!SpzUiThemeOps.ShouldRecolorBoundChrome) {
+	            SpzUiThemeOps.RestoreBoundChromeUnder(bar.transform);
+	            return;
+	        }
+	        var t = SpzUiThemeOps.Active;
+	        var track = bar.GetComponent<Image>();
+	        if (track != null)
+	            SpzUiThemeOps.ApplyBoundChromeGraphic(track, Color.Lerp(t.panelBg, t.controlBg, 0.35f));
+	        if (bar.targetGraphic is Image handle)
+	            SpzUiThemeOps.ApplyBoundChromeGraphic(handle, Color.Lerp(t.controlBg, t.accent, 0.25f));
 	    }
 
 	    static void StyleRuntimeSettingsOptionRow(Transform row) {
@@ -1113,6 +1258,7 @@ namespace spz {
 	            if (lg == null || IsUnderProductColorSurface(lg.transform)) continue;
 	            SpzUiThemeOps.ApplyScaledLayoutGroup(lg);
 	        }
+	        ThemeSettingsScrollbar();
 	    }
 
 	    /// <summary>
