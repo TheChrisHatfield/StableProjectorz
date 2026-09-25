@@ -2578,9 +2578,11 @@ namespace spz {
 			if (viewport != null) {
 				viewport.anchorMin = Vector2.zero;
 				viewport.anchorMax = Vector2.one;
+				// sizeDelta on a stretch rect clears offsets. Assign it first, then inset the
+				// right edge, or the scrollbar is drawn on top of the controls.
+				viewport.sizeDelta = Vector2.zero;
 				viewport.offsetMin = Vector2.zero;
 				viewport.offsetMax = new Vector2(-scrollbarWidth, 0f);
-				viewport.sizeDelta = Vector2.zero;
 			}
 
 			LayoutRebuilder.ForceRebuildLayoutImmediate(scrollRt);

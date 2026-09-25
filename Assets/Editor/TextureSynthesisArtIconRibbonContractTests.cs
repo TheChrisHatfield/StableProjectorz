@@ -75,6 +75,10 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 			sizeNamedBody.IndexOf("ExpandAddonPanelToFillShell", System.StringComparison.Ordinal),
 			Is.GreaterThan(sizeNamedBody.IndexOf("GenericScrollViewName", System.StringComparison.Ordinal)),
 			"SPZ GO scroll sizing must not stretch its shell through the generic expand.");
+		int inset = sizeNamedBody.LastIndexOf("viewport.offsetMax = new Vector2(-scrollbarWidth, 0f)", System.StringComparison.Ordinal);
+		int zeroSize = sizeNamedBody.LastIndexOf("viewport.sizeDelta = Vector2.zero", System.StringComparison.Ordinal);
+		Assert.That(inset, Is.GreaterThan(zeroSize),
+			"sizeDelta after the inset clears it, so the scrollbar covers the panel.");
 		Assert.That(src, Does.Contain("padding.vertical"),
 			"panel height must sit inside the ribbon shell padding or the last controls clip.");
 		Assert.That(src, Does.Contain("ApplyGenericScrollContentLayout("),
