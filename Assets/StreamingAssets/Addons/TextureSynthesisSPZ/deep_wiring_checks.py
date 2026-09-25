@@ -166,6 +166,7 @@ def main() -> None:
         _cn_model_parks_for_non_albedo,
         _apply_consistency_gate,
         _restore_consistency_gate,
+        _remember_completed_map,
     )
 
     settings = {
@@ -473,7 +474,29 @@ def main() -> None:
     check(gate_sd.positive == "warm skin, bald male character", "albedo positive prompt returns after the map")
     check(gate_sd.negative == "blurry", "albedo negative prompt returns after the map")
     check(("cn", 0, True) in gate_sd.sets, "IP-Adapter is enabled again after the map")
-    check("def _raise_denoise_for_map" in init, "low re-think must be raised or every map reprints the albedo")
+    worker = init.split("def _generate_map_worker(", 1)[1].split("def _wait_generate_then_export", 1)[0]
+    check('settings["last_map_key"] = map_key' not in worker, "a failed map click must not retarget Export UV")
+    check("_remember_completed_map(settings, map_key)" in init, "the slot is remembered only after generation finishes")
+    import __init__ as texsyn  # noqa: WPS433
+    previous_key = texsyn._last_map_key
+    previous_save = texsyn._save_settings_file
+    saved = {}
+
+    def _capture_save(payload):
+        saved.clear()
+        saved.update(payload)
+
+    texsyn._save_settings_file = _capture_save
+    try:
+        texsyn._last_map_key = "albedo"
+        texsyn._remember_completed_map({"asset_name": "BaldMale"}, "nope")
+        check(texsyn._last_map_key == "albedo" and not saved, "unknown map keys are not remembered")
+        texsyn._remember_completed_map({"asset_name": "BaldMale"}, "normal")
+        check(texsyn._last_map_key == "normal", "a finished normal gen becomes the Export UV slot")
+        check(saved.get("last_map_key") == "normal", "the finished slot is written for the next reload")
+    finally:
+        texsyn._save_settings_file = previous_save
+        texsyn._last_map_key = previous_key
 
     class _DeriveSd(_GateSd):
         def __init__(self):
