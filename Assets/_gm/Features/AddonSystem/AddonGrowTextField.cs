@@ -21,6 +21,7 @@ namespace spz {
 
 		float _userFloor;
 		bool _floorReady;
+		bool _userSized;
 
 		void EnsureFloor() {
 			if (_floorReady) return;
@@ -33,11 +34,18 @@ namespace spz {
 				return;
 			EnsureFloor();
 			float content = MeasureContentHeight();
-			float fieldH = Mathf.Clamp(Mathf.Max(content, _userFloor), minFieldHeight, maxFieldHeight);
+			// A drag chooses the height, including shorter than the text (the mask clips).
+			// Until then the box follows the prompt so a saved subject is not stuck on one line.
+			float fieldH = _userSized
+				? Mathf.Clamp(_userFloor, minFieldHeight, maxFieldHeight)
+				: Mathf.Clamp(Mathf.Max(content, _userFloor), minFieldHeight, maxFieldHeight);
+			float rowH = labelHeight + fieldH + gripHeight;
+			if (Mathf.Abs(fieldLe.preferredHeight - fieldH) < 0.5f
+				&& Mathf.Abs(rowLe.preferredHeight - rowH) < 0.5f)
+				return;
 			fieldLe.minHeight = minFieldHeight;
 			fieldLe.preferredHeight = fieldH;
 			fieldLe.flexibleHeight = 0f;
-			float rowH = labelHeight + fieldH + gripHeight;
 			rowLe.minHeight = labelHeight + minFieldHeight + gripHeight;
 			rowLe.preferredHeight = rowH;
 			rowLe.flexibleHeight = 0f;
@@ -64,6 +72,7 @@ namespace spz {
 		public void OnDrag(PointerEventData eventData) {
 			if (eventData == null) return;
 			eventData.Use();
+			_userSized = true;
 			EnsureFloor();
 			float scale = 1f;
 			var canvas = GetComponentInParent<Canvas>();

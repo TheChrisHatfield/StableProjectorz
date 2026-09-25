@@ -386,8 +386,18 @@ public sealed class AddonUiToggleWidgetTests {
 			var fieldRt = subjectField.GetComponent<RectTransform>();
 			fieldRt.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, 260f);
 			sizer.Refit();
-			Assert.That(subjectField.GetComponent<LayoutElement>().preferredHeight,
-				Is.GreaterThanOrEqualTo(sizer.minFieldHeight));
+			var subjectLe = subjectField.GetComponent<LayoutElement>();
+			Assert.That(subjectLe.preferredHeight, Is.GreaterThanOrEqualTo(sizer.minFieldHeight));
+			subjectLe.preferredHeight = 160f;
+			var esGo = new GameObject("EventSystem");
+			esGo.transform.SetParent(host.transform, false);
+			var es = esGo.AddComponent<UnityEngine.EventSystems.EventSystem>();
+			var drag = new UnityEngine.EventSystems.PointerEventData(es);
+			sizer.OnBeginDrag(drag);
+			drag.delta = new Vector2(0f, 70f);
+			sizer.OnDrag(drag);
+			Assert.That(subjectLe.preferredHeight, Is.LessThan(160f).And.GreaterThanOrEqualTo(sizer.minFieldHeight),
+				"The grip must be able to shorten a tall prompt so the map buttons stay reachable.");
 
 			var asset = FindNamed(panel.transform, "TextInput_Asset name");
 			var assetField = asset.GetComponentInChildren<TMP_InputField>(true);
