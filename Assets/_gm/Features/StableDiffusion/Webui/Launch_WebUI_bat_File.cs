@@ -275,10 +275,10 @@ namespace spz {
 
 	        // Local process only. A cloud connection must not spawn a Forge just to flip this toggle.
 	        bool localWebUi = pids.Count > 0 || _webUiSpawnedThisSession;
-	        // ShowWindow cannot create a console for CREATE_NO_WINDOW, and it misses the Windows Terminal
-	        // tab the user actually sees. Both directions relaunch the local WebUI in this session.
-	        bool needRestartForShow = wantShow && localWebUi;
-	        bool needRestartForHide = !wantShow && localWebUi;
+	        // Flag is only set by our own launch/close paths (never by ShowWindow), so both
+	        // directions relaunch when visibility differs — and skip when a retry already applied it.
+	        bool needRestartForShow = wantShow && localWebUi && !_lastWebUiLaunchedWithVisibleConsole;
+	        bool needRestartForHide = !wantShow && localWebUi && _lastWebUiLaunchedWithVisibleConsole;
 	        if (needRestartForShow || needRestartForHide) {
 	            bool busy = GenerateButtons_UI.isGenerating || GenerateButtons_UI.isGeneratingPaused;
 	            float since = Time.unscaledTime - _lastExternalWindowsRelaunchUnscaledTime;

@@ -603,10 +603,10 @@ namespace spz {
 			if (_pythonProcess != null && !_pythonProcess.HasExited)
 				serverAlive = true;
 #endif
-			// ShowWindow cannot create a console, and it does not hide the Windows Terminal tab.
-			// Both directions relaunch the live add-on server in this session.
-			bool needRestartForShow = wantShow && serverAlive;
-			bool needRestartForHide = !wantShow && serverAlive;
+			// Flag is only set by StartPythonServer / Terminate (never by ShowWindow), so retries
+			// after a deferred toggle do not kill a server that already matches the setting.
+			bool needRestartForShow = wantShow && serverAlive && !_pythonServerStartedWithVisibleConsole;
+			bool needRestartForHide = !wantShow && serverAlive && _pythonServerStartedWithVisibleConsole;
 			if (needRestartForShow || needRestartForHide) {
 				if (GenerateButtons_UI.isGenerating || GenerateButtons_UI.isGeneratingPaused) {
 					UnityEngine.Debug.Log("[Addon_MGR] Black box visibility restart deferred — generation in progress.");
