@@ -439,19 +439,20 @@ def _record_raw_export(map_key: str, path: str) -> None:
             _last_map_key = map_key
 
 
-def _remember_completed_map(settings: dict, map_key: str) -> None:
+def _remember_completed_map(map_key: str) -> None:
     """Remember a slot only after that map's generation actually finished.
 
-    Remembering on the click made Export UV write the still-albedo photo into
-    the normal/roughness file when the gen never started.
+    Re-reads the live panel so a long gen does not write the click-time snapshot
+    over a toggle or subject the user changed while it was running.
     """
     global _last_map_key
     if map_key not in MAP_TYPES:
         return
     with _raw_lock:
         _last_map_key = map_key
-    settings["last_map_key"] = map_key
-    _save_settings_file(settings)
+    current = _read_panel_settings()
+    current["last_map_key"] = map_key
+    _save_settings_file(current)
 
 
 def _restore_existing_map_previews(settings: dict) -> None:
@@ -1265,7 +1266,7 @@ def _wait_generate_then_export(map_key: str, settings: dict, epoch: int) -> None
     time.sleep(0.35)
     if epoch != _run_epoch:
         return
-    _remember_completed_map(settings, map_key)
+    _remember_completed_map(map_key)
     _after_generation_pass(map_key, settings)
 
 
@@ -1369,7 +1370,7 @@ def _batch_worker() -> None:
                 else:
                     time.sleep(0.35)
                     if epoch == _run_epoch:
-                        _remember_completed_map(settings, key)
+                        _remember_completed_map(key)
                         _after_generation_pass(key, settings)
                         time.sleep(0.5)
                     else:

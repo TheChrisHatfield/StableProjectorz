@@ -478,7 +478,7 @@ def main() -> None:
     check(("cn", 0, True) in gate_sd.sets, "IP-Adapter is enabled again after the map")
     worker = init.split("def _generate_map_worker(", 1)[1].split("def _wait_generate_then_export", 1)[0]
     check('settings["last_map_key"] = map_key' not in worker, "a failed map click must not retarget Export UV")
-    check("_remember_completed_map(settings, map_key)" in init, "the slot is remembered only after generation finishes")
+    check("_remember_completed_map(map_key)" in init, "the slot is remembered only after generation finishes")
     import __init__ as texsyn  # noqa: WPS433
     previous_key = texsyn._last_map_key
     previous_save = texsyn._save_settings_file
@@ -488,16 +488,20 @@ def main() -> None:
         saved.clear()
         saved.update(payload)
 
+    previous_read = texsyn._read_panel_settings
     texsyn._save_settings_file = _capture_save
+    texsyn._read_panel_settings = lambda: {"asset_name": "BaldMale", "derive_from_final_uv": False}
     try:
         texsyn._last_map_key = "albedo"
-        texsyn._remember_completed_map({"asset_name": "BaldMale"}, "nope")
+        texsyn._remember_completed_map("nope")
         check(texsyn._last_map_key == "albedo" and not saved, "unknown map keys are not remembered")
-        texsyn._remember_completed_map({"asset_name": "BaldMale"}, "normal")
+        texsyn._remember_completed_map("normal")
         check(texsyn._last_map_key == "normal", "a finished normal gen becomes the Export UV slot")
         check(saved.get("last_map_key") == "normal", "the finished slot is written for the next reload")
+        check(saved.get("derive_from_final_uv") is False, "finishing a map does not overwrite live panel edits")
     finally:
         texsyn._save_settings_file = previous_save
+        texsyn._read_panel_settings = previous_read
         texsyn._last_map_key = previous_key
 
     class _DeriveSd(_GateSd):
