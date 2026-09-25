@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 using UnityEngine;
 
 namespace Lavender.Systems
@@ -58,9 +59,37 @@ namespace Lavender.Systems
 	    [DllImport("kernel32.dll", SetLastError = true)]
 	    static extern bool AttachConsole(uint dwProcessId);
 
+	    [DllImport("kernel32.dll", SetLastError = true)]
+	    static extern IntPtr GetConsoleWindow();
 
 	    [DllImport("kernel32.dll", SetLastError = true)]
 	    static extern bool FreeConsole();
+
+	    const uint TH32CS_SNAPPROCESS = 0x00000002;
+
+	    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+	    struct PROCESSENTRY32 {
+	        public uint dwSize;
+	        public uint cntUsage;
+	        public uint th32ProcessID;
+	        public IntPtr th32DefaultHeapID;
+	        public uint th32ModuleID;
+	        public uint cntThreads;
+	        public uint th32ParentProcessID;
+	        public int pcPriClassBase;
+	        public uint dwFlags;
+	        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
+	        public string szExeFile;
+	    }
+
+	    [DllImport("kernel32.dll", SetLastError = true)]
+	    static extern IntPtr CreateToolhelp32Snapshot(uint dwFlags, uint th32ProcessID);
+
+	    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+	    static extern bool Process32FirstW(IntPtr hSnapshot, ref PROCESSENTRY32 lppe);
+
+	    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+	    static extern bool Process32NextW(IntPtr hSnapshot, ref PROCESSENTRY32 lppe);
 
 	    [DllImport("kernel32.dll", SetLastError = true)]
 	    static extern uint GetCurrentProcessId();
@@ -76,6 +105,9 @@ namespace Lavender.Systems
 
 	    [DllImport("user32.dll")]
 	    static extern bool IsWindowVisible(IntPtr hWnd);
+
+	    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+	    static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
 
 	    delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
@@ -274,7 +306,9 @@ namespace Lavender.Systems
 
 	    /// <summary>
 	    /// Show or hide top-level windows owned by any of <paramref name="processIds"/>.
-	    /// Returns how many matching windows were targeted. Processes started with CREATE_NO_WINDOW have no HWND (returns 0).
+	    /// Also toggles the process console (conhost), which EnumWindows misses because that HWND
+	    /// is not owned by python.exe / cmd.exe. CREATE_NO_WINDOW processes have no console (returns 0)
+	    /// so callers can relaunch. Does not require restarting StableProjectorz.
 	    /// Note: Win32 ShowWindow's BOOL is "was previously visible", not success — do not use it as a success check.
 	    /// </summary>
 	    public static int TrySetWindowsVisibleForProcessIds(IEnumerable<uint> processIds, bool visible) {
@@ -284,19 +318,115 @@ namespace Lavender.Systems
 	            if (pid != 0) want.Add(pid);
 	        }
 	        if (want.Count == 0) return 0;
+	        var seeds = new HashSet<uint>(want);
+	        ExpandWithRelatedConsolePids(want);
 
 	        int showCmd = visible ? SW_SHOW : SW_HIDE;
+	        // ShowWindow returns "was previously visible", not success.
 	        int changed = 0;
 	        EnumWindows((hWnd, _) => {
 	            if (GetWindowThreadProcessId(hWnd, out uint ownerPid) == 0) return true;
 	            if (!want.Contains(ownerPid)) return true;
+	            // Black box only. Do not ShowWindow every top-level window of python/cmd.
+	            if (!IsConsoleWindow(hWnd)) return true;
 	            // When hiding, only touch currently visible windows; when showing, also raise hidden ones.
 	            if (!visible && !IsWindowVisible(hWnd)) return true;
 	            ShowWindow(hWnd, showCmd);
+	            if (visible)
+	                ShowWindow(hWnd, 9); // SW_RESTORE — a minimized black box stays on screen after SW_SHOW.
 	            changed++;
 	            return true;
 	        }, IntPtr.Zero);
+	        // AttachConsole+FreeConsole stalls the player if repeated. Use it once, and only when EnumWindows missed the console.
+	        if (changed == 0)
+	            changed += TrySetAttachedConsolesVisible(seeds, visible);
 	        return changed;
+	    }
+
+	    static bool IsConsoleWindow(IntPtr hWnd) {
+	        var name = new StringBuilder(256);
+	        if (GetClassName(hWnd, name, name.Capacity) == 0)
+	            return false;
+	        return name.ToString() == "ConsoleWindowClass";
+	    }
+
+	    /// <summary>
+	    /// The black box HWND belongs to conhost.exe (child of cmd/python), not the launcher PID.
+	    /// Add that host, plus one parent and descendant cmd/python/conhost processes, before EnumWindows.
+	    /// </summary>
+	    static void ExpandWithRelatedConsolePids(HashSet<uint> want) {
+	        IntPtr snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+	        if (snap == IntPtr.Zero || snap == new IntPtr(-1))
+	            return;
+	        try {
+	            var entry = new PROCESSENTRY32 { dwSize = (uint)Marshal.SizeOf(typeof(PROCESSENTRY32)) };
+	            var rows = new List<(uint pid, uint parent, string exe)>();
+	            if (!Process32FirstW(snap, ref entry))
+	                return;
+	            do {
+	                rows.Add((entry.th32ProcessID, entry.th32ParentProcessID, entry.szExeFile ?? ""));
+	                entry.dwSize = (uint)Marshal.SizeOf(typeof(PROCESSENTRY32));
+	            } while (Process32NextW(snap, ref entry));
+
+	            uint self = GetCurrentProcessId();
+	            var seeds = new HashSet<uint>(want);
+	            foreach (var row in rows) {
+	                if (row.pid == 0 || row.pid == self) continue;
+	                if (!seeds.Contains(row.parent)) continue;
+	                if (!IsConsoleRelatedExe(row.exe)) continue;
+	                want.Add(row.pid);
+	            }
+	            // cmd.exe often still owns the console after python is the port listener.
+	            foreach (var row in rows) {
+	                if (!seeds.Contains(row.pid)) continue;
+	                if (row.parent == 0 || row.parent == self) continue;
+	                foreach (var parent in rows) {
+	                    if (parent.pid != row.parent) continue;
+	                    if (IsConsoleRelatedExe(parent.exe))
+	                        want.Add(parent.pid);
+	                }
+	            }
+	            // Second hop: conhost is sometimes parented under the cmd we just added.
+	            var expanded = new HashSet<uint>(want);
+	            foreach (var row in rows) {
+	                if (row.pid == 0 || row.pid == self) continue;
+	                if (!expanded.Contains(row.parent)) continue;
+	                if (!IsConsoleRelatedExe(row.exe)) continue;
+	                want.Add(row.pid);
+	            }
+	        } finally {
+	            CloseHandle(snap);
+	        }
+	    }
+
+	    static bool IsConsoleRelatedExe(string exe) {
+	        if (string.IsNullOrEmpty(exe)) return false;
+	        return exe.IndexOf("conhost", StringComparison.OrdinalIgnoreCase) >= 0
+	            || exe.IndexOf("cmd.exe", StringComparison.OrdinalIgnoreCase) >= 0
+	            || exe.IndexOf("python", StringComparison.OrdinalIgnoreCase) >= 0;
+	    }
+
+	    /// <summary>
+	    /// The WebUI / addon "black box" is the console attached to the process, owned by conhost.
+	    /// Attach, show or hide that window, then detach so this process does not keep the console.
+	    /// </summary>
+	    static int TrySetAttachedConsolesVisible(HashSet<uint> processIds, bool visible) {
+	        foreach (uint pid in processIds) {
+	            if (!AttachConsole(pid))
+	                continue;
+	            try {
+	                IntPtr hwnd = GetConsoleWindow();
+	                if (hwnd == IntPtr.Zero || !IsConsoleWindow(hwnd))
+	                    continue;
+	                ShowWindow(hwnd, visible ? SW_SHOW : SW_HIDE);
+	                if (visible)
+	                    ShowWindow(hwnd, 9);
+	                return 1;
+	            } finally {
+	                FreeConsole();
+	            }
+	        }
+	        return 0;
 	    }
 
 	    public static bool WaitForProcessExit(uint processId, int timeoutMs = -1){

@@ -32,6 +32,14 @@ public sealed class ExternalProcessSettingsInSessionContractTests {
 		Assert.That(src, Does.Contain("A1111_IP_AND_PORT"));
 		Assert.That(src, Does.Contain("ResetLaunchWebUiStatics"));
 		Assert.That(src, Does.Contain("isGeneratingPaused"));
+		int openAt = src.IndexOf("void ApplyOpenBrowserSettingInSession", System.StringComparison.Ordinal);
+		int windowsAt = src.IndexOf("void ApplyExternalProcessWindowsSettingInSession", openAt, System.StringComparison.Ordinal);
+		Assert.That(openAt, Is.GreaterThanOrEqualTo(0));
+		Assert.That(windowsAt, Is.GreaterThan(openAt));
+		string browserApply = src.Substring(openAt, windowsAt - openAt);
+		Assert.That(browserApply, Does.Contain("is_sd_connected"));
+		Assert.That(browserApply, Does.Not.Contain("TryGetListeningPidsOnPort"),
+			"browser toggle must not block the main thread on netstat");
 		// Ready path must honor live prefs (toggle during wait).
 		int i = src.IndexOf("void TryOpenBrowserWhenReady()", System.StringComparison.Ordinal);
 		Assert.That(i, Is.GreaterThanOrEqualTo(0));
@@ -70,6 +78,14 @@ public sealed class ExternalProcessSettingsInSessionContractTests {
 		string body = src.Substring(i, j - i);
 		Assert.That(body, Does.Contain("was previously visible"));
 		Assert.That(body, Does.Not.Contain("if (ShowWindow(hWnd, showCmd))"));
+		Assert.That(body, Does.Contain("TrySetAttachedConsolesVisible"),
+			"black-box CMD is owned by conhost — EnumWindows on python/cmd PID does not hide or show it");
+		Assert.That(body, Does.Contain("ExpandWithRelatedConsolePids"));
+		Assert.That(body, Does.Contain("conhost"));
+		Assert.That(body, Does.Contain("AttachConsole"));
+		Assert.That(body, Does.Contain("FreeConsole()"));
+		Assert.That(body, Does.Contain("ConsoleWindowClass"));
+		Assert.That(body, Does.Contain("if (changed == 0)"));
 	}
 
 	[Test]
