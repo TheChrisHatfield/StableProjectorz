@@ -112,6 +112,7 @@ namespace Lavender.Systems
 	    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
 	    static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
 
+	    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
 	    delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
 	    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -343,21 +344,40 @@ namespace Lavender.Systems
 	        KillProcessTree(owner);
 	    }
 
+	    static List<uint> s_titledConsolePids;
+	    static string s_titledConsoleFragment;
+	    static uint s_titledConsoleSelfPid;
+
+	    /// <summary>
+	    /// IL2CPP cannot marshal a lambda (display-class instance method) to EnumWindows.
+	    /// Static + MonoPInvokeCallback is the only form the player accepts.
+	    /// </summary>
+	    [AOT.MonoPInvokeCallback(typeof(EnumWindowsProc))]
+	    static bool EnumWindows_CollectTitledConsoles(IntPtr hWnd, IntPtr lParam) {
+	        if (!IsConsoleWindow(hWnd)) return true;
+	        var title = new StringBuilder(256);
+	        if (GetWindowText(hWnd, title, title.Capacity) == 0) return true;
+	        if (s_titledConsoleFragment == null
+	            || title.ToString().IndexOf(s_titledConsoleFragment, StringComparison.OrdinalIgnoreCase) < 0)
+	            return true;
+	        if (GetWindowThreadProcessId(hWnd, out uint pid) == 0) return true;
+	        if (pid == 0 || pid == s_titledConsoleSelfPid) return true;
+	        if (s_titledConsolePids != null)
+	            s_titledConsolePids.Add(pid);
+	        return true;
+	    }
+
 	    /// <summary>Close consoles whose title we set with <c>title SPZ WebUI</c> / <c>title SPZ Add-on</c>.</summary>
 	    public static void KillTitledConsoles(string titleFragment) {
 	        if (string.IsNullOrEmpty(titleFragment)) return;
-	        uint self = GetCurrentProcessId();
-	        var pids = new List<uint>();
-	        EnumWindows((hWnd, _) => {
-	            if (!IsConsoleWindow(hWnd)) return true;
-	            var title = new StringBuilder(256);
-	            if (GetWindowText(hWnd, title, title.Capacity) == 0) return true;
-	            if (title.ToString().IndexOf(titleFragment, StringComparison.OrdinalIgnoreCase) < 0) return true;
-	            if (GetWindowThreadProcessId(hWnd, out uint pid) == 0) return true;
-	            if (pid == 0 || pid == self) return true;
-	            pids.Add(pid);
-	            return true;
-	        }, IntPtr.Zero);
+	        s_titledConsolePids = new List<uint>();
+	        s_titledConsoleFragment = titleFragment;
+	        s_titledConsoleSelfPid = GetCurrentProcessId();
+	        EnumWindows(EnumWindows_CollectTitledConsoles, IntPtr.Zero);
+	        var pids = s_titledConsolePids;
+	        s_titledConsolePids = null;
+	        s_titledConsoleFragment = null;
+	        if (pids == null) return;
 	        foreach (uint pid in pids)
 	            KillConsoleOwnerTree(pid);
 	    }
@@ -434,6 +454,27 @@ namespace Lavender.Systems
 	    /// so callers can relaunch. Does not require restarting StableProjectorz.
 	    /// Note: Win32 ShowWindow's BOOL is "was previously visible", not success — do not use it as a success check.
 	    /// </summary>
+	    static HashSet<uint> s_visibleWantPids;
+	    static bool s_visibleWantShow;
+	    static int s_visibleShowCmd;
+	    static int s_visibleChanged;
+
+	    [AOT.MonoPInvokeCallback(typeof(EnumWindowsProc))]
+	    static bool EnumWindows_SetConsoleVisible(IntPtr hWnd, IntPtr lParam) {
+	        if (s_visibleWantPids == null) return true;
+	        if (GetWindowThreadProcessId(hWnd, out uint ownerPid) == 0) return true;
+	        if (!s_visibleWantPids.Contains(ownerPid)) return true;
+	        // Black box only. Do not ShowWindow every top-level window of python/cmd.
+	        if (!IsConsoleWindow(hWnd)) return true;
+	        // When hiding, only touch currently visible windows; when showing, also raise hidden ones.
+	        if (!s_visibleWantShow && !IsWindowVisible(hWnd)) return true;
+	        ShowWindow(hWnd, s_visibleShowCmd);
+	        if (s_visibleWantShow)
+	            ShowWindow(hWnd, 9); // SW_RESTORE — a minimized black box stays on screen after SW_SHOW.
+	        s_visibleChanged++;
+	        return true;
+	    }
+
 	    public static int TrySetWindowsVisibleForProcessIds(IEnumerable<uint> processIds, bool visible) {
 	        if (processIds == null) return 0;
 	        var want = new HashSet<uint>();
@@ -444,22 +485,14 @@ namespace Lavender.Systems
 	        var seeds = new HashSet<uint>(want);
 	        ExpandWithRelatedConsolePids(want);
 
-	        int showCmd = visible ? SW_SHOW : SW_HIDE;
+	        s_visibleWantPids = want;
+	        s_visibleWantShow = visible;
+	        s_visibleShowCmd = visible ? SW_SHOW : SW_HIDE;
+	        s_visibleChanged = 0;
 	        // ShowWindow returns "was previously visible", not success.
-	        int changed = 0;
-	        EnumWindows((hWnd, _) => {
-	            if (GetWindowThreadProcessId(hWnd, out uint ownerPid) == 0) return true;
-	            if (!want.Contains(ownerPid)) return true;
-	            // Black box only. Do not ShowWindow every top-level window of python/cmd.
-	            if (!IsConsoleWindow(hWnd)) return true;
-	            // When hiding, only touch currently visible windows; when showing, also raise hidden ones.
-	            if (!visible && !IsWindowVisible(hWnd)) return true;
-	            ShowWindow(hWnd, showCmd);
-	            if (visible)
-	                ShowWindow(hWnd, 9); // SW_RESTORE — a minimized black box stays on screen after SW_SHOW.
-	            changed++;
-	            return true;
-	        }, IntPtr.Zero);
+	        EnumWindows(EnumWindows_SetConsoleVisible, IntPtr.Zero);
+	        int changed = s_visibleChanged;
+	        s_visibleWantPids = null;
 	        // AttachConsole+FreeConsole stalls the player if repeated. Use it once, and only when EnumWindows missed the console.
 	        if (changed == 0)
 	            changed += TrySetAttachedConsolesVisible(seeds, visible);

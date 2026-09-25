@@ -93,6 +93,9 @@ public sealed class ExternalProcessSettingsInSessionContractTests {
 		Assert.That(src, Does.Contain("TrySetWindowsVisibleForProcessIds"));
 		Assert.That(src, Does.Contain("ShowWindow"));
 		Assert.That(src, Does.Contain("EnumWindows"));
+		Assert.That(src, Does.Contain("MonoPInvokeCallback(typeof(EnumWindowsProc))"),
+			"IL2CPP cannot marshal EnumWindows lambdas; auto-launch dies on KillTitledConsoles");
+		Assert.That(src, Does.Not.Contain("EnumWindows(("));
 		// Must not treat ShowWindow's BOOL (was-visible) as success — that false-triggers WebUI relaunch.
 		int i = src.IndexOf("TrySetWindowsVisibleForProcessIds", System.StringComparison.Ordinal);
 		int j = src.IndexOf("public static bool WaitForProcessExit", i, System.StringComparison.Ordinal);
