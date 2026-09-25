@@ -84,6 +84,9 @@ namespace spz {
 		const string GenericScrollbarName = "AddonScrollbar";
 		const float GenericScrollbarWidth = 10f;
 		bool _genericScrollFillQueued;
+		/// <summary>One in-flight text notify per field. A keystroke storm was starving map clicks.</summary>
+		readonly Dictionary<string, Coroutine> _textNotifyDebounce = new Dictionary<string, Coroutine>();
+		const float TextNotifyDebounceSeconds = 0.4f;
 
 		/// <summary>
 		/// Panels created before <see cref="CommandRibbon_UI"/> existed. Parked off-screen (never mid-viewport)
@@ -2932,7 +2935,7 @@ namespace spz {
 				string changedId = inputObj.GetInstanceID().ToString();
 				_uiElementValues[changedId] = value;
 				PersistSpzGoHostPathIfNeeded(addonId, inputObj.transform, label, value);
-				SendValueChangeToPython(addonId, changedId, "text", value);
+				QueueTextValueNotify(addonId, changedId);
 				if (growField != null)
 					growField.Refit();
 			});
@@ -3389,9 +3392,40 @@ namespace spz {
 		}
 
 		/// <summary>
-		/// Sends value change event to Python via HTTP POST /notify_value_change
-		/// (optional add-on hook: on_value_change(element_id, element_type, value)).
+		/// Text fields notify after typing pauses. Each character used to open an 8s HTTP
+		/// call, and a long Subject filled the add-on server so map clicks timed out.
+		/// The value itself is already in <see cref="_uiElementValues"/> for the next read.
 		/// </summary>
+		void QueueTextValueNotify(string addonId, string elementId) {
+			if (!Application.isPlaying || !isActiveAndEnabled) {
+				_uiElementValues.TryGetValue(elementId, out object immediate);
+				SendValueChangeToPython(addonId, elementId, "text", immediate);
+				return;
+			}
+			if (_textNotifyDebounce.TryGetValue(elementId, out Coroutine running) && running != null)
+				StopCoroutine(running);
+			_textNotifyDebounce[elementId] = StartCoroutine(CoDebouncedTextNotify(addonId, elementId));
+		}
+
+		IEnumerator CoDebouncedTextNotify(string addonId, string elementId) {
+			yield return new WaitForSecondsRealtime(TextNotifyDebounceSeconds);
+			_textNotifyDebounce.Remove(elementId);
+			if (Addon_MGR.IsAddonApiShuttingDown())
+				yield break;
+			if (!_uiElementValues.TryGetValue(elementId, out object value))
+				yield break;
+			SendValueChangeToPython(addonId, elementId, "text", value);
+		}
+
+		void CancelTextNotify(string elementId) {
+			if (string.IsNullOrEmpty(elementId)) return;
+			if (!_textNotifyDebounce.TryGetValue(elementId, out Coroutine running))
+				return;
+			if (running != null)
+				StopCoroutine(running);
+			_textNotifyDebounce.Remove(elementId);
+		}
+
 		void SendValueChangeToPython(string addonId, string elementId, string elementType, object value) {
 			if (Addon_MGR.IsAddonApiShuttingDown()) {
 				UnityEngine.Debug.Log($"[AddonUI_MGR] Skipping value change during shutdown: {addonId}.{elementId}");
@@ -3465,6 +3499,7 @@ namespace spz {
 						var t = transforms[i];
 						if (t == null) continue;
 						string id = t.gameObject.GetInstanceID().ToString();
+						CancelTextNotify(id);
 						_uiElementValues.Remove(id);
 						_uiElementComponents.Remove(id);
 						ReleaseArtIconSprite(id);
@@ -3598,6 +3633,7 @@ namespace spz {
 				var t = transforms[i];
 				if (t == null) continue;
 				string id = t.gameObject.GetInstanceID().ToString();
+				CancelTextNotify(id);
 				_uiElementValues.Remove(id);
 				_uiElementComponents.Remove(id);
 				ReleaseArtIconSprite(id);

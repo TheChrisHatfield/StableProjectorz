@@ -33,5 +33,9 @@ public sealed class SpzGoInputOverflowTests {
 			"TMP_InputField.textViewport must point at the masked Text Area.");
 		Assert.That(body, Does.Contain("\"Text Area\""),
 			"Expected a Text Area child under InputField for clipping.");
+		Assert.That(body, Does.Contain("QueueTextValueNotify"),
+			"Text keystrokes must debounce. A notify per character starved map clicks.");
+		Assert.That(body, Does.Not.Contain("SendValueChangeToPython(addonId, changedId, \"text\""),
+			"The text listener must not open an HTTP call on every character.");
 	}
 }
