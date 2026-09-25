@@ -114,6 +114,8 @@ def main() -> None:
         import addon_server  # noqa: WPS433
         addon_server.self_check_notify_during_callback()
         check(True, "value-change notify is not stuck behind a button callback")
+        addon_server.self_check_reload_aborts_when_unregister_fails()
+        check(True, "a failed unregister does not stack a second add-on panel")
 
     socket_path = os.path.normpath(
         os.path.join(_ROOT, "..", "..", "..", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs")

@@ -109,10 +109,16 @@ def _load_addon_unlocked(addon_info):
         old_mod = _loaded_addon_modules.pop(addon_id, None)
     if old_mod is not None:
         try:
-            if hasattr(old_mod, "unregister"):
-                old_mod.unregister()
+            unregister = getattr(old_mod, "unregister", None)
+            if callable(unregister):
+                unregister()
         except Exception as e:
             print(f"[Addon Server] Warning: unregister() for {addon_id} before reload: {e}")
+            # A failed leave must not continue into register() — that stacks a second panel.
+            with _addon_registry_lock:
+                if _loaded_addon_modules.get(addon_id) is None:
+                    _loaded_addon_modules[addon_id] = old_mod
+            return False
     
     try:
         # Drop bytecode so disk edits (prompt template, LoRA name) apply on HTTP reload.
@@ -286,6 +292,44 @@ def self_check_notify_during_callback() -> None:
                 _loaded_addon_modules.pop(addon_id, None)
             else:
                 _loaded_addon_modules[addon_id] = previous
+
+
+def self_check_reload_aborts_when_unregister_fails() -> None:
+    """A throwing unregister must not continue into register() and stack a second panel."""
+    import tempfile
+
+    addon_id = "_reload_probe"
+    flag = os.path.join(tempfile.mkdtemp(prefix="spz_addon_reload_"), "registered.txt")
+    init_file = os.path.join(os.path.dirname(flag), "__init__.py")
+    with open(init_file, "w", encoding="utf-8") as f:
+        f.write(
+            "def register():\n"
+            f"    open({flag!r}, 'w', encoding='utf-8').write('stacked')\n"
+        )
+
+    class _Old:
+        def unregister(self):
+            raise RuntimeError("leave failed")
+
+    with _addon_registry_lock:
+        previous = _loaded_addon_modules.get(addon_id)
+        _loaded_addon_modules[addon_id] = _Old()
+    try:
+        ok = load_addon({"id": addon_id, "init_file": init_file})
+        if ok:
+            raise RuntimeError("reload continued after unregister failed")
+        if os.path.isfile(flag):
+            raise RuntimeError("register() ran after a failed unregister")
+        with _addon_registry_lock:
+            if not isinstance(_loaded_addon_modules.get(addon_id), _Old):
+                raise RuntimeError("failed reload dropped the previous add-on module")
+    finally:
+        with _addon_registry_lock:
+            if previous is None:
+                _loaded_addon_modules.pop(addon_id, None)
+            else:
+                _loaded_addon_modules[addon_id] = previous
+        sys.modules.pop(f"addon_{addon_id}", None)
 
 
 def main():
