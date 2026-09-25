@@ -113,6 +113,14 @@ public sealed class ExternalProcessSettingsInSessionContractTests {
 		string killBody = src.Substring(killAt, Math.Min(500, src.Length - killAt));
 		Assert.That(killBody, Does.Contain("WindowsTerminal"));
 		Assert.That(killBody, Does.Contain("return false"));
+		int findAt = src.IndexOf("static uint FindConsoleOwnerPid", System.StringComparison.Ordinal);
+		Assert.That(findAt, Is.GreaterThanOrEqualTo(0));
+		int findEnd = src.IndexOf("static bool IsSafeConsoleKillExe", findAt, System.StringComparison.Ordinal);
+		Assert.That(findEnd, Is.GreaterThan(findAt));
+		string findBody = src.Substring(findAt, findEnd - findAt);
+		Assert.That(findBody, Does.Contain("return best;"),
+			"must not fall back to Windows Terminal / explorer when no safe console owner is found");
+		Assert.That(findBody, Does.Not.Contain("return best != 0 ? best : processId"));
 	}
 
 	[Test]

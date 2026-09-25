@@ -334,7 +334,7 @@ namespace Lavender.Systems
 	    /// <summary>
 	    /// Close the console that owns <paramref name="processId"/> (cmd / conhost / OpenConsole),
 	    /// not only the python PID. A <c>start</c> window is not a child of the short-lived launcher.
-	    /// Never climbs to Windows Terminal or this process.
+	    /// Never climbs to Windows Terminal, explorer, or this process.
 	    /// </summary>
 	    public static void KillConsoleOwnerTree(uint processId) {
 	        if (processId == 0 || processId == GetCurrentProcessId()) return;
@@ -343,7 +343,7 @@ namespace Lavender.Systems
 	        KillProcessTree(owner);
 	    }
 
-	    /// <summary>Close consoles whose title we set with <c>start "SPZ WebUI"</c> / <c>start "SPZ Add-on"</c>.</summary>
+	    /// <summary>Close consoles whose title we set with <c>title SPZ WebUI</c> / <c>title SPZ Add-on</c>.</summary>
 	    public static void KillTitledConsoles(string titleFragment) {
 	        if (string.IsNullOrEmpty(titleFragment)) return;
 	        uint self = GetCurrentProcessId();
@@ -365,12 +365,12 @@ namespace Lavender.Systems
 	    static uint FindConsoleOwnerPid(uint processId) {
 	        IntPtr snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
 	        if (snap == IntPtr.Zero || snap == new IntPtr(-1))
-	            return processId;
+	            return 0;
 	        try {
 	            var entry = new PROCESSENTRY32 { dwSize = (uint)Marshal.SizeOf(typeof(PROCESSENTRY32)) };
 	            var rows = new List<(uint pid, uint parent, string exe)>();
 	            if (!Process32FirstW(snap, ref entry))
-	                return processId;
+	                return 0;
 	            do {
 	                rows.Add((entry.th32ProcessID, entry.th32ParentProcessID, entry.szExeFile ?? ""));
 	                entry.dwSize = (uint)Marshal.SizeOf(typeof(PROCESSENTRY32));
@@ -395,7 +395,8 @@ namespace Lavender.Systems
 	                best = current;
 	                current = parent;
 	            }
-	            return best != 0 ? best : processId;
+	            // Never fall back to an unsafe seed (Windows Terminal / explorer / unknown).
+	            return best;
 	        } finally {
 	            CloseHandle(snap);
 	        }
