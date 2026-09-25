@@ -347,7 +347,10 @@ namespace Lavender.Systems
 	        var name = new StringBuilder(256);
 	        if (GetClassName(hWnd, name, name.Capacity) == 0)
 	            return false;
-	        return name.ToString() == "ConsoleWindowClass";
+	        string n = name.ToString();
+	        return n == "ConsoleWindowClass"
+	            || n == "CASCADIA_HOSTING_WINDOW_CLASS"
+	            || n == "PseudoConsoleWindow";
 	    }
 
 	    /// <summary>
@@ -403,7 +406,9 @@ namespace Lavender.Systems
 	        if (string.IsNullOrEmpty(exe)) return false;
 	        return exe.IndexOf("conhost", StringComparison.OrdinalIgnoreCase) >= 0
 	            || exe.IndexOf("cmd.exe", StringComparison.OrdinalIgnoreCase) >= 0
-	            || exe.IndexOf("python", StringComparison.OrdinalIgnoreCase) >= 0;
+	            || exe.IndexOf("python", StringComparison.OrdinalIgnoreCase) >= 0
+	            || exe.IndexOf("WindowsTerminal", StringComparison.OrdinalIgnoreCase) >= 0
+	            || exe.IndexOf("OpenConsole", StringComparison.OrdinalIgnoreCase) >= 0;
 	    }
 
 	    /// <summary>
@@ -416,12 +421,14 @@ namespace Lavender.Systems
 	                continue;
 	            try {
 	                IntPtr hwnd = GetConsoleWindow();
-	                if (hwnd == IntPtr.Zero || !IsConsoleWindow(hwnd))
+	                if (hwnd == IntPtr.Zero)
 	                    continue;
 	                ShowWindow(hwnd, visible ? SW_SHOW : SW_HIDE);
 	                if (visible)
 	                    ShowWindow(hwnd, 9);
-	                return 1;
+	                // Only count a window that actually landed in the requested state.
+	                if (IsWindowVisible(hwnd) == visible)
+	                    return 1;
 	            } finally {
 	                FreeConsole();
 	            }

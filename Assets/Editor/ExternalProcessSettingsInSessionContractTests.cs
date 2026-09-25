@@ -29,6 +29,8 @@ public sealed class ExternalProcessSettingsInSessionContractTests {
 		Assert.That(src, Does.Contain("OpenWebUiInBrowserNow"));
 		Assert.That(src, Does.Contain("_lastWebUiLaunchedWithVisibleConsole"));
 		Assert.That(src, Does.Contain("needRestartForHide"));
+		Assert.That(src, Does.Contain("needRestartForShow = wantShow && liveWebUi && !_lastWebUiLaunchedWithVisibleConsole"),
+			"a hidden CREATE_NO_WINDOW WebUI must relaunch in-session when Show Black box turns on");
 		Assert.That(src, Does.Contain("A1111_IP_AND_PORT"));
 		Assert.That(src, Does.Contain("ResetLaunchWebUiStatics"));
 		Assert.That(src, Does.Contain("isGeneratingPaused"));
@@ -64,6 +66,8 @@ public sealed class ExternalProcessSettingsInSessionContractTests {
 			"Editor Python process must be in the live window set, not only the HTTP listener list");
 		Assert.That(body, Does.Contain("_pythonServerStartedWithVisibleConsole"));
 		Assert.That(body, Does.Contain("needRestartForHide"));
+		Assert.That(body, Does.Contain("needRestartForShow = wantShow && serverAlive && !_pythonServerStartedWithVisibleConsole"),
+			"a hidden add-on Python server must relaunch in-session when Show Black box turns on");
 		Assert.That(src, Does.Contain("StartRequestLoadEnabledAddonsAfterDelay"));
 		Assert.That(src, Does.Contain("_requestLoadEnabledAddonsCrtn"));
 	}

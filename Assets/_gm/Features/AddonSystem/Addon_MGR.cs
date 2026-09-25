@@ -578,23 +578,24 @@ namespace spz {
 			int touched = StartExternalProcess.TrySetWindowsVisibleForProcessIds(pids, wantShow);
 			UnityEngine.Debug.Log($"[Addon_MGR] In-session Black box {(wantShow ? "show" : "hide")}: touched={touched}, pids={pids.Count}");
 
-			// Prefer live evidence (PID / :5557 listener). Do not trust a stale _isServerRunning alone.
-			bool serverAlive = pids.Count > 0;
+			bool serverAlive = pids.Count > 0 || _isServerRunning;
 #if UNITY_EDITOR
 			if (_pythonProcess != null && !_pythonProcess.HasExited)
 				serverAlive = true;
 #endif
-			// CREATE_NO_WINDOW has no HWND to raise; console HWNDs are often owned by conhost (PID mismatch).
-			// Restart when show cannot raise a window, or hide cannot hide a console we started visible.
-			bool needRestartForShow = wantShow && touched == 0 && serverAlive;
+			// Hidden spawn used CREATE_NO_WINDOW — ShowWindow cannot create that console.
+			// Relaunch in this session whenever the toggle asks to show a server we started hidden.
+			bool needRestartForShow = wantShow && serverAlive && !_pythonServerStartedWithVisibleConsole;
 			bool needRestartForHide = !wantShow && _pythonServerStartedWithVisibleConsole && serverAlive && touched == 0;
 			if (needRestartForShow || needRestartForHide) {
 				if (GenerateButtons_UI.isGenerating || GenerateButtons_UI.isGeneratingPaused) {
 					UnityEngine.Debug.Log("[Addon_MGR] Black box visibility restart deferred — generation in progress.");
+					QueueAddonVisibilityRetry();
 				} else {
 					float since = Time.unscaledTime - _lastAddonVisibilityRestartUnscaledTime;
 					if (since < AddonVisibilityRestartCooldownSec) {
-						UnityEngine.Debug.Log("[Addon_MGR] Black box visibility restart skipped (cooldown).");
+						UnityEngine.Debug.Log("[Addon_MGR] Black box visibility restart waiting out cooldown.");
+						QueueAddonVisibilityRetry();
 					} else {
 						_lastAddonVisibilityRestartUnscaledTime = Time.unscaledTime;
 						UnityEngine.Debug.Log(needRestartForHide
@@ -614,6 +615,28 @@ namespace spz {
 				_pythonServerStartedWithVisibleConsole = true;
 			}
 #endif
+		}
+
+		bool _addonVisibilityRetryQueued;
+
+		void QueueAddonVisibilityRetry() {
+			if (_addonVisibilityRetryQueued)
+				return;
+			_addonVisibilityRetryQueued = true;
+			StartCoroutine(CoRetryAddonVisibilityWhenIdle());
+		}
+
+		IEnumerator CoRetryAddonVisibilityWhenIdle() {
+			float waited = 0f;
+			while ((GenerateButtons_UI.isGenerating || GenerateButtons_UI.isGeneratingPaused) && waited < 180f) {
+				yield return new WaitForSecondsRealtime(0.5f);
+				waited += 0.5f;
+			}
+			float since = Time.unscaledTime - _lastAddonVisibilityRestartUnscaledTime;
+			if (since < AddonVisibilityRestartCooldownSec)
+				yield return new WaitForSecondsRealtime(AddonVisibilityRestartCooldownSec - since);
+			_addonVisibilityRetryQueued = false;
+			ApplyExternalProcessWindowsSettingInSession(LaunchWebUIBatFile.PrefsWantShowExternalProcessWindows());
 		}
 
 		void StartRequestLoadEnabledAddonsAfterDelay() {

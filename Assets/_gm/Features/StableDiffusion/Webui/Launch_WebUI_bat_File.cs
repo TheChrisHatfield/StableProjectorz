@@ -45,6 +45,7 @@ namespace spz {
 	    static uint _lastLaunchedWebUiPid;
 	    /// <summary>True when the last WebUI launch used a visible Black box console (CREATE_NEW_CONSOLE).</summary>
 	    static bool _lastWebUiLaunchedWithVisibleConsole;
+	    static bool _webUiSpawnedThisSession;
 	    /// <summary>Guard against rapid Settings toggles stacking WebUI kill/relaunch.</summary>
 	    static float _lastExternalWindowsRelaunchUnscaledTime = -999f;
 	    const float ExternalWindowsRelaunchCooldownoldownSec = 3f;
@@ -104,6 +105,8 @@ namespace spz {
 	    /// <summary>Record the PID of the WebUI launcher we just started so we can close it on next restart.</summary>
 	    public static void SetLastLaunchedWebUiPid(uint pid) {
 	        _lastLaunchedWebUiPid = pid;
+	        if (pid != 0)
+	            _webUiSpawnedThisSession = true;
 	    }
 
 	    /// <summary>Record whether the last WebUI spawn used a visible Black box (for in-session hide).</summary>
@@ -268,8 +271,11 @@ namespace spz {
 	        int touched = StartExternalProcess.TrySetWindowsVisibleForProcessIds(pids, wantShow);
 	        UnityEngine.Debug.Log($"[LaunchWebUI] In-session Black box {(wantShow ? "show" : "hide")}: touched={touched}, pids={pids.Count}");
 
-	        bool liveWebUi = pids.Count > 0;
-	        bool needRestartForShow = wantShow && touched == 0 && liveWebUi;
+	        bool liveWebUi = pids.Count > 0 || Connection_MGR.is_sd_connected || _webUiSpawnedThisSession;
+	        // CREATE_NO_WINDOW has no console to raise. A ShowWindow hit on conhost/Windows Terminal
+	        // can report success while the user still sees no Black box until the next app start.
+	        // If this session launched hidden, relaunch now with a console. Hide still tries ShowWindow first.
+	        bool needRestartForShow = wantShow && liveWebUi && !_lastWebUiLaunchedWithVisibleConsole;
 	        bool needRestartForHide = !wantShow && _lastWebUiLaunchedWithVisibleConsole && liveWebUi && touched == 0;
 	        if (needRestartForShow || needRestartForHide) {
 	            bool busy = GenerateButtons_UI.isGenerating || GenerateButtons_UI.isGeneratingPaused;
@@ -277,11 +283,13 @@ namespace spz {
 	            if (busy) {
 	                if (Viewport_StatusText.instance != null)
 	                    Viewport_StatusText.instance.ShowStatusText(
-	                        "Black box setting saved — restart WebUI after generation to apply.", false, 5f, false);
+	                        "Black box setting saved — WebUI will restart when generation finishes.", false, 5f, false);
+	                QueueExternalWindowsRetry(0f);
 	            } else if (since < ExternalWindowsRelaunchCooldownoldownSec) {
 	                if (Viewport_StatusText.instance != null)
 	                    Viewport_StatusText.instance.ShowStatusText(
-	                        "Black box setting saved — wait a moment before WebUI restart applies.", false, 3f, false);
+	                        "Black box setting saved — WebUI will restart in a moment.", false, 3f, false);
+	                QueueExternalWindowsRetry(ExternalWindowsRelaunchCooldownoldownSec - since);
 	            } else if (instance != null) {
 	                _lastExternalWindowsRelaunchUnscaledTime = Time.unscaledTime;
 	                if (Viewport_StatusText.instance != null)
@@ -301,6 +309,30 @@ namespace spz {
 #endif
 	        if (Addon_MGR.instance != null)
 	            Addon_MGR.instance.ApplyExternalProcessWindowsSettingInSession(wantShow);
+	    }
+
+	    static bool _externalWindowsRetryQueued;
+
+	    /// <summary>
+	    /// Generation blocks the WebUI kill. Apply again when it finishes so the toggle does not wait for an app restart.
+	    /// </summary>
+	    static void QueueExternalWindowsRetry(float extraDelaySec) {
+	        if (_externalWindowsRetryQueued || instance == null)
+	            return;
+	        _externalWindowsRetryQueued = true;
+	        instance.StartCoroutine(instance.CoRetryExternalWindowsWhenIdle(extraDelaySec));
+	    }
+
+	    System.Collections.IEnumerator CoRetryExternalWindowsWhenIdle(float extraDelaySec) {
+	        if (extraDelaySec > 0f)
+	            yield return new WaitForSecondsRealtime(extraDelaySec);
+	        float waited = 0f;
+	        while ((GenerateButtons_UI.isGenerating || GenerateButtons_UI.isGeneratingPaused) && waited < 180f) {
+	            yield return new WaitForSecondsRealtime(0.5f);
+	            waited += 0.5f;
+	        }
+	        _externalWindowsRetryQueued = false;
+	        ApplyExternalProcessWindowsSettingInSession(PrefsWantShowExternalProcessWindows());
 	    }
 
 	    /// <summary>Cached result of nvidia-smi query for Settings UI to show "0: Name0, 1: Name1". Empty if not yet queried or nvidia-smi failed.</summary>
@@ -819,6 +851,8 @@ namespace spz {
 	        instance = null;
 	        _lastLaunchedWebUiPid = 0;
 	        _lastWebUiLaunchedWithVisibleConsole = false;
+	        _webUiSpawnedThisSession = false;
+	        _externalWindowsRetryQueued = false;
 	        _lastExternalWindowsRelaunchUnscaledTime = -999f;
 	        _cudaDeviceListString = null;
 	        _cudaDeviceCount = -1;
