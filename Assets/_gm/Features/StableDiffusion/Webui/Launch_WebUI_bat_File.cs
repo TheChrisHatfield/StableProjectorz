@@ -45,7 +45,6 @@ namespace spz {
 	    static uint _lastLaunchedWebUiPid;
 	    /// <summary>True when the last WebUI launch used a visible Black box console (CREATE_NEW_CONSOLE).</summary>
 	    static bool _lastWebUiLaunchedWithVisibleConsole;
-	    static bool _webUiSpawnedThisSession;
 	    /// <summary>Guard against rapid Settings toggles stacking WebUI kill/relaunch.</summary>
 	    static float _lastExternalWindowsRelaunchUnscaledTime = -999f;
 	    const float ExternalWindowsRelaunchCooldownoldownSec = 3f;
@@ -89,9 +88,6 @@ namespace spz {
 	        }
 	        // PID can point to a short-lived wrapper cmd.exe while WebUI python keeps running.
 	        // Always sweep the WebUI listener port so GPU-switch restarts are deterministic.
-	        StartExternalProcess.KillTitledConsoles("SPZ WebUI");
-	        foreach (uint p in AddonPortHelper.TryGetListeningPidsOnPort(WebUiHttpPort))
-	            StartExternalProcess.KillConsoleOwnerTree(p);
 	        try {
 	            AddonPortHelper.TryKillProcessesOnPort(WebUiHttpPort);
 	        } catch (Exception e) {
@@ -108,8 +104,6 @@ namespace spz {
 	    /// <summary>Record the PID of the WebUI launcher we just started so we can close it on next restart.</summary>
 	    public static void SetLastLaunchedWebUiPid(uint pid) {
 	        _lastLaunchedWebUiPid = pid;
-	        if (pid != 0)
-	            _webUiSpawnedThisSession = true;
 	    }
 
 	    /// <summary>Record whether the last WebUI spawn used a visible Black box (for in-session hide).</summary>
@@ -271,27 +265,23 @@ namespace spz {
 	        foreach (uint p in AddonPortHelper.TryGetListeningPidsOnPort(WebUiHttpPort))
 	            pids.Add(p);
 
-	        UnityEngine.Debug.Log($"[LaunchWebUI] In-session Black box {(wantShow ? "show" : "hide")}: pids={pids.Count}, launchedVisible={_lastWebUiLaunchedWithVisibleConsole}");
+	        int touched = StartExternalProcess.TrySetWindowsVisibleForProcessIds(pids, wantShow);
+	        UnityEngine.Debug.Log($"[LaunchWebUI] In-session Black box {(wantShow ? "show" : "hide")}: touched={touched}, pids={pids.Count}");
 
-	        // Local process only. A cloud connection must not spawn a Forge just to flip this toggle.
-	        bool localWebUi = pids.Count > 0 || _webUiSpawnedThisSession;
-	        // Flag is only set by our own launch/close paths (never by ShowWindow), so both
-	        // directions relaunch when visibility differs — and skip when a retry already applied it.
-	        bool needRestartForShow = wantShow && localWebUi && !_lastWebUiLaunchedWithVisibleConsole;
-	        bool needRestartForHide = !wantShow && localWebUi && _lastWebUiLaunchedWithVisibleConsole;
+	        bool liveWebUi = pids.Count > 0;
+	        bool needRestartForShow = wantShow && touched == 0 && liveWebUi;
+	        bool needRestartForHide = !wantShow && _lastWebUiLaunchedWithVisibleConsole && liveWebUi && touched == 0;
 	        if (needRestartForShow || needRestartForHide) {
 	            bool busy = GenerateButtons_UI.isGenerating || GenerateButtons_UI.isGeneratingPaused;
 	            float since = Time.unscaledTime - _lastExternalWindowsRelaunchUnscaledTime;
 	            if (busy) {
 	                if (Viewport_StatusText.instance != null)
 	                    Viewport_StatusText.instance.ShowStatusText(
-	                        "Black box setting saved — WebUI will restart when generation finishes.", false, 5f, false);
-	                QueueExternalWindowsRetry(0f);
+	                        "Black box setting saved — restart WebUI after generation to apply.", false, 5f, false);
 	            } else if (since < ExternalWindowsRelaunchCooldownoldownSec) {
 	                if (Viewport_StatusText.instance != null)
 	                    Viewport_StatusText.instance.ShowStatusText(
-	                        "Black box setting saved — WebUI will restart in a moment.", false, 3f, false);
-	                QueueExternalWindowsRetry(ExternalWindowsRelaunchCooldownoldownSec - since);
+	                        "Black box setting saved — wait a moment before WebUI restart applies.", false, 3f, false);
 	            } else if (instance != null) {
 	                _lastExternalWindowsRelaunchUnscaledTime = Time.unscaledTime;
 	                if (Viewport_StatusText.instance != null)
@@ -302,41 +292,15 @@ namespace spz {
 	                        false, 4f, false);
 	                bool suppressBrowser = UnityEngine.PlayerPrefs.GetInt("WebUI_OpenBrowserOnStartup", 0) == 0;
 	                instance.LaunchWebui_Manually(printStatusText_ifNotFound: false, suppressBrowserOpenForThisLaunch: suppressBrowser);
-	            } else {
-	                UnityEngine.Debug.LogWarning(
-	                    "[LaunchWebUI] Black box toggle needs a LaunchWebUIBatFile in the scene to relaunch WebUI.");
-	                // Hide can still close live consoles/ports without the component.
-	                if (!wantShow)
-	                    TryCloseLastLaunchedWebUi();
 	            }
+	        } else if (!wantShow && touched > 0) {
+	            _lastWebUiLaunchedWithVisibleConsole = false;
+	        } else if (wantShow && touched > 0) {
+	            _lastWebUiLaunchedWithVisibleConsole = true;
 	        }
 #endif
 	        if (Addon_MGR.instance != null)
 	            Addon_MGR.instance.ApplyExternalProcessWindowsSettingInSession(wantShow);
-	    }
-
-	    static bool _externalWindowsRetryQueued;
-
-	    /// <summary>
-	    /// Generation blocks the WebUI kill. Apply again when it finishes so the toggle does not wait for an app restart.
-	    /// </summary>
-	    static void QueueExternalWindowsRetry(float extraDelaySec) {
-	        if (_externalWindowsRetryQueued || instance == null)
-	            return;
-	        _externalWindowsRetryQueued = true;
-	        instance.StartCoroutine(instance.CoRetryExternalWindowsWhenIdle(extraDelaySec));
-	    }
-
-	    System.Collections.IEnumerator CoRetryExternalWindowsWhenIdle(float extraDelaySec) {
-	        if (extraDelaySec > 0f)
-	            yield return new WaitForSecondsRealtime(extraDelaySec);
-	        float waited = 0f;
-	        while ((GenerateButtons_UI.isGenerating || GenerateButtons_UI.isGeneratingPaused) && waited < 180f) {
-	            yield return new WaitForSecondsRealtime(0.5f);
-	            waited += 0.5f;
-	        }
-	        _externalWindowsRetryQueued = false;
-	        ApplyExternalProcessWindowsSettingInSession(PrefsWantShowExternalProcessWindows());
 	    }
 
 	    /// <summary>Cached result of nvidia-smi query for Settings UI to show "0: Name0, 1: Name1". Empty if not yet queried or nvidia-smi failed.</summary>
@@ -759,25 +723,18 @@ namespace spz {
 	            workingDir = Path.GetTempPath();
 
 	        try {
+	            // Default first-run: hide (ShowExternalProcessWindows = 0). Toggle ON shows the Forge console.
 	            bool showExternalWindows = PrefsWantShowExternalProcessWindows();
-	            // conhost stays up for the life of the black box. A detached `start` PID exits immediately
-	            // and the next ready-check would treat the server as dead.
-	            uint pid;
-	            if (showExternalWindows) {
-	                string starter = Path.Combine(Path.GetTempPath(), "spz_webui_show_console.bat");
-	                string quoted = launchPath.Replace("\"", "");
-	                File.WriteAllText(starter, "@echo off\r\ntitle SPZ WebUI\r\ncall \"" + quoted + "\"\r\n");
-	                pid = StartExternalProcess.RunVisibleConsoleBat(starter, workingDir);
-	            } else {
-	                pid = StartExternalProcess.Run_Bat_or_Shortcut_or_Command(
-	                    launchPath,
-	                    isJustFile: true,
-	                    workingDir,
-	                    keepWindow: false,
-	                    hidden: true,
-	                    attachToConsole: false
-	                );
-	            }
+	            // keepWindow must stay false: /K leaves a zombie CMD after Forge exits and falsifies IsProcessRunning.
+	            // Visibility is only hidden/CREATE_NO_WINDOW vs CREATE_NEW_CONSOLE.
+	            uint pid = StartExternalProcess.Run_Bat_or_Shortcut_or_Command(
+	                launchPath,
+	                isJustFile: true,
+	                workingDir,
+	                keepWindow: false,
+	                hidden: !showExternalWindows,
+	                attachToConsole: false
+	            );
 	            if (pid != 0) {
 	                SetLastLaunchedWebUiPid(pid);
 	                SetLastWebUiLaunchedWithVisibleConsole(showExternalWindows);
@@ -862,8 +819,6 @@ namespace spz {
 	        instance = null;
 	        _lastLaunchedWebUiPid = 0;
 	        _lastWebUiLaunchedWithVisibleConsole = false;
-	        _webUiSpawnedThisSession = false;
-	        _externalWindowsRetryQueued = false;
 	        _lastExternalWindowsRelaunchUnscaledTime = -999f;
 	        _cudaDeviceListString = null;
 	        _cudaDeviceCount = -1;

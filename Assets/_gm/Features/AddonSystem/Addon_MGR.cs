@@ -512,17 +512,6 @@ namespace spz {
 		}
 
 		void TerminatePythonAddonServerProcess(bool waitForExit = true) {
-#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
-			try {
-				StartExternalProcess.KillTitledConsoles("SPZ Add-on");
-				if (_enableHttpServer) {
-					foreach (uint p in AddonPortHelper.TryGetListeningPidsOnPort(_httpServerPort))
-						StartExternalProcess.KillConsoleOwnerTree(p);
-				}
-			} catch (Exception e) {
-				UnityEngine.Debug.LogWarning("[Addon_MGR] Could not close add-on console: " + e.Message);
-			}
-#endif
 #if UNITY_EDITOR
 			if (_pythonProcess != null) {
 				// Clear async stdout/stderr handlers BEFORE Cancel/Kill: late callbacks marshalling Debug.Log into Unity
@@ -530,19 +519,9 @@ namespace spz {
 				// Unity main thread tearing down logging). Drop them first so any in-flight callback is a no-op.
 				try { _pythonProcess.OutputDataReceived -= OnPythonStdout_LogToUnity; } catch { }
 				try { _pythonProcess.ErrorDataReceived  -= OnPythonStderr_LogToUnity; } catch { }
-				bool redirected = false;
-				try { redirected = _pythonProcess.StartInfo.RedirectStandardOutput; } catch { }
-				if (redirected) {
-					try {
-						_pythonProcess.CancelOutputRead();
-						_pythonProcess.CancelErrorRead();
-					} catch { }
-				}
 				try {
-#if UNITY_EDITOR_WIN
-					if (!_pythonProcess.HasExited && _pythonProcess.Id > 0)
-						StartExternalProcess.KillConsoleOwnerTree((uint)_pythonProcess.Id);
-#endif
+					_pythonProcess.CancelOutputRead();
+					_pythonProcess.CancelErrorRead();
 				} catch { }
 				if (!_pythonProcess.HasExited) {
 					try { _pythonProcess.Kill(); } catch { }
@@ -584,38 +563,31 @@ namespace spz {
 				else
 					ClearStalePythonServerRunningFlag();
 			}
-#elif UNITY_EDITOR
-			// Player stores a Win32 PID. In the Editor the Python Process exists, but the window
-			// toggle never saw it unless netstat happened to list the HTTP listener.
-			try {
-				if (_pythonProcess != null && !_pythonProcess.HasExited && _pythonProcess.Id > 0)
-					pids.Add((uint)_pythonProcess.Id);
-			} catch (Exception) { /* process handle already gone */ }
 #endif
 			if (_enableHttpServer) {
 				foreach (uint p in AddonPortHelper.TryGetListeningPidsOnPort(_httpServerPort))
 					pids.Add(p);
 			}
-			UnityEngine.Debug.Log($"[Addon_MGR] In-session Black box {(wantShow ? "show" : "hide")}: pids={pids.Count}, launchedVisible={_pythonServerStartedWithVisibleConsole}");
+			int touched = StartExternalProcess.TrySetWindowsVisibleForProcessIds(pids, wantShow);
+			UnityEngine.Debug.Log($"[Addon_MGR] In-session Black box {(wantShow ? "show" : "hide")}: touched={touched}, pids={pids.Count}");
 
-			bool serverAlive = pids.Count > 0 || _isServerRunning;
+			// Prefer live evidence (PID / :5557 listener). Do not trust a stale _isServerRunning alone.
+			bool serverAlive = pids.Count > 0;
 #if UNITY_EDITOR
 			if (_pythonProcess != null && !_pythonProcess.HasExited)
 				serverAlive = true;
 #endif
-			// Flag is only set by StartPythonServer / Terminate (never by ShowWindow), so retries
-			// after a deferred toggle do not kill a server that already matches the setting.
-			bool needRestartForShow = wantShow && serverAlive && !_pythonServerStartedWithVisibleConsole;
-			bool needRestartForHide = !wantShow && serverAlive && _pythonServerStartedWithVisibleConsole;
+			// CREATE_NO_WINDOW has no HWND to raise; console HWNDs are often owned by conhost (PID mismatch).
+			// Restart when show cannot raise a window, or hide cannot hide a console we started visible.
+			bool needRestartForShow = wantShow && touched == 0 && serverAlive;
+			bool needRestartForHide = !wantShow && _pythonServerStartedWithVisibleConsole && serverAlive && touched == 0;
 			if (needRestartForShow || needRestartForHide) {
 				if (GenerateButtons_UI.isGenerating || GenerateButtons_UI.isGeneratingPaused) {
 					UnityEngine.Debug.Log("[Addon_MGR] Black box visibility restart deferred — generation in progress.");
-					QueueAddonVisibilityRetry();
 				} else {
 					float since = Time.unscaledTime - _lastAddonVisibilityRestartUnscaledTime;
 					if (since < AddonVisibilityRestartCooldownSec) {
-						UnityEngine.Debug.Log("[Addon_MGR] Black box visibility restart waiting out cooldown.");
-						QueueAddonVisibilityRetry();
+						UnityEngine.Debug.Log("[Addon_MGR] Black box visibility restart skipped (cooldown).");
 					} else {
 						_lastAddonVisibilityRestartUnscaledTime = Time.unscaledTime;
 						UnityEngine.Debug.Log(needRestartForHide
@@ -629,30 +601,12 @@ namespace spz {
 							StartRequestLoadEnabledAddonsAfterDelay();
 					}
 				}
+			} else if (!wantShow && touched > 0) {
+				_pythonServerStartedWithVisibleConsole = false;
+			} else if (wantShow && touched > 0) {
+				_pythonServerStartedWithVisibleConsole = true;
 			}
 #endif
-		}
-
-		bool _addonVisibilityRetryQueued;
-
-		void QueueAddonVisibilityRetry() {
-			if (_addonVisibilityRetryQueued)
-				return;
-			_addonVisibilityRetryQueued = true;
-			StartCoroutine(CoRetryAddonVisibilityWhenIdle());
-		}
-
-		IEnumerator CoRetryAddonVisibilityWhenIdle() {
-			float waited = 0f;
-			while ((GenerateButtons_UI.isGenerating || GenerateButtons_UI.isGeneratingPaused) && waited < 180f) {
-				yield return new WaitForSecondsRealtime(0.5f);
-				waited += 0.5f;
-			}
-			float since = Time.unscaledTime - _lastAddonVisibilityRestartUnscaledTime;
-			if (since < AddonVisibilityRestartCooldownSec)
-				yield return new WaitForSecondsRealtime(AddonVisibilityRestartCooldownSec - since);
-			_addonVisibilityRetryQueued = false;
-			ApplyExternalProcessWindowsSettingInSession(LaunchWebUIBatFile.PrefsWantShowExternalProcessWindows());
 		}
 
 		void StartRequestLoadEnabledAddonsAfterDelay() {
@@ -1137,24 +1091,12 @@ namespace spz {
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
 			if (_isServerRunning && _pythonServerPid != 0
 			    && !StartExternalProcess.IsProcessRunning(_pythonServerPid)) {
-				bool portStillUp = false;
-				if (_enableHttpServer) {
-					try {
-						var still = AddonPortHelper.TryGetListeningPidsOnPort(_httpServerPort);
-						portStillUp = still != null && still.Count > 0;
-					} catch { /* netstat miss — fall through and clear */ }
-				}
-				if (portStillUp) {
-					UnityEngine.Debug.Log("[Addon_MGR] Launcher PID exited; add-on HTTP port is still up — keeping the server.");
-					_pythonServerPid = 0;
-				} else {
-					UnityEngine.Debug.LogWarning(
-						$"[Addon_MGR] Addon server launcher PID {_pythonServerPid} is gone — clearing running flag so restart can proceed.");
-					_pythonServerPid = 0;
-					_isServerRunning = false;
-					_pythonServerStartedWithVisibleConsole = false;
-					InvalidateSharedAddonReadyCache();
-				}
+				UnityEngine.Debug.LogWarning(
+					$"[Addon_MGR] Addon server launcher PID {_pythonServerPid} is gone — clearing running flag so restart can proceed.");
+				_pythonServerPid = 0;
+				_isServerRunning = false;
+				_pythonServerStartedWithVisibleConsole = false;
+				InvalidateSharedAddonReadyCache();
 			}
 #elif UNITY_EDITOR
 			if (_isServerRunning && _pythonProcess != null && _pythonProcess.HasExited) {
@@ -1246,23 +1188,15 @@ namespace spz {
 				UnityEngine.Debug.Log(showExternalWindows
 					? "[Addon_MGR] Starting addon server with visible console (Settings)."
 					: "[Addon_MGR] Starting addon server in background (hidden console; Settings default). Log: " + addonServerLogPath);
-				uint pid;
-				if (showExternalWindows) {
-					string starter = Path.Combine(Path.GetTempPath(), "spz_addon_show_console.bat");
-					string quoted = batPath.Replace("\"", "");
-					File.WriteAllText(starter, "@echo off\r\ntitle SPZ Add-on\r\ncall \"" + quoted + "\"\r\n");
-					pid = StartExternalProcess.RunVisibleConsoleBat(starter, workDir);
-				} else {
-					// keepWindow false: /K would leave CMD open after python exits and block ClearStale restart.
-					pid = StartExternalProcess.Run_Bat_or_Shortcut_or_Command(
-						batPath,
-						isJustFile: true,
-						workDir,
-						keepWindow: false,
-						hidden: true,
-						attachToConsole: false
-					);
-				}
+				// keepWindow false: /K would leave CMD open after python exits and block ClearStale restart.
+				uint pid = StartExternalProcess.Run_Bat_or_Shortcut_or_Command(
+					batPath,
+					isJustFile: true,
+					workDir,
+					keepWindow: false,
+					hidden: !showExternalWindows,
+					attachToConsole: false
+				);
 				if (pid != 0) {
 					_pythonServerPid = pid;
 					// Launcher PID only — HTTP :5557 /ready is verified later. Do not treat spawn as FastAPI-ready.
@@ -1288,50 +1222,30 @@ namespace spz {
 				// Same as IL2CPP: stale FastAPI-fail markers must not poison Editor Load-now / Enable.
 				TryClearAddonHttpFailMarker();
 				string socketBound = (Addon_SocketServer.instance != null && Addon_SocketServer.instance.IsListening) ? "1" : "0";
-				string workDir = Path.GetDirectoryName(serverScriptPath);
-				if (showExternalWindows) {
-					// Redirected stdout has no console even when CreateNoWindow is false.
-					string bat = Path.Combine(Path.GetTempPath(), "spz_addon_editor_show_console.bat");
-					string py = "\"" + pythonExe.Replace("\"", "") + "\" " + arguments;
-					File.WriteAllText(bat, "@echo off\r\ntitle SPZ Add-on\r\ncd /d \"" + workDir + "\"\r\nset SPZ_SOCKET_BOUND=" + socketBound + "\r\n" + py + "\r\n");
-					string conhost = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "conhost.exe");
-					bool haveConhost = System.IO.File.Exists(conhost);
-					_pythonProcess = new Process {
-						StartInfo = new ProcessStartInfo {
-							FileName = haveConhost ? conhost : "cmd.exe",
-							Arguments = haveConhost ? ("cmd.exe /k \"" + bat + "\"") : ("/k \"" + bat + "\""),
-							UseShellExecute = true,
-							CreateNoWindow = false,
-							WorkingDirectory = workDir
-						}
-					};
-					_pythonProcess.Start();
-				} else {
-					_pythonProcess = new Process {
-						StartInfo = new ProcessStartInfo {
-							FileName = pythonExe,
-							Arguments = arguments,
-							UseShellExecute = false,
-							RedirectStandardOutput = true,
-							RedirectStandardError = true,
-							CreateNoWindow = true,
-							WorkingDirectory = workDir
-						}
-					};
-					// Mirror IL2CPP bat: when Unity socket is not listening, Python must fail fast (not wait ~90s).
-					_pythonProcess.StartInfo.EnvironmentVariables["SPZ_SOCKET_BOUND"] = socketBound;
-					// Named handlers (instead of inline lambdas) so TerminatePythonAddonServerProcess can detach them
-					// before Cancel/Kill — prevents shutdown stalls from late stdout callbacks calling Debug.Log
-					// during Unity teardown.
-					_pythonProcess.OutputDataReceived += OnPythonStdout_LogToUnity;
-					_pythonProcess.ErrorDataReceived  += OnPythonStderr_LogToUnity;
-					_pythonProcess.Start();
-					_pythonProcess.BeginOutputReadLine();
-					_pythonProcess.BeginErrorReadLine();
-				}
+				_pythonProcess = new Process {
+					StartInfo = new ProcessStartInfo {
+						FileName = pythonExe,
+						Arguments = arguments,
+						UseShellExecute = false,
+						RedirectStandardOutput = true,
+						RedirectStandardError = true,
+						CreateNoWindow = !showExternalWindows,
+						WorkingDirectory = Path.GetDirectoryName(serverScriptPath)
+					}
+				};
+				// Mirror IL2CPP bat: when Unity socket is not listening, Python must fail fast (not wait ~90s).
+				_pythonProcess.StartInfo.EnvironmentVariables["SPZ_SOCKET_BOUND"] = socketBound;
+				// Named handlers (instead of inline lambdas) so TerminatePythonAddonServerProcess can detach them
+				// before Cancel/Kill — prevents shutdown stalls from late stdout callbacks calling Debug.Log
+				// during Unity teardown.
+				_pythonProcess.OutputDataReceived += OnPythonStdout_LogToUnity;
+				_pythonProcess.ErrorDataReceived  += OnPythonStderr_LogToUnity;
+				_pythonProcess.Start();
+				_pythonProcess.BeginOutputReadLine();
+				_pythonProcess.BeginErrorReadLine();
 				_isServerRunning = true;
 				_pythonServerStartedWithVisibleConsole = showExternalWindows;
-				UnityEngine.Debug.Log($"[Addon_MGR] Python server started on port {_serverPort} (SPZ_SOCKET_BOUND={socketBound}, showWindow={showExternalWindows})");
+				UnityEngine.Debug.Log($"[Addon_MGR] Python server started on port {_serverPort} (SPZ_SOCKET_BOUND={socketBound})");
 			} catch (Exception e) {
 				UnityEngine.Debug.LogError($"[Addon_MGR] Failed to start Python server: {e.Message}");
 			}
