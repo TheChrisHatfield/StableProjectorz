@@ -1312,7 +1312,9 @@ def _wait_until_generation_finishes(
     Polling `is_generating()` as idle on the first sample used to export the previous UV.
     If the busy flag is never sampled, fail closed: exporting anyway stamps the last albedo
     onto Normal / Roughness / Height. A bumped `_run_epoch` (reload) aborts so a leftover
-    thread cannot write into the new panel session.
+    thread cannot write into the new panel session. Cancel before the gen is busy skips
+    export. Cancel after it is busy waits until that map finishes so the gate is not
+    restored mid-sample.
     """
     deadline = time.time() + timeout
     never_busy_until = time.time() + never_busy_grace
@@ -1320,8 +1322,6 @@ def _wait_until_generation_finishes(
     unknown_polls = 0
     while time.time() < deadline:
         if epoch is not None and epoch != _run_epoch:
-            return False
-        if _batch_stop.is_set():
             return False
         try:
             busy = bool(sd.is_generating())
@@ -1336,7 +1336,7 @@ def _wait_until_generation_finishes(
             saw_busy = True
         elif saw_busy:
             return True
-        elif time.time() > never_busy_until:
+        elif _batch_stop.is_set() or time.time() > never_busy_until:
             return False
         time.sleep(poll)
     return False
@@ -1350,7 +1350,10 @@ def _batch_worker() -> None:
         settings = _read_panel_settings()
         _save_settings_file(settings)
         for key in MAP_ORDER:
-            if epoch != _run_epoch or _batch_stop.is_set():
+            if epoch != _run_epoch:
+                break
+            if _batch_stop.is_set():
+                _show("Batch cancelled")
                 break
             gate = _apply_consistency_gate(
                 sd, key, bool(settings.get("derive_from_final_uv", True))

@@ -153,6 +153,7 @@ def main() -> None:
         _resolve_view_phrase,
         _split_saved_view_phrase,
         _wait_until_generation_finishes,
+        _batch_stop,
         build_positive_prompt,
         format_lora_tag,
         _DEFAULT_SETTINGS,
@@ -335,6 +336,22 @@ def main() -> None:
         not _wait_until_generation_finishes(_NeverBusy(), poll=0.01, timeout=2.0, never_busy_grace=0.05),
         "never-busy must not export — that stamps the previous UV onto this map slot",
     )
+    _batch_stop.set()
+    try:
+        check(
+            _wait_until_generation_finishes(
+                _SeqSd([True, True, False]), poll=0.01, timeout=2.0, never_busy_grace=5.0
+            ),
+            "cancel waits for the map that is already generating",
+        )
+        check(
+            not _wait_until_generation_finishes(
+                _NeverBusy(), poll=0.01, timeout=2.0, never_busy_grace=5.0
+            ),
+            "cancel before the gen starts must not export a stale UV",
+        )
+    finally:
+        _batch_stop.clear()
 
     scratch = tempfile.mkdtemp(prefix="spz_texsyn_")
     try:
