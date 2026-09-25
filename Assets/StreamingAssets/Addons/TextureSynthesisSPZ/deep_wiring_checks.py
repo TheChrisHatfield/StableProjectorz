@@ -54,6 +54,9 @@ def main() -> None:
     check("_refresh_art_icon(key, written)" in init, "register restores existing map previews")
     check('host.add_button("Albedo"' not in init, "map gens are not a foldout of text buttons")
     check("def _generate_map_worker" in init, "map gen returns before Unity prompt RPCs so HTTP invoke_callback cannot 8s-false-fail")
+    gen_fn = init.split("def _generate_map(", 1)[1].split("def _generate_map_worker", 1)[0]
+    check("_release_pipeline()" in gen_fn, "failed map-thread start must not leave every later map click stuck")
+    check("this map did not leave the previous texture" in init, "duplicate UV warning does not blame a low re-think after derive eases it")
     check('name=f"{ADDON_ID}-gen-{map_key}"' in init, "albedo worker is a daemon thread")
     check("def _encode_pack_worker" in init, "PBR encode returns before Pillow so HTTP invoke_callback cannot false-fail")
     check("def _export_current_worker" in init, "Export UV now returns before Save_MGR wait so HTTP cannot false-fail")

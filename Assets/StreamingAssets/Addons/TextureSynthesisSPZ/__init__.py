@@ -1134,7 +1134,7 @@ def _warn_if_duplicate_uv(map_key: str, path: str) -> None:
         label = MAP_TYPES.get(map_key, {}).get("label", map_key)
         other_label = MAP_TYPES.get(other, {}).get("label", other)
         _show(
-            f"{label} UV matches {other_label} — re-think was too low or the LoRA did not load",
+            f"{label} UV matches {other_label} — this map did not leave the previous texture",
             duration=6.0,
         )
         return
@@ -1201,12 +1201,17 @@ def _generate_map(map_key: str) -> None:
     if not _try_claim_pipeline():
         return
     epoch = _run_epoch
-    threading.Thread(
-        target=_generate_map_worker,
-        args=(map_key, epoch),
-        name=f"{ADDON_ID}-gen-{map_key}",
-        daemon=True,
-    ).start()
+    try:
+        threading.Thread(
+            target=_generate_map_worker,
+            args=(map_key, epoch),
+            name=f"{ADDON_ID}-gen-{map_key}",
+            daemon=True,
+        ).start()
+    except Exception:
+        if epoch == _run_epoch:
+            _release_pipeline()
+        raise
 
 
 def _generate_map_worker(map_key: str, epoch: int) -> None:
