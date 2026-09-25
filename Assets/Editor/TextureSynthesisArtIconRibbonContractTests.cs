@@ -137,7 +137,7 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 			"LoRA weight must stay on the main strip.");
 		Assert.That(init, Does.Contain("_panel.add_dropdown(\"View phrase\""),
 			"View phrase must be preset templates, not a blank to memorize.");
-		Assert.That(init, Does.Contain("_panel.add_text_input(\"Subject\", settings[\"subject\"], grow=True)"),
+		Assert.That(init, Does.Contain("_panel.add_text_input(\"Subject\", settings[\"subject\"], grow=True, tooltip="),
 			"Subject must be a growing multiline prompt, not a single clipped line.");
 		Assert.That(init, Does.Contain("_panel.add_text_input(\"Custom view phrase\""),
 			"Users must still be able to type a free-text view phrase.");

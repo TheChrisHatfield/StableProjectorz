@@ -34,7 +34,7 @@ namespace spz {
 		/// Header uses the Addon Manager prefs chevron (▶ closed / ▼ open), not unicode triangles —
 		/// TMP fonts here often miss ▸/▾ and draw a missing-glyph box that reads as a checkbox.
 		/// </summary>
-		public string AddFoldout(string addonId, string panelId, string label, bool startOpen) {
+		public string AddFoldout(string addonId, string panelId, string label, bool startOpen, string tooltip = null) {
 			GameObject panelObj = FindUIElement(panelId);
 			if (panelObj == null) {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
@@ -127,6 +127,7 @@ namespace spz {
 			RegisterAddonElement(addonId, root);
 			RegisterAddonElement(addonId, content);
 			SpzUiThemeOps.ApplyToAddonUiRoot(root);
+			AttachAddonTooltip(header, tooltip);
 			return content.GetInstanceID().ToString();
 		}
 

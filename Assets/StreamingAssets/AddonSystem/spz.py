@@ -1370,14 +1370,20 @@ class Panel:
         self._panel_id = panel_id
         self._addon_id = addon_id
     
-    def add_button(self, label, callback):
+    @staticmethod
+    def _with_tooltip(params, tooltip):
+        if tooltip:
+            params["tooltip"] = str(tooltip)
+        return params
+
+    def add_button(self, label, callback, tooltip=""):
         """Add a button to this panel"""
-        result = self._client._send_request("spz.ui.add_button", {
+        result = self._client._send_request("spz.ui.add_button", self._with_tooltip({
             "addon_id": self._addon_id,
             "panel_id": self._panel_id,
             "label": label,
             "callback": callback
-        })
+        }, tooltip))
         if result.get("success", False):
             return result.get("button_id")
         return None
@@ -1392,16 +1398,16 @@ class Panel:
             return result.get("element_id")
         return None
 
-    def add_art_icon(self, label, callback, icon="Image", face_color=""):
+    def add_art_icon(self, label, callback, icon="Image", face_color="", tooltip=""):
         """Add a labeled thumbnail cell (square preview + caption). Click uses the button callback channel."""
-        result = self._client._send_request("spz.ui.add_art_icon", {
+        result = self._client._send_request("spz.ui.add_art_icon", self._with_tooltip({
             "addon_id": self._addon_id,
             "panel_id": self._panel_id,
             "label": str(label),
             "callback": str(callback),
             "icon": str(icon or "Image"),
             "face_color": str(face_color or ""),
-        })
+        }, tooltip))
         if result.get("success", False):
             return result.get("element_id")
         return None
@@ -1414,7 +1420,7 @@ class Panel:
         })
         return bool(result.get("success", False))
 
-    def add_toggle(self, label, default_on=False, callback=None):
+    def add_toggle(self, label, default_on=False, callback=None, tooltip=""):
         """Add a checkbox-style toggle (rpc 1.14+). Returns element_id or None.
 
         Value is bool via ``get_value`` / ``set_value``. Optional ``callback`` is
@@ -1428,24 +1434,24 @@ class Panel:
         }
         if callback is not None:
             params["callback"] = str(callback)
-        result = self._client._send_request("spz.ui.add_toggle", params)
+        result = self._client._send_request("spz.ui.add_toggle", self._with_tooltip(params, tooltip))
         if result.get("success", False):
             return result.get("element_id", None)
         return None
     
-    def add_foldout(self, label, start_open=False):
+    def add_foldout(self, label, start_open=False, tooltip=""):
         """Add a collapsible drop-tab to this panel (rpc 1.16+).
 
         Returns the element id of the drop-tab's CONTENT, so widgets added with that
         id as ``panel_id`` land inside the fold rather than beside it.
         Seed child widgets while the fold is open, then call ``collapse_foldout``.
         """
-        result = self._client._send_request("spz.ui.add_foldout", {
+        result = self._client._send_request("spz.ui.add_foldout", self._with_tooltip({
             "addon_id": self._addon_id,
             "panel_id": self._panel_id,
             "label": str(label),
             "open": bool(start_open),
-        })
+        }, tooltip))
         if isinstance(result, dict) and result.get("success"):
             return result.get("element_id", None)
         return None
@@ -1477,7 +1483,7 @@ class Panel:
         result = self._client._send_request("spz.ui.add_host_sections", params)
         return bool(result.get("success", False))
 
-    def add_slider(self, label, min_val, max_val, default_val):
+    def add_slider(self, label, min_val, max_val, default_val, tooltip=""):
         """Add a slider to this panel
         
         Args:
@@ -1489,19 +1495,19 @@ class Panel:
         Returns:
             str: Element ID or None if failed
         """
-        result = self._client._send_request("spz.ui.add_slider", {
+        result = self._client._send_request("spz.ui.add_slider", self._with_tooltip({
             "addon_id": self._addon_id,
             "panel_id": self._panel_id,
             "label": str(label),
             "min": float(min_val),
             "max": float(max_val),
             "default": float(default_val)
-        })
+        }, tooltip))
         if result.get("success", False):
             return result.get("element_id", None)
         return None
     
-    def add_text_input(self, label, default_text="", read_only=False, grow=False):
+    def add_text_input(self, label, default_text="", read_only=False, grow=False, tooltip=""):
         """Add a text input field to this panel
         
         Args:
@@ -1513,19 +1519,19 @@ class Panel:
         Returns:
             str: Element ID or None if failed
         """
-        result = self._client._send_request("spz.ui.add_text_input", {
+        result = self._client._send_request("spz.ui.add_text_input", self._with_tooltip({
             "addon_id": self._addon_id,
             "panel_id": self._panel_id,
             "label": str(label),
             "default": str(default_text),
             "read_only": bool(read_only),
             "grow": bool(grow),
-        })
+        }, tooltip))
         if result.get("success", False):
             return result.get("element_id", None)
         return None
     
-    def add_dropdown(self, label, options, default_index=0):
+    def add_dropdown(self, label, options, default_index=0, tooltip=""):
         """Add a dropdown/combobox to this panel
         
         Args:
@@ -1536,13 +1542,13 @@ class Panel:
         Returns:
             str: Element ID or None if failed
         """
-        result = self._client._send_request("spz.ui.add_dropdown", {
+        result = self._client._send_request("spz.ui.add_dropdown", self._with_tooltip({
             "addon_id": self._addon_id,
             "panel_id": self._panel_id,
             "label": str(label),
             "options": list(options),
             "default": int(default_index)
-        })
+        }, tooltip))
         if result.get("success", False):
             return result.get("element_id", None)
         return None

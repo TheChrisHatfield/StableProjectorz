@@ -1091,9 +1091,30 @@ namespace spz {
 		}
 
 		/// <summary>
+		/// Hover tip on the widget that receives the pointer. Empty tips add nothing, so the
+		/// shared tooltip does not show its placeholder. Follows Settings → Allow tooltips.
+		/// </summary>
+		static void AttachAddonTooltip(GameObject go, string tip) {
+			if (go == null || string.IsNullOrWhiteSpace(tip))
+				return;
+			var tipUi = go.GetComponent<CanShowTooltip_UI>() ?? go.AddComponent<CanShowTooltip_UI>();
+			tipUi.set_overrideMessage(tip.Trim());
+			// A text or slider row has no graphic behind its caption. Leave the caption
+			// able to take the pointer or hovering the name never reaches this tip.
+			// Call after ApplyToAddonUiRoot — Nomad forces those captions non-raycast.
+			foreach (var tmp in go.GetComponentsInChildren<TMP_Text>(true)) {
+				if (tmp == null || tmp.raycastTarget)
+					continue;
+				if (!string.Equals(tmp.gameObject.name, "Label", StringComparison.Ordinal))
+					continue;
+				tmp.raycastTarget = true;
+			}
+		}
+
+		/// <summary>
 		/// Adds a button to a panel
 		/// </summary>
-		public string AddButton(string addonId, string panelId, string label, string callbackName) {
+		public string AddButton(string addonId, string panelId, string label, string callbackName, string tooltip = null) {
 			GameObject panelObj = FindUIElement(panelId);
 			if (panelObj == null) {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
@@ -1176,6 +1197,7 @@ namespace spz {
 				_addonUIElements[addonId].Add(buttonObj);
 			}
 			SpzUiThemeOps.ApplyToAddonUiRoot(buttonObj);
+			AttachAddonTooltip(buttonObj, tooltip);
 
 			string buttonId = buttonObj.GetInstanceID().ToString();
 			if (buttonComponent != null) {
@@ -1229,7 +1251,8 @@ namespace spz {
 			string label,
 			string callbackName,
 			string lineIconName,
-			string faceColorHex) {
+			string faceColorHex,
+			string tooltip = null) {
 			GameObject panelObj = FindUIElement(panelId);
 			if (panelObj == null) {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
@@ -1323,6 +1346,7 @@ namespace spz {
 			if (_addonUIElements.ContainsKey(addonId))
 				_addonUIElements[addonId].Add(cell);
 			SpzUiThemeOps.ApplyToAddonUiRoot(cell);
+			AttachAddonTooltip(cell, tooltip);
 			RefreshArtIconRowLayout(panelObj.transform);
 			return elementId;
 		}
@@ -1439,7 +1463,7 @@ namespace spz {
 		/// Adds a checkbox-style toggle to a panel (rpc 1.14+). Value is bool via get/set_value.
 		/// Optional <paramref name="callbackName"/> is invoked when the user toggles (same channel as buttons).
 		/// </summary>
-		public string AddToggle(string addonId, string panelId, string label, bool defaultOn, string callbackName = null) {
+		public string AddToggle(string addonId, string panelId, string label, bool defaultOn, string callbackName = null, string tooltip = null) {
 			GameObject panelObj = FindUIElement(panelId);
 			if (panelObj == null) {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
@@ -1537,6 +1561,7 @@ namespace spz {
 			if (_addonUIElements.ContainsKey(addonId))
 				_addonUIElements[addonId].Add(toggleObj);
 			SpzUiThemeOps.ApplyToAddonUiRoot(toggleObj);
+			AttachAddonTooltip(toggleObj, tooltip);
 			return elementId;
 		}
 
@@ -2637,7 +2662,7 @@ namespace spz {
 		/// <summary>
 		/// Adds a slider to a panel
 		/// </summary>
-		public string AddSlider(string addonId, string panelId, string label, float min, float max, float defaultValue) {
+		public string AddSlider(string addonId, string panelId, string label, float min, float max, float defaultValue, string tooltip = null) {
 			GameObject panelObj = FindUIElement(panelId);
 			if (panelObj == null) {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
@@ -2750,6 +2775,7 @@ namespace spz {
 				_addonUIElements[addonId].Add(sliderObj);
 			}
 			SpzUiThemeOps.ApplyToAddonUiRoot(sliderObj);
+			AttachAddonTooltip(sliderObj, tooltip);
 
 			if (string.Equals(addonId, NomadThemeAddonId, StringComparison.Ordinal)) {
 				if (string.Equals(label, "Font scale", StringComparison.Ordinal))
@@ -2771,7 +2797,7 @@ namespace spz {
 		/// <summary>
 		/// Adds a text input field to a panel
 		/// </summary>
-		public string AddTextInput(string addonId, string panelId, string label, string defaultValue, bool readOnly = false, bool grow = false) {
+		public string AddTextInput(string addonId, string panelId, string label, string defaultValue, bool readOnly = false, bool grow = false, string tooltip = null) {
 			GameObject panelObj = FindUIElement(panelId);
 			if (panelObj == null) {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
@@ -2956,6 +2982,7 @@ namespace spz {
 				_addonUIElements[addonId].Add(inputObj);
 			}
 			SpzUiThemeOps.ApplyToAddonUiRoot(inputObj);
+			AttachAddonTooltip(inputObj, tooltip);
 			
 			return elementId;
 		}
@@ -2973,7 +3000,7 @@ namespace spz {
 		/// <summary>
 		/// Adds a dropdown to a panel
 		/// </summary>
-		public string AddDropdown(string addonId, string panelId, string label, List<string> options, int defaultIndex) {
+		public string AddDropdown(string addonId, string panelId, string label, List<string> options, int defaultIndex, string tooltip = null) {
 			GameObject panelObj = FindUIElement(panelId);
 			if (panelObj == null) {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
@@ -3124,6 +3151,7 @@ namespace spz {
 				_addonUIElements[addonId].Add(dropdownObj);
 			}
 			SpzUiThemeOps.ApplyToAddonUiRoot(dropdownObj);
+			AttachAddonTooltip(dropdownObj, tooltip);
 			
 			return elementId;
 		}

@@ -12,7 +12,7 @@ Friendly buttons for the **texture-synthesis-3d-base-condensed** SDXL LoRA insid
 
 ## Everyday use
 
-1. **Subject** is a growing prompt box: it gets taller as you type, and the grip under it can be pulled down. It is used when the right-hand SD prompt is empty. If that prompt already has your description, map clicks inject colormap/LoRA tags into it and skip duplicates. **LoRA weight** (top of the tab, default 1) is how strongly Forge applies the texture LoRA. **View phrase** is a dropdown of camera templates (`(none)` recommended for UV sheets). **Custom view phrase** overrides the dropdown whenever it is not empty. The panel scrollbar is semi-transparent so it does not hide the controls beside it.
+1. Hover any control for a short tip (Settings → Allow tooltips). **Subject** is a growing prompt box: it gets taller as you type, and the grip under it can be pulled down. It is used when the right-hand SD prompt is empty. If that prompt already has your description, map clicks inject colormap/LoRA tags into it and skip duplicates. **LoRA weight** (top of the tab, default 1) is how strongly Forge applies the texture LoRA. **View phrase** is a dropdown of camera templates (`(none)` recommended for UV sheets). **Custom view phrase** overrides the dropdown whenever it is not empty. The panel scrollbar is semi-transparent so it does not hide the controls beside it.
 2. Set **Asset name** and **Export folder** (subdir under your project data dir).
 3. Click a labeled map icon (Albedo, Normal, Roughness, …).
 4. Albedo prompts look like: `colormap, albedo map, muted realistic colors, <lora:texture-synthesis-3d-base-condensed:1>, {subject}`. Forge only *loads* the LoRA from the angle-bracket tag; a plain `lora:name:1` is just prompt text.

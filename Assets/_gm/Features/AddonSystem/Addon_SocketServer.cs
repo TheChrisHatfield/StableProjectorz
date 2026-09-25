@@ -2576,7 +2576,7 @@ namespace spz {
 						string panelIdParam = @params["panel_id"]?.ToString() ?? "";
 						string label = @params["label"]?.ToString() ?? "Button";
 						string callbackName = @params["callback"]?.ToString() ?? "";
-						string buttonId = uiMgr.AddButton(addonId, panelIdParam, label, callbackName);
+						string buttonId = uiMgr.AddButton(addonId, panelIdParam, label, callbackName, @params["tooltip"]?.ToString());
 						if (buttonId != null) {
 							result["success"] = true;
 							result["button_id"] = buttonId;
@@ -2604,7 +2604,7 @@ namespace spz {
 						callbackName = @params["callback"]?.ToString() ?? "";
 						string lineIcon = @params["icon"]?.ToString() ?? "Image";
 						string faceHex = @params["face_color"]?.ToString() ?? "";
-						string artId = uiMgr.AddArtIconButton(addonId, panelIdParam, label, callbackName, lineIcon, faceHex);
+						string artId = uiMgr.AddArtIconButton(addonId, panelIdParam, label, callbackName, lineIcon, faceHex, @params["tooltip"]?.ToString());
 						if (artId != null) {
 							result["success"] = true;
 							result["element_id"] = artId;
@@ -2629,7 +2629,7 @@ namespace spz {
 						label = @params["label"]?.ToString() ?? "Toggle";
 						bool defaultOn = @params["default"]?.ToObject<bool>() ?? false;
 						callbackName = @params["callback"]?.ToString();
-						string toggleId = uiMgr.AddToggle(addonId, panelIdParam, label, defaultOn, callbackName);
+						string toggleId = uiMgr.AddToggle(addonId, panelIdParam, label, defaultOn, callbackName, @params["tooltip"]?.ToString());
 						if (toggleId != null) {
 							result["success"] = true;
 							result["element_id"] = toggleId;
@@ -2645,7 +2645,7 @@ namespace spz {
 						float min = @params["min"]?.ToObject<float>() ?? 0f;
 						float max = @params["max"]?.ToObject<float>() ?? 100f;
 						float defaultValue = @params["default"]?.ToObject<float>() ?? 50f;
-						string sliderId = uiMgr.AddSlider(addonId, panelIdParam, label, min, max, defaultValue);
+						string sliderId = uiMgr.AddSlider(addonId, panelIdParam, label, min, max, defaultValue, @params["tooltip"]?.ToString());
 						if (sliderId != null) {
 							result["success"] = true;
 							result["element_id"] = sliderId;
@@ -2661,7 +2661,7 @@ namespace spz {
 						string defaultValueStr = @params["default"]?.ToString() ?? "";
 						bool readOnly = @params["read_only"]?.ToObject<bool>() ?? false;
 						bool growField = @params["grow"]?.ToObject<bool>() ?? false;
-						string textInputId = uiMgr.AddTextInput(addonId, panelIdParam, label, defaultValueStr, readOnly, growField);
+						string textInputId = uiMgr.AddTextInput(addonId, panelIdParam, label, defaultValueStr, readOnly, growField, @params["tooltip"]?.ToString());
 						if (textInputId != null) {
 							result["success"] = true;
 							result["element_id"] = textInputId;
@@ -2682,7 +2682,7 @@ namespace spz {
 							}
 						}
 						int defaultIndex = @params["default"]?.ToObject<int>() ?? 0;
-						string dropdownId = uiMgr.AddDropdown(addonId, panelIdParam, label, options, defaultIndex);
+						string dropdownId = uiMgr.AddDropdown(addonId, panelIdParam, label, options, defaultIndex, @params["tooltip"]?.ToString());
 						if (dropdownId != null) {
 							result["success"] = true;
 							result["element_id"] = dropdownId;
@@ -2697,7 +2697,7 @@ namespace spz {
 						label = @params["label"]?.ToString() ?? "Settings";
 						bool startOpen = @params["open"]?.ToObject<bool>() ?? false;
 						// The CONTENT id, so the caller adds widgets straight into the drop-tab.
-						string foldoutId = uiMgr.AddFoldout(addonId, panelIdParam, label, startOpen);
+						string foldoutId = uiMgr.AddFoldout(addonId, panelIdParam, label, startOpen, @params["tooltip"]?.ToString());
 						if (foldoutId != null) {
 							result["success"] = true;
 							result["element_id"] = foldoutId;

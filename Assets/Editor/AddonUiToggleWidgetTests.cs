@@ -408,6 +408,44 @@ public sealed class AddonUiToggleWidgetTests {
 		}
 	}
 
+	[Test]
+	public void AddTextInput_TooltipUsesSharedHover_EmptyTipAddsNothing() {
+		var host = new GameObject("TooltipHost");
+		try {
+			var mgr = host.AddComponent<AddonUI_MGR>();
+			var field = typeof(AddonUI_MGR).GetField("_addonUIElements",
+				BindingFlags.Instance | BindingFlags.NonPublic);
+			var dict = (System.Collections.IDictionary)field.GetValue(mgr);
+			const string addonId = "TipAddon";
+			dict[addonId] = new System.Collections.Generic.List<GameObject>();
+
+			var panel = new GameObject("AddonPanel_Tip");
+			panel.transform.SetParent(host.transform, false);
+			panel.AddComponent<RectTransform>();
+			panel.AddComponent<Image>();
+			((System.Collections.Generic.List<GameObject>)dict[addonId]).Add(panel);
+			string panelId = panel.GetInstanceID().ToString();
+
+			mgr.AddTextInput(addonId, panelId, "Subject", "bald male", false, false,
+				"Character description.");
+			mgr.AddTextInput(addonId, panelId, "Asset name", "BaldMale");
+
+			var subject = FindNamed(panel.transform, "TextInput_Subject");
+			var tip = subject.GetComponent<CanShowTooltip_UI>();
+			Assert.That(tip, Is.Not.Null);
+			Assert.That(tip.tooltipText, Is.EqualTo("Character description."));
+			var subjectLabel = subject.Find("Label").GetComponent<TMPro.TMP_Text>();
+			Assert.That(subjectLabel.raycastTarget, Is.True,
+				"Hovering the Subject caption must reach the tip.");
+			var asset = FindNamed(panel.transform, "TextInput_Asset name");
+			Assert.That(asset.GetComponent<CanShowTooltip_UI>(),
+				Is.Null, "A widget with no tip must not show the placeholder tooltip.");
+			Assert.That(asset.Find("Label").GetComponent<TMPro.TMP_Text>().raycastTarget, Is.False);
+		} finally {
+			Object.DestroyImmediate(host);
+		}
+	}
+
 	static Transform FindNamed(Transform root, string name) {
 		foreach (var t in root.GetComponentsInChildren<Transform>(true)) {
 			if (t.name == name) return t;

@@ -1713,6 +1713,45 @@ def uninstall_pillow() -> None:
     _start_pillow_pip(uninstall=True)
 
 
+def _map_hover_tip(map_key: str) -> str:
+    label = MAP_TYPES.get(map_key, {}).get("label", map_key)
+    if map_key == "albedo":
+        return (
+            "Generate the albedo on the current UV. "
+            "Keeps depth, IP-Adapter, re-think, and the portrait prompt."
+        )
+    return (
+        f"Generate the {label} map. With Derive on, it starts from the finished UV "
+        "and parks IP-Adapter until this map finishes."
+    )
+
+
+_HOVER = {
+    "subject": "Character description. Used when the right-hand prompt has none. Drag the bar under the box to resize it.",
+    "lora_weight": "How strongly Forge applies the texture LoRA. 1 is the usual strength.",
+    "view_phrase": "Camera line added to the prompt. (none) is the right choice for a UV sheet.",
+    "view_custom": "If this is not empty, it replaces the View phrase dropdown.",
+    "asset": "File name stem for exported maps, such as BaldMale_normal.png.",
+    "export_folder": "Folder under the project data directory. Not a full disk path.",
+    "derive": "Albedo stays the projector loop. Other maps start from the finished UV and leave a switched-off tile ControlNet off.",
+    "advanced": "LoRA file name. Forge only loads a tag written with angle brackets: lora, name, weight.",
+    "lora_file": "File name in Forge's LoRA folder. Blank uses texture-synthesis-3d-base-condensed.",
+    "export_fold": "Save each finished UV, then pack the maps for Blender or Painter.",
+    "auto_export": "Write the UV to a PNG when that map finishes.",
+    "auto_encode": "After Generate all, build the DCC pack (BaseColor, Normal, and the rest).",
+    "dilate": "Pad island edges so the DCC does not show seams.",
+    "opengl": "Flip the normal Y channel for OpenGL. Off keeps DirectX.",
+    "pillow": "Packs channels into the DCC files. Without it, maps are copied as-is.",
+    "pillow_install": "Install Pillow into the add-on Python.",
+    "pillow_remove": "Remove Pillow from the add-on Python.",
+    "encode": "Build the DCC pack from maps that are already exported.",
+    "export_now": "Save the texture currently on the mesh into the last finished map slot.",
+    "generate_all": "Run every map in order, then encode the PBR pack if that option is on.",
+    "cancel": "Stop after the map that is generating now.",
+    "save": "Write this panel to settings.json.",
+}
+
+
 def register() -> None:
     global _panel, _el, _pipeline_busy, _run_epoch, _batch_thread, _pillow_busy, _view_phrase_inject
     with _batch_lock:
@@ -1731,29 +1770,34 @@ def register() -> None:
     settings = _load_settings()
     _el = {}
 
-    _el["subject"] = _panel.add_text_input("Subject", settings["subject"], grow=True)
-    _el["lora_weight"] = _panel.add_slider("LoRA weight", 0.0, 2.0, float(settings["lora_weight"]))
+    _el["subject"] = _panel.add_text_input("Subject", settings["subject"], grow=True, tooltip=_HOVER["subject"])
+    _el["lora_weight"] = _panel.add_slider("LoRA weight", 0.0, 2.0, float(settings["lora_weight"]), tooltip=_HOVER["lora_weight"])
     _view_phrase_inject = list(VIEW_PHRASE_PRESETS)
     view_ix, custom_seed = _split_saved_view_phrase(settings.get("view_phrase", ""))
-    view_dd = _panel.add_dropdown("View phrase", _view_phrase_labels(_view_phrase_inject), view_ix)
+    view_dd = _panel.add_dropdown("View phrase", _view_phrase_labels(_view_phrase_inject), view_ix, tooltip=_HOVER["view_phrase"])
     if view_dd:
         _el["view_phrase"] = view_dd
-    _el["view_phrase_custom"] = _panel.add_text_input("Custom view phrase", custom_seed)
-    _el["asset_name"] = _panel.add_text_input("Asset name", settings["asset_name"])
-    _el["export_subdir"] = _panel.add_text_input("Export folder", settings["export_subdir"])
+    _el["view_phrase_custom"] = _panel.add_text_input("Custom view phrase", custom_seed, tooltip=_HOVER["view_custom"])
+    _el["asset_name"] = _panel.add_text_input(
+        "Asset name", settings["asset_name"], tooltip=_HOVER["asset"]
+    )
+    _el["export_subdir"] = _panel.add_text_input(
+        "Export folder", settings["export_subdir"], tooltip=_HOVER["export_folder"]
+    )
     _el["derive_from_final"] = _panel.add_toggle(
         "Derive maps from final UV",
         bool(settings.get("derive_from_final_uv", True)),
         "on_derive_toggle",
+        tooltip=_HOVER["derive"],
     )
 
-    adv = _panel.add_foldout("Advanced", start_open=True)
+    adv = _panel.add_foldout("Advanced", start_open=True, tooltip=_HOVER["advanced"])
     if adv:
         adv_host = type(_panel)(_panel._client, adv, ADDON_ID)
-        _el["lora_name"] = adv_host.add_text_input("LoRA filename", settings["lora_name"])
+        _el["lora_name"] = adv_host.add_text_input("LoRA filename", settings["lora_name"], tooltip=_HOVER["lora_file"])
         _panel.collapse_foldout(adv)
 
-    out = _panel.add_foldout("Export & PBR", start_open=True)
+    out = _panel.add_foldout("Export & PBR", start_open=True, tooltip=_HOVER["export_fold"])
     out_host = _panel
     if out:
         out_host = type(_panel)(_panel._client, out, ADDON_ID)
@@ -1761,30 +1805,39 @@ def register() -> None:
         "Auto-save PNG after gen",
         bool(settings.get("auto_export_after_gen", True)),
         "on_auto_export_toggle",
+        tooltip=_HOVER["auto_export"],
     )
     _el["auto_encode_pbr"] = out_host.add_toggle(
         "Encode PBR after batch",
         bool(settings.get("auto_encode_pbr_after_batch", True)),
         "on_auto_encode_toggle",
+        tooltip=_HOVER["auto_encode"],
     )
     _el["export_dilate"] = out_host.add_toggle(
         "Dilate UV export",
         bool(settings.get("export_dilate", True)),
         "on_auto_export_toggle",
+        tooltip=_HOVER["dilate"],
     )
     _el["normal_opengl"] = out_host.add_toggle(
         "OpenGL normals (flip Y)",
         bool(settings.get("normal_opengl", False)),
         "on_auto_export_toggle",
+        tooltip=_HOVER["opengl"],
     )
-    _el["pillow_status"] = out_host.add_text_input("Pillow", _pillow_status_text(), read_only=True)
-    _el["pillow_action"] = out_host.add_button(_pillow_action_label(), "install_pillow")
+    _el["pillow_status"] = out_host.add_text_input(
+        "Pillow", _pillow_status_text(), read_only=True, tooltip=_HOVER["pillow"]
+    )
+    _el["pillow_action"] = out_host.add_button(
+        _pillow_action_label(), "install_pillow", tooltip=_HOVER["pillow_install"]
+    )
     _el["pillow_uninstall"] = out_host.add_button(
         "Uninstall Pillow" if _pillow_is_installed() else "Pillow not installed",
         "uninstall_pillow",
+        tooltip=_HOVER["pillow_remove"],
     )
-    out_host.add_button("Encode PBR pack", "encode_pbr_pack")
-    out_host.add_button("Export UV now", "export_current_mesh_map")
+    out_host.add_button("Encode PBR pack", "encode_pbr_pack", tooltip=_HOVER["encode"])
+    out_host.add_button("Export UV now", "export_current_mesh_map", tooltip=_HOVER["export_now"])
 
     row = _panel.add_art_icon_row()
     icon_host = type(_panel)(_panel._client, row, ADDON_ID) if row else _panel
@@ -1796,6 +1849,7 @@ def register() -> None:
             f"generate_{key}",
             icon=spec.get("glyph") or "Image",
             face_color=spec.get("face") or "",
+            tooltip=_map_hover_tip(key),
         )
         if not eid and icon_host is not _panel:
             eid = _panel.add_art_icon(
@@ -1803,17 +1857,18 @@ def register() -> None:
                 f"generate_{key}",
                 icon=spec.get("glyph") or "Image",
                 face_color=spec.get("face") or "",
+                tooltip=_map_hover_tip(key),
             )
         if eid:
             _el[f"icon_{key}"] = eid
             placed += 1
     if placed == 0:
         for key in MAP_ORDER:
-            _panel.add_button(MAP_TYPES[key]["label"], f"generate_{key}")
+            _panel.add_button(MAP_TYPES[key]["label"], f"generate_{key}", tooltip=_map_hover_tip(key))
 
-    _panel.add_button("Generate all", "generate_all_maps")
-    _panel.add_button("Cancel batch", "cancel_batch")
-    _panel.add_button("Save settings", "save_settings")
+    _panel.add_button("Generate all", "generate_all_maps", tooltip=_HOVER["generate_all"])
+    _panel.add_button("Cancel batch", "cancel_batch", tooltip=_HOVER["cancel"])
+    _panel.add_button("Save settings", "save_settings", tooltip=_HOVER["save"])
 
     _restore_existing_map_previews(settings)
 
