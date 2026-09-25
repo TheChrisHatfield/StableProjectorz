@@ -58,8 +58,7 @@ namespace spz {
 	    bool _authoredCaptionAutoSize = true;
 	    float _authoredTextWidth = 20.6297f;
 	    float _authoredButtonWidth = 50.9278f;
-	    const float kSignalBarsReservePx = 20f;
-	    // Sentence case + middot: keep chip identity (2D) and show source as metadata.
+	    // If a previous session stamped these, do not treat them as the authored "2D" caption.
 	    const string EmblemCloud = "2D \u00b7 Cloud";
 	    const string EmblemLocal = "2D \u00b7 Local";
 
@@ -219,27 +218,22 @@ namespace spz {
 	    }
 
 	    /// <summary>
-	    /// SD SERV chip: authored "2D" when down. When connected, keep 2D and append
-	    /// Cloud vs Local so health color (green/red) is not mistaken for a local GPU.
+	    /// SD SERV chip stays the authored "2D" plus signal bars. Cloud vs local stays on
+	    /// <see cref="isCloudInferenceConnected"/> so the chip does not grow into "2D · Local".
 	    /// </summary>
 	    public void ApplySdInferenceEmblem(bool connected, bool cloudInference) {
 	        if (_panelKind != ConnectionPanel_Kind.StableDiffusion || _dim_text == null)
 	            return;
 	        RememberAuthoredDimText();
 	        isCloudInferenceConnected = connected && cloudInference;
-	        if (!connected) {
-	            if (!string.IsNullOrEmpty(_authoredDimText))
-	                _dim_text.text = _authoredDimText;
-	            FitServChipBesideSignalIcon();
-	            return;
-	        }
-	        _dim_text.text = cloudInference ? EmblemCloud : EmblemLocal;
+	        if (!string.IsNullOrEmpty(_authoredDimText))
+	            _dim_text.text = _authoredDimText;
 	        FitServChipBesideSignalIcon();
 	    }
 
 	    /// <summary>
-	    /// Authored chip is "2D" plus the signal bars. "2D · Local" was widened into those bars and
-	    /// ellipsized to "2D - Lo". Grow the chip so the caption sits beside the original icon.
+	    /// Keep the authored chip width. A grown "2D · Local" caption pushes the signal bars
+	    /// to the right edge and no longer matches the compact 2D + bars chip.
 	    /// </summary>
 	    void FitServChipBesideSignalIcon() {
 		    if (_dim_text == null) return;
@@ -253,30 +247,11 @@ namespace spz {
 				    _authoredButtonWidth = btnRt.sizeDelta.x;
 			    _chipLayoutCaptured = true;
 		    }
-		    string caption = _dim_text.text ?? "";
-		    bool wide = caption == EmblemCloud || caption == EmblemLocal;
 		    _dim_text.overflowMode = TextOverflowModes.Overflow;
 		    _dim_text.textWrappingMode = TextWrappingModes.NoWrap;
-		    if (!wide) {
-			    _dim_text.enableAutoSizing = _authoredCaptionAutoSize;
-			    textRt.sizeDelta = new Vector2(_authoredTextWidth, textRt.sizeDelta.y);
-			    SetServChipButtonWidth(btnRt, _authoredButtonWidth);
-			    return;
-		    }
-		    _dim_text.enableAutoSizing = false;
-		    float labelW = 0f;
-		    if (_dim_text.font != null) {
-			    try { labelW = _dim_text.GetPreferredValues(caption, 800f, 40f).x; }
-			    catch (System.Exception) { labelW = 0f; }
-		    }
-		    if (labelW < 8f)
-			    labelW = Mathf.Max(8f, caption.Length * Mathf.Max(11f, _dim_text.fontSize) * 0.55f);
-		    bool barsVisible = _connectionIcon != null && _connectionIcon.enabled;
-		    float reserve = barsVisible ? kSignalBarsReservePx : 4f;
-		    float left = Mathf.Abs(textRt.anchoredPosition.x);
-		    float buttonW = Mathf.Max(_authoredButtonWidth, left + labelW + reserve + 4f);
-		    textRt.sizeDelta = new Vector2(Mathf.Max(_authoredTextWidth, buttonW - left - reserve), textRt.sizeDelta.y);
-		    SetServChipButtonWidth(btnRt, buttonW);
+		    _dim_text.enableAutoSizing = _authoredCaptionAutoSize;
+		    textRt.sizeDelta = new Vector2(_authoredTextWidth, textRt.sizeDelta.y);
+		    SetServChipButtonWidth(btnRt, _authoredButtonWidth);
 	    }
 
 	    static void SetServChipButtonWidth(RectTransform btnRt, float width) {
@@ -433,7 +408,7 @@ namespace spz {
 	            // Explicit leave: status icon must not stay raycast-off after Nomad→builtin
 	            // (gen path: open SD SERV panel → connect → is_sd_connected → isCanGenerate).
 	            if (_connectionIcon != null) {
-	                SpzUiThemeOps.HideAuthoredGraphicForTheme(_connectionIcon);
+	                _connectionIcon.enabled = true;
 	                _connectionIcon.raycastTarget = true;
 	            }
 	            ApplySdInferenceEmblem(isConnected, isCloudInferenceConnected);
@@ -443,8 +418,12 @@ namespace spz {
 	        if (_openPanel_button != null) {
 	            SpzUiThemeOps.EnsureSelectableHitFace(_openPanel_button);
 	            SpzUiThemeOps.ApplyBoundChromeSelectable(_openPanel_button, t.controlBg, t.accent);
+	            // Selectable chrome swaps the face to a solid square. Put the authored chip sprite back
+	            // so the persisted theme does not replace the startup 2D + signal-bars control.
+	            SpzUiThemeOps.RestoreRoundedControlSpritesUnder(_openPanel_button.transform);
+	            SpzUiThemeOps.RestoreAuthoredColorBlock(_openPanel_button);
 	            if (_openPanel_button.targetGraphic is Image face)
-	                SpzUiThemeOps.ApplyRoundedControlSprite(face, markEligible: true);
+	                SpzUiThemeOps.RestoreAuthoredGraphic(face);
 	            // Never stamp Globe Monolith — it overlays green "2D"/"3D" status as a circle (SERV litmus).
 	            Transform mono = SpzUiThemeOps.FindDirectChildIncludingInactive(
 	                _openPanel_button.transform, "MonolithLineIcon");
@@ -454,8 +433,7 @@ namespace spz {
 	        }
 	        // Do not recolor _dim_text / _connectionIcon — CheckConnection owns live status green/red.
 	        // Apply Nomad tracking/outline without replacing status RGB.
-	        // Live SERV status — ReadableBody + no Ellipsis. Ellipsis on the 51px chip clipped
-	        // "2D · Local" to "2D - Lo" under the signal bars.
+	        // Live SERV status — ReadableBody + no Ellipsis. The chip stays authored "2D" beside the signal bars.
 	        if (_dim_text != null && SpzUiThemeOps.ShouldRecolorBoundChrome) {
 	            Color status = _dim_text.color;
 	            SpzUiThemeOps.ApplyBoundChromeReadableBodyTmp(_dim_text, status, 9f);
@@ -466,11 +444,11 @@ namespace spz {
 	            ApplySdInferenceEmblem(isConnected, isCloudInferenceConnected);
 	        }
 	        if (_connectionIcon != null) {
-	            // Snapshot BEFORE hide/raycast so Restore SPZ can unwind (never snapshot after = false).
+	            // Snapshot BEFORE raycast so Restore SPZ can unwind (never snapshot after = false).
 	            SpzUiThemeOps.SnapshotAuthoredGraphicForTheme(_connectionIcon);
 	            _connectionIcon.raycastTarget = false;
-	            // Bars overlay Local/Cloud on the tiny chip; status color stays on the caption.
-	            SpzUiThemeOps.HideAuthoredGraphicForTheme(_connectionIcon);
+	            // Keep the signal bars. Hiding them is the post-startup switch away from the authored chip.
+	            _connectionIcon.enabled = true;
 	        }
 	        if (_panel != null) {
 	            var panelImg = _panel.GetComponent<Image>();

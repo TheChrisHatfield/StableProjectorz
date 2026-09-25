@@ -71,10 +71,12 @@ public sealed class ConnectionIconRaycastThemeTests {
 				out string error), Is.True, error);
 			apply.Invoke(ui, null);
 			Assert.That(icon.raycastTarget, Is.False, "Nomad: status icon must not steal SD SERV open hits");
+			Assert.That(icon.enabled, Is.True, "Nomad: signal bars stay on the authored chip");
 
 			SpzUiThemeOps.ResetTheme();
 			apply.Invoke(ui, null);
 			Assert.That(icon.raycastTarget, Is.True, "Restore SPZ: re-assert connection icon raycast");
+			Assert.That(icon.enabled, Is.True, "Restore SPZ: signal bars return");
 		}
 		finally {
 			Object.DestroyImmediate(root);

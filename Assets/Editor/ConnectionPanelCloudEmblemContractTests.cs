@@ -7,8 +7,8 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// SD SERV chip keeps 2D and appends Cloud/Local so a green strip is not mistaken for local GPU Forge.
-/// Spec cloud-inference R2.
+/// SD SERV chip stays authored "2D" plus the signal bars. Cloud vs local is
+/// <c>isCloudInferenceConnected</c>, not a wider caption.
 /// </summary>
 public sealed class ConnectionPanelCloudEmblemContractTests {
 
@@ -49,11 +49,11 @@ public sealed class ConnectionPanelCloudEmblemContractTests {
 				.SetValue(ui, dim);
 
 			ui.ApplySdInferenceEmblem(connected: true, cloudInference: true);
-			Assert.That(dim.text, Is.EqualTo("2D \u00b7 Cloud"));
+			Assert.That(dim.text, Is.EqualTo("2D"));
 			Assert.That(ui.isCloudInferenceConnected, Is.True);
 
 			ui.ApplySdInferenceEmblem(connected: true, cloudInference: false);
-			Assert.That(dim.text, Is.EqualTo("2D \u00b7 Local"));
+			Assert.That(dim.text, Is.EqualTo("2D"));
 			Assert.That(ui.isCloudInferenceConnected, Is.False);
 
 			ui.ApplySdInferenceEmblem(connected: false, cloudInference: false);
@@ -65,7 +65,7 @@ public sealed class ConnectionPanelCloudEmblemContractTests {
 	}
 
 	[Test]
-	public void LocalEmblem_GrowsChipBesideSignalBars_ThenDisconnectRestores() {
+	public void ConnectedChip_KeepsAuthored2DBesideSignalBars() {
 		var root = new GameObject("ConnChipFit", typeof(RectTransform));
 		root.SetActive(false);
 		try {
@@ -98,16 +98,15 @@ public sealed class ConnectionPanelCloudEmblemContractTests {
 				.SetValue(ui, iconGo.GetComponent<UnityEngine.UI.Image>());
 
 			ui.ApplySdInferenceEmblem(connected: true, cloudInference: false);
-			Assert.That(dim.text, Is.EqualTo("2D \u00b7 Local"));
+			Assert.That(dim.text, Is.EqualTo("2D"));
 			Assert.That(dim.overflowMode, Is.EqualTo(TextOverflowModes.Overflow));
-			Assert.That(btnRt.sizeDelta.x, Is.GreaterThan(70f),
-				"chip must grow so Local is not clipped into the signal bars");
-			Assert.That(dimRt.sizeDelta.x, Is.GreaterThan(40f));
+			Assert.That(btnRt.sizeDelta.x, Is.EqualTo(50.9278f).Within(0.05f),
+				"connected chip stays the authored width so the signal bars stay beside 2D");
+			Assert.That(dimRt.sizeDelta.x, Is.EqualTo(20.6297f).Within(0.05f));
 
 			ui.ApplySdInferenceEmblem(connected: false, cloudInference: false);
 			Assert.That(dim.text, Is.EqualTo("2D"));
-			Assert.That(btnRt.sizeDelta.x, Is.EqualTo(50.9278f).Within(0.05f),
-				"disconnect must restore the authored 2D chip width");
+			Assert.That(btnRt.sizeDelta.x, Is.EqualTo(50.9278f).Within(0.05f));
 			Assert.That(dimRt.sizeDelta.x, Is.EqualTo(20.6297f).Within(0.05f));
 		}
 		finally {
@@ -167,9 +166,10 @@ public sealed class ConnectionPanelCloudEmblemContractTests {
 		if (next < 0) next = src.Length;
 		string body = src.Substring(apply, next - apply);
 		Assert.That(body, Does.Not.Contain("TextOverflowModes.Ellipsis"),
-			"Ellipsis clipped 2D · Local to 2D - Lo under the signal bars");
+			"Ellipsis must not clip the 2D caption into the signal bars");
 		Assert.That(body, Does.Contain("TextOverflowModes.Overflow"));
-		Assert.That(body, Does.Contain("HideAuthoredGraphicForTheme(_connectionIcon)"));
+		Assert.That(body, Does.Not.Contain("HideAuthoredGraphicForTheme(_connectionIcon)"),
+			"theme restore must not hide the signal bars after the authored chip has painted");
 		Assert.That(body, Does.Contain("ApplyBoundChromeReadableBodyTmp(_dim_text, status, 9f)"));
 	}
 

@@ -1208,14 +1208,17 @@ namespace spz {
 					if (_dockButton != null) {
 						SpzUiThemeOps.EnsureSelectableHitFace(_dockButton);
 						SpzUiThemeOps.ApplyBoundChromeSelectable(_dockButton, fill, t.accent);
+						SpzUiThemeOps.RestoreRoundedControlSpritesUnder(_dockButton.transform);
+						SpzUiThemeOps.RestoreAuthoredColorBlock(_dockButton);
 						if (_dockButton.targetGraphic is Image face) {
-							SpzUiThemeOps.ApplyRoundedControlSprite(face, markEligible: true);
+							SpzUiThemeOps.RestoreAuthoredGraphic(face);
 							face.preserveAspect = false;
 						}
 						SpzUiThemeOps.ClearNonFaceRaycastsForTheme(_dockButton);
 					} else {
 						SpzUiThemeOps.ApplyBoundChromeGraphic(_bgImage, fill);
-						SpzUiThemeOps.ApplyRoundedControlSprite(_bgImage, markEligible: true);
+						SpzUiThemeOps.RestoreRoundedControlSpritesUnder(_bgImage.transform);
+						SpzUiThemeOps.RestoreAuthoredGraphic(_bgImage);
 						_bgImage.preserveAspect = false;
 					}
 				} else {
@@ -1248,14 +1251,17 @@ namespace spz {
 						if (openBtn != null) {
 							SpzUiThemeOps.EnsureSelectableHitFace(openBtn);
 							SpzUiThemeOps.ApplyBoundChromeSelectable(openBtn, t.controlBg, t.accent);
+							SpzUiThemeOps.RestoreRoundedControlSpritesUnder(openBtn.transform);
+							SpzUiThemeOps.RestoreAuthoredColorBlock(openBtn);
 							if (openBtn.targetGraphic is Image of) {
-								SpzUiThemeOps.ApplyRoundedControlSprite(of, markEligible: true);
+								SpzUiThemeOps.RestoreAuthoredGraphic(of);
 								of.preserveAspect = false;
 							}
 							SpzUiThemeOps.ClearNonFaceRaycastsForTheme(openBtn);
 						} else if (openImg != null) {
 							SpzUiThemeOps.ApplyBoundChromeGraphic(openImg, t.controlBg);
-							SpzUiThemeOps.ApplyRoundedControlSprite(openImg, markEligible: true);
+							SpzUiThemeOps.RestoreRoundedControlSpritesUnder(openImg.transform);
+							SpzUiThemeOps.RestoreAuthoredGraphic(openImg);
 						}
 					} else if (openImg != null) {
 						SpzUiThemeOps.RestoreAuthoredGraphic(openImg);

@@ -73,6 +73,8 @@ public sealed class BoundChromePass9FunctionalTests {
 		Assert.That(idx, Is.GreaterThan(0));
 		string body = src.Substring(idx, System.Math.Min(4500, src.Length - idx));
 		Assert.That(body, Does.Contain("ApplyBoundChromeSelectable(_dockButton"));
+		Assert.That(body, Does.Contain("RestoreRoundedControlSpritesUnder(_dockButton.transform)"),
+			"Solid-square chrome must not stay on FULL SRN after the persisted theme loads");
 		Assert.That(body, Does.Contain("ClearNonFaceRaycastsForTheme(_dockButton)"));
 		// Narrow dock label lives on ApplyDockFaceChrome / ApplyFullSrnLabelStyle (called from theme apply).
 		Assert.That(src, Does.Contain("ApplyBoundChromeNarrowDockLabelTmp"));
