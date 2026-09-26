@@ -96,6 +96,16 @@ namespace spz {
 
 	    void OnToggleButton_EditMode() => _wantedNumCams = 1;
 
+	    /// <summary>
+	    /// After an orbit Generate finishes, enter Blend Cams (edit / paint mode) the same way the button does.
+	    /// </summary>
+	    public void EnterBlendModeAfterOrbitGeneration(GenData2D gen) {
+		    if (!UserCameras_MGR.OrbitCaptureHidesExtraViews) { return; }
+		    if (gen == null || gen.povInfos == null || gen.povInfos.numEnabled <= 1) { return; }
+		    if (_isEditingMode) { return; }
+		    _wantedNumCams = 1;
+	    }
+
 	    void OnOrderPins_Button(){
 	        int numCamsSlider = Mathf.RoundToInt(_numCameras_slider.value);
 	        int numCamsIcon   = currIcon_numPovs();

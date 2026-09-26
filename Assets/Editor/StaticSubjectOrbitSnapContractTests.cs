@@ -56,6 +56,12 @@ public sealed class StaticSubjectOrbitSnapContractTests {
 		Assert.That(toggled, Does.Not.Contain("StopEditMode"));
 		string hints = MethodBody(src, "void LateUpdate_PrntHints_maybe");
 		Assert.That(hints, Does.Contain("if (_prevSliderValue == _wantedNumCams) { return; }"));
+		string blend = MethodBody(src, "public void EnterBlendModeAfterOrbitGeneration");
+		Assert.That(blend, Does.Contain("OrbitCaptureHidesExtraViews"));
+		Assert.That(blend, Does.Contain("_wantedNumCams = 1"));
+		string helper = File.ReadAllText(Path.GetFullPath(Path.Combine(
+			Application.dataPath, "_gm/Features/StableDiffusion/Input Panel/SD_GenRequests_Helper.cs")));
+		Assert.That(helper, Does.Contain("EnterBlendModeAfterOrbitGeneration(finishedGen)"));
 	}
 
 	[Test]

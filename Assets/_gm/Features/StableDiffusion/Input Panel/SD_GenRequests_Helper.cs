@@ -566,7 +566,9 @@ namespace spz {
 
 	        GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:false);
 
+	        GenData2D finishedGen = _latestGenData;
 	        _latestGenData?.Complete_PendingImages( response.images ); //using ? in case SD had exception
+	        MultiView_Ribbon_UI.instance?.EnterBlendModeAfterOrbitGeneration(finishedGen);
 
 	        // fal FLUX drops negative_prompt — surface honesty when Cloud Inference marked it ignored.
 	        if (Connection_MGR.is_cloud_inference
