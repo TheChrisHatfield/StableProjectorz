@@ -285,11 +285,16 @@ namespace spz {
 			for (int i = 0; i < infos.Count; i++) {
 				arr.Add(CameraPovInfoJson(i, infos[i]));
 			}
+			float contentAspect = 1f;
+			var cam0 = mgr.GetViewCamera(0);
+			if (cam0 != null && cam0.contentCam != null && IsValidFloat(cam0.contentCam.cameraAspect) && cam0.contentCam.cameraAspect > 1e-4f)
+				contentAspect = cam0.contentCam.cameraAspect;
 			return new JObject {
 				["count"] = infos.Count,
 				["max_count"] = UserCameras_MGR.MAX_NUM_VIEW_CAMERAS,
 				["num_enabled"] = infos.Count(p => p.wasEnabled),
 				["current_index"] = mgr.CurrentViewCameraIndex,
+				["content_aspect"] = contentAspect,
 				["povs"] = arr,
 			};
 		}
@@ -385,6 +390,77 @@ namespace spz {
 			CamerasMGR_PinsZone_UI.instance?.RepositionPinUIFromPovData(index);
 			if (pov.TryGetValue("was_enabled", out JToken enTok) && enTok != null && enTok.Type != JTokenType.Null) {
 				mgr.TrySetViewCameraActive(index, enTok.ToObject<bool>());
+			}
+			return true;
+		}
+
+		/// <summary>
+		/// Synchronous orbit snap. Writes pose, clears orthographic, sets FOV without moving the camera,
+		/// sets the content perspective center, enables a contiguous prefix, then leaves edit mode.
+		/// Does not animate, compensate FOV, or lerp pin centers.
+		/// </summary>
+		public bool SnapViewCameraPovsFromJson(JArray povsArray) {
+			if (!_isInitialized || povsArray == null) return false;
+			var mgr = UserCameras_MGR.instance;
+			if (mgr == null) return false;
+			int slotCount = mgr.GetViewCameraCount();
+			if (slotCount <= 0 || povsArray.Count == 0) return false;
+			var byIndex = new CameraPovInfo[slotCount];
+			bool[] seen = new bool[slotCount];
+			foreach (var tok in povsArray) {
+				if (tok is not JObject item) return false;
+				int ix = item["index"]?.ToObject<int>() ?? -1;
+				if (ix < 0 || ix >= slotCount || seen[ix]) return false;
+				bool wasEnabled = item["was_enabled"]?.ToObject<bool>() ?? false;
+				if (!TryParseVec3(item["position"] as JObject, out Vector3 pos)) return false;
+				if (!TryParseQuat(item["rotation"] as JObject, out Quaternion rot)) return false;
+				float fov = item["fov"]?.ToObject<float>() ?? 60f;
+				if (!IsValidFloat(fov) || fov < 1f || fov > 179f) return false;
+				if (!TryParseVec2(item["perspective_center"] as JObject, out Vector2 pc)) return false;
+				byIndex[ix] = new CameraPovInfo(wasEnabled, pos, rot, fov, pc);
+				seen[ix] = true;
+			}
+			for (int i = 0; i < slotCount; i++) {
+				if (!seen[i] || mgr.GetViewCamera(i) == null) return false;
+			}
+			int numEnabled = 0;
+			for (int i = 0; i < slotCount; i++) {
+				if (byIndex[i].wasEnabled) numEnabled++;
+			}
+			if (numEnabled < 1 || numEnabled > UserCameras_MGR.MAX_NUM_VIEW_CAMERAS) return false;
+			for (int i = 0; i < slotCount; i++) {
+				bool expect = i < numEnabled;
+				if (byIndex[i].wasEnabled != expect) return false;
+			}
+			if (numEnabled > 1 && MultiView_Ribbon_UI.instance == null) return false;
+
+			float sharedFov = byIndex[0].camera_fov;
+			for (int i = 0; i < slotCount; i++) {
+				var vc = mgr.GetViewCamera(i);
+				var inf = byIndex[i];
+				vc.transform.SetPositionAndRotation(inf.camera_pos, inf.camera_rot);
+				if (vc.myCamera != null)
+					vc.myCamera.orthographic = false;
+				if (vc.fovMgr != null)
+					vc.fovMgr.SetFieldOfView(inf.camera_fov, compensateByDistanceOffset: false);
+				else if (vc.myCamera != null)
+					vc.myCamera.fieldOfView = inf.camera_fov;
+				if (inf.wasEnabled)
+					sharedFov = inf.camera_fov;
+			}
+			if (!mgr.TryEnableExactlyActiveViewCameras(numEnabled)) return false;
+			MultiView_Ribbon_UI.instance?.LeaveEditModeForOrbitSnap(numEnabled);
+			for (int i = 0; i < slotCount; i++) {
+				mgr.GetViewCamera(i).Set_ProjMat_center(byIndex[i].perspectiveCenter01);
+				CamerasMGR_PinsZone_UI.instance?.RepositionPinUIFromPovData(i);
+			}
+			UserCameras_MGR._Act_OnFovChanged?.Invoke(sharedFov);
+			for (int i = 0; i < slotCount; i++) {
+				var vc = mgr.GetViewCamera(i);
+				if (vc == null || !vc.gameObject.activeInHierarchy) continue;
+				vc.OnUpdateParams();
+				if (vc.contentCam != null) vc.contentCam.OnUpdateParams();
+				if (vc.depthCam != null) vc.depthCam.OnUpdateParams();
 			}
 			return true;
 		}
