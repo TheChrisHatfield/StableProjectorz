@@ -323,6 +323,12 @@ class ViewCamerasAPI:
         })
         return r.get("success", False)
 
+    def snap_povs(self, povs):
+        """Write every view-camera slot immediately. Does not fly or compensate FOV."""
+        r = self._client._send_request(
+            "spz.cmd.snap_view_camera_povs", {"povs": povs})
+        return r.get("success", False)
+
 
 # ============================================
 # Models API

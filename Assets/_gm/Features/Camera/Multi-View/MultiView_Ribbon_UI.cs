@@ -246,6 +246,23 @@ namespace spz {
 	        OnStop2_EditMode?.Invoke();
 	    }
 
+	    /// <summary>
+	    /// Orbit-rig snap only. Sets both camera-count counters so <see cref="LateUpdate"/> does not
+	    /// lerp pins onto the prefab layout, and leaves edit mode when more than one slot is on.
+	    /// Does not call <c>ApplyCurrentDefaultPinLayout</c>.
+	    /// </summary>
+	    public void LeaveEditModeForOrbitSnap(int enabledCount){
+	        if (enabledCount < 1) { return; }
+	        _wantedNumCams = enabledCount;
+	        _prevSliderValue = enabledCount;
+	        if (_numCams_numberText != null)
+		        _numCams_numberText.text = enabledCount.ToString();
+	        if (_numCameras_slider != null)
+		        _numCameras_slider.SetSliderValue(enabledCount, invokeCallback: false);
+	        if (enabledCount > 1)
+		        StopEditMode(MultiView_StopEdit_Args.Nothing, keepEdit_if_currIcon_has_1_POV: false);
+	    }
+
 
 	    void On_SD_willGenerateArt(GenData2D newGenData){
 	        if(newGenData.povInfos.numEnabled <= 1){ return; }

@@ -1,0 +1,6 @@
+{
+  "version": "0.1.0",
+  "displayName": "Multi View Z",
+  "description": "Places the existing view cameras on an orbit around the selected bounds. The character stays still. Press Generate Art after Apply.",
+  "author": "StableProjectorz"
+}

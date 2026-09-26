@@ -742,6 +742,7 @@ namespace spz {
 				"spz.cmd.set_skybox_color", 				"spz.cmd.set_ui_scale", "spz.cmd.set_ui_target_active",
 				"spz.cmd.set_view_camera_active", "spz.cmd.set_view_camera_projection", "spz.cmd.set_view_cameras_enabled_count",
 				"spz.cmd.isolate_view_camera", "spz.cmd.restore_view_camera_povs", "spz.cmd.apply_view_camera_slot_pov",
+				"spz.cmd.snap_view_camera_povs",
 				"spz.cmd.set_workflow_mode", "spz.cmd.show_status_text", "spz.cmd.stop_generation",
 				"spz.cmd.trigger_3d_generation", "spz.cmd.trigger_texture_generation",
 			};
@@ -1467,6 +1468,25 @@ namespace spz {
 						}
 						catch {
 							result["error"] = "Invalid camera_index or pov";
+						}
+						break;
+
+					case "spz.cmd.snap_view_camera_povs":
+						try {
+							JArray snapArr = null;
+							if (@params["povs"] is JArray snapDirect) {
+								snapArr = snapDirect;
+							} else if (@params["povs"] != null) {
+								snapArr = JArray.FromObject(@params["povs"]);
+							}
+							bool okSnap = fastPath.SnapViewCameraPovsFromJson(snapArr);
+							result["success"] = okSnap;
+							if (!okSnap) {
+								result["error"] = "Invalid povs array, non-contiguous enable, or FastPath not ready";
+							}
+						}
+						catch {
+							result["error"] = "Invalid povs (array of POV objects)";
 						}
 						break;
 

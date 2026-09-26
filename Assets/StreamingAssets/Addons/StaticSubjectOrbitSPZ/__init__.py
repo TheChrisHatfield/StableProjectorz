@@ -220,7 +220,10 @@ def apply_orbit() -> None:
         _set("status", "add a module")
         _show("Add a module before Apply")
         return
-    bounds = _api().scene.get_selected_meshes_bounds()
+    try:
+        bounds = _api().scene.get_selected_meshes_bounds()
+    except Exception:
+        bounds = None
     if not bounds:
         _set("origin", "select a mesh")
         _set("status", "select a mesh")

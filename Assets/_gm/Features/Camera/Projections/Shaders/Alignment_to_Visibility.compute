@@ -165,7 +165,21 @@ void CSMain (uint3 id : SV_DispatchThreadID){
           visibils[ix3] =  visibils[ix3].rg * float2(dots.w,1);
       }
     #endif
-    //other povs aren't used, we only consider 4 most aligned ones.
+    // Ranked angles are the four above. A 5th or 6th camera that still sees the texel
+    // would keep R = 1 and outweigh them. Zero that R. Leave G so a brush can punch it back in.
+    // 2–4 POVs are already inside the four slots, so this is not compiled for those variants.
+#if defined(NUM_POV_5) || defined(NUM_POV_6)
+    for (int muteIx = 0; muteIx < 6; ++muteIx) {
+        int ranked = 0;
+        if (ixs[0] == muteIx) ranked = 1;
+        if (ixs[1] == muteIx) ranked = 1;
+        if (ixs[2] == muteIx) ranked = 1;
+        if (ixs[3] == muteIx) ranked = 1;
+        if (ranked == 0) {
+            visibils[muteIx].r = 0;
+        }
+    }
+#endif
 
     save_visibils_array(id, visibils);
 }

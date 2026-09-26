@@ -1,0 +1,125 @@
+"""Python checks for the static-subject orbit pose library."""
+
+from __future__ import annotations
+
+import math
+import os
+import unittest
+
+import orbit_pose as pose
+
+
+class OrbitPoseChecks(unittest.TestCase):
+    def test_yaw_zero_sits_on_positive_z(self):
+        direction = pose.direction_on_sphere(0.0, 0.0)
+        self.assertAlmostEqual(direction[0], 0.0, places=5)
+        self.assertAlmostEqual(direction[1], 0.0, places=5)
+        self.assertAlmostEqual(direction[2], 1.0, places=5)
+
+    def test_camera_looks_at_origin(self):
+        pos, rot = pose.pose_for_module((0.0, 0.0, 0.0), 0.0, 0.0, 4.0)
+        forward = pose.rotate_vector(rot, (0.0, 0.0, 1.0))
+        to_origin = pose._norm((-pos[0], -pos[1], -pos[2]))
+        self.assertGreater(pose._dot(forward, to_origin), 0.99)
+
+    def test_top_uses_world_forward_as_up(self):
+        self.assertEqual(pose.pivot_up_for_flight((0.0, 1.0, 0.0)), (0.0, 0.0, 1.0))
+        _pos, rot = pose.pose_for_module((1.0, 2.0, 3.0), 40.0, 90.0, 5.0)
+        up = pose.rotate_vector(rot, (0.0, 1.0, 0.0))
+        self.assertGreater(pose._dot(up, (0.0, 0.0, 1.0)), 0.99)
+
+    def test_orbit_yaws(self):
+        modules = pose.preset_orbit()
+        self.assertEqual(len(modules), 6)
+        yaws = [pose.orbit_yaw_pitch(m, 0.0)[0] for m in modules]
+        self.assertEqual(yaws, [0.0, 60.0, 120.0, 180.0, 240.0, 300.0])
+
+    def test_three_centers(self):
+        self.assertEqual(pose.perspective_center(0, 3), (1.0 / 6.0, 0.5))
+        self.assertEqual(pose.perspective_center(1, 3), (0.5, 0.5))
+        self.assertEqual(pose.perspective_center(2, 3), (5.0 / 6.0, 0.5))
+
+    def test_distance_at_least_padded_framing(self):
+        size = (2.0, 3.0, 1.0)
+        fov = 40.0
+        dist = pose.orbit_distance(size, fov, 4, aspect=1.0)
+        self.assertGreaterEqual(dist, pose.framing_distance(size, fov) * pose.PADDING - 1e-6)
+
+    def test_seventh_module_refused(self):
+        modules = pose.preset_orbit()
+        self.assertEqual(pose.append_module(modules, "front"), "already 6")
+        self.assertEqual(len(modules), 6)
+
+    def test_orbit_is_default_fill(self):
+        self.assertEqual(pose.preset_cardinal(), ["front", "right", "back", "left"])
+        modules = pose.default_modules()
+        self.assertEqual(len(modules), 6)
+        yaws = [pose.orbit_yaw_pitch(m, 0.0)[0] for m in modules]
+        self.assertEqual(yaws, pose.ORBIT_YAWS)
+
+    def test_trio_yaw_steps(self):
+        yaws = [pose.module_yaw_pitch(m, 0.0)[0] for m in pose.preset_trio()]
+        self.assertEqual(yaws, [0.0, 45.0, 315.0])
+
+    def test_remove_compacts(self):
+        modules = ["front", "right", "back", "left"]
+        self.assertIsNone(pose.remove_at(modules, 1))
+        self.assertEqual(modules, ["front", "back", "left"])
+
+    def test_heading_turns_equator_not_top(self):
+        yaw, pitch = pose.module_yaw_pitch("front", 90.0)
+        self.assertAlmostEqual(yaw, 90.0)
+        self.assertEqual(pitch, 0.0)
+        top_yaw, top_pitch = pose.module_yaw_pitch("top", 90.0)
+        self.assertEqual(top_yaw, 0.0)
+        self.assertEqual(top_pitch, 90.0)
+
+    def test_disabled_slots_keep_center(self):
+        povs = pose.build_povs(
+            pose.preset_trio(),
+            origin=(0.0, 1.0, 0.0),
+            size=(1.0, 2.0, 1.0),
+            fov=35.0,
+            front_heading_deg=0.0,
+            aspect=1.5,
+            installed_slots=6,
+        )
+        enabled = [p for p in povs if p["was_enabled"]]
+        self.assertEqual(len(enabled), 3)
+        self.assertAlmostEqual(enabled[0]["perspective_center"]["x"], 1.0 / 6.0)
+        self.assertFalse(povs[3]["was_enabled"])
+        self.assertEqual(povs[5]["perspective_center"], {"x": 0.5, "y": 0.5})
+
+    def test_disabled_slot_ignores_non_dict(self):
+        povs = pose.build_povs(
+            ["front"],
+            origin=(0.0, 0.0, 0.0),
+            size=(1.0, 1.0, 1.0),
+            fov=40.0,
+            front_heading_deg=0.0,
+            aspect=1.0,
+            installed_slots=2,
+            disabled_poses=[None, None],
+        )
+        self.assertEqual(povs[1]["position"], {"x": 0.0, "y": 0.0, "z": 0.0})
+        self.assertFalse(povs[1]["was_enabled"])
+
+    def test_apply_does_not_call_restore_or_generate(self):
+        init_path = os.path.join(os.path.dirname(__file__), "__init__.py")
+        with open(init_path, encoding="utf-8") as f:
+            src = f.read()
+        start = src.index("def apply_orbit")
+        end = src.index("def refit_orbit")
+        body = src[start:end]
+        self.assertNotIn("restore_povs", body)
+        self.assertNotIn("restore_view_camera_povs", body)
+        self.assertNotIn("apply_slot_pov", body)
+        self.assertNotIn("apply_view_camera_slot_pov", body)
+        self.assertNotIn("trigger_texture_generation", body)
+        self.assertNotIn("trigger_3d_generation", body)
+        self.assertIn("snap_povs", body)
+        self.assertIn("get_selected_meshes_bounds", body)
+
+
+if __name__ == "__main__":
+    unittest.main()
