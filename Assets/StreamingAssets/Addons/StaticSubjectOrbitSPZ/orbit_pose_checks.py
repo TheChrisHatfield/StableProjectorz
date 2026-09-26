@@ -48,6 +48,18 @@ class OrbitPoseChecks(unittest.TestCase):
         self.assertLess(dist, sphere)
         self.assertGreater(dist, 0.25)
 
+    def test_apply_frames_full_image_not_one_column(self):
+        size = (0.6, 1.8, 0.3)
+        fov = 40.0
+        angles = [(y, 0.0) for y in (0.0, 60.0, 120.0, 180.0, 240.0, 300.0)]
+        full = pose.orbit_distance(size, fov, 1, aspect=1.0, angles=angles)
+        column = pose.orbit_distance(size, fov, 6, aspect=1.0, angles=angles)
+        self.assertLess(full, column)
+        path = __file__.replace("orbit_pose_checks.py", "orbit_pose.py")
+        with open(path, encoding="utf-8") as handle:
+            src = handle.read()
+        self.assertIn("orbit_distance(size, fov, 1, aspect, padding, angles=angles)", src)
+
     def test_seventh_module_refused(self):
         modules = pose.preset_orbit()
         self.assertEqual(pose.append_module(modules, "front"), "already 6")
