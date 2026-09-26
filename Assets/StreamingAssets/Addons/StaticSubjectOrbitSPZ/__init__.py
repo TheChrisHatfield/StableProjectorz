@@ -251,28 +251,31 @@ def remove_catalog_module() -> None:
     _sync_dial()
 
 
-def use_cardinal() -> None:
-    global _modules
-    _modules = pose.preset_cardinal()
+def _replace_modules(modules: List[str]) -> None:
+    global _modules, _locked
+    before = list(_modules)
+    locked_before = _locked
+    _modules = list(modules)
+    _locked = 0
     _refresh_module_line()
-    _set("status", "Cardinal (not written until Apply)")
+    if apply_orbit():
+        return
+    _modules = before
+    _locked = locked_before
+    _refresh_module_line()
     _sync_dial()
+
+
+def use_cardinal() -> None:
+    _replace_modules(pose.preset_cardinal())
 
 
 def use_orbit() -> None:
-    global _modules
-    _modules = pose.preset_orbit()
-    _refresh_module_line()
-    _set("status", "Orbit 60 x 6 (not written until Apply)")
-    _sync_dial()
+    _replace_modules(pose.preset_orbit())
 
 
 def use_trio() -> None:
-    global _modules
-    _modules = pose.preset_trio()
-    _refresh_module_line()
-    _set("status", "Trio (not written until Apply)")
-    _sync_dial()
+    _replace_modules(pose.preset_trio())
 
 
 def _aspect_from(snap: dict) -> float:
