@@ -187,6 +187,9 @@ namespace spz {
 	    }
 
 	    void LateUpdate_PrntHints_maybe(){
+	        // Only on a count change. While the count stays above 2 this used to call
+	        // ShowStatusText every frame with the progress bar hidden, so Generate never kept its bar.
+	        if (_prevSliderValue == _wantedNumCams) { return; }
 	        if(_prevSliderValue == 1  && _wantedNumCams == 2){//incremented from 1 to 2, so, show tooltip.
 	            string msg = "Arrange numbers to cover more pixels.   Zoom, drag, rotate to capture different sides.  Avoid overlap."
 	                    +"\nPut 'variants, strong shadows' into Negative Prompt.   Increase resolution.   Press 'Blend Cams' to adjust.";

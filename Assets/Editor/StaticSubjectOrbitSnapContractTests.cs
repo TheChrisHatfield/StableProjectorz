@@ -54,6 +54,8 @@ public sealed class StaticSubjectOrbitSnapContractTests {
 		Assert.That(leave, Does.Not.Contain("ApplyCurrentDefaultPinLayout"));
 		string toggled = MethodBody(src, "void OnViewCamera_Toggled");
 		Assert.That(toggled, Does.Not.Contain("StopEditMode"));
+		string hints = MethodBody(src, "void LateUpdate_PrntHints_maybe");
+		Assert.That(hints, Does.Contain("if (_prevSliderValue == _wantedNumCams) { return; }"));
 	}
 
 	[Test]
