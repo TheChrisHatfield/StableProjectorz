@@ -39,11 +39,14 @@ class OrbitPoseChecks(unittest.TestCase):
         self.assertEqual(pose.perspective_center(1, 3), (0.5, 0.5))
         self.assertEqual(pose.perspective_center(2, 3), (5.0 / 6.0, 0.5))
 
-    def test_distance_at_least_padded_framing(self):
-        size = (2.0, 3.0, 1.0)
+    def test_distance_fits_bounds_tighter_than_sphere(self):
+        size = (2.0, 4.0, 1.0)
         fov = 40.0
-        dist = pose.orbit_distance(size, fov, 4, aspect=1.0)
-        self.assertGreaterEqual(dist, pose.framing_distance(size, fov) * pose.PADDING - 1e-6)
+        angles = [(0.0, 0.0), (90.0, 0.0), (180.0, 0.0), (270.0, 0.0)]
+        dist = pose.orbit_distance(size, fov, 4, aspect=1.0, angles=angles)
+        sphere = pose.column_distance(size, fov, 4, 1.0)
+        self.assertLess(dist, sphere)
+        self.assertGreater(dist, 0.25)
 
     def test_seventh_module_refused(self):
         modules = pose.preset_orbit()

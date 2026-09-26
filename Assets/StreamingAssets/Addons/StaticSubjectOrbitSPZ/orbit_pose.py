@@ -6,7 +6,7 @@ import math
 from typing import Iterable, List, Sequence, Tuple
 
 MAX_SLOTS = 6
-PADDING = 1.15
+PADDING = 1.02
 FOV_MIN = 1.0
 FOV_MAX = 179.0
 
@@ -65,10 +65,79 @@ def column_distance(size: Sequence[float], vertical_fov_deg: float, count: int, 
     return radius / tan_c
 
 
-def orbit_distance(size: Sequence[float], vertical_fov_deg: float, count: int, aspect: float, padding: float = PADDING) -> float:
-    vertical = framing_distance(size, vertical_fov_deg) * float(padding)
-    horizontal = column_distance(size, vertical_fov_deg, count, aspect)
-    return max(vertical, horizontal)
+def _half_extents(size: Sequence[float], margin: float) -> Tuple[float, float, float]:
+    m = max(1.0, float(margin))
+    return (abs(float(size[0])) * 0.5 * m, abs(float(size[1])) * 0.5 * m, abs(float(size[2])) * 0.5 * m)
+
+
+def _corners(half: Tuple[float, float, float]) -> List[Vec3]:
+    hx, hy, hz = half
+    return [
+        (sx * hx, sy * hy, sz * hz)
+        for sx in (-1.0, 1.0)
+        for sy in (-1.0, 1.0)
+        for sz in (-1.0, 1.0)
+    ]
+
+
+def _tan_vertical(vertical_fov_deg: float) -> float:
+    tan_v = math.tan(math.radians(clamp_fov(vertical_fov_deg) * 0.5))
+    return tan_v if tan_v >= 1e-4 else 1e-4
+
+
+def _tan_column(vertical_fov_deg: float, count: int, aspect: float) -> float:
+    n = max(1, int(count))
+    tan_v = _tan_vertical(vertical_fov_deg)
+    aspect = max(1e-4, float(aspect))
+    tan_c = math.tan(math.atan(aspect * tan_v) / n)
+    return tan_c if tan_c >= 1e-4 else 1e-4
+
+
+def _camera_axes(yaw_deg: float, pitch_deg: float) -> Tuple[Vec3, Vec3, Vec3]:
+    offset = direction_on_sphere(yaw_deg, pitch_deg)
+    up = pivot_up_for_flight(offset)
+    rot = look_rotation((-offset[0], -offset[1], -offset[2]), up)
+    right = rotate_vector(rot, (1.0, 0.0, 0.0))
+    cam_up = rotate_vector(rot, (0.0, 1.0, 0.0))
+    return offset, right, cam_up
+
+
+def distance_to_fit_size(
+    size: Sequence[float],
+    vertical_fov_deg: float,
+    count: int,
+    aspect: float,
+    angles: Sequence[Tuple[float, float]],
+    margin: float = PADDING,
+    min_distance: float = 0.25,
+) -> float:
+    """Closest orbit that keeps every corner of the mesh bounds inside each capture column."""
+    corners = _corners(_half_extents(size, margin))
+    tan_v = _tan_vertical(vertical_fov_deg)
+    tan_c = _tan_column(vertical_fov_deg, count, aspect)
+    dist = float(min_distance)
+    for yaw, pitch in angles:
+        offset, right, cam_up = _camera_axes(yaw, pitch)
+        for corner in corners:
+            along = _dot(corner, offset)
+            need_h = abs(_dot(corner, right)) / tan_c + along
+            need_v = abs(_dot(corner, cam_up)) / tan_v + along
+            dist = max(dist, need_h, need_v)
+    return dist
+
+
+def orbit_distance(
+    size: Sequence[float],
+    vertical_fov_deg: float,
+    count: int,
+    aspect: float,
+    padding: float = PADDING,
+    angles: Sequence[Tuple[float, float]] | None = None,
+) -> float:
+    if not angles:
+        angles = [(yaw, 0.0) for yaw in (0.0, 45.0, 90.0, 135.0)]
+        angles.extend([(0.0, 90.0), (0.0, -90.0)])
+    return distance_to_fit_size(size, vertical_fov_deg, count, aspect, angles, margin=padding)
 
 
 def _norm(v: Vec3) -> Vec3:
@@ -254,7 +323,8 @@ def build_povs(
     if count < 1 or count > MAX_SLOTS:
         raise ValueError("module count must be 1..6")
     slots = max(count, min(MAX_SLOTS, int(installed_slots)))
-    dist = orbit_distance(size, fov, count, aspect, padding)
+    angles = [orbit_yaw_pitch(modules[i], front_heading_deg) for i in range(count)]
+    dist = orbit_distance(size, fov, count, aspect, padding, angles=angles)
     fov_v = clamp_fov(fov)
     disabled = list(disabled_poses or [])
     povs = []
