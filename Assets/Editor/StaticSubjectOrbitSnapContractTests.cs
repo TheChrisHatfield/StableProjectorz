@@ -14,7 +14,8 @@ public sealed class StaticSubjectOrbitSnapContractTests {
 		Assert.That(src, Does.Contain("public bool RestoreViewCameraPovsFromJson(JArray povsArray)"));
 		Assert.That(src, Does.Contain("compensateByDistanceOffset: true"));
 		string body = MethodBody(src, "public bool SnapViewCameraPovsFromJson");
-		Assert.That(body, Does.Contain("orthographic = false"));
+		Assert.That(body, Does.Contain("InterruptCurrentFly"));
+		Assert.That(body, Does.Contain("CancelRestoreFieldOfView"));
 		Assert.That(body, Does.Contain("compensateByDistanceOffset: false"));
 		Assert.That(body, Does.Contain("ix >= slotCount || seen[ix]) return false"));
 		Assert.That(body, Does.Contain("GetViewCamera(i) == null) return false"));

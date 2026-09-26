@@ -438,6 +438,10 @@ namespace spz {
 			for (int i = 0; i < slotCount; i++) {
 				var vc = mgr.GetViewCamera(i);
 				var inf = byIndex[i];
+				if (vc.cameraFocus != null)
+					vc.cameraFocus.InterruptCurrentFly();
+				if (vc.fovMgr != null)
+					vc.fovMgr.CancelRestoreFieldOfView();
 				vc.transform.SetPositionAndRotation(inf.camera_pos, inf.camera_rot);
 				if (vc.myCamera != null)
 					vc.myCamera.orthographic = false;

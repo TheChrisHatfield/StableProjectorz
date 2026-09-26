@@ -46,9 +46,20 @@ namespace spz {
 	    }
 
 
+	    Coroutine _restoreFovCrtn;
+
 	    public void Restore_FieldOfView(float fov){
 	        if (Coroutines_MGR.instance == null || _viewCamera == null || _viewCamera.cameraFocus == null) { return; }
-	        Coroutines_MGR.instance.StartCoroutine( Restore_FOV_crtn(fov, _viewCamera.cameraFocus.restorationDur) );
+	        CancelRestoreFieldOfView();
+	        _restoreFovCrtn = Coroutines_MGR.instance.StartCoroutine( Restore_FOV_crtn(fov, _viewCamera.cameraFocus.restorationDur) );
+	    }
+
+	    /// <summary>Stop an in-progress FOV lerp so a synchronous snap is not overwritten on the next frame.</summary>
+	    public void CancelRestoreFieldOfView(){
+		    if (_restoreFovCrtn != null && Coroutines_MGR.instance != null) {
+			    Coroutines_MGR.instance.StopCoroutine(_restoreFovCrtn);
+		    }
+		    _restoreFovCrtn = null;
 	    }
 
 
@@ -65,6 +76,7 @@ namespace spz {
 	            if (elapsed01 >= 1f) { break; }
 	            yield return null;
 	        }
+	        _restoreFovCrtn = null;
 	    }
 
 	}
