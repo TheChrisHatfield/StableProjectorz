@@ -72,6 +72,9 @@ public sealed class RibbonTabStripOverflowScrollTests {
 			Assert.That(scroll.viewport.rect.width, Is.InRange(199f, 201f));
 			Assert.That(scroll.horizontal, Is.True, "row wider than the bar must scroll");
 			Assert.That(LayoutUtility.GetPreferredWidth(strip), Is.GreaterThan(scroll.viewport.rect.width));
+			var catcher = scroll.viewport.GetComponent<Image>();
+			Assert.That(catcher, Is.Not.Null, "empty gaps between tabs need a Graphic for mouse-wheel raycasts");
+			Assert.That(catcher.raycastTarget, Is.True);
 			var bar = scroll.viewport.Find("RibbonTabStripScrollbar");
 			Assert.That(bar, Is.Not.Null);
 			Assert.That(bar.gameObject.activeSelf, Is.True);

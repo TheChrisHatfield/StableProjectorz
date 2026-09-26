@@ -4143,15 +4143,39 @@ namespace spz {
 			// Stale early-return left ScrollRect.verticalScrollbar null after a shell rebuild —
 			// always re-wire when the live bar exists.
 			if (_listScrollbar != null && _listScrollbar.handleRect != null) {
-				if (scroll != null && !ReferenceEquals(scroll.verticalScrollbar, _listScrollbar)) {
+				if (scroll != null) {
 					scroll.verticalScrollbar = _listScrollbar;
 					scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
 					scroll.verticalScrollbarSpacing = 0f;
+					EnsureAddonListWheelCatcher(scroll);
 				}
 				return;
 			}
 			if (scroll != null)
 				EnsureListScrollbar(scroll);
+		}
+
+		/// <summary>
+		/// Wheel over empty padding between rows must hit a Graphic or the main viewport steals zoom.
+		/// Viewport already has a Mask Image; also cover the ScrollRect root for layout gutters.
+		/// </summary>
+		static void EnsureAddonListWheelCatcher(ScrollRect scroll) {
+			if (scroll == null) return;
+			if (scroll.scrollSensitivity < 24f)
+				scroll.scrollSensitivity = 40f;
+			var rootImg = scroll.GetComponent<Image>();
+			if (rootImg == null)
+				rootImg = scroll.gameObject.AddComponent<Image>();
+			if (rootImg.sprite == null)
+				rootImg.sprite = UiRuntimeSprites.SolidRect;
+			if (rootImg.color.a > 0.05f)
+				rootImg.color = new Color(0f, 0f, 0f, 0.01f);
+			rootImg.raycastTarget = true;
+			if (scroll.viewport != null) {
+				var vpImg = scroll.viewport.GetComponent<Image>();
+				if (vpImg != null)
+					vpImg.raycastTarget = true;
+			}
 		}
 
 		Scrollbar EnsureListScrollbar(ScrollRect scroll) {
@@ -4172,6 +4196,7 @@ namespace spz {
 			scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
 			scroll.verticalScrollbarSpacing = 0f;
 			_listScrollbar = bar;
+			EnsureAddonListWheelCatcher(scroll);
 			return bar;
 		}
 

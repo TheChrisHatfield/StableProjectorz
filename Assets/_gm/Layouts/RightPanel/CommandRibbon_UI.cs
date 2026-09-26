@@ -238,6 +238,7 @@ namespace spz {
 				    scroll.horizontalNormalizedPosition = 0f;
 			    }
 			    SetRibbonTabStripScrollbarVisible(viewport, scroll, false);
+			    EnsureRibbonTabStripWheelCatcher(viewport);
 			    LayoutRebuilder.ForceRebuildLayoutImmediate(strip);
 			    return;
 		    }
@@ -262,6 +263,7 @@ namespace spz {
 			    scroll.scrollSensitivity = 28f;
 		    }
 		    SetRibbonTabStripScrollbarVisible(viewport, scroll, true);
+		    EnsureRibbonTabStripWheelCatcher(viewport);
 		    LayoutRebuilder.ForceRebuildLayoutImmediate(strip);
 		    if (scroll != null)
 			    scroll.horizontalNormalizedPosition = keepH;
@@ -299,7 +301,62 @@ namespace spz {
 		    scroll.inertia = false;
 		    scroll.scrollSensitivity = 28f;
 		    EnsureRibbonTabStripScrollbar(vp, scroll);
+		    EnsureRibbonTabStripWheelCatcher(vp);
 		    return vp;
+	    }
+
+	    /// <summary>
+	    /// Empty gaps between tab cells have no Graphic, so EventSystem misses the strip and the
+	    /// viewport camera steals the wheel. A transparent Image on the overflow viewport gives the
+	    /// ScrollRect a wide mouse-wheel hit target across the whole right-panel tab bar.
+	    /// </summary>
+	    static void EnsureRibbonTabStripWheelCatcher(RectTransform viewport) {
+		    if (viewport == null) return;
+		    var img = viewport.GetComponent<Image>();
+		    if (img == null)
+			    img = viewport.gameObject.AddComponent<Image>();
+		    if (img.sprite == null)
+			    img.sprite = UiRuntimeSprites.SolidRect;
+		    // RectMask2D does not need alpha; keep nearly clear so chrome stays authored.
+		    if (img.color.a > 0.05f)
+			    img.color = new Color(0f, 0f, 0f, 0.01f);
+		    img.raycastTarget = true;
+		    var scroll = viewport.GetComponent<ScrollRect>();
+		    if (scroll != null && scroll.scrollSensitivity < 24f)
+			    scroll.scrollSensitivity = 28f;
+	    }
+
+	    /// <summary>Keep a Tab-cycled (or Shift+digit) strip cell inside the overflow viewport.</summary>
+	    static void RevealRibbonTabInStripScroll(TabsGroupElem_UI tab) {
+		    if (tab == null) return;
+		    var tabRt = tab.transform as RectTransform;
+		    if (tabRt == null) return;
+		    var scroll = tab.GetComponentInParent<ScrollRect>();
+		    if (scroll == null || !scroll.horizontal || scroll.content == null || scroll.viewport == null)
+			    return;
+		    RectTransform content = scroll.content;
+		    RectTransform viewport = scroll.viewport;
+		    float contentW = content.rect.width;
+		    float viewW = viewport.rect.width;
+		    if (contentW <= viewW + 0.5f) return;
+
+		    Bounds b = RectTransformUtility.CalculateRelativeRectTransformBounds(content, tabRt);
+		    float tabLeft = b.min.x;
+		    float tabRight = b.max.x;
+		    float scrollable = contentW - viewW;
+		    if (scrollable < 0.5f) return;
+		    // content is left-anchored; ScrollRect stores offset as negative anchoredPosition.x when scrolled right.
+		    float x = -content.anchoredPosition.x;
+		    float viewLeft = x;
+		    float viewRight = x + viewW;
+		    const float pad = 8f;
+		    if (tabLeft < viewLeft + pad)
+			    x = Mathf.Max(0f, tabLeft - pad);
+		    else if (tabRight > viewRight - pad)
+			    x = Mathf.Min(scrollable, tabRight + pad - viewW);
+		    else
+			    return;
+		    scroll.horizontalNormalizedPosition = Mathf.Clamp01(x / scrollable);
 	    }
 
 	    static void EnsureRibbonTabStripScrollbar(RectTransform viewport, ScrollRect scroll) {
@@ -675,23 +732,43 @@ namespace spz {
 			    }
 		    }
 	        if(KeyMousePenInput.isSomeInputFieldActive()){ return;} //maybe typing some exclamation mark etc.
-	        if (KeyMousePenInput.isKey_Shift_pressed() == false){ return; }
 	        EnsureTabGroupResolved();
 	        if (_tabGroup == null) return; // TabsGroup_UI may not be found at init; avoid NullReferenceException on Shift+1..9
-	        if (Input.GetKeyDown(KeyCode.Alpha1)){ _tabGroup.SwitchTab("art list"); }
-	        if (Input.GetKeyDown(KeyCode.Alpha2)){ _tabGroup.SwitchTab("art bg list"); }
-	        if (Input.GetKeyDown(KeyCode.Alpha3)){ _tabGroup.SwitchTab("mesh"); }
-	        if (Input.GetKeyDown(KeyCode.Alpha4)){ _tabGroup.SwitchTab("controlnet"); }
-	        if (Input.GetKeyDown(KeyCode.Alpha5)){ _tabGroup.SwitchTab("paint"); }
+
+	        // Tab / Shift+Tab: cycle every strip tab (Art, Mesh, Paint, ControlNet, add-ons) in visual order.
+	        // Prompt fields keep Tab for their own swap via isSomeInputFieldActive above.
+	        if (Input.GetKeyDown(KeyCode.Tab)) {
+		        int delta = KeyMousePenInput.isKey_Shift_pressed() ? -1 : 1;
+		        var selected = _tabGroup.TryCycleActiveTab(delta);
+		        if (selected != null)
+			        RevealRibbonTabInStripScroll(selected);
+		        return;
+	        }
+
+	        if (KeyMousePenInput.isKey_Shift_pressed() == false){ return; }
+	        string jump = null;
+	        if (Input.GetKeyDown(KeyCode.Alpha1)) jump = "art list";
+	        else if (Input.GetKeyDown(KeyCode.Alpha2)) jump = "art bg list";
+	        else if (Input.GetKeyDown(KeyCode.Alpha3)) jump = "mesh";
+	        else if (Input.GetKeyDown(KeyCode.Alpha4)) jump = "controlnet";
+	        else if (Input.GetKeyDown(KeyCode.Alpha5)) jump = "paint";
 	        // Shift+6..9: add-ons in stable order (folder id, ordinal case-insensitive sort)
-	        int addonIdx = 6;
-	        for (int i = 0; i < _addonIdsShortcutOrder.Count && addonIdx <= 9; i++) {
-	            string addonId = _addonIdsShortcutOrder[i];
-	            if (string.IsNullOrEmpty(addonId)) continue;
-	            if (!_addonPanelsById.TryGetValue(addonId, out var shell) || shell == null || shell.gameObject == null) continue;
-	            if (Input.GetKeyDown(KeyCode.Alpha0 + addonIdx))
-		            _tabGroup.SwitchTab(AddonRibbonIntegration.TabIdForAddon(addonId));
-	            addonIdx++;
+	        if (jump == null) {
+		        int addonIdx = 6;
+		        for (int i = 0; i < _addonIdsShortcutOrder.Count && addonIdx <= 9; i++) {
+			        string addonId = _addonIdsShortcutOrder[i];
+			        if (string.IsNullOrEmpty(addonId)) continue;
+			        if (!_addonPanelsById.TryGetValue(addonId, out var shell) || shell == null || shell.gameObject == null) continue;
+			        if (Input.GetKeyDown(KeyCode.Alpha0 + addonIdx))
+				        jump = AddonRibbonIntegration.TabIdForAddon(addonId);
+			        addonIdx++;
+		        }
+	        }
+	        if (jump != null) {
+		        _tabGroup.SwitchTab(jump);
+		        var active = _tabGroup.GetActiveTabOrNull();
+		        if (active != null)
+			        RevealRibbonTabInStripScroll(active);
 	        }
 	    }
     

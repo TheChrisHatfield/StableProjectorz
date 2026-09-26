@@ -65,6 +65,12 @@ namespace spz {
 	        });
 	    }
 
+	    /// <summary>
+	    /// Re-align <see cref="_tabs"/> with the current tab-button sibling order (call after user drag-reorder so
+	    /// <see cref="OnTabClicked"/> hides the dividers of the real visual neighbors).
+	    /// </summary>
+	    public void SyncTabOrderFromStrip() => ReorderTabsByStripSiblingIndex();
+
 	    /// <summary>Transform under which tab buttons live (for adding runtime tabs so they appear in the ribbon).</summary>
 	    public Transform GetTabStripTransform(){
 	        if (_tabs != null && _tabs.Count > 0 && _tabs[0] != null)
@@ -96,6 +102,42 @@ namespace spz {
 		    if (tab == null) return false;
 		    SwitchTab(tabName);
 		    return true;
+	    }
+
+	    /// <summary>
+	    /// Cycle the selected strip tab by <paramref name="delta"/> (+1 forward, −1 back) in visual order.
+	    /// Includes built-in tabs and runtime add-on tabs. Returns the newly selected elem, or null.
+	    /// </summary>
+	    public TabsGroupElem_UI TryCycleActiveTab(int delta) {
+		    if (_tabs == null || _tabs.Count == 0 || delta == 0) return null;
+		    ReorderTabsByStripSiblingIndex();
+		    var live = new List<TabsGroupElem_UI>();
+		    foreach (var t in _tabs) {
+			    if (t == null || string.IsNullOrEmpty(t.title)) continue;
+			    if (!t.gameObject.activeInHierarchy) continue;
+			    live.Add(t);
+		    }
+		    if (live.Count == 0) return null;
+		    int cur = -1;
+		    for (int i = 0; i < live.Count; i++) {
+			    if (live[i].IsVisuallySelectedAsActiveTab()) { cur = i; break; }
+		    }
+		    if (cur < 0) cur = 0;
+		    int next = cur + (delta > 0 ? 1 : -1);
+		    if (next >= live.Count) next = 0;
+		    if (next < 0) next = live.Count - 1;
+		    live[next].Toggle(true);
+		    return live[next];
+	    }
+
+	    /// <summary>Currently highlighted strip tab, or null.</summary>
+	    public TabsGroupElem_UI GetActiveTabOrNull() {
+		    if (_tabs == null) return null;
+		    foreach (var t in _tabs) {
+			    if (t != null && t.IsVisuallySelectedAsActiveTab())
+				    return t;
+		    }
+		    return null;
 	    }
 
 	    /// <summary>Visible tab titles in list order (built-in + runtime add-on tabs).</summary>
