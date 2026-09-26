@@ -381,8 +381,10 @@ def register() -> None:
     _el["modules"] = _panel.add_text_input("Modules", _module_line(), read_only=True)
     _el["catalog"] = _panel.add_dropdown("Catalog", _catalog_ids(), 0)
     _el["remove_slot"] = _panel.add_slider("Remove slot", 1, pose.MAX_SLOTS, 1)
-    _panel.add_button("Add", "add_catalog_module")
-    _panel.add_button("Remove", "remove_catalog_module")
+    sign_row = _panel.add_inline_button_row()
+    sign_host = type(_panel)(_panel._client, sign_row, ADDON_ID) if sign_row else _panel
+    sign_host.add_button("+", "add_catalog_module", compact=True, tooltip="Add angle")
+    sign_host.add_button("−", "remove_catalog_module", compact=True, tooltip="Remove angle")
     _panel.add_button("Cardinal", "use_cardinal")
     _panel.add_button("Orbit", "use_orbit")
     _panel.add_button("Trio", "use_trio")

@@ -747,7 +747,7 @@ namespace spz {
 				"spz.cmd.trigger_3d_generation", "spz.cmd.trigger_texture_generation",
 			};
 			var ui = new JArray {
-				"spz.ui.add_button", "spz.ui.add_art_icon", "spz.ui.add_art_icon_row", "spz.ui.add_dropdown", "spz.ui.add_foldout", "spz.ui.add_host_sections",
+				"spz.ui.add_button", "spz.ui.add_inline_button_row", "spz.ui.add_art_icon", "spz.ui.add_art_icon_row", "spz.ui.add_dropdown", "spz.ui.add_foldout", "spz.ui.add_host_sections",
 				"spz.ui.add_slider", "spz.ui.add_text_input", "spz.ui.add_toggle",
 				"spz.ui.collapse_foldout",
 				"spz.ui.attach_viewport_axis_gizmo",
@@ -2596,12 +2596,25 @@ namespace spz {
 						string panelIdParam = @params["panel_id"]?.ToString() ?? "";
 						string label = @params["label"]?.ToString() ?? "Button";
 						string callbackName = @params["callback"]?.ToString() ?? "";
-						string buttonId = uiMgr.AddButton(addonId, panelIdParam, label, callbackName, @params["tooltip"]?.ToString());
+						bool compact = @params["compact"]?.ToObject<bool>() ?? false;
+						string buttonId = uiMgr.AddButton(addonId, panelIdParam, label, callbackName, @params["tooltip"]?.ToString(), compact);
 						if (buttonId != null) {
 							result["success"] = true;
 							result["button_id"] = buttonId;
 						} else {
 							result["error"] = "Failed to create button";
+						}
+						break;
+
+					case "spz.ui.add_inline_button_row":
+						addonId = @params["addon_id"]?.ToString() ?? "";
+						panelIdParam = @params["panel_id"]?.ToString() ?? "";
+						string inlineRowId = uiMgr.AddInlineButtonRow(addonId, panelIdParam);
+						if (inlineRowId != null) {
+							result["success"] = true;
+							result["element_id"] = inlineRowId;
+						} else {
+							result["error"] = "Failed to create button row";
 						}
 						break;
 

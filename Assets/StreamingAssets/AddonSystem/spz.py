@@ -1382,13 +1382,24 @@ class Panel:
             params["tooltip"] = str(tooltip)
         return params
 
-    def add_button(self, label, callback, tooltip=""):
-        """Add a button to this panel"""
+    def add_inline_button_row(self):
+        """Horizontal row for compact square buttons. Returns the row element id."""
+        result = self._client._send_request("spz.ui.add_inline_button_row", {
+            "addon_id": self._addon_id,
+            "panel_id": self._panel_id,
+        })
+        if result.get("success", False):
+            return result.get("element_id")
+        return None
+
+    def add_button(self, label, callback, tooltip="", compact=False):
+        """Add a button to this panel. ``compact`` is a small square for a short mark such as + or −."""
         result = self._client._send_request("spz.ui.add_button", self._with_tooltip({
             "addon_id": self._addon_id,
             "panel_id": self._panel_id,
             "label": label,
-            "callback": callback
+            "callback": callback,
+            "compact": bool(compact),
         }, tooltip))
         if result.get("success", False):
             return result.get("button_id")

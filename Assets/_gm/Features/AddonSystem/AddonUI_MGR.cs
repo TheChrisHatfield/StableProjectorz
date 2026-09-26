@@ -1114,7 +1114,31 @@ namespace spz {
 		/// <summary>
 		/// Adds a button to a panel
 		/// </summary>
-		public string AddButton(string addonId, string panelId, string label, string callbackName, string tooltip = null) {
+		public string AddInlineButtonRow(string addonId, string panelId) {
+			GameObject panelObj = FindUIElement(panelId);
+			if (panelObj == null) return null;
+			panelObj = ResolveAddonWidgetParent(panelObj);
+			if (panelObj == null) return null;
+			var row = new GameObject("InlineButtonRow");
+			row.transform.SetParent(panelObj.transform, false);
+			var le = row.AddComponent<LayoutElement>();
+			le.preferredHeight = 32f;
+			le.minHeight = 32f;
+			le.flexibleWidth = 1f;
+			var layout = row.AddComponent<HorizontalLayoutGroup>();
+			layout.spacing = 6f;
+			layout.childAlignment = TextAnchor.MiddleLeft;
+			layout.childControlWidth = true;
+			layout.childControlHeight = true;
+			layout.childForceExpandWidth = false;
+			layout.childForceExpandHeight = false;
+			if (_addonUIElements.ContainsKey(addonId))
+				_addonUIElements[addonId].Add(row);
+			SpzUiThemeOps.ApplyToAddonUiRoot(row);
+			return row.GetInstanceID().ToString();
+		}
+
+		public string AddButton(string addonId, string panelId, string label, string callbackName, string tooltip = null, bool compact = false) {
 			GameObject panelObj = FindUIElement(panelId);
 			if (panelObj == null) {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
@@ -1196,6 +1220,8 @@ namespace spz {
 			if (_addonUIElements.ContainsKey(addonId)) {
 				_addonUIElements[addonId].Add(buttonObj);
 			}
+			if (compact)
+				ApplyCompactSquareButton(buttonObj);
 			SpzUiThemeOps.ApplyToAddonUiRoot(buttonObj);
 			AttachAddonTooltip(buttonObj, tooltip);
 
@@ -1205,6 +1231,27 @@ namespace spz {
 				_uiElementValues[buttonId] = label;
 			}
 			return buttonId;
+		}
+
+		static void ApplyCompactSquareButton(GameObject buttonObj) {
+			const float side = 28f;
+			var le = buttonObj.GetComponent<LayoutElement>();
+			if (le == null)
+				le = buttonObj.AddComponent<LayoutElement>();
+			le.preferredWidth = side;
+			le.preferredHeight = side;
+			le.minWidth = side;
+			le.minHeight = side;
+			le.flexibleWidth = 0f;
+			le.flexibleHeight = 0f;
+			var rt = buttonObj.GetComponent<RectTransform>();
+			if (rt != null)
+				rt.sizeDelta = new Vector2(side, side);
+			var tmp = buttonObj.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+			if (tmp != null) {
+				tmp.fontSize = 18;
+				tmp.alignment = TMPro.TextAlignmentOptions.Center;
+			}
 		}
 
 		/// <summary>
