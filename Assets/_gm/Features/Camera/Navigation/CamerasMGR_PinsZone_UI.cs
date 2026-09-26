@@ -539,6 +539,13 @@ namespace spz {
 		    for (int i = 0; i < _pinLockedToMesh.Length; ++i) { _pinLockedToMesh[i] = null; }
 	    }
 
+	    /// <summary>
+	    /// Orbit snap only. A mesh lock keeps the digit off the column even after the perspective center is set.
+	    /// </summary>
+	    public void ReleasePinMeshLocks() {
+		    ClearAllPinMeshLocks();
+	    }
+
 	    void ClearPinLocksForMesh(SD_3D_Mesh mesh) {
 		    if (mesh == null) { return; }
 		    EnsurePinLockArray();

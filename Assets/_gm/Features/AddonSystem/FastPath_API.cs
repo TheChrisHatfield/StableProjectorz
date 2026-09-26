@@ -456,6 +456,7 @@ namespace spz {
 				CamerasMGR_PinsZone_UI.instance?.RepositionPinUIFromPovData(i);
 			}
 			CamerasMGR_PinsZone_UI.instance?.StopPinLayoutLerp();
+			CamerasMGR_PinsZone_UI.instance?.ReleasePinMeshLocks();
 			UserCameras_MGR._Act_OnFovChanged?.Invoke(sharedFov);
 			for (int i = 0; i < slotCount; i++) {
 				var vc = mgr.GetViewCamera(i);
