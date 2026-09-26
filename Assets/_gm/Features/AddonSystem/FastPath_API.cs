@@ -453,9 +453,9 @@ namespace spz {
 					sharedFov = inf.camera_fov;
 			}
 			if (!mgr.TryEnableExactlyActiveViewCameras(numEnabled)) return false;
-			mgr.TrySetCurrentViewCameraIndex(0);
 			MultiView_Ribbon_UI.instance?.LeaveEditModeForOrbitSnap(numEnabled);
 			mgr.EnsureEnabledViewCamerasInLiveHierarchy();
+			mgr.TrySetCurrentViewCameraIndex(0);
 			for (int i = 0; i < slotCount; i++) {
 				mgr.GetViewCamera(i).Set_ProjMat_center(byIndex[i].perspectiveCenter01);
 				CamerasMGR_PinsZone_UI.instance?.RepositionPinUIFromPovData(i);

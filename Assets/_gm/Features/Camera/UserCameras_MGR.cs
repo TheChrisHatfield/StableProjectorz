@@ -169,9 +169,13 @@ namespace spz {
 		    if (index < 0 || index >= _viewCameras.Count) {
 			    return false;
 		    }
-		    if (_viewCameras[index] == null || !_viewCameras[index].gameObject.activeInHierarchy) {
-			    return false;
-		    }
+		    var cam = _viewCameras[index];
+		    if (cam == null) { return false; }
+		    if (!cam.gameObject.activeInHierarchy && cam.gameObject.activeSelf)
+			    EnsureEnabledViewCamerasInLiveHierarchy();
+		    if (!cam.gameObject.activeInHierarchy) { return false; }
+		    _navLockedCameraIx = -1;
+		    _navLockOwner = null;
 		    SetCurrViewCamera(index);
 		    if (OrbitCaptureHidesExtraViews)
 			    SyncOrbitCaptureCameraEnabled();
@@ -255,10 +259,13 @@ namespace spz {
     /// Falls back to perspective-center Voronoi, then pin screen distance (OG).
     /// While a nav lock is held, returns that camera so drag/move cannot jump to a neighbor.
     /// </summary>
-    public View_UserCamera NearestToCursor(){
+	    public View_UserCamera NearestToCursor(){
 		    if (_viewCameras == null || _viewCameras.Count == 0) {
 			    return _curr_viewCamera;
 		    }
+		    // The number pad locked this camera. Cursor columns must not switch it.
+		    if (OrbitCaptureHidesExtraViews && _curr_viewCamera != null)
+			    return _curr_viewCamera;
 		    if (_navLockedCameraIx >= 0 && _navLockedCameraIx < _viewCameras.Count) {
 			    var locked = _viewCameras[_navLockedCameraIx];
 			    if (locked != null && locked.gameObject.activeInHierarchy) {
