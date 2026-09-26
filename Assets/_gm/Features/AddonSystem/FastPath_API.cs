@@ -453,6 +453,7 @@ namespace spz {
 					sharedFov = inf.camera_fov;
 			}
 			if (!mgr.TryEnableExactlyActiveViewCameras(numEnabled)) return false;
+			mgr.TrySetCurrentViewCameraIndex(0);
 			MultiView_Ribbon_UI.instance?.LeaveEditModeForOrbitSnap(numEnabled);
 			mgr.EnsureEnabledViewCamerasInLiveHierarchy();
 			for (int i = 0; i < slotCount; i++) {
@@ -461,6 +462,9 @@ namespace spz {
 			}
 			CamerasMGR_PinsZone_UI.instance?.StopPinLayoutLerp();
 			CamerasMGR_PinsZone_UI.instance?.ReleasePinMeshLocks();
+			UserCameras_MGR.OrbitCaptureHidesExtraViews = true;
+			mgr.SyncOrbitCaptureCameraEnabled();
+			CamerasMGR_PinsZone_UI.instance?.SetOrbitPinsHidden(true);
 			UserCameras_MGR._Act_OnFovChanged?.Invoke(sharedFov);
 			for (int i = 0; i < slotCount; i++) {
 				var vc = mgr.GetViewCamera(i);

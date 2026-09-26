@@ -33,6 +33,9 @@ public sealed class StaticSubjectOrbitSnapContractTests {
 		Assert.That(body, Does.Contain("EnsureEnabledViewCamerasInLiveHierarchy"));
 		Assert.That(body, Does.Contain("StopPinLayoutLerp"));
 		Assert.That(body, Does.Contain("ReleasePinMeshLocks"));
+		Assert.That(body, Does.Contain("OrbitCaptureHidesExtraViews = true"));
+		Assert.That(body, Does.Contain("SyncOrbitCaptureCameraEnabled"));
+		Assert.That(body, Does.Contain("SetOrbitPinsHidden(true)"));
 		Assert.That(body, Does.Not.Contain("ApplyCurrentDefaultPinLayout"));
 		Assert.That(body, Does.Not.Contain("Restore_CamerasPlacements"));
 		Assert.That(body, Does.Not.Contain("_Act_OnRestoreCameraPlacements"));

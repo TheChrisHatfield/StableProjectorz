@@ -45,7 +45,8 @@ HELP = (
     "Sort / Order-pins replaces the column centers. Re-fit after that too. "
     "Re-fit after changing Stable Diffusion width or height. "
     "A reference-only unit does not carry the orbit. "
-    "After Apply, press the normal Generate button. Moving a view camera afterward does not move that generation."
+    "After Apply the viewport stays one view of the character. The other angles are used only when you press Generate Art. "
+    "Moving a view camera afterward does not move that generation."
 )
 
 _panel = None

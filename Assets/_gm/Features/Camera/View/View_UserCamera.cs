@@ -256,7 +256,13 @@ namespace spz {
 		        return;
 	        }
 	        Vector2 sizeFactor = Get_PerspectiveShift_SizeFactor();
-	        Vector2 perspCenterShift01 = (_projectionMat_center - Vector2.one * 0.5f) / sizeFactor + Vector2.one * 0.5f;
+	        Vector2 center = _projectionMat_center;
+	        if (UserCameras_MGR.OrbitCaptureHidesExtraViews
+	            && UserCameras_MGR.instance != null
+	            && ReferenceEquals(this, UserCameras_MGR.instance._curr_viewCamera)) {
+		        center = new Vector2(0.5f, 0.5f);
+	        }
+	        Vector2 perspCenterShift01 = (center - Vector2.one * 0.5f) / sizeFactor + Vector2.one * 0.5f;
 	        CameraTools.ShiftViewportCenter_ofProjMat(_camera, perspCenterShift01);
 	    }
 

@@ -271,6 +271,22 @@ namespace spz {
 	        if (_cameraPins == null || cameraIx < 0 || cameraIx >= _cameraPins.Count || _cameraPins[cameraIx] == null)
 		        return;
 	        _cameraPins[cameraIx].gameObject.SetActive(isOn);
+	        if (UserCameras_MGR.OrbitCaptureHidesExtraViews) {
+		        SetOrbitPinsHidden(true);
+	        }
+	    }
+
+	    /// <summary>Hide the numbered column pins while orbit capture stays off the viewport.</summary>
+	    public void SetOrbitPinsHidden(bool hidden) {
+		    if (_cameraPins == null) { return; }
+		    for (int i = 0; i < _cameraPins.Count; i++) {
+			    var pin = _cameraPins[i];
+			    if (pin == null) { continue; }
+			    var group = pin.GetComponent<CanvasGroup>();
+			    if (group == null) { continue; }
+			    if (hidden) { group.alpha = 0f; }
+			    group.blocksRaycasts = !hidden && pin.activeInHierarchy;
+		    }
 	    }
 
 	    void OnCameraPlacements_Restored(GenData2D genData){
@@ -312,6 +328,10 @@ namespace spz {
 
 	    void Update(){
 	        ResizeSelf_to_InnerViewport();
+	        if (UserCameras_MGR.OrbitCaptureHidesExtraViews) {
+		        SetOrbitPinsHidden(true);
+		        return;
+	        }
 	        UpdatePins_to_Locations();
 
 	        GrabPin_maybe();

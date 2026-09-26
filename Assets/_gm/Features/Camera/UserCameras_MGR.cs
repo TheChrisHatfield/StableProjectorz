@@ -35,6 +35,29 @@ namespace spz {
 	    /// <summary>Index of the camera that receives orbit/pan priority and drives primary view RT layering order expectations.</summary>
 	    public int CurrentViewCameraIndex => ix_currentViewCam >= 0 ? ix_currentViewCam : 0;
 	    public int numActiveViewCameras() => _viewCameras.Count(c => c != null && c.gameObject.activeSelf);
+
+	    /// <summary>
+	    /// Multi View Z: extra view cameras stay active for content and depth capture,
+	    /// but the viewport renders only the current camera as one full frame.
+	    /// </summary>
+	    public static bool OrbitCaptureHidesExtraViews;
+
+	    /// <summary>
+	    /// Editor view cameras auto-render when enabled. While the orbit is quiet, only the
+	    /// current camera stays enabled so the other angles do not draw columns on screen.
+	    /// </summary>
+	    public void SyncOrbitCaptureCameraEnabled() {
+		    for (int i = 0; i < _viewCameras.Count; i++) {
+			    var vc = _viewCameras[i];
+			    if (vc == null || vc.myCamera == null) { continue; }
+			    bool show = !OrbitCaptureHidesExtraViews || vc == _curr_viewCamera;
+#if UNITY_EDITOR
+			    vc.myCamera.enabled = show && vc.gameObject.activeInHierarchy;
+#else
+			    vc.myCamera.enabled = false;
+#endif
+		    }
+	    }
 	    public int ix_specificViewCam(View_UserCamera cam) => _viewCameras.IndexOf(cam);
 	    
 	    // For add-on system: get camera by index
@@ -464,10 +487,11 @@ namespace spz {
 	            bool clear = true;//Using this bool because 'i==0' might actually be inactive cam.
 
 	            for (int i=0; i<_viewCameras.Count; ++i){
-	                View_UserCamera vcam = _viewCameras[i];
-	                if (vcam == null || vcam.gameObject.activeInHierarchy==false){ continue; }
+	            View_UserCamera vcam = _viewCameras[i];
+	            if (vcam == null || vcam.gameObject.activeInHierarchy==false){ continue; }
+	            if (OrbitCaptureHidesExtraViews && vcam != _curr_viewCamera) { continue; }
 
-	                //clear both depth and Color. Because we want to clear the ID view-texture,  and the depth buffer.
+	            //clear both depth and Color. Because we want to clear the ID view-texture,  and the depth buffer.
 	                var flags =  clear? CameraClearFlags.Color : CameraClearFlags.Nothing;
 
 	                // NOTICE: don't ignore non-selected meshes. If they are active, it means we see their wireframe.
@@ -537,6 +561,7 @@ namespace spz {
 	        for (int i=0; i<_viewCameras.Count; ++i){
 	            View_UserCamera vcam = _viewCameras[i];
 	            if (vcam == null || vcam.gameObject.activeInHierarchy==false){ continue; }
+	            if (OrbitCaptureHidesExtraViews && vcam != _curr_viewCamera) { continue; }
             
 	            CameraClearFlags flags;
 	            flags =  clear? CameraClearFlags.Skybox : CameraClearFlags.Nothing;
