@@ -282,6 +282,19 @@ def remove_at(modules: List[str], index: int) -> str | None:
     return None
 
 
+def lock_after_remove(locked: int, removed: int, new_count: int) -> int:
+    """Keep the pad on the same camera after a slot is deleted and the rest shift down."""
+    if removed < locked:
+        locked -= 1
+    if new_count <= 0:
+        return 0
+    if locked >= new_count:
+        return new_count - 1
+    if locked < 0:
+        return 0
+    return locked
+
+
 def preset_cardinal() -> List[str]:
     return list(CARDINAL)
 

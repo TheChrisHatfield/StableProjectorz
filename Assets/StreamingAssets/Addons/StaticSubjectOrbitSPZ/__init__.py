@@ -233,20 +233,25 @@ def _remove_index() -> int:
 
 
 def remove_catalog_module() -> None:
+    global _locked
     if len(_modules) <= 1:
         _set("status", "keep one module")
         _show("Keep at least one module")
         return
     before = list(_modules)
-    reason = pose.remove_at(_modules, _remove_index())
+    locked_before = _locked
+    index = _remove_index()
+    reason = pose.remove_at(_modules, index)
     _refresh_module_line()
     if reason:
         _set("status", reason)
         _show(reason)
         return
+    _locked = pose.lock_after_remove(locked_before, index, len(_modules))
     if apply_orbit():
         return
     _modules[:] = before
+    _locked = locked_before
     _refresh_module_line()
     _sync_dial()
 

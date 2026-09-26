@@ -80,6 +80,10 @@ class OrbitPoseChecks(unittest.TestCase):
         modules = ["front", "right", "back", "left"]
         self.assertIsNone(pose.remove_at(modules, 1))
         self.assertEqual(modules, ["front", "back", "left"])
+        self.assertEqual(pose.lock_after_remove(3, 1, 3), 2)
+        self.assertEqual(pose.lock_after_remove(5, 2, 5), 4)
+        self.assertEqual(pose.lock_after_remove(1, 4, 5), 1)
+        self.assertEqual(pose.lock_after_remove(0, 0, 1), 0)
 
     def test_heading_turns_equator_not_top(self):
         yaw, pitch = pose.module_yaw_pitch("front", 90.0)
