@@ -243,17 +243,20 @@ def apply_orbit() -> None:
         _set("status", msg)
         _show(msg)
         return
-    povs = pose.build_povs(
-        _modules,
-        origin=(bounds["center"]["x"], bounds["center"]["y"], bounds["center"]["z"]),
-        size=(bounds["size"]["x"], bounds["size"]["y"], bounds["size"]["z"]),
-        fov=_read_fov(),
-        front_heading_deg=_read_heading(),
-        aspect=_aspect_from(snap),
-        installed_slots=installed,
-        disabled_poses=snap.get("povs") or [],
-    )
-    ok = _api().view_cameras.snap_povs(povs)
+    try:
+        povs = pose.build_povs(
+            _modules,
+            origin=(bounds["center"]["x"], bounds["center"]["y"], bounds["center"]["z"]),
+            size=(bounds["size"]["x"], bounds["size"]["y"], bounds["size"]["z"]),
+            fov=_read_fov(),
+            front_heading_deg=_read_heading(),
+            aspect=_aspect_from(snap),
+            installed_slots=installed,
+            disabled_poses=snap.get("povs") or [],
+        )
+        ok = _api().view_cameras.snap_povs(povs)
+    except Exception:
+        ok = False
     refresh_origin()
     if ok:
         msg = f"Wrote {len(_modules)} modules. Press Generate Art."

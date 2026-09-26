@@ -261,6 +261,12 @@ namespace spz {
 	        _pinsDefaults.ApplyCurrentDefaultPinLayout(povInfos);
 	    }
 
+	    /// <summary>Stop a pin-layout lerp so it cannot overwrite centers written by the orbit snap.</summary>
+	    public void StopPinLayoutLerp() {
+		    if (_pinsDefaults == null) { return; }
+		    _pinsDefaults.EnsureNotLerping();
+	    }
+
 	    void OnToggledViewCamera(int cameraIx, bool isOn){
 	        if (_cameraPins == null || cameraIx < 0 || cameraIx >= _cameraPins.Count || _cameraPins[cameraIx] == null)
 		        return;

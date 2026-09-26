@@ -389,12 +389,30 @@ namespace spz {
 	    }
 
 
+	    /// <summary>
+	    /// Put every enabled view camera back on the live parent. Edit mode parks the others under a
+	    /// disabled object, and <see cref="get_viewCams_PovInfos"/> then skips them. Does not exit edit mode.
+	    /// </summary>
+	    public void EnsureEnabledViewCamerasInLiveHierarchy() {
+		    if (_noEditMode_enabledGO == null) { return; }
+		    for (int i = 0; i < _viewCameras.Count; i++) {
+			    var vc = _viewCameras[i];
+			    if (vc == null || !vc.gameObject.activeSelf || vc.gameObject.activeInHierarchy) { continue; }
+			    vc.transform.SetParent(_noEditMode_enabledGO.transform, worldPositionStays: true);
+		    }
+	    }
+
+	    void ReparentAllViewCamerasToLiveRoot() {
+		    if (_noEditMode_enabledGO == null) { return; }
+		    for (int i = 0; i < _viewCameras.Count; ++i) {
+			    var vc = _viewCameras[i];
+			    if (vc == null) { continue; }
+			    vc.transform.SetParent(_noEditMode_enabledGO.transform, worldPositionStays: true);
+		    }
+	    }
+
 	    void OnStopEditMode( MultiView_StopEdit_Args howToStop ){
-	        for(int i=0; i<_viewCameras.Count; ++i){
-	            var vc = _viewCameras[i];
-	            if (vc == null) { continue; }
-	            vc.transform.SetParent(_noEditMode_enabledGO.transform, worldPositionStays:true);
-	        }
+	        ReparentAllViewCamerasToLiveRoot();
         
 	        if(howToStop.HasFlag(MultiView_StopEdit_Args.RestoreToPriorPositions)){
 	            //revert camera placements, to how they were before Editing began:

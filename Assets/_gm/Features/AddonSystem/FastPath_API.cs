@@ -450,10 +450,12 @@ namespace spz {
 			}
 			if (!mgr.TryEnableExactlyActiveViewCameras(numEnabled)) return false;
 			MultiView_Ribbon_UI.instance?.LeaveEditModeForOrbitSnap(numEnabled);
+			mgr.EnsureEnabledViewCamerasInLiveHierarchy();
 			for (int i = 0; i < slotCount; i++) {
 				mgr.GetViewCamera(i).Set_ProjMat_center(byIndex[i].perspectiveCenter01);
 				CamerasMGR_PinsZone_UI.instance?.RepositionPinUIFromPovData(i);
 			}
+			CamerasMGR_PinsZone_UI.instance?.StopPinLayoutLerp();
 			UserCameras_MGR._Act_OnFovChanged?.Invoke(sharedFov);
 			for (int i = 0; i < slotCount; i++) {
 				var vc = mgr.GetViewCamera(i);

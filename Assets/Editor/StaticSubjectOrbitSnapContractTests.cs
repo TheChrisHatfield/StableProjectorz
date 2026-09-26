@@ -29,6 +29,8 @@ public sealed class StaticSubjectOrbitSnapContractTests {
 		Assert.That(body, Does.Contain("depthCam.OnUpdateParams()"));
 		Assert.That(body, Does.Not.Contain("SetFieldOfView_allCameras"));
 		Assert.That(body, Does.Not.Contain("StartFOV_compensatedAdjustment"));
+		Assert.That(body, Does.Contain("EnsureEnabledViewCamerasInLiveHierarchy"));
+		Assert.That(body, Does.Contain("StopPinLayoutLerp"));
 		Assert.That(body, Does.Not.Contain("ApplyCurrentDefaultPinLayout"));
 		Assert.That(body, Does.Not.Contain("Restore_CamerasPlacements"));
 		Assert.That(body, Does.Not.Contain("_Act_OnRestoreCameraPlacements"));
