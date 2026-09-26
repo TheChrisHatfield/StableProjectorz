@@ -28,10 +28,18 @@ if not exist "%UNITY_EXE%" (echo ERROR: Unity not found at "%UNITY_EXE%". & paus
 if not defined SPZ_BUILD_ALLOW_UNITY_RUNNING (
     tasklist /FI "IMAGENAME eq Unity.exe" 2>nul | find /I "Unity.exe" >nul
     if not errorlevel 1 (
-        echo ERROR: Unity is already running. Close it before building.
-        echo This fallback does not delete Library\lock while the Editor is open.
-        pause
-        exit /b 1
+        echo Unity is already running. Closing Unity.exe, UnityCrashHandler64.exe, and UnityShaderCompiler.exe...
+        taskkill /F /IM Unity.exe /T >nul 2>&1
+        taskkill /F /IM UnityCrashHandler64.exe /T >nul 2>&1
+        taskkill /F /IM UnityShaderCompiler.exe /T >nul 2>&1
+        timeout /t 2 /nobreak >nul
+        tasklist /FI "IMAGENAME eq Unity.exe" 2>nul | find /I "Unity.exe" >nul
+        if not errorlevel 1 (
+            echo ERROR: Could not close Unity.exe. End it in Task Manager, then run the build again.
+            pause
+            exit /b 1
+        )
+        echo Unity closed. Continuing the build.
     )
 )
 if exist "%~dp0Library\lock" del /f /q "%~dp0Library\lock" 2>nul

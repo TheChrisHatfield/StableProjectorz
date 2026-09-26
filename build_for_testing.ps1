@@ -41,17 +41,41 @@ Write-Host "Log: $LogFile"
 Write-Host "Unity: $UnityExe"
 Write-Host ""
 
-# Refuse before any Library mutation. Deleting Library\lock while the Editor is open
-# drops the project lock and lets a second Unity attach to the same project.
+# An open Editor holds Library\lock. Stop it (and its helper processes) before
+# any Library mutation, then continue the build. Set SPZ_BUILD_ALLOW_UNITY_RUNNING=1
+# to leave an existing Editor running (the build may still fail on the lock).
 if (-not $env:SPZ_BUILD_ALLOW_UNITY_RUNNING) {
-    $unityProcs = Get-Process -Name "Unity" -ErrorAction SilentlyContinue
-    if ($unityProcs) {
-        Write-Host "ERROR: Unity is already running (PID(s): $(($unityProcs | ForEach-Object { $_.Id }) -join ', '))."
-        Write-Host "Close the Unity Editor (and any other Unity using this project), then run the build again."
-        Write-Host "Advanced: set env SPZ_BUILD_ALLOW_UNITY_RUNNING=1 to skip this check (build may still fail)."
+    $unityProcessNames = @("Unity", "UnityCrashHandler64", "UnityShaderCompiler")
+    $unityProcs = @(Get-Process -Name $unityProcessNames -ErrorAction SilentlyContinue)
+    if ($unityProcs.Count -gt 0) {
+        $detail = ($unityProcs | ForEach-Object { "$($_.ProcessName) PID $($_.Id)" }) -join ", "
+        Write-Host "Unity is already running: $detail"
+        Write-Host "Closing those process trees so the build can continue..."
+        # Stop-Process does not kill children. A surviving helper can keep Library\lock.
+        # Close Editor trees first, then any helpers that outlive the parent.
+        foreach ($editor in @($unityProcs | Where-Object { $_.ProcessName -eq "Unity" })) {
+            & taskkill.exe /F /T /PID $editor.Id 2>$null | Out-Null
+        }
+        $deadline = (Get-Date).AddSeconds(20)
+        do {
+            Start-Sleep -Milliseconds 400
+            $unityProcs = @(Get-Process -Name $unityProcessNames -ErrorAction SilentlyContinue)
+            if ($unityProcs.Count -gt 0) {
+                foreach ($left in $unityProcs) {
+                    & taskkill.exe /F /T /PID $left.Id 2>$null | Out-Null
+                }
+            }
+        } while ($unityProcs.Count -gt 0 -and (Get-Date) -lt $deadline)
+        $unityProcs = @(Get-Process -Name $unityProcessNames -ErrorAction SilentlyContinue)
+        if ($unityProcs.Count -gt 0) {
+            $still = ($unityProcs | ForEach-Object { "$($_.ProcessName) PID $($_.Id)" }) -join ", "
+            Write-Host "ERROR: Could not close Unity ($still). End it in Task Manager, then run the build again."
+            Write-Host ""
+            Wait-SpzBuildClose
+            exit 1
+        }
+        Write-Host "Unity closed. Continuing the build."
         Write-Host ""
-        Wait-SpzBuildClose
-        exit 1
     }
 }
 

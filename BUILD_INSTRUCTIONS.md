@@ -53,7 +53,7 @@ Use the Hub layout, for example: `C:\Program Files\Unity\Hub\Editor\6000.3.6f1\E
 
 | Symptom | What to do |
 |---------|------------|
-| “Unity is already running” | Close all Unity Editor windows and any stray `Unity.exe` in Task Manager, then retry. |
+| Unity was open when the build started | The script closes `Unity.exe` plus crash-handler and shader-compiler helpers, then continues. If a process will not die, end it in Task Manager and run the build again. Set `SPZ_BUILD_ALLOW_UNITY_RUNNING=1` to leave the Editor open (the build may still fail on `Library\lock`). |
 | Very short log, no `[BuildForTesting]` in `build_output.txt` | Project still open elsewhere or `Library` locked; close Unity and rebuild. |
 | “Unity … was not found” | Install the editor version from `ProjectVersion.txt` in Hub, or set `UNITY_EXE` / `build_for_testing.local.ps1`. |
 | IL2CPP / Bee errors in the log | Install **Windows Build Support (IL2CPP)** for that Unity version; free disk space; close the built `.exe` and rebuild. |
