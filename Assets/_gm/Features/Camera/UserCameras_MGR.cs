@@ -173,6 +173,8 @@ namespace spz {
 			    return false;
 		    }
 		    SetCurrViewCamera(index);
+		    if (OrbitCaptureHidesExtraViews)
+			    SyncOrbitCaptureCameraEnabled();
 		    return true;
 	    }
 

@@ -1418,6 +1418,14 @@ class Panel:
             return result.get("element_id")
         return None
 
+    def set_art_icon_face(self, element_id, face_color):
+        """Recolor an art-icon key. Hides the line glyph so the caption reads as the pad number."""
+        result = self._client._send_request("spz.ui.set_art_icon_face", {
+            "element_id": str(element_id),
+            "face_color": str(face_color or ""),
+        })
+        return bool(result.get("success", False))
+
     def set_art_icon_image(self, element_id, path):
         """Set an art-icon cell's preview from a local PNG path."""
         result = self._client._send_request("spz.ui.set_art_icon_image", {

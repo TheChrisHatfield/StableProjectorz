@@ -31,27 +31,24 @@ ADDON_ID = "StaticSubjectOrbitSPZ"
 ADDON_TITLE = "Multi View Z"
 
 HELP = (
-    "Select only the character. Hide or isolate other meshes. Generate uses that same selection. "
-    "A partial inpaint mask blanks other columns outside the txt2img Projections Masking path "
-    "(that path uses a white mask; a skybox or background image does not). "
-    "Projections Masking Generate is txt2img. The projected picture is the result. "
-    "Turn on depth, or Klein mesh-depth, so the orbit is in the control image. "
-    "Normals stay blank in the preview until Generate, which forces a three-frame render, "
-    "so a normals unit can still be the shot. Use a local connection, not Cloud Inference. "
-    "Leave depth blur at 0. Leave Ignore Depth or Normals off. Leave the depth preprocessor on None. "
-    "Leave Tileable off. Keep the skybox clear and no background image selected so Generate Art stays txt2img. "
-    "Press Generate Art, not Generate BG. "
-    "The multi-view FOV slider, orbit, pan, dolly, and focus move the cameras. Re-fit after using them. "
-    "Sort / Order-pins replaces the column centers. Re-fit after that too. "
-    "Re-fit after changing Stable Diffusion width or height. "
-    "A reference-only unit does not carry the orbit. "
-    "After Apply the viewport stays one view of the character. The other angles are used only when you press Generate Art. "
-    "Moving a view camera afterward does not move that generation."
+    "• Select only the character\n"
+    "• Apply, then Generate Art (not BG)\n"
+    "• Depth or Klein mesh-depth on\n"
+    "• Blur 0 · Ignore Depth off · preprocessor None\n"
+    "• Local connection · clear skybox · no background\n"
+    "• Re-fit after FOV, orbit, pan, or image size\n"
+    "• Tap a lit number to edit that angle\n"
+    "• Blend Cams opens when Generate finishes"
 )
 
 _panel = None
 _el: Dict[str, Any] = {}
 _modules: List[str] = pose.default_modules()
+_locked = 0
+
+_DIAL_ON = "#2F6F4E"
+_DIAL_LOCKED = "#3C7DFF"
+_DIAL_OFF = "#2A2A2A"
 
 
 def _api():
@@ -131,6 +128,75 @@ def refresh_origin() -> None:
     _set("origin", f"{c['x']:.2f}, {c['y']:.2f}, {c['z']:.2f}")
 
 
+def _sync_dial() -> None:
+    global _locked
+    if _locked >= len(_modules):
+        _locked = 0
+    _paint_dial()
+
+
+def _paint_dial() -> None:
+    keys = _el.get("dial") or []
+    n = len(_modules)
+    for i, element_id in enumerate(keys):
+        if not element_id:
+            continue
+        if i == _locked and i < n:
+            color = _DIAL_LOCKED
+        elif i < n:
+            color = _DIAL_ON
+        else:
+            color = _DIAL_OFF
+        try:
+            _panel.set_art_icon_face(element_id, color)
+        except Exception:
+            pass
+
+
+def _lock_camera(index: int) -> None:
+    global _locked
+    if index < 0 or index >= len(_modules):
+        _show(f"{index + 1} is not in this set")
+        return
+    try:
+        ok = bool(_api().view_cameras.set_current(index))
+    except Exception:
+        ok = False
+    if not ok:
+        _set("status", f"could not lock camera {index + 1}")
+        _show(f"Could not lock camera {index + 1}")
+        return
+    _locked = index
+    _sync_dial()
+    msg = f"Camera {index + 1}. Orbit or pan to change this angle."
+    _set("status", msg)
+    _show(msg, duration=4.0)
+
+
+def select_camera_1() -> None:
+    _lock_camera(0)
+
+
+def select_camera_2() -> None:
+    _lock_camera(1)
+
+
+def select_camera_3() -> None:
+    _lock_camera(2)
+
+
+def select_camera_4() -> None:
+    _lock_camera(3)
+
+
+def select_camera_5() -> None:
+    _lock_camera(4)
+
+
+def select_camera_6() -> None:
+    _lock_camera(5)
+
+
 def add_catalog_module() -> None:
     ids = _catalog_ids()
     before = list(_modules)
@@ -144,6 +210,7 @@ def add_catalog_module() -> None:
         return
     _modules[:] = before
     _refresh_module_line()
+    _sync_dial()
 
 
 def _catalog_index() -> int:
@@ -181,6 +248,7 @@ def remove_catalog_module() -> None:
         return
     _modules[:] = before
     _refresh_module_line()
+    _sync_dial()
 
 
 def use_cardinal() -> None:
@@ -188,6 +256,7 @@ def use_cardinal() -> None:
     _modules = pose.preset_cardinal()
     _refresh_module_line()
     _set("status", "Cardinal (not written until Apply)")
+    _sync_dial()
 
 
 def use_orbit() -> None:
@@ -195,6 +264,7 @@ def use_orbit() -> None:
     _modules = pose.preset_orbit()
     _refresh_module_line()
     _set("status", "Orbit 60 x 6 (not written until Apply)")
+    _sync_dial()
 
 
 def use_trio() -> None:
@@ -202,6 +272,7 @@ def use_trio() -> None:
     _modules = pose.preset_trio()
     _refresh_module_line()
     _set("status", "Trio (not written until Apply)")
+    _sync_dial()
 
 
 def _aspect_from(snap: dict) -> float:
@@ -275,9 +346,15 @@ def apply_orbit() -> bool:
         msg = f"Wrote {len(_modules)} modules. Press Generate Art."
         _set("status", msg)
         _show(msg, duration=4.0)
+        _sync_dial()
+        try:
+            _api().view_cameras.set_current(_locked)
+        except Exception:
+            pass
         return True
     _set("status", "snap failed")
     _show("Could not snap the view cameras")
+    _sync_dial()
     return False
 
 
@@ -308,8 +385,19 @@ def register() -> None:
     _panel.add_button("Trio", "use_trio")
     _panel.add_button("Re-fit", "refit_orbit")
     _panel.add_button("Apply", "apply_orbit")
+    dial_row = _panel.add_art_icon_row()
+    dial_host = type(_panel)(_panel._client, dial_row, ADDON_ID) if dial_row else _panel
+    _el["dial"] = [
+        dial_host.add_art_icon(str(i + 1), f"select_camera_{i + 1}", icon="Circle", face_color=_DIAL_ON)
+        for i in range(pose.MAX_SLOTS)
+    ]
+    _sync_dial()
     _el["status"] = _panel.add_text_input("Status", "Orbit is ready. Apply writes cameras.", read_only=True)
-    _el["help"] = _panel.add_text_input("Before Generate", HELP, read_only=True, grow=True)
+    help_fold = _panel.add_foldout("Before Generate", start_open=True)
+    help_host = type(_panel)(_panel._client, help_fold, ADDON_ID) if help_fold else _panel
+    _el["help"] = help_host.add_text_input("Notes", HELP, read_only=True)
+    if help_fold:
+        _panel.collapse_foldout(help_fold)
     refresh_origin()
     print(f"[{ADDON_ID}] registered")
 

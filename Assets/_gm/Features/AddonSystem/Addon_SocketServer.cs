@@ -754,7 +754,7 @@ namespace spz {
 				"spz.ui.attach_viewport_fullview_toggle",
 				"spz.ui.apply_theme", "spz.ui.create_panel", "spz.ui.get_theme", "spz.ui.get_value",
 				"spz.ui.list_line_icons", "spz.ui.list_themes", "spz.ui.register_theme", "spz.ui.reset_theme",
-				"spz.ui.set_art_icon_image", "spz.ui.set_line_icon", "spz.ui.set_value", "spz.ui.unregister_theme",
+				"spz.ui.set_art_icon_image", "spz.ui.set_art_icon_face", "spz.ui.set_line_icon", "spz.ui.set_value", "spz.ui.unregister_theme",
 			};
 			return new JObject {
 				["success"] = true,
@@ -2632,6 +2632,16 @@ namespace spz {
 							result["error"] = "Failed to create art icon";
 						}
 						break;
+
+					case "spz.ui.set_art_icon_face": {
+						string faceElem = @params["element_id"]?.ToString() ?? "";
+						string faceCol = @params["face_color"]?.ToString() ?? "";
+						bool okFace = uiMgr.SetArtIconFaceColor(faceElem, faceCol);
+						result["success"] = okFace;
+						if (!okFace)
+							result["error"] = "art icon face not set";
+						break;
+					}
 
 					case "spz.ui.set_art_icon_image": {
 						string artElem = @params["element_id"]?.ToString() ?? "";

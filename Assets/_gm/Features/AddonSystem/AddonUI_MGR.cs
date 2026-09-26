@@ -1401,6 +1401,34 @@ namespace spz {
 			return true;
 		}
 
+		public bool SetArtIconFaceColor(string elementId, string faceColorHex) {
+			if (!_uiElementComponents.TryGetValue(elementId, out var component) || component == null)
+				return false;
+			var faceT = component.transform.Find(ArtIconFaceChild);
+			if (faceT == null)
+				return false;
+			var face = faceT.GetComponent<Image>();
+			if (face == null)
+				return false;
+			face.color = ParseHtmlColorOr(faceColorHex, face.color);
+			var glyph = faceT.Find(ArtIconGlyphChild);
+			if (glyph != null)
+				glyph.gameObject.SetActive(false);
+			var caption = component.transform.Find(ArtIconLabelChild);
+			if (caption != null) {
+				var tmp = caption.GetComponent<TMPro.TextMeshProUGUI>();
+				if (tmp != null) {
+					tmp.fontSize = 28;
+					var captionRt = caption as RectTransform;
+					if (captionRt != null) {
+						captionRt.anchorMin = new Vector2(0.08f, 0.12f);
+						captionRt.anchorMax = new Vector2(0.92f, 0.88f);
+					}
+				}
+			}
+			return true;
+		}
+
 		static void RefreshArtIconRowLayout(Transform host) {
 			if (host == null) return;
 			var grid = host.GetComponent<GridLayoutGroup>();
