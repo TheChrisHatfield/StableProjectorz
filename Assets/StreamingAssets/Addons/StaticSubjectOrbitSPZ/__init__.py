@@ -133,13 +133,17 @@ def refresh_origin() -> None:
 
 def add_catalog_module() -> None:
     ids = _catalog_ids()
+    before = list(_modules)
     reason = pose.append_module(_modules, ids[_catalog_index()])
     _refresh_module_line()
     if reason:
         _set("status", reason)
         _show(reason)
-    else:
-        _set("status", f"{len(_modules)} modules (not written until Apply)")
+        return
+    if apply_orbit():
+        return
+    _modules[:] = before
+    _refresh_module_line()
 
 
 def _catalog_index() -> int:
@@ -162,13 +166,21 @@ def _remove_index() -> int:
 
 
 def remove_catalog_module() -> None:
+    if len(_modules) <= 1:
+        _set("status", "keep one module")
+        _show("Keep at least one module")
+        return
+    before = list(_modules)
     reason = pose.remove_at(_modules, _remove_index())
     _refresh_module_line()
     if reason:
         _set("status", reason)
         _show(reason)
-    else:
-        _set("status", f"{len(_modules)} modules (not written until Apply)")
+        return
+    if apply_orbit():
+        return
+    _modules[:] = before
+    _refresh_module_line()
 
 
 def use_cardinal() -> None:
@@ -216,11 +228,11 @@ def _installed_slots(snap: dict):
     return min(pose.MAX_SLOTS, count)
 
 
-def apply_orbit() -> None:
+def apply_orbit() -> bool:
     if not _modules:
         _set("status", "add a module")
         _show("Add a module before Apply")
-        return
+        return False
     try:
         bounds = _api().scene.get_selected_meshes_bounds()
     except Exception:
@@ -229,7 +241,7 @@ def apply_orbit() -> None:
         _set("origin", "select a mesh")
         _set("status", "select a mesh")
         _show("Select a mesh before Apply")
-        return
+        return False
     try:
         snap = _api().view_cameras.get_povs() or {}
     except Exception:
@@ -238,12 +250,12 @@ def apply_orbit() -> None:
     if installed is None:
         _set("status", "could not read view cameras")
         _show("Could not read the view cameras")
-        return
+        return False
     if len(_modules) > installed:
         msg = f"only {installed} view cameras are installed"
         _set("status", msg)
         _show(msg)
-        return
+        return False
     try:
         povs = pose.build_povs(
             _modules,
@@ -263,9 +275,10 @@ def apply_orbit() -> None:
         msg = f"Wrote {len(_modules)} modules. Press Generate Art."
         _set("status", msg)
         _show(msg, duration=4.0)
-    else:
-        _set("status", "snap failed")
-        _show("Could not snap the view cameras")
+        return True
+    _set("status", "snap failed")
+    _show("Could not snap the view cameras")
+    return False
 
 
 def refit_orbit() -> None:
