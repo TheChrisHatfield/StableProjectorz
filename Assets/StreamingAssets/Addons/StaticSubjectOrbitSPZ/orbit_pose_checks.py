@@ -85,6 +85,19 @@ class OrbitPoseChecks(unittest.TestCase):
         self.assertEqual(pose.lock_after_remove(1, 4, 5), 1)
         self.assertEqual(pose.lock_after_remove(0, 0, 1), 0)
 
+    def test_shape_retargets_presets(self):
+        self.assertEqual(pose.shape_class((1.0, 4.0, 1.0)), "tall")
+        self.assertEqual(pose.shape_class((4.0, 0.2, 4.0)), "flat")
+        self.assertEqual(pose.shape_class((6.0, 2.5, 1.0)), "long")
+        self.assertEqual(pose.shape_class((1.0, 1.0, 1.0)), "compact")
+        self.assertIn("top", pose.modules_for_preset("orbit", (4.0, 0.2, 3.0)))
+        self.assertEqual(pose.modules_for_preset("orbit", (1.0, 1.0, 1.0)), pose.preset_orbit())
+        tall = pose.modules_for_preset("cardinal", (1.0, 5.0, 1.0))
+        self.assertIn("top", tall)
+        self.assertEqual(len(tall), 4)
+        long_z = pose.modules_for_preset("trio", (1.0, 2.5, 6.0))
+        self.assertEqual(long_z[0], "right")
+
     def test_heading_turns_equator_not_top(self):
         yaw, pitch = pose.module_yaw_pitch("front", 90.0)
         self.assertAlmostEqual(yaw, 90.0)

@@ -37,6 +37,7 @@ HELP = (
     "• Blur 0 · Ignore Depth off · preprocessor None\n"
     "• Local connection · clear skybox · no background\n"
     "• Re-fit after FOV, orbit, pan, or image size\n"
+    "• Cardinal, Orbit, and Trio follow the mesh shape\n"
     "• Tap a lit number to edit that angle\n"
     "• Blend Cams opens when Generate finishes"
 )
@@ -45,6 +46,7 @@ _panel = None
 _el: Dict[str, Any] = {}
 _modules: List[str] = pose.default_modules()
 _locked = 0
+_layout = "orbit"
 
 _DIAL_ON = "#2F6F4E"
 _DIAL_LOCKED = "#3C7DFF"
@@ -198,16 +200,21 @@ def select_camera_6() -> None:
 
 
 def add_catalog_module() -> None:
+    global _layout
+    layout_before = _layout
+    _layout = ""
     ids = _catalog_ids()
     before = list(_modules)
     reason = pose.append_module(_modules, ids[_catalog_index()])
     _refresh_module_line()
     if reason:
+        _layout = layout_before
         _set("status", reason)
         _show(reason)
         return
     if apply_orbit():
         return
+    _layout = layout_before
     _modules[:] = before
     _refresh_module_line()
     _sync_dial()
@@ -233,23 +240,27 @@ def _remove_index() -> int:
 
 
 def remove_catalog_module() -> None:
-    global _locked
+    global _locked, _layout
     if len(_modules) <= 1:
         _set("status", "keep one module")
         _show("Keep at least one module")
         return
+    layout_before = _layout
+    _layout = ""
     before = list(_modules)
     locked_before = _locked
     index = _remove_index()
     reason = pose.remove_at(_modules, index)
     _refresh_module_line()
     if reason:
+        _layout = layout_before
         _set("status", reason)
         _show(reason)
         return
     _locked = pose.lock_after_remove(locked_before, index, len(_modules))
     if apply_orbit():
         return
+    _layout = layout_before
     _modules[:] = before
     _locked = locked_before
     _refresh_module_line()
@@ -271,16 +282,31 @@ def _replace_modules(modules: List[str]) -> None:
     _sync_dial()
 
 
+def _apply_layout(name: str) -> None:
+    global _layout, _modules, _locked
+    before_layout = _layout
+    before = list(_modules)
+    locked_before = _locked
+    _layout = name
+    if apply_orbit():
+        return
+    _layout = before_layout
+    _modules = before
+    _locked = locked_before
+    _refresh_module_line()
+    _sync_dial()
+
+
 def use_cardinal() -> None:
-    _replace_modules(pose.preset_cardinal())
+    _apply_layout("cardinal")
 
 
 def use_orbit() -> None:
-    _replace_modules(pose.preset_orbit())
+    _apply_layout("orbit")
 
 
 def use_trio() -> None:
-    _replace_modules(pose.preset_trio())
+    _apply_layout("trio")
 
 
 def _aspect_from(snap: dict) -> float:
@@ -308,6 +334,7 @@ def _installed_slots(snap: dict):
 
 
 def apply_orbit() -> bool:
+    global _modules, _locked
     if not _modules:
         _set("status", "add a module")
         _show("Add a module before Apply")
@@ -330,11 +357,26 @@ def apply_orbit() -> bool:
         _set("status", "could not read view cameras")
         _show("Could not read the view cameras")
         return False
-    if len(_modules) > installed:
+    if len(_modules) > installed and not _layout:
         msg = f"only {installed} view cameras are installed"
         _set("status", msg)
         _show(msg)
         return False
+    size = (bounds["size"]["x"], bounds["size"]["y"], bounds["size"]["z"])
+    shape = pose.shape_class(size)
+    modules_before = list(_modules)
+    locked_before = _locked
+    if _layout:
+        adapted = pose.modules_for_preset(_layout, size)
+        if len(adapted) > installed:
+            msg = f"only {installed} view cameras are installed"
+            _set("status", msg)
+            _show(msg)
+            return False
+        if adapted != _modules:
+            _modules = list(adapted)
+            _locked = 0
+            _refresh_module_line()
     try:
         povs = pose.build_povs(
             _modules,
@@ -351,7 +393,7 @@ def apply_orbit() -> bool:
         ok = False
     refresh_origin()
     if ok:
-        msg = f"Wrote {len(_modules)} modules. Press Generate Art."
+        msg = f"Wrote {len(_modules)} modules ({shape}). Press Generate Art."
         _set("status", msg)
         _show(msg, duration=4.0)
         _sync_dial()
@@ -360,6 +402,9 @@ def apply_orbit() -> bool:
         except Exception:
             pass
         return True
+    _modules = modules_before
+    _locked = locked_before
+    _refresh_module_line()
     _set("status", "snap failed")
     _show("Could not snap the view cameras")
     _sync_dial()

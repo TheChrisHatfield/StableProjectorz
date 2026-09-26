@@ -313,6 +313,59 @@ def preset_trio() -> List[str]:
     return list(TRIO)
 
 
+def shape_class(size: Sequence[float]) -> str:
+    """Bucket a world AABB. Flat, tall, and long need different faces than a cube."""
+    x = max(1e-4, abs(float(size[0])))
+    y = max(1e-4, abs(float(size[1])))
+    z = max(1e-4, abs(float(size[2])))
+    horiz = max(x, z)
+    if y < 0.35 * horiz:
+        return "flat"
+    if y > 1.55 * horiz:
+        return "tall"
+    if min(x, z) < 0.45 * horiz:
+        return "long"
+    return "compact"
+
+
+def modules_for_preset(preset: str, size: Sequence[float]) -> List[str]:
+    """Camera set for this preset after the mesh shape. Compact keeps the fixed catalogs."""
+    kind = shape_class(size)
+    name = (preset or "").strip().lower()
+    x = abs(float(size[0]))
+    z = abs(float(size[2]))
+    long_along_z = z > x
+    if kind == "flat":
+        if name == "cardinal":
+            return ["top", "front", "right", "back"]
+        if name == "trio":
+            return ["top", "front", "right"]
+        return ["top", "front", "right", "back", "left", "bottom"]
+    if kind == "tall":
+        if name == "cardinal":
+            return ["front", "right", "back", "top"]
+        if name == "trio":
+            return ["front", "front_right", "top"]
+        return ["front", "right", "back", "left", "front_right", "top"]
+    if kind == "long":
+        if long_along_z:
+            if name == "cardinal":
+                return ["right", "left", "front", "back"]
+            if name == "trio":
+                return ["right", "left", "front"]
+            return ["right", "front_right", "back_right", "left", "front_left", "front"]
+        if name == "cardinal":
+            return ["front", "back", "left", "right"]
+        if name == "trio":
+            return ["front", "back", "right"]
+        return ["front", "front_left", "front_right", "back", "back_left", "right"]
+    if name == "cardinal":
+        return preset_cardinal()
+    if name == "trio":
+        return preset_trio()
+    return preset_orbit()
+
+
 def orbit_yaw_pitch(token: str, front_heading_deg: float) -> Tuple[float, float]:
     if token.startswith("orbit_"):
         yaw = (float(token.split("_", 1)[1]) + float(front_heading_deg)) % 360.0
