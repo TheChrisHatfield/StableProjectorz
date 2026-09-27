@@ -147,6 +147,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(addon, Does.Contain("must be true or false"));
 		Assert.That(addon, Does.Contain("must be one of {options}"));
 		Assert.That(addon, Does.Contain("Blender objects in this matte"));
+		Assert.That(addon, Does.Contain("for cam_name in cam.get(\"names\")"));
 		Assert.That(addon, Does.Contain("def register"));
 		Assert.That(addon, Does.Contain("def preview_id"));
 		Assert.That(addon, Does.Contain("add_art_icon"));
@@ -162,6 +163,8 @@ public sealed class CryptomatteHashContractTests {
 			"Assets", "_gm", "Features", "AddonSystem", "AddonUI_MGR.cs"));
 		Assert.That(uiMgr, Does.Contain("DepthPreviewScreenSize = 354f"));
 		Assert.That(uiMgr, Does.Contain("RememberAddonUiGameObject"));
+		Assert.That(uiMgr, Does.Contain("IndexOf(\"cryptomatte\""));
+		Assert.That(uiMgr, Does.Contain("FilterMode.Point"));
 		Assert.That(addon, Does.Contain("add_text_input(\"Object\", \"\")"));
 		string addonJson = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),

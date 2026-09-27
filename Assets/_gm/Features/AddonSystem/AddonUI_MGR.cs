@@ -1438,7 +1438,9 @@ namespace spz {
 				DestroyOwned(tex);
 				return false;
 			}
-			tex.filterMode = FilterMode.Bilinear;
+			tex.filterMode = imagePath.IndexOf("cryptomatte", StringComparison.OrdinalIgnoreCase) >= 0
+				? FilterMode.Point
+				: FilterMode.Bilinear;
 			tex.wrapMode = TextureWrapMode.Clamp;
 			var sprite = Sprite.Create(
 				tex,
