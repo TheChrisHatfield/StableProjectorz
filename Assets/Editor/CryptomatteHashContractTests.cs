@@ -108,7 +108,8 @@ public sealed class CryptomatteHashContractTests {
 		string addonJson = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "StreamingAssets", "Addons", "CryptomatteSPZ", "addon.json"));
-		Assert.That(addonJson, Does.Contain("does not pack crypto_c6"));
+		Assert.That(addonJson, Does.Contain("C=6"));
+		Assert.That(addonJson, Does.Not.Contain("does not pack crypto_c6"));
 		string wire = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Render", "VisualizeFinalMat_Helper.cs"));
@@ -260,6 +261,29 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(read.RankCount, Is.EqualTo(3));
 		string side = File.ReadAllText(Path.ChangeExtension(path, ".json"));
 		Assert.That(side, Does.Contain("\"coverage\":\"hard\""));
+		var rawPack = CryptomatteExrWriter.PackStrategyAC6(path, false);
+		Assert.That(rawPack.Channels, Is.EqualTo(6));
+		Assert.That(rawPack.Height, Is.EqualTo(2));
+		Assert.That(rawPack.Width, Is.EqualTo(2));
+		Assert.That(rawPack.Chw.Length, Is.EqualTo(24));
+		Assert.That(rawPack.Cov0Sum, Is.EqualTo(4f));
+		Assert.That(rawPack.Chw[0], Is.EqualTo(id));
+		var unitPack = CryptomatteExrWriter.PackStrategyAC6(path, true);
+		Assert.That(unitPack.Chw[0], Is.GreaterThan(0f).And.LessThan(1f));
+		string npy = CryptomatteExrWriter.NpyPathBesideExr(path, "crypto_pack_c6");
+		CryptomatteExrWriter.WriteNpyCHW(npy, unitPack.Chw, unitPack.Channels, unitPack.Height, unitPack.Width);
+		byte[] npyBytes = File.ReadAllBytes(npy);
+		Assert.That(npyBytes[0], Is.EqualTo(0x93));
+		Assert.That(System.Text.Encoding.ASCII.GetString(npyBytes, 1, 5), Is.EqualTo("NUMPY"));
+		Assert.That(npyBytes.Length, Is.GreaterThan(24 * 4));
+		string socket = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs"));
+		Assert.That(socket, Does.Contain("PackStrategyAC6"));
+		string addon = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "StreamingAssets", "Addons", "CryptomatteSPZ", "__init__.py"));
+		Assert.That(addon, Does.Not.Contain("C=6 npy pack stays in Comfy"));
 	}
 
 	[Test]

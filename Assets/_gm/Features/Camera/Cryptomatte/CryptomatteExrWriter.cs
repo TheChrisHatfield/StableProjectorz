@@ -456,6 +456,150 @@ namespace spz {
 			}
 		}
 
+		/// <summary>
+		/// Converter Strategy A: L=3 → C=6 (id,cov)×3 from CryptoObject 00.r/g, 00.b/a, 01.r/g.
+		/// </summary>
+		public struct CryptoC6 {
+			public int Channels;
+			public int Height;
+			public int Width;
+			public float[] Chw;
+			public float Cov0Sum;
+			public bool Normalized;
+		}
+
+		static readonly string[] StrategyAIdChannels = {
+			"ViewLayer.CryptoObject00.r",
+			"ViewLayer.CryptoObject00.b",
+			"ViewLayer.CryptoObject01.r",
+		};
+		static readonly string[] StrategyACovChannels = {
+			"ViewLayer.CryptoObject00.g",
+			"ViewLayer.CryptoObject00.a",
+			"ViewLayer.CryptoObject01.g",
+		};
+
+		public static CryptoC6 PackStrategyAC6(string path, bool normalizeId) {
+			if (string.IsNullOrEmpty(path) || !File.Exists(path))
+				throw new FileNotFoundException("cryptomatte EXR is missing", path);
+			using (var file = File.OpenRead(path))
+			using (var br = new BinaryReader(file)) {
+				if (br.ReadInt32() != 20000630)
+					throw new InvalidDataException("not an OpenEXR file");
+				int version = br.ReadInt32();
+				if ((version & 0x1000) != 0)
+					throw new InvalidDataException("multipart EXR is not this reader; cryptomatte is on part 0");
+				var attrs = new Dictionary<string, byte[]>();
+				while (true) {
+					string name = ReadCString(br);
+					if (name.Length == 0) break;
+					ReadCString(br);
+					int size = br.ReadInt32();
+					attrs[name] = br.ReadBytes(size);
+				}
+				if (!attrs.TryGetValue("dataWindow", out byte[] box) || box.Length < 16)
+					throw new InvalidDataException("dataWindow is missing");
+				if (!attrs.TryGetValue("channels", out byte[] chlist))
+					throw new InvalidDataException("channel list is missing");
+				List<string> fileChannels = ReadChlist(chlist);
+				int width = BitConverter.ToInt32(box, 8) - BitConverter.ToInt32(box, 0) + 1;
+				int height = BitConverter.ToInt32(box, 12) - BitConverter.ToInt32(box, 4) + 1;
+				byte[] pixels = ReadZipPixels(file, br, width, height, fileChannels.Count);
+				if (pixels == null || pixels.Length != width * height * fileChannels.Count * 4)
+					throw new InvalidDataException("CoCo-style pixel decode failed");
+				int plane = width * height;
+				var chw = new float[6 * plane];
+				float cov0 = 0f;
+				for (int rank = 0; rank < 3; rank++) {
+					int idCh = FindChannel(fileChannels, StrategyAIdChannels[rank]);
+					int covCh = FindChannel(fileChannels, StrategyACovChannels[rank]);
+					if (idCh < 0 || covCh < 0)
+						throw new InvalidDataException("Strategy A C=6 rank " + rank + " channels are missing");
+					CopyChannel(pixels, width, height, fileChannels.Count, idCh, chw, rank * 2 * plane);
+					CopyChannel(pixels, width, height, fileChannels.Count, covCh, chw, (rank * 2 + 1) * plane);
+					if (normalizeId)
+						NormalizeUint32ToUnit(chw, rank * 2 * plane, plane);
+					if (rank == 0) {
+						int covOff = plane;
+						for (int i = 0; i < plane; i++) cov0 += chw[covOff + i];
+					}
+				}
+				if (cov0 <= 0f)
+					throw new InvalidDataException("Coverage rank0 sum is 0 — cryptomatte pack looks empty");
+				return new CryptoC6 {
+					Channels = 6,
+					Height = height,
+					Width = width,
+					Chw = chw,
+					Cov0Sum = cov0,
+					Normalized = normalizeId,
+				};
+			}
+		}
+
+		public static string NpyPathBesideExr(string exrPath, string npyPrefix) {
+			string dir = Path.GetDirectoryName(exrPath);
+			if (string.IsNullOrEmpty(dir)) dir = ".";
+			string stem = Path.GetFileNameWithoutExtension(exrPath);
+			string prefix = Path.GetFileName(string.IsNullOrWhiteSpace(npyPrefix) ? "crypto_pack_c6" : npyPrefix.Trim());
+			if (string.IsNullOrEmpty(prefix)) prefix = "crypto_pack_c6";
+			return Path.Combine(dir, prefix + "_" + stem + ".npy");
+		}
+
+		public static void WriteNpyCHW(string path, float[] chw, int channels, int height, int width) {
+			if (chw == null || channels <= 0 || height <= 0 || width <= 0)
+				throw new ArgumentException("C=6 npy buffer is empty");
+			if (chw.Length != channels * height * width)
+				throw new ArgumentException("C=6 npy buffer size");
+			string dict = "{'descr': '<f4', 'fortran_order': False, 'shape': ("
+				+ channels.ToString() + ", " + height.ToString() + ", " + width.ToString() + "), }";
+			int prefix = 10;
+			int pad = (16 - ((prefix + dict.Length + 1) % 16)) % 16;
+			string header = dict + new string(' ', pad) + "\n";
+			byte[] headerBytes = Encoding.ASCII.GetBytes(header);
+			if ((prefix + headerBytes.Length) % 16 != 0)
+				throw new InvalidOperationException("numpy header alignment");
+			using (var file = File.Create(path)) {
+				file.WriteByte(0x93);
+				byte[] magic = Encoding.ASCII.GetBytes("NUMPY");
+				file.Write(magic, 0, magic.Length);
+				file.WriteByte(1);
+				file.WriteByte(0);
+				file.Write(BitConverter.GetBytes((ushort)headerBytes.Length), 0, 2);
+				file.Write(headerBytes, 0, headerBytes.Length);
+				var raw = new byte[chw.Length * 4];
+				Buffer.BlockCopy(chw, 0, raw, 0, raw.Length);
+				file.Write(raw, 0, raw.Length);
+			}
+		}
+
+		static int FindChannel(List<string> fileChannels, string wanted) {
+			if (fileChannels == null || string.IsNullOrEmpty(wanted)) return -1;
+			for (int i = 0; i < fileChannels.Count; i++) {
+				if (string.Equals(fileChannels[i], wanted, StringComparison.OrdinalIgnoreCase))
+					return i;
+			}
+			return -1;
+		}
+
+		static void CopyChannel(byte[] pixels, int width, int height, int channelCount, int channel, float[] dest, int destOffset) {
+			int scanFloats = width * channelCount;
+			int o = destOffset;
+			for (int y = 0; y < height; y++) {
+				int row = y * scanFloats + channel * width;
+				for (int x = 0; x < width; x++) {
+					dest[o++] = BitConverter.ToSingle(pixels, (row + x) * 4);
+				}
+			}
+		}
+
+		static void NormalizeUint32ToUnit(float[] plane, int offset, int count) {
+			for (int i = 0; i < count; i++) {
+				uint bits = BitConverter.ToUInt32(BitConverter.GetBytes(plane[offset + i]), 0);
+				plane[offset + i] = (float)(bits / 4294967295.0);
+			}
+		}
+
 		static List<LayerRead> ReadLayers(Dictionary<string, byte[]> attrs) {
 			var buckets = new Dictionary<string, LayerRead>();
 			foreach (var pair in attrs) {

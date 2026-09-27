@@ -187,7 +187,11 @@ def _capture_status_worker() -> None:
 def _write_exr_worker() -> None:
     try:
         directory = str(_panel_value("directory", "") or "").strip().strip('"')
-        params: Dict[str, Any] = {}
+        params: Dict[str, Any] = {
+            "save_npy": _toggle_on("save_npy", True),
+            "npy_prefix": str(_panel_value("npy_prefix", "crypto_pack_c6") or "crypto_pack_c6").strip(),
+            "id_normalize": _choice("id_normalize", _ID_NORMALIZE, "uint32_to_unit"),
+        }
         if directory:
             params["directory"] = directory
         result = _rpc("spz.cmd.cryptomatte_write", params)
@@ -210,10 +214,14 @@ def _write_exr_worker() -> None:
         leftover = result.get("leftover_id_count")
         leftover_s = f"  leftover {leftover}" if leftover else ""
         extra = _apply_preview(result.get("preview_path"))
+        c6 = result.get("c6_shape") or []
+        npy = result.get("npy_path") or ""
+        c6_s = f"  C=6 {c6}" if c6 else ""
+        npy_s = f"  {npy}" if npy else ""
         written = (
             f"{name} {hex_id}  layers {result.get('layer_count')}  "
             f"ranks {result.get('rank_count')}  names {result.get('manifest_count')}  "
-            f"ids {result.get('ids_in_pixels')}{leftover_s}  {path}{more}".strip()
+            f"ids {result.get('ids_in_pixels')}{leftover_s}{c6_s}  {path}{more}{npy_s}".strip()
         )
         parts = [p for p in (extra, written) if p]
         _show("  ".join(parts), duration=8.0)
@@ -319,7 +327,7 @@ def _list_object_ids_worker() -> None:
         ranks = _slider_int("L", 3)
         id_normalize = _choice("id_normalize", _ID_NORMALIZE, "uint32_to_unit")
         debug_preview = _toggle_on("debug_preview", True)
-        save_npy = _toggle_on("save_npy", False)
+        save_npy = _toggle_on("save_npy", True)
         npy_prefix = str(_panel_value("npy_prefix", "crypto_pack_c6") or "crypto_pack_c6").strip()
         exr_file = str(_panel_value("exr_file", "") or "").strip().strip('"')
         params: Dict[str, Any] = {
@@ -347,7 +355,9 @@ def _list_object_ids_worker() -> None:
         for i, name in enumerate(names, start=1):
             lines.append(f"{i}. {name}")
         if save_npy and result.get("npy_path"):
-            lines.append(f"ID list saved {result.get('npy_path')} (C=6 npy pack stays in Comfy)")
+            lines.append(f"C=6 npy {result.get('npy_path')}  shape {result.get('c6_shape')}")
+        elif result.get("c6_shape"):
+            lines.append(f"C=6 pack shape {result.get('c6_shape')}  cov0 {result.get('cov0_sum')}")
         text = "\n".join(lines)
         _set_id_list(text)
         extra = ""
@@ -412,13 +422,13 @@ def register() -> None:
     )
     _el["save_npy"] = host.add_toggle(
         "save_npy",
-        False,
-        tooltip="Save the object ID list next to the EXR. C=6 .npy pack stays in Comfy.",
+        True,
+        tooltip="Save the Strategy A C=6 tensor as .npy next to the EXR.",
     )
     _el["npy_prefix"] = host.add_text_input(
         "npy_prefix",
         "crypto_pack_c6",
-        tooltip="Filename prefix for the saved ID list.",
+        tooltip="Filename prefix for the saved C=6 .npy pack.",
     )
     _el["exr_file"] = host.add_text_input(
         "exr_file",
