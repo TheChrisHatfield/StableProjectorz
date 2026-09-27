@@ -53,7 +53,7 @@ public sealed class CryptomatteHashContractTests {
 		string path = Path.Combine(Path.GetTempPath(), "spz_crypto_header.exr");
 		CryptomatteExrWriter.WriteObjectMatte(
 			path, 1, 1, new[] { 1f }, new[] { 1f }, new[] { "EYE_R" },
-			new[] { 1f }, new[] { 1f }, new[] { "Paint" }, new[] { "SET_1" });
+			new[] { 1f }, new[] { 1f }, new[] { "Paint" }, new[] { "(null)" });
 		byte[] bytes = File.ReadAllBytes(path);
 		string text = System.Text.Encoding.ASCII.GetString(bytes);
 		Assert.That(bytes[0], Is.EqualTo(0x76));
@@ -63,6 +63,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(text, Does.Contain("ViewLayer.CryptoAsset00.r"));
 		Assert.That(text, Does.Contain("ViewLayer.Combined.R"));
 		Assert.That(text, Does.Contain("f8dd0af3"));
+		Assert.That(text, Does.Contain("\"(null)\":\"00000000\""));
 		string paint = CryptomatteHash.IdToHex(CryptomatteHash.Mm3HashFloatBits("Paint"));
 		Assert.That(text, Does.Contain(paint));
 		string side = File.ReadAllText(Path.ChangeExtension(path, ".json"));
@@ -92,7 +93,9 @@ public sealed class CryptomatteHashContractTests {
 		string shader = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "Resources", "CryptomatteId.shader"));
-		Assert.That(shader, Does.Contain("UNITY_MATRIX_MVP"));
+		Assert.That(shader, Does.Contain("UNITY_MATRIX_VP"));
+		Assert.That(shader, Does.Not.Contain("UNITY_MATRIX_MVP"));
+		Assert.That(shader, Does.Not.Contain("Upgrade NOTE"));
 		string capture = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "CryptomatteCapture.cs"));

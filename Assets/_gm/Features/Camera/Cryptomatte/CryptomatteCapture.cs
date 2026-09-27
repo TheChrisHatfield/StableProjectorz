@@ -123,9 +123,11 @@ namespace spz {
 				GL.modelview = depthCamera.worldToCameraMatrix;
 				int mask = depthCamera.cullingMask;
 				int? cam = ManifestCameraToken(viewCameraIndex);
+				var meshRenderers = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+				var skinnedRenderers = UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 				int drawn = 0;
-				drawn += DrawRenderers(mat, mask, cam, keys, materialKeys, assetKeys, UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None));
-				drawn += DrawRenderers(mat, mask, cam, keys, materialKeys, assetKeys, UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None));
+				drawn += DrawRenderers(mat, mask, cam, keys, materialKeys, assetKeys, meshRenderers);
+				drawn += DrawRenderers(mat, mask, cam, keys, materialKeys, assetKeys, skinnedRenderers);
 				beauty = new RenderTexture(width, height, 24, RenderTextureFormat.ARGBFloat) {
 					name = "CryptomatteBeauty_" + viewCameraIndex,
 					hideFlags = HideFlags.HideAndDontSave,
@@ -139,8 +141,8 @@ namespace spz {
 				RenderTexture.active = beauty;
 				GL.sRGBWrite = false;
 				GL.Clear(true, true, Color.clear);
-				DrawBeauty(mask, UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None));
-				DrawBeauty(mask, UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None));
+				DrawBeauty(mask, meshRenderers);
+				DrawBeauty(mask, skinnedRenderers);
 				_mattes.Add(matte);
 				_beauties.Add(beauty);
 				_notes.Add(new CameraNote {

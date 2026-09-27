@@ -1,5 +1,3 @@
-// Upgrade NOTE: replaced 'mul(UNITY_MATRIX_MVP,*)' with 'UnityObjectToClipPos(*)'
-
 Shader "Hidden/SPZ/CryptomatteId" {
 	Properties {
 		_CryptoId ("Id", Float) = 0
@@ -26,7 +24,7 @@ Shader "Hidden/SPZ/CryptomatteId" {
 			struct v2f { float4 pos : SV_POSITION; };
 			v2f vert(appdata_base v) {
 				v2f o;
-				o.pos = UnityObjectToClipPos(v.vertex);
+				o.pos = mul(UNITY_MATRIX_VP, mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1.0)));
 				return o;
 			}
 			float4 frag(v2f i) : SV_Target {

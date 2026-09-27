@@ -215,8 +215,9 @@ def register() -> None:
         _el["preview"] = _panel.add_art_icon("Preview", "capture_status", icon="Image")
         if not _el["preview"]:
             print(f"[{ADDON_ID}] preview art icon was not created")
-    except Exception:
+    except Exception as exc:
         _el["preview"] = None
+        print(f"[{ADDON_ID}] preview art icon failed: {exc}")
     _panel.add_button("Preview Id", "preview_id")
     _panel.add_button("Arm Capture", "arm_capture")
     _panel.add_button("Capture Status", "capture_status")
