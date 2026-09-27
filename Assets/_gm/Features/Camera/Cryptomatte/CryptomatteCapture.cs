@@ -22,6 +22,8 @@ namespace spz {
 			public string[] assetKeys;
 		}
 
+		public const int MaxCameras = 6;
+
 		static bool _arm;
 		static bool _loopOpen;
 		static Material _mat;
@@ -45,16 +47,31 @@ namespace spz {
 			_loopOpen = true;
 			_replacedThisLoop = false;
 			_lastError = null;
+			Discard();
 		}
 
 		public static void EndDepthLoop() {
 			if (!_loopOpen) return;
 			_loopOpen = false;
 			_arm = false;
+			if (!_replacedThisLoop && string.IsNullOrEmpty(_lastError))
+				_lastError = "Depth cameras did not draw a cryptomatte";
+		}
+
+		public static void Discard() {
+			ReleaseMattes();
+			_notes.Clear();
+		}
+
+		public static void AbortArm() {
+			_arm = false;
+			_loopOpen = false;
+			Discard();
 		}
 
 		public static void DrawContrastMatte(Camera depthCamera, int viewCameraIndex, int width, int height) {
 			if (!_loopOpen || depthCamera == null || width <= 0 || height <= 0) return;
+			if (_replacedThisLoop && _mattes.Count >= MaxCameras) return;
 			Material mat = Mat();
 			if (mat == null) {
 				_lastError = "CryptomatteId shader missing";
@@ -102,8 +119,8 @@ namespace spz {
 				GL.LoadProjectionMatrix(depthCamera.projectionMatrix);
 				GL.modelview = depthCamera.worldToCameraMatrix;
 				int mask = depthCamera.cullingMask;
-				DrawRenderers(mat, mask, viewCameraIndex, keys, materialKeys, assetKeys, UnityEngine.Object.FindObjectsOfType<MeshRenderer>());
-				DrawRenderers(mat, mask, viewCameraIndex, keys, materialKeys, assetKeys, UnityEngine.Object.FindObjectsOfType<SkinnedMeshRenderer>());
+				DrawRenderers(mat, mask, viewCameraIndex, keys, materialKeys, assetKeys, UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None));
+				DrawRenderers(mat, mask, viewCameraIndex, keys, materialKeys, assetKeys, UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None));
 				_mattes.Add(matte);
 				_notes.Add(new CameraNote {
 					viewCameraIndex = viewCameraIndex,
@@ -152,7 +169,7 @@ namespace spz {
 			var preview = new Texture2D(dstW, dstH, TextureFormat.RGB24, false);
 			var colors = new Color32[dstW * dstH];
 			for (int y = 0; y < dstH; y++) {
-					int srcY = y * srcH / dstH;
+				int srcY = srcH - 1 - (y * srcH / dstH);
 				for (int x = 0; x < dstW; x++) {
 					int srcX = x * srcW / dstW;
 					int o = (srcY * srcW + srcX) * stride;
@@ -203,8 +220,6 @@ namespace spz {
 				CryptomatteExrWriter.WriteObjectMatte(file, note.width, note.height, id, cov, note.manifestKeys, matId, assetId, note.materialKeys, note.assetKeys);
 				paths[i] = file;
 			}
-			ReleaseMattes();
-			_notes.Clear();
 			return paths;
 		}
 
@@ -218,36 +233,58 @@ namespace spz {
 
 		static void DrawRenderers(Material mat, int mask, int viewCameraIndex, List<string> keys, List<string> materialKeys, List<string> assetKeys, Renderer[] renderers) {
 			if (renderers == null) return;
+			int? cam = viewCameraIndex < 0 ? (int?)null : viewCameraIndex;
 			for (int i = 0; i < renderers.Length; i++) {
 				Renderer renderer = renderers[i];
-				if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy) continue;
+				if (renderer == null) continue;
 				if ((mask & (1 << renderer.gameObject.layer)) == 0) continue;
-				Mesh mesh;
-				Matrix4x4 matrix;
-				if (!TryMesh(renderer, out mesh, out matrix)) continue;
+				if (renderer.GetComponentInParent<Canvas>() != null) continue;
+				bool visible = renderer.enabled && renderer.gameObject.activeInHierarchy;
+				Mesh mesh = null;
+				Matrix4x4 matrix = renderer.localToWorldMatrix;
+				bool baked = false;
+				if (visible) {
+					if (!TryMesh(renderer, out mesh, out matrix)) continue;
+					baked = renderer is SkinnedMeshRenderer;
+				}
 				string meshName = MeshName(renderer, mesh);
 				if (string.IsNullOrEmpty(meshName)) {
-					if (renderer is SkinnedMeshRenderer) UnityEngine.Object.DestroyImmediate(mesh);
+					if (baked) UnityEngine.Object.DestroyImmediate(mesh);
 					continue;
 				}
-				string key = CryptomatteHash.ManifestKey(meshName, viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
-				string materialKey = CryptomatteHash.ManifestKey(MaterialName(renderer), viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
-				string assetKey = CryptomatteHash.ManifestKey(AssetName(renderer), viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
+				string key = UniqueObjectKey(keys, meshName, cam, renderer);
+				string materialKey = CryptomatteHash.ManifestKey(MaterialName(renderer), cam);
+				string assetKey = CryptomatteHash.ManifestKey(AssetName(renderer), cam);
+				if (!visible) {
+					if (!keys.Contains(key)) keys.Add(key);
+					if (!materialKeys.Contains(materialKey)) materialKeys.Add(materialKey);
+					if (!assetKeys.Contains(assetKey)) assetKeys.Add(assetKey);
+					continue;
+				}
 				mat.SetFloat("_CryptoId", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(key)));
 				mat.SetFloat("_CryptoMat", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(materialKey)));
 				mat.SetFloat("_CryptoAsset", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(assetKey)));
-				bool baked = renderer is SkinnedMeshRenderer;
+				bool drew = false;
 				try {
-					if (!mat.SetPass(0)) continue;
-					for (int s = 0; s < mesh.subMeshCount; s++)
-						Graphics.DrawMeshNow(mesh, matrix, s);
+					if (mat.SetPass(0)) {
+						for (int s = 0; s < mesh.subMeshCount; s++)
+							Graphics.DrawMeshNow(mesh, matrix, s);
+						drew = true;
+					}
 				} finally {
 					if (baked) UnityEngine.Object.DestroyImmediate(mesh);
 				}
+				if (!drew) continue;
 				if (!keys.Contains(key)) keys.Add(key);
 				if (!materialKeys.Contains(materialKey)) materialKeys.Add(materialKey);
 				if (!assetKeys.Contains(assetKey)) assetKeys.Add(assetKey);
 			}
+		}
+
+		static string UniqueObjectKey(List<string> keys, string meshName, int? cam, Renderer renderer) {
+			string key = CryptomatteHash.ManifestKey(meshName, cam);
+			if (!keys.Contains(key)) return key;
+			return CryptomatteHash.ManifestKey(meshName + "_" + renderer.GetInstanceID().ToString(), cam);
 		}
 
 		static byte[] ReadMatteBytes(RenderTexture matte, int width, int height) {

@@ -88,4 +88,61 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(shader, Does.Contain("Hidden/SPZ/CryptomatteId"));
 		Assert.That(shader, Does.Contain("_CryptoId"));
 	}
+
+	[Test]
+	public void ArmAndWrite_AreLongRunningRpc() {
+		string socket = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs"));
+		int longOp = socket.IndexOf("static bool IsLongRunningMethod", System.StringComparison.Ordinal);
+		Assert.That(longOp, Is.GreaterThanOrEqualTo(0));
+		string longBody = socket.Substring(longOp, System.Math.Min(900, socket.Length - longOp));
+		Assert.That(longBody, Does.Contain("spz.cmd.cryptomatte_arm"));
+		Assert.That(longBody, Does.Contain("spz.cmd.cryptomatte_write"));
+		string spz = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "StreamingAssets", "AddonSystem", "spz.py"));
+		int pyLong = spz.IndexOf("_LONG_OP_METHODS", System.StringComparison.Ordinal);
+		string pyBody = spz.Substring(pyLong, System.Math.Min(900, spz.Length - pyLong));
+		Assert.That(pyBody, Does.Contain("spz.cmd.cryptomatte_arm"));
+		Assert.That(pyBody, Does.Contain("spz.cmd.cryptomatte_write"));
+		string addon = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "StreamingAssets", "Addons", "CryptomatteSPZ", "__init__.py"));
+		Assert.That(addon, Does.Contain("def _start_job"));
+		Assert.That(addon, Does.Contain("CryptomatteSPZ-write"));
+		Assert.That(addon, Does.Contain("CryptomatteSPZ-arm"));
+		Assert.That(socket, Does.Contain("ReadObjectManifest(files[i], true)"));
+		Assert.That(socket, Does.Contain("CryptomatteCapture.AbortArm()"));
+		string capture = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "CryptomatteCapture.cs"));
+		Assert.That(capture, Does.Contain("AbortArm"));
+		Assert.That(capture, Does.Contain("FindObjectsInactive.Include"));
+		Assert.That(capture, Does.Contain("UniqueObjectKey"));
+		Assert.That(capture, Does.Contain("if (!drew) continue"));
+	}
+
+	[Test]
+	public void WrittenExr_CoCoPixelScanFindsObjectId() {
+		string path = Path.Combine(Path.GetTempPath(), "spz_crypto_pixels.exr");
+		float id = CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits("EYE_R"));
+		CryptomatteExrWriter.WriteObjectMatte(
+			path, 2, 2,
+			new[] { id, id, id, id },
+			new[] { 1f, 1f, 1f, 1f },
+			new[] { "EYE_R" },
+			new[] { 0f, 0f, 0f, 0f },
+			new[] { 0f, 0f, 0f, 0f },
+			new[] { "Paint" },
+			new[] { "SET_1" });
+		var read = CryptomatteExrWriter.ReadObjectManifest(path, true);
+		Assert.That(read.PixelsDecoded, Is.True);
+		Assert.That(read.NameCount, Is.EqualTo(1));
+		Assert.That(read.FirstName, Is.EqualTo("EYE_R"));
+		Assert.That(read.FirstHex, Is.EqualTo("f8dd0af3"));
+		Assert.That(read.IdsFoundInPixels, Is.EqualTo(1));
+		Assert.That(read.RankCount, Is.EqualTo(3));
+		Assert.That(read.Layers.Length, Is.EqualTo(3));
+	}
 }

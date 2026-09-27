@@ -429,6 +429,8 @@ namespace spz {
 				case "spz.cmd.export_projection_textures":
 				case "spz.cmd.export_projection_textures_to_path":
 				case "spz.cmd.export_view_textures":
+				case "spz.cmd.cryptomatte_arm":
+				case "spz.cmd.cryptomatte_write":
 					return true;
 				default:
 					return false;
@@ -1249,6 +1251,11 @@ namespace spz {
 			return null;
 		}
 
+		static JObject CryptomatteArmFail(string error) {
+			CryptomatteCapture.AbortArm();
+			return new JObject { ["success"] = false, ["error"] = error };
+		}
+
 		static JObject CryptomatteArmResult() {
 			if (Update_callbacks_MGR.content_depthRender == null)
 				return new JObject { ["success"] = false, ["error"] = "Depth cameras are not ready" };
@@ -1256,33 +1263,36 @@ namespace spz {
 			try {
 				Update_callbacks_MGR.content_depthRender.Invoke();
 			} catch (Exception ex) {
-				CryptomatteCapture.EndDepthLoop();
-				return new JObject { ["success"] = false, ["error"] = ex.Message };
+				return CryptomatteArmFail(ex.Message);
 			}
 			for (int i = 0; i < CryptomatteCapture.Notes.Count; i++) {
 				if (CryptomatteCapture.Notes[i].meshCount <= 0)
-					return new JObject { ["success"] = false, ["error"] = "camera " + CryptomatteCapture.Notes[i].viewCameraIndex + " captured no meshes" };
+					return CryptomatteArmFail("camera " + CryptomatteCapture.Notes[i].viewCameraIndex + " captured no meshes");
 			}
 			if (!string.IsNullOrEmpty(CryptomatteCapture.LastError))
-				return new JObject { ["success"] = false, ["error"] = CryptomatteCapture.LastError };
+				return CryptomatteArmFail(CryptomatteCapture.LastError);
 			if (CryptomatteCapture.Notes.Count == 0) {
 				string err = string.IsNullOrEmpty(CryptomatteCapture.LastError)
 					? "Depth cameras did not draw a cryptomatte"
 					: CryptomatteCapture.LastError;
-				return new JObject { ["success"] = false, ["error"] = err };
+				return CryptomatteArmFail(err);
 			}
 			string previewPath = "";
+			string previewError = "";
 			try {
 				previewPath = CryptomatteCapture.WritePreviewPng(Path.Combine(Application.persistentDataPath, "Cryptomatte"));
-			} catch {
-				previewPath = "";
+			} catch (Exception previewEx) {
+				previewError = previewEx.Message;
 			}
-			return new JObject {
+			var result = new JObject {
 				["success"] = true,
 				["armed"] = false,
 				["camera_count"] = CryptomatteCapture.Notes.Count,
 				["preview_path"] = previewPath,
 			};
+			if (!string.IsNullOrEmpty(previewError))
+				result["preview_error"] = previewError;
+			return result;
 		}
 
 		static JObject CryptomatteIdResult(JObject @params) {
@@ -1346,11 +1356,16 @@ namespace spz {
 				for (int i = 0; i < files.Length; i++) arr.Add(files[i]);
 				CryptomatteExrWriter.ManifestRead first = default(CryptomatteExrWriter.ManifestRead);
 				for (int i = 0; i < files.Length; i++) {
-					CryptomatteExrWriter.ManifestRead read = CryptomatteExrWriter.ReadObjectManifest(files[i], false);
+					CryptomatteExrWriter.ManifestRead read = CryptomatteExrWriter.ReadObjectManifest(files[i], true);
 					if (read.NameCount <= 0)
 						return new JObject { ["success"] = false, ["error"] = "EXR was written but its object manifest did not read back", ["files"] = arr };
+					if (!read.PixelsDecoded)
+						return new JObject { ["success"] = false, ["error"] = "EXR was written but CoCo-style pixel decode failed", ["files"] = arr };
+					if (read.IdsFoundInPixels <= 0)
+						return new JObject { ["success"] = false, ["error"] = "EXR was written but no object ids were in the pixels", ["files"] = arr };
 					if (i == 0) first = read;
 				}
+				CryptomatteCapture.Discard();
 				return new JObject {
 					["success"] = true,
 					["files"] = arr,
@@ -1359,6 +1374,7 @@ namespace spz {
 					["manifest_count"] = first.NameCount,
 					["layer_count"] = first.Layers == null ? 0 : first.Layers.Length,
 					["rank_count"] = first.RankCount,
+					["ids_in_pixels"] = first.IdsFoundInPixels,
 				};
 			} catch (Exception ex) {
 				return new JObject { ["success"] = false, ["error"] = ex.Message };

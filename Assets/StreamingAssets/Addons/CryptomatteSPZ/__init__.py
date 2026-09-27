@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import sys
+import threading
 from typing import Any, Dict, Optional
 
 _root = os.path.dirname(os.path.abspath(__file__))
@@ -31,6 +32,7 @@ ADDON_TITLE = "SPZ Cryptomatte"
 
 _panel = None
 _el: Dict[str, Any] = {}
+_job_lock = threading.Lock()
 
 
 def _api():
@@ -76,18 +78,39 @@ def _apply_preview(path: Any) -> str:
     return ""
 
 
+def _start_job(worker, name: str, busy: str) -> bool:
+    if not _job_lock.acquire(blocking=False):
+        _show(busy)
+        return False
+    try:
+        threading.Thread(target=worker, name=name, daemon=True).start()
+    except Exception:
+        _job_lock.release()
+        raise
+    return True
+
+
 def arm_capture() -> None:
+    if not _start_job(_arm_capture_worker, "CryptomatteSPZ-arm", "Cryptomatte is already running"):
+        return
+    _show("Capturing cryptomatte…")
+
+
+def _arm_capture_worker() -> None:
     try:
         result = _rpc("spz.cmd.cryptomatte_arm")
+        if not result or not result.get("success"):
+            _show(str((result or {}).get("error") or "Arm failed"))
+            return
+        extra = _apply_preview(result.get("preview_path"))
+        captured = f"Cryptomatte captured {result.get('camera_count')} camera(s)"
+        preview_error = str(result.get("preview_error") or "").strip()
+        parts = [p for p in (extra, preview_error, captured) if p]
+        _show("  ".join(parts), duration=8.0)
     except Exception as exc:
         _show(f"Arm failed: {exc}")
-        return
-    if not result or not result.get("success"):
-        _show(str((result or {}).get("error") or "Arm failed"))
-        return
-    extra = _apply_preview(result.get("preview_path"))
-    captured = f"Cryptomatte captured {result.get('camera_count')} camera(s)"
-    _show(f"{extra} {captured}".strip() if extra else captured)
+    finally:
+        _job_lock.release()
 
 
 def capture_status() -> None:
@@ -115,22 +138,31 @@ def capture_status() -> None:
 
 
 def write_exr() -> None:
+    if not _start_job(_write_exr_worker, "CryptomatteSPZ-write", "Cryptomatte is already running"):
+        return
+    _show("Writing cryptomatte EXR…")
+
+
+def _write_exr_worker() -> None:
     try:
         result = _rpc("spz.cmd.cryptomatte_write")
+        if not result or not result.get("success"):
+            _show(str((result or {}).get("error") or "EXR write failed"))
+            return
+        files = result.get("files") or []
+        name = result.get("object_name") or ""
+        hex_id = result.get("id_hex") or ""
+        path = files[0] if files else "EXR written"
+        _show(
+            f"{name} {hex_id}  layers {result.get('layer_count')}  "
+            f"ranks {result.get('rank_count')}  names {result.get('manifest_count')}  "
+            f"ids {result.get('ids_in_pixels')}  {path}".strip(),
+            duration=8.0,
+        )
     except Exception as exc:
         _show(f"EXR write failed: {exc}")
-        return
-    if not result or not result.get("success"):
-        _show(str((result or {}).get("error") or "EXR write failed"))
-        return
-    files = result.get("files") or []
-    name = result.get("object_name") or ""
-    hex_id = result.get("id_hex") or ""
-    path = files[0] if files else "EXR written"
-    _show(
-        f"{name} {hex_id}  layers {result.get('layer_count')}  "
-        f"ranks {result.get('rank_count')}  names {result.get('manifest_count')}  {path}".strip()
-    )
+    finally:
+        _job_lock.release()
 
 
 def preview_id() -> None:
