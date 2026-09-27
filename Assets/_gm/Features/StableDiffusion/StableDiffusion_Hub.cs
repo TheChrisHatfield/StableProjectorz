@@ -159,10 +159,8 @@ namespace spz {
 	        var cnList = SD_ControlNetsList_UI.instance;
 	        if (cnList == null) return false;
 
-	        // Heal before gating so leftover SD1.5/XL weights on FLUX.2-dev (or XL) can swap to a
-	        // compatible model while Fun-Union/depth is installed — otherwise Deny never reaches GetArgs.
-	        cnList.TryHealFamilyMismatchedModels();
-
+	        // Do not heal here. isCanGenerate polls this every frame; rewriting the model dropdown
+	        // snaps every unit back to the preferred depth weight (often diffusers_xl_depth_full).
 	        bool is_img2img   =  WorkflowRibbon_UI.instance.isMode_using_img2img();
 	        // Ignore means GetArgs skips depth/normals — do not require a phantom inactive unit's model.
 	        if (is_img2img && SD_WorkflowOptionsRibbon_UI.instance.ignoreDepthOrNormals)

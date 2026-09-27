@@ -369,17 +369,20 @@ namespace spz {
 	        for (int i = 0; i < _controlNet_units.Count; i++){
 	            var u = _controlNet_units[i];
 	            if (u == null || !u.isActivated || u.dropdowns == null) continue;
+	            // Only rewrite a depth, normals, or Flux2 weight. What-to-send Depth is the usual
+	            // image source and must not turn a canny/openpose/lineart pick into diffusers depth.
 	            // Capture role before model swap — Fun-Union names lack "depth"/"norm" substrings.
-	            bool wasDepth = u.isForDepth();
-	            bool wasNorms = u.isForNormals();
-	            // Only depth/normals gates participate in Gen Art projection — leave other CN slots alone.
-	            if (!wasDepth && !wasNorms) continue;
+	            string modelName = u.currModelName() ?? "";
+	            bool wasDepth = modelName.IndexOf("depth", StringComparison.OrdinalIgnoreCase) >= 0;
+	            bool wasNorms = modelName.IndexOf("norm", StringComparison.OrdinalIgnoreCase) >= 0;
+	            bool wasFlux2 = ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(modelName);
+	            if (!wasDepth && !wasNorms && !wasFlux2) continue;
 	            // Keep explicit None — refreshes must not re-force Fun-Union and block disable.
 	            if (u.is_currModel_none) continue;
 	            if (!ControlNetUnit_Dropdowns.IsControlNetCheckpointFamilyMismatch(u.currModelName(), sdCkpt))
 	                continue;
 	            if (!u.dropdowns.TrySelectModelByName(replacement, out _, out _)) continue;
-	            if (wasDepth){
+	            if (wasDepth || wasFlux2){
 	                u.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false);
 	            } else if (wasNorms){
 	                u.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Normals, allowOpenFileDialog: false);
@@ -396,6 +399,7 @@ namespace spz {
 	    // If so, the array inside the args will be shorter.
 	    public ControlNet_NetworkArgs GetArgs_forGenerationRequest( SD_GenRequestArgs_byproducts intermediates ){
 
+	        // Once per generate, not from the per-frame Gen Art gate (that snapped the dropdown).
 	        TryHealFamilyMismatchedModels();
 
 	        var args_ofValid_units = new List<ControlNetUnit_NetworkArgs>();

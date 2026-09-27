@@ -417,13 +417,18 @@ public sealed class ForgeNeoSwapPayloadPhaseCTests {
 		Assert.That(hub, Does.Contain("has_Depth_or_Norm_or_RefOnly() || kleinReady"));
 		Assert.That(hub, Does.Contain("onlyActive: true, only_if_validModel: true"),
 			"Depth/normals Gen Art gate must require active+valid on the same unit (not inactive Fun-Union).");
-		Assert.That(hub, Does.Contain("TryHealFamilyMismatchedModels"),
-			"Heal must run before Gen Art depth gate so Fun-Union can unlock mismatched leftover CN.");
+		int gateAt = hub.IndexOf("bool has_Depth_or_Norm_or_RefOnly()", System.StringComparison.Ordinal);
+		Assert.That(gateAt, Is.GreaterThanOrEqualTo(0));
+		int gateEnd = hub.IndexOf("public void Generate(", gateAt, System.StringComparison.Ordinal);
+		Assert.That(gateEnd, Is.GreaterThan(gateAt));
+		string gateBody = hub.Substring(gateAt, gateEnd - gateAt);
+		Assert.That(gateBody, Does.Not.Contain("TryHealFamilyMismatchedModels"),
+			"Gen Art enable polls this every frame; healing here snaps the Control Net model dropdown.");
 		Assert.That(hub, Does.Contain("ignoreDepthOrNormals"));
 		Assert.That(hub, Does.Contain("bool kleinReady = IsActiveCheckpointKlein();"));
 		Assert.That(hub, Does.Contain("SD_KleinStructureChannel.CanCaptureMeshDepth()"));
 		Assert.That(hub, Does.Contain("mesh depth structure"));
-		Assert.That(hub, Does.Contain("!klein && has_Depth_or_Norm_or_RefOnly()==false"));
+		Assert.That(hub, Does.Contain("!klein && !Connection_MGR.is_cloud_inference && has_Depth_or_Norm_or_RefOnly()==false"));
 		Assert.That(hub, Does.Contain("need Fun-Union ControlNet"),
 			"FLUX.2-dev Gen Art deny must name Fun-Union, not only generic depth/normals.");
 		Assert.That(hub, Does.Contain("FLUX.2-dev needs Fun-Union ControlNet"),
@@ -449,6 +454,7 @@ public sealed class ForgeNeoSwapPayloadPhaseCTests {
 		Assert.That(list, Does.Contain("Keep explicit None"));
 		Assert.That(list, Does.Contain("Klein-4B: no compatible CN — disarm models to None"));
 		Assert.That(list, Does.Contain("Capture role before model swap"));
+		Assert.That(list, Does.Contain("must not turn a canny/openpose/lineart pick into diffusers depth"));
 		Assert.That(list, Does.Contain("Refuse a \"heal\" that would still mismatch"));
 		Assert.That(list, Does.Contain("Ensure mesh depth structure RT"));
 		string dropdowns = File.ReadAllText(Path.Combine(
