@@ -170,6 +170,7 @@ public sealed class CryptomatteHashContractTests {
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_ImagesDisplay.cs"));
 		Assert.That(cnPreview, Does.Contain("CryptomatteCapture.LastPreviewPath"));
 		Assert.That(cnPreview, Does.Contain("path == _cryptoPreviewPath"));
+		Assert.That(cnPreview, Does.Contain("GetLastWriteTimeUtc"));
 		Assert.That(addon, Does.Contain("add_art_icon"));
 		Assert.That(addon, Does.Contain("ADDON_ID = \"CryptomatteSPZ\""));
 		Assert.That(addon, Does.Contain("ADDON_TITLE = \"SPZ Cryptomatte\""));

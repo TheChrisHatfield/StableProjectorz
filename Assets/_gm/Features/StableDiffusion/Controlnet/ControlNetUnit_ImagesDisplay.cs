@@ -61,6 +61,7 @@ namespace spz {
 	    [SerializeField] Texture2D _withoutImage_texture; //placeholder, shown if we won't send any texture.
 	    string _cryptoPreviewPath;
 	    Texture2D _cryptoPreviewTex;
+	    long _cryptoPreviewWriteTicks;
 	    [Space(10)]
 	    [SerializeField] Toggle _customImg_scale_toggle; //how to resize when custom image is used.
 	    [SerializeField] Toggle _customImg_innerFit_toggle;
@@ -300,12 +301,15 @@ namespace spz {
 	        }
 	        if (string.IsNullOrEmpty(path) || !File.Exists(path))
 	            return returnPlaceholderIfNone ? null : _withoutImage_texture;
-	        if (_cryptoPreviewTex != null && path == _cryptoPreviewPath)
+	        long ticks = 0;
+	        try { ticks = File.GetLastWriteTimeUtc(path).Ticks; } catch { /* */ }
+	        if (_cryptoPreviewTex != null && path == _cryptoPreviewPath && ticks != 0 && ticks == _cryptoPreviewWriteTicks)
 	            return _cryptoPreviewTex;
 	        if (_cryptoPreviewTex != null)
 	            UnityEngine.Object.DestroyImmediate(_cryptoPreviewTex);
 	        _cryptoPreviewTex = null;
 	        _cryptoPreviewPath = path;
+	        _cryptoPreviewWriteTicks = ticks;
 	        byte[] data = File.ReadAllBytes(path);
 	        var tex = new Texture2D(2, 2, TextureFormat.RGB24, false);
 	        if (!tex.LoadImage(data)) {
