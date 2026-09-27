@@ -174,7 +174,7 @@ namespace spz {
 
 
 	    void OnDeleteButton(){
-	        if(StableDiffusion_Hub.instance._generating){
+	        if(StableDiffusion_Hub.instance != null && StableDiffusion_Hub.instance._generating){
 	            string msg = "can't remove icon while stable diffusion still generating and reports progress";
 	            Viewport_StatusText.instance.ShowStatusText(msg, textIsETA_number: false, textVisibleDur:1, progressVisibility:true); 
 	            return; 

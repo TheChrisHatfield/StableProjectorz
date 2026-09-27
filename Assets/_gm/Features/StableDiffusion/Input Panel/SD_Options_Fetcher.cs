@@ -112,7 +112,7 @@ namespace spz {
 
 	    IEnumerator FetchOptions(){
 	        //Don't send network request to webui if rendering, else it seems to stuck it sometimes.
-	        if(StableDiffusion_Hub.instance._generating){ yield break; }
+	        if(StableDiffusion_Hub.instance != null && StableDiffusion_Hub.instance._generating){ yield break; }
 
 	        _isSendingReceiving = true;
 	        using (UnityWebRequest request = UnityWebRequest.Get(Connection_MGR.A1111_SD_API_URL + "/options")) {

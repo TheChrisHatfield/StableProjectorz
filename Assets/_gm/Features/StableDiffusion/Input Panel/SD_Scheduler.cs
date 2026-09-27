@@ -139,7 +139,7 @@ namespace spz {
 
 	    IEnumerator GetSchedulers_crtn(){
 	        // Don't send network request to web UI if rendering; it may cause it to get stuck sometimes.
-	        if(StableDiffusion_Hub.instance._generating){ yield break; }
+	        if(StableDiffusion_Hub.instance != null && StableDiffusion_Hub.instance._generating){ yield break; }
 
 	        UnityWebRequest request = UnityWebRequest.Get(Connection_MGR.A1111_SD_API_URL + "/schedulers");
 	        try {

@@ -54,7 +54,7 @@ namespace spz {
 	    public void OnPulsate_MergeAll_Button(bool isPulsate){
 	        if(_merge_all_anim.isPlaying==isPulsate){ return; }
 	        _merge_all_anim.transform.localScale = Vector3.one;
-	        if(isPulsate && StableDiffusion_Hub.instance._generating==false){ 
+	        if(isPulsate && (StableDiffusion_Hub.instance == null || StableDiffusion_Hub.instance._generating==false)){ 
 	            _merge_all_anim.Play();
 	        }else {
 	            _merge_all_anim.Stop();

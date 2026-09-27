@@ -119,7 +119,7 @@ namespace spz {
 
 	    IEnumerator FetchData_crtn( string url,  Action<bool,string> onResult ){
 	        //Don't send network request to webui if rendering, else it seems to stuck it sometimes.
-	        if(StableDiffusion_Hub.instance._generating){ yield break; }
+	        if(StableDiffusion_Hub.instance != null && StableDiffusion_Hub.instance._generating){ yield break; }
 
 	        UnityWebRequest request = UnityWebRequest.Get(url);
 	        try {

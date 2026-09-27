@@ -256,7 +256,7 @@ namespace spz {
 
 
 	    bool isAllowed_deleteIcons(){
-	        if(StableDiffusion_Hub.instance._generating){
+	        if(StableDiffusion_Hub.instance != null && StableDiffusion_Hub.instance._generating){
 	            string msg = "Can't remove icons while stable diffusion is still generating and reports progres";
 	            Viewport_StatusText.instance.ShowStatusText(msg, textIsETA_number: false, textVisibleDur:1, progressVisibility:true); 
 	            return false; 
