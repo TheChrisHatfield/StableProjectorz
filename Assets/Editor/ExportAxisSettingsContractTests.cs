@@ -97,8 +97,8 @@ namespace spz.EditorTests {
 			Assert.That(fbx, Does.Contain("CreateExportAxisCorrectionNode"));
 			Assert.That(fbx, Does.Contain("ExportAxisSettings.Snapshot()"));
 			Assert.That(stream, Does.Contain("ExportAxisSettings.Snapshot()"));
-			Assert.That(py, Does.Contain("Export axis order"));
-			Assert.That(py, Does.Contain(ExportAxisSettings.FlipLabel));
+			Assert.That(py, Does.Contain("add_host_sections()"),
+				"the add-on builds the panel from Unity's host registry");
 			Assert.That(py, Does.Not.Contain("add_toggle(\"Export flip"),
 				"Flips are one dropdown now; loose per-axis toggles must not reappear beside it.");
 		}
@@ -138,30 +138,21 @@ namespace spz.EditorTests {
 		}
 
 		[Test]
-		public void FlipDropdownOptions_MatchAcrossPythonAndNativePanel() {
+		public void FlipDropdownOptions_AreDeclaredOnceForBothPanelBuilders() {
 			// Unity persists the flip by INDEX, so a python list in a different order would silently
-			// apply the wrong axis — picking "Y" would flip something else.
+			// apply the wrong axis — picking "Y" would flip something else. The add-on no longer keeps
+			// its own copy of the list at all, which is what removes the possibility.
 			string py = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
 				"Assets", "StreamingAssets", "Addons", "StableProjectorzGO", "__init__.py"));
-			int start = py.IndexOf("\"" + ExportAxisSettings.FlipLabel + "\"", System.StringComparison.Ordinal);
-			Assert.That(start, Is.GreaterThan(0), "python panel must declare the flip dropdown");
-			int open = py.IndexOf('[', start);
-			int close = py.IndexOf(']', open);
-			Assert.That(open, Is.GreaterThan(0));
-			Assert.That(close, Is.GreaterThan(open));
-			string list = py.Substring(open + 1, close - open - 1);
-			foreach (string name in ExportAxisSettings.FlipNames) {
-				Assert.That(list, Does.Contain("\"" + name + "\""), "missing option " + name);
-			}
-			// Same count, same order.
-			int cursor = -1;
-			foreach (string name in ExportAxisSettings.FlipNames) {
-				int at = list.IndexOf("\"" + name + "\"", System.StringComparison.Ordinal);
-				Assert.That(at, Is.GreaterThan(cursor), "option order diverged at " + name);
-				cursor = at;
-			}
-			Assert.That(list.Split('"').Length - 1, Is.EqualTo(ExportAxisSettings.FlipNames.Length * 2),
-				"python flip list must hold exactly the shared options");
+			Assert.That(py, Does.Not.Contain("\"" + ExportAxisSettings.FlipLabel + "\""),
+				"the add-on must not restate the flip options; Unity's host section builder owns them");
+			Assert.That(py, Does.Not.Contain("\"" + ExportAxisSettings.AxisOrderLabel + "\""),
+				"the add-on must not restate the axis order options");
+
+			string sections = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
+				"Assets", "_gm", "Features", "AddonSystem", "AddonUI_MGR.SpzGoSections.cs"));
+			Assert.That(sections, Does.Contain("ExportAxisSettings.FlipNames"));
+			Assert.That(sections, Does.Contain("ExportAxisSettings.AxisOrderNames"));
 		}
 
 		[Test]
@@ -206,8 +197,10 @@ namespace spz.EditorTests {
 		public void NativePanel_ShowsFlipsAsDropdownAndRetiresOldToggles() {
 			string ui = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
 				"Assets", "_gm", "Features", "AddonSystem", "AddonUI_MGR.cs"));
-			Assert.That(ui, Does.Contain("ExportAxisSettings.FlipLabel"));
-			Assert.That(ui, Does.Contain("ExportAxisSettings.FlipNames"));
+			string sections = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
+				"Assets", "_gm", "Features", "AddonSystem", "AddonUI_MGR.SpzGoSections.cs"));
+			Assert.That(sections, Does.Contain("ExportAxisSettings.FlipLabel"));
+			Assert.That(sections, Does.Contain("ExportAxisSettings.FlipNames"));
 			Assert.That(ui, Does.Contain("ExportAxisSettings.SetFlipIndex"));
 			Assert.That(ui, Does.Not.Contain("AddToggle(StableProjectorzGoAddonId, panelId, ExportAxisSettings.FlipXLabel"),
 				"the native panel must not seed loose flip toggles any more");

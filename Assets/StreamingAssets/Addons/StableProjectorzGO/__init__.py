@@ -445,30 +445,15 @@ def register():
         )
 
     b_default = find_blender_executable() or ""
-    i_default = default_import_mesh_path() or ""
-    o_default = default_export_mesh_path() or ""
 
-    # Primary paths first; Blender.exe demoted (informational only — does not launch Blender).
-    _eid_import = _panel.add_text_input("Import path", i_default)
-    _eid_export = _panel.add_text_input("Export path", o_default)
-    _eid_blender = _panel.add_text_input("Blender.exe (optional)", b_default)
-    # Unity overrides these defaults from shared PlayerPrefs when constructing the widgets.
-    # The same persisted basis drives FBX and direct mesh streaming.
-    _panel.add_dropdown("Export axis order", ["XYZ", "XZY", "YXZ", "YZX", "ZXY", "ZYX"], 0)
-    # One list instead of three loose toggles; Unity seeds the current selection from PlayerPrefs.
-    _panel.add_dropdown(
-        "Export flip",
-        ["None", "X", "Y", "Z", "X + Y", "X + Z", "Y + Z", "X + Y + Z"],
-        0,
-    )
-
-    _panel.add_button("Import", "do_import_from_path")
-    _panel.add_button("Export", "do_export_to_path")
-    _panel.add_button("Install into Blender", "do_install_blender_addon_force")
-    _panel.add_button("Autofill paths", "do_autofill_mesh_paths")
-    _panel.add_button("Refresh Blender", "do_refresh_blender_path")
-    _panel.add_button("Export with dialogs…", "do_export_interactive")
-    _panel.add_button("Print data_dir", "do_show_data_dir")
+    # One section per DCC: logo activate, Import/Export mode toggles, collapsed Settings drop-tab.
+    # Unity builds the sections from its own host registry, so this panel and the native fallback are
+    # the same structure by construction — option lists, host-scoped prefs and the per-host callbacks
+    # all live on that side. Declaring them again here is what used to let the two layouts drift.
+    if not _panel.add_host_sections():
+        raise RuntimeError(
+            ADDON_ID + ": add_host_sections failed — refusing successful load so Unity reseeds the panel"
+        )
     print(ADDON_ID + " registered")
     # Best-effort auto-install when Blender is present — background so register() is not blocked (up to 180s).
     # Log-only status: do not call ui_chrome from this daemon thread.
