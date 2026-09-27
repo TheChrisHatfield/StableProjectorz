@@ -274,6 +274,9 @@ namespace spz {
 				}
 			}
 			sb.Append('}');
+			byte[] manifestBytes = Encoding.UTF8.GetBytes(sb.ToString());
+			if (manifestBytes.Length > 8 * 1024 * 1024)
+				throw new InvalidOperationException("cryptomatte manifest does not fit in one EXR string");
 			WriteStringAttr(bw, prefix + "manifest", sb.ToString());
 		}
 

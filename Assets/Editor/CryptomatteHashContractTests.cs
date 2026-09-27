@@ -135,20 +135,26 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("AbortArm"));
 		Assert.That(capture, Does.Contain("FindObjectsInactive.Include"));
 		Assert.That(capture, Does.Contain("UniqueObjectKey"));
+		Assert.That(capture, Does.Contain("while (keys.Contains(key))"));
 		Assert.That(capture, Does.Contain("if (!drew) continue"));
 		Assert.That(capture, Does.Contain("ManifestCameraToken"));
 		Assert.That(capture, Does.Contain("Geometry Hidden"));
 		Assert.That(capture, Does.Contain(" (Instance)"));
 		Assert.That(socket, Does.Contain("CryptomatteCapture.ManifestCameraToken"));
 		Assert.That(addon, Does.Contain("Cryptomatte is already running"));
-		Assert.That(addon, Does.Contain("drawn_count"));
-		Assert.That(capture, Does.Contain("drawnCount"));
-		Assert.That(capture, Does.Contain("_beauties"));
-		Assert.That(capture, Does.Contain("DrawBeauty"));
+		Assert.That(addon, Does.Contain("duration=120.0"));
+		Assert.That(addon, Does.Contain("if _panel is None"));
+		Assert.That(socket, Does.Contain("No cryptomatte captured yet"));
+		Assert.That(capture, Does.Contain("shader.isSupported"));
+		Assert.That(capture, Does.Contain("int srcY = y * srcH / dstH"));
 		string writer = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "CryptomatteExrWriter.cs"));
+		Assert.That(writer, Does.Contain("manifest does not fit in one EXR string"));
 		Assert.That(writer, Does.Contain("ViewLayer.Combined.R"));
+		Assert.That(capture, Does.Contain("drawnCount"));
+		Assert.That(capture, Does.Contain("_beauties"));
+		Assert.That(capture, Does.Contain("DrawBeauty"));
 	}
 
 	[Test]

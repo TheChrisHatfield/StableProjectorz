@@ -66,6 +66,8 @@ def _rpc(method: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]
 def _apply_preview(path: Any) -> str:
     if not path:
         return "No preview image."
+    if _panel is None:
+        return f"Preview saved {path}"
     preview = _el.get("preview")
     if not preview:
         return f"Preview saved {path}. Reload the Cryptomatte add-on to show it."
@@ -93,7 +95,7 @@ def _start_job(worker, name: str, busy: str) -> bool:
 def arm_capture() -> None:
     if not _start_job(_arm_capture_worker, "CryptomatteSPZ-arm", "Cryptomatte is already running"):
         return
-    _show("Capturing cryptomatte…")
+    _show("Capturing cryptomatte…", duration=120.0)
 
 
 def _arm_capture_worker() -> None:
@@ -145,7 +147,7 @@ def capture_status() -> None:
 def write_exr() -> None:
     if not _start_job(_write_exr_worker, "CryptomatteSPZ-write", "Cryptomatte is already running"):
         return
-    _show("Writing cryptomatte EXR…")
+    _show("Writing cryptomatte EXR…", duration=120.0)
 
 
 def _write_exr_worker() -> None:

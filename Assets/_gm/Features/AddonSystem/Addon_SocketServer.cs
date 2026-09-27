@@ -1345,8 +1345,11 @@ namespace spz {
 			};
 			if (!string.IsNullOrEmpty(CryptomatteCapture.LastError))
 				result["error"] = CryptomatteCapture.LastError;
-			if (cameras.Count == 0 && result["error"] != null)
+			if (cameras.Count == 0) {
 				result["success"] = false;
+				if (result["error"] == null)
+					result["error"] = "No cryptomatte captured yet";
+			}
 			return result;
 		}
 

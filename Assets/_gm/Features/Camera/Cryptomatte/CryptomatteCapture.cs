@@ -158,10 +158,6 @@ namespace spz {
 				stored = true;
 			} catch (Exception ex) {
 				_lastError = ex.Message;
-				if (_mattes.Count > 0 && _mattes[_mattes.Count - 1] == matte)
-					_mattes.RemoveAt(_mattes.Count - 1);
-				if (beauty != null && _beauties.Count > 0 && _beauties[_beauties.Count - 1] == beauty)
-					_beauties.RemoveAt(_beauties.Count - 1);
 			} finally {
 				if (pushed) GL.PopMatrix();
 				Camera.SetupCurrent(prevCurrent);
@@ -173,12 +169,14 @@ namespace spz {
 				RenderTexture.active = prev;
 			}
 			if (!stored) {
-				matte.Release();
-				UnityEngine.Object.DestroyImmediate(matte);
-				if (beauty != null) {
-					beauty.Release();
-					UnityEngine.Object.DestroyImmediate(beauty);
-				}
+				if (_mattes.Count > 0 && _mattes[_mattes.Count - 1] == matte)
+					_mattes.RemoveAt(_mattes.Count - 1);
+				if (_beauties.Count > 0 && _beauties[_beauties.Count - 1] == beauty)
+					_beauties.RemoveAt(_beauties.Count - 1);
+				while (_notes.Count > _mattes.Count)
+					_notes.RemoveAt(_notes.Count - 1);
+				ReleaseRt(matte);
+				ReleaseRt(beauty);
 			}
 		}
 
@@ -199,7 +197,7 @@ namespace spz {
 			var preview = new Texture2D(dstW, dstH, TextureFormat.RGB24, false);
 			var colors = new Color32[dstW * dstH];
 			for (int y = 0; y < dstH; y++) {
-				int srcY = srcH - 1 - (y * srcH / dstH);
+				int srcY = y * srcH / dstH;
 				for (int x = 0; x < dstW; x++) {
 					int srcX = x * srcW / dstW;
 					int o = (srcY * srcW + srcX) * stride;
@@ -258,6 +256,8 @@ namespace spz {
 
 		static int PixelStride(byte[] raw, int width, int height) {
 			int count = width * height;
+			if (raw == null || count <= 0)
+				throw new InvalidOperationException("cryptomatte readback was not float RGBA");
 			int stride = raw.Length / count;
 			if (stride < 16)
 				throw new InvalidOperationException("cryptomatte readback was not float RGBA");
@@ -288,15 +288,13 @@ namespace spz {
 					if (baked) UnityEngine.Object.DestroyImmediate(mesh);
 					continue;
 				}
+				if (!visible) {
+					if (baked) UnityEngine.Object.DestroyImmediate(mesh);
+					continue;
+				}
 				string key = UniqueObjectKey(keys, meshName, cam, renderer);
 				string materialKey = CryptomatteHash.ManifestKey(MaterialName(renderer), cam);
 				string assetKey = CryptomatteHash.ManifestKey(AssetName(renderer), cam);
-				if (!visible) {
-					if (!keys.Contains(key)) keys.Add(key);
-					if (!materialKeys.Contains(materialKey)) materialKeys.Add(materialKey);
-					if (!assetKeys.Contains(assetKey)) assetKeys.Add(assetKey);
-					continue;
-				}
 				mat.SetFloat("_CryptoId", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(key)));
 				mat.SetFloat("_CryptoMat", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(materialKey)));
 				mat.SetFloat("_CryptoAsset", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(assetKey)));
@@ -343,7 +341,13 @@ namespace spz {
 			string key = CryptomatteHash.ManifestKey(meshName, cam);
 			if (!keys.Contains(key)) return key;
 			string meshId = MeshStableId(renderer);
-			return CryptomatteHash.ManifestKey(meshName + "_" + meshId, cam);
+			key = CryptomatteHash.ManifestKey(meshName + "_" + meshId, cam);
+			int n = 2;
+			while (keys.Contains(key)) {
+				key = CryptomatteHash.ManifestKey(meshName + "_" + meshId + "_" + n, cam);
+				n++;
+			}
+			return key;
 		}
 
 		static string MeshStableId(Renderer renderer) {
@@ -410,14 +414,18 @@ namespace spz {
 		}
 
 		static void ReleaseMattes() {
-			for (int i = 0; i < _mattes.Count; i++) {
-				if (_mattes[i] != null) UnityEngine.Object.DestroyImmediate(_mattes[i]);
-			}
+			for (int i = 0; i < _mattes.Count; i++)
+				ReleaseRt(_mattes[i]);
 			_mattes.Clear();
-			for (int i = 0; i < _beauties.Count; i++) {
-				if (_beauties[i] != null) UnityEngine.Object.DestroyImmediate(_beauties[i]);
-			}
+			for (int i = 0; i < _beauties.Count; i++)
+				ReleaseRt(_beauties[i]);
 			_beauties.Clear();
+		}
+
+		static void ReleaseRt(RenderTexture rt) {
+			if (rt == null) return;
+			rt.Release();
+			UnityEngine.Object.DestroyImmediate(rt);
 		}
 
 		public static int? ManifestCameraToken(int? requested) {
@@ -490,7 +498,7 @@ namespace spz {
 			Shader shader = Resources.Load<Shader>("CryptomatteId");
 			if (shader == null)
 				shader = Shader.Find("Hidden/SPZ/CryptomatteId");
-			if (shader == null || shader.name == "Hidden/InternalErrorShader") return null;
+			if (shader == null || shader.name == "Hidden/InternalErrorShader" || !shader.isSupported) return null;
 			_mat = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
 			return _mat;
 		}
