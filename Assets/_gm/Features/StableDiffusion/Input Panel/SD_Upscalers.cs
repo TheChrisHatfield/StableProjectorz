@@ -87,6 +87,11 @@ namespace spz {
 	        instance = this;
 	    }
 
+	    void OnDestroy(){
+	        SD_Options_Fetcher.Act_onWillSendOptions_AmmendPlz -= OnWillSendOptions_AmmendPlz;
+	        if (instance == this) instance = null;
+	    }
+
 	    void Start()
 	    {
 	        StaticEvents.SubscribeUnique<int>("SD_Upscalers_UI", OnDropdown_EntryPicked);

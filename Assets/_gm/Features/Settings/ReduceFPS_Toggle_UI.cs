@@ -62,5 +62,10 @@ namespace spz {
 	        GenerateButtons_UI._Act_OnGenerate_started += OnStartedGenerate;
 	        GenerateButtons_UI._Act_OnGenerate_finished += OnStoppedGenerate;
 	    }
+
+	    void OnDestroy(){
+	        GenerateButtons_UI._Act_OnGenerate_started -= OnStartedGenerate;
+	        GenerateButtons_UI._Act_OnGenerate_finished -= OnStoppedGenerate;
+	    }
 	}
 }//end namespace

@@ -229,6 +229,9 @@ namespace spz {
 
 	    void OnDestroy() {
 	        SpzUiThemeOps.ThemeChanged -= ApplyThemeTokens;
+	        StableDiffusion_Hub._Act_img2img_willRequest -= OnWillRequest_img2img;
+	        ProjectSaveLoad_Helper._onWillMake_FinalCompositeImg -= OnWillMake_FinalCompositeImg;
+	        ProjectSaveLoad_Helper._onMade_FinalCompositeImg -= OnMade_FinalCompositeImg;
 	    }
 
 	    /// <summary>Colors SAVE Nx / +/- / point-bilinear chrome from the active palette.</summary>

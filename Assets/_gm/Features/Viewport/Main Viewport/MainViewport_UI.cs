@@ -306,6 +306,9 @@ namespace spz {
 	    }
 
 	    void OnDestroy(){
+	        Settings_MGR._Act_viewportInCenterChanged -= OnSettings_ViewportInCenter;
+	        Settings_MGR._Act_verticalRibbonsSwapped -= OnSettings_VerticalRibbonsSwapped;
+	        if (instance == this) instance = null;
 	        if (EarlyUpdate_callbacks_MGR.instance != null){
 	            EarlyUpdate_callbacks_MGR.instance.onEarlyUpdate3 -= OnEarlyUpdate;
 	        }

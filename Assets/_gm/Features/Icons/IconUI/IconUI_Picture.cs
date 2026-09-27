@@ -76,7 +76,7 @@ namespace spz {
 	    void OnTextureUpdated( GenData_TextureRef newTex ){
 	        if(newTex == null){ return; }
 
-	        if(StableDiffusion_Hub.instance._generating  &&  !_receivedProgress  &&  _skipShowing_1st_progressUpdate){
+	        if(StableDiffusion_Hub.instance != null && StableDiffusion_Hub.instance._generating  &&  !_receivedProgress  &&  _skipShowing_1st_progressUpdate){
 	            _receivedProgress = true; 
 	            return; 
 	        }

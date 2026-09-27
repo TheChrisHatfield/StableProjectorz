@@ -53,5 +53,9 @@ namespace spz {
 	        base.Start(); 
 	        Cursor_UI.instance.SetCursorColor(_brushAdd_Toggle.isOn? Color.white : Color.black );
 	    }
+
+	    void OnDestroy(){
+	        Background_Painter.Act_OnPaintStrokeEnd -= OnBrushStrokeEnd;
+	    }
 	}
 }//end namespace

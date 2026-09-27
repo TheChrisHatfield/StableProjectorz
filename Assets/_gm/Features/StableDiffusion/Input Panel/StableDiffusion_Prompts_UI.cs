@@ -186,7 +186,13 @@ namespace spz {
 
 	    void Start(){
 	        Settings_MGR._Act_onTextSize += OnChanged_textSize;
-	        OnChanged_textSize( Settings_MGR.instance.get_getPromptTextSize() );
+	        if (Settings_MGR.instance != null)
+	            OnChanged_textSize( Settings_MGR.instance.get_getPromptTextSize() );
+	    }
+
+	    protected virtual void OnDestroy(){
+	        MouseWorkbench_Prompt.Act_onTextTyped -= OnViewportContextPromptChanged;
+	        Settings_MGR._Act_onTextSize -= OnChanged_textSize;
 	    }
 
 	    void OnChanged_textSize(int textSize){

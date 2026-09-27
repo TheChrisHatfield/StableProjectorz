@@ -83,5 +83,9 @@ namespace spz {
 	    void Start(){
 	        Update_callbacks_MGR.show_inpaintScreenMask += OnUpdate;
 	    }
+
+	    void OnDestroy(){
+	        Update_callbacks_MGR.show_inpaintScreenMask -= OnUpdate;
+	    }
 	}
 }//end namespace
