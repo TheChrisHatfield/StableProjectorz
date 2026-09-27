@@ -78,8 +78,15 @@ namespace spz {
 			return 0;
 		}
 
+		/// <summary>
+		/// Flip flags for a selection, as bits X=1, Y=2, Z=4. Callers that hold their own copy of the
+		/// setting (per-host prefs) need the projection without writing the shared one.
+		/// </summary>
+		public static int FlipMaskForIndex(int index) =>
+			FlipMasks[Mathf.Clamp(index, 0, FlipMasks.Length - 1)];
+
 		public static void SetFlipIndex(int index) {
-			int mask = FlipMasks[Mathf.Clamp(index, 0, FlipMasks.Length - 1)];
+			int mask = FlipMaskForIndex(index);
 			FlipX = (mask & 1) != 0;
 			FlipY = (mask & 2) != 0;
 			FlipZ = (mask & 4) != 0;
