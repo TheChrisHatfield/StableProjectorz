@@ -82,6 +82,7 @@ namespace spz {
 			var prevTarget = depthCamera.targetTexture;
 			bool prevHdr = depthCamera.allowHDR;
 			Camera prevCurrent = Camera.current;
+			bool prevSrgb = GL.sRGBWrite;
 			var keys = new List<string>();
 			var materialKeys = new List<string>();
 			var assetKeys = new List<string>();
@@ -93,6 +94,7 @@ namespace spz {
 				depthCamera.cullingMatrix = Matrix4x4.Ortho(-100000f, 100000f, -100000f, 100000f, -100000f, 100000f);
 				CameraTools.ShiftViewportCenter_ofProjMat(depthCamera, ProjectionCenter(viewCameraIndex));
 				RenderTexture.active = matte;
+				GL.sRGBWrite = false;
 				GL.Clear(true, true, Color.clear);
 				GL.PushMatrix();
 				pushed = true;
@@ -149,6 +151,7 @@ namespace spz {
 			} finally {
 				if (pushed) GL.PopMatrix();
 				Camera.SetupCurrent(prevCurrent);
+				GL.sRGBWrite = prevSrgb;
 				depthCamera.ResetCullingMatrix();
 				depthCamera.ResetProjectionMatrix();
 				depthCamera.allowHDR = prevHdr;

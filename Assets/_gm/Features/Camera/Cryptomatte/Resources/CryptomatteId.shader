@@ -11,6 +11,8 @@ Shader "Hidden/SPZ/CryptomatteId" {
 			ZTest LEqual
 			Cull Back
 			Blend Off
+			Fog { Mode Off }
+			Lighting Off
 			CGPROGRAM
 			#pragma target 3.5
 			#pragma vertex vert
