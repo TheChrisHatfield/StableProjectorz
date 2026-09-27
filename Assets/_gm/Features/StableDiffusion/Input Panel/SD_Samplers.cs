@@ -123,9 +123,18 @@ namespace spz {
 	    }
 
 
+	    Coroutine _catalogFetch;
+
 	    void Awake(){
 	        if (instance != null) { DestroyImmediate(this); return; };
 	        instance = this;
+	    }
+
+	    void OnDestroy(){
+	        if (_catalogFetch != null && Coroutines_MGR.instance != null)
+	            Coroutines_MGR.instance.StopCoroutine(_catalogFetch);
+	        if (ReferenceEquals(instance, this))
+	            instance = null;
 	    }
 
 	    void Start(){
@@ -135,7 +144,7 @@ namespace spz {
 	    IEnumerator EnsureFetchStarted_crtn(){
 	        while (Coroutines_MGR.instance == null)
 	            yield return null;
-	        Coroutines_MGR.instance.StartCoroutine( FetchContiniously() );
+	        _catalogFetch = Coroutines_MGR.instance.StartCoroutine( FetchContiniously() );
 	    }
 
 
@@ -164,6 +173,7 @@ namespace spz {
 	        UnityWebRequest request = UnityWebRequest.Get(Connection_MGR.A1111_SD_API_URL + "/samplers");
 	        try {
 	            yield return request.SendWebRequest();
+	            if (this == null) yield break;
 
 	            DEBUG_GetSamplers(1);
 

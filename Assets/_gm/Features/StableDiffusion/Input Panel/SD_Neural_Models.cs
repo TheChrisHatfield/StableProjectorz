@@ -140,10 +140,14 @@ namespace spz {
 	        EnsureLoadFromDiskButton();
 	    }
 
+	    Coroutine _catalogFetch;
+
 	    void OnDestroy(){
 	        SD_Options_Fetcher.Act_onOptionsRetrieved -= OnOptionsReceived;
 	        SD_Options_Fetcher.Act_onWillSendOptions_AmmendPlz -= OnWillSendOptions_AmmendPlz;
 	        SD_Options_Fetcher.Act_OnSendOptions_done -= OnSendOptions_done;
+	        if (_catalogFetch != null && Coroutines_MGR.instance != null)
+	            Coroutines_MGR.instance.StopCoroutine(_catalogFetch);
 	        if (ReferenceEquals(instance, this))
 	            instance = null;
 	    }
@@ -242,7 +246,7 @@ namespace spz {
 	    IEnumerator EnsureFetchStarted_crtn(){
 	        while (Coroutines_MGR.instance == null)
 	            yield return null;
-	        Coroutines_MGR.instance.StartCoroutine( FetchContiniously_crtn() );
+	        _catalogFetch = Coroutines_MGR.instance.StartCoroutine( FetchContiniously_crtn() );
 	    }
 
 	    void Update(){
@@ -341,6 +345,7 @@ namespace spz {
 	            UnityWebRequest request = UnityWebRequest.Get(Connection_MGR.A1111_SD_API_URL + "/sd-models");
 	            try {
 	                yield return request.SendWebRequest();
+	                if (this == null) yield break;
 
 	                bool isBad = request.result == UnityWebRequest.Result.ConnectionError;
 	                    isBad |= request.result == UnityWebRequest.Result.ProtocolError;

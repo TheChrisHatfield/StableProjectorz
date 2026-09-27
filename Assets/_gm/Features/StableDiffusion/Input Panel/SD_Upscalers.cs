@@ -87,8 +87,12 @@ namespace spz {
 	        instance = this;
 	    }
 
+	    Coroutine _catalogFetch;
+
 	    void OnDestroy(){
 	        SD_Options_Fetcher.Act_onWillSendOptions_AmmendPlz -= OnWillSendOptions_AmmendPlz;
+	        if (_catalogFetch != null && Coroutines_MGR.instance != null)
+	            Coroutines_MGR.instance.StopCoroutine(_catalogFetch);
 	        if (instance == this) instance = null;
 	    }
 
@@ -108,7 +112,7 @@ namespace spz {
 	    IEnumerator EnsureFetchStarted_crtn(){
 	        while (Coroutines_MGR.instance == null)
 	            yield return null;
-	        Coroutines_MGR.instance.StartCoroutine(FetchContiniously_crtn());
+	        _catalogFetch = Coroutines_MGR.instance.StartCoroutine(FetchContiniously_crtn());
 	    }
 
 	    void Update()
@@ -121,6 +125,7 @@ namespace spz {
 	    // to still capture their press, if user attempts to click them during "inactive".
 	    void MaybeActivate_Upscale_buttons()
 	    {
+	        if (StableDiffusion_Hub.instance == null) return;
 	        bool can_genArt;
 	        bool can_genBG;
 	        StableDiffusion_Hub.instance.isCanGenerate(out can_genArt, out can_genBG);
@@ -168,6 +173,7 @@ namespace spz {
 	            UnityWebRequest request = UnityWebRequest.Get(Connection_MGR.A1111_SD_API_URL + "/upscalers");
 	            try {
 	                yield return request.SendWebRequest();
+	                if (this == null) yield break;
 
 	                bool isBad = request.result == UnityWebRequest.Result.ConnectionError;
 	                isBad |= request.result == UnityWebRequest.Result.ProtocolError;

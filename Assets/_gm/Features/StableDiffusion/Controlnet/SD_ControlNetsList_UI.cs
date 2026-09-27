@@ -23,6 +23,7 @@ namespace spz {
 	    /// may still grow the list; it must not delete slots below this floor. 0 means "follow the host exactly."
 	    /// </summary>
 	    int _userMinimumUnitCount = DefaultDisplayedControlNetUnitCount;
+	    Coroutine _hostFetchLoop;
 
 	    public const string AddControlNetSlotButtonName = "AddControlNetSlotBtn";
 
@@ -463,6 +464,13 @@ namespace spz {
 
 	    void OnDestroy() {
 	        SpzUiThemeOps.ThemeChanged -= OnAddSlotThemeChanged;
+	        if (_hostFetchLoop != null) {
+	            if (crtnMgr != null) crtnMgr.StopCoroutine(_hostFetchLoop);
+	            else StopCoroutine(_hostFetchLoop);
+	            _hostFetchLoop = null;
+	        }
+	        if (ReferenceEquals(instance, this))
+	            instance = null;
 	    }
 
 	    void OnAddSlotThemeChanged() {
@@ -632,7 +640,7 @@ namespace spz {
 	    void Awake(){
 	        if (instance != null){ DestroyImmediate(this);return; }
 	        instance = this;
-	        StartCtrlNetCrtn( FetchContiniously() );
+	        _hostFetchLoop = StartCtrlNetCrtn( FetchContiniously() );
 	    }
 
 
@@ -640,14 +648,14 @@ namespace spz {
         
 	        DEBUG_FetchContiniously(0);
 
-	        while (true){
+	        while (this != null){
 	            if (!Connection_MGR.is_sd_connected){ 
 	                yield return new WaitForSeconds(0.25f); 
 	                continue; 
 	            }
 	            DEBUG_FetchContiniously(1);
             
-	            yield return StartCtrlNetCrtn( Fetch_WebuiInfo_crtn() );
+	            yield return Fetch_WebuiInfo_crtn();
 	            yield return new WaitForSeconds(3f);
 
 	            DEBUG_FetchContiniously(2);
@@ -664,7 +672,8 @@ namespace spz {
 	            success=isSuccess;
 	            _models = CTRLnets_ModelList.CreateFromJSON(text);
 	        };
-	        yield return StartCtrlNetCrtn(FetchData_crtn(API_URL+"/model_list?update=true", onResult));
+	        yield return FetchData_crtn(API_URL+"/model_list?update=true", onResult);
+	        if (this == null) yield break;
 	        if (!success){ yield break; }
 
 	        DEBUG_FetchInfo(2);
@@ -674,7 +683,8 @@ namespace spz {
 	            success=isSuccess;
 	            _preprocessors_list = CTRLnets_PreprocessorsList.CreateFromJSON(text);
 	        };
-	        yield return StartCtrlNetCrtn(FetchData_crtn(API_URL+"/module_list?alias_names=false", onResult));
+	        yield return FetchData_crtn(API_URL+"/module_list?alias_names=false", onResult);
+	        if (this == null) yield break;
 	        if (!success){ yield break; }
 
 	        DEBUG_FetchInfo(3);
@@ -685,7 +695,8 @@ namespace spz {
 	            success=isSuccess;
 	            _net_types = ControlTypesResponse.CreateFromJSON(text);
 	        }; 
-	        yield return StartCtrlNetCrtn(FetchData_crtn(API_URL+"/control_types", onResult));
+	        yield return FetchData_crtn(API_URL+"/control_types", onResult);
+	        if (this == null) yield break;
 	        //COMMENTED OUT KEPT FOR PRECAUTION:
 	        //Some people had 404 for /control_types  (these are just presets of model+preprocessor, bulletpoints).
 	        //But I'm not relying on them, so don't break and continue as if nothing happened:
@@ -695,7 +706,8 @@ namespace spz {
 
 	        int num_ctrlnetUnits = 0;
 	        System.Action<int> on_set_numUnits = (int num)=>{ num_ctrlnetUnits=num; };
-	        yield return StartCtrlNetCrtn( FetchData_numCtrlUnits(on_set_numUnits) );
+	        yield return FetchData_numCtrlUnits(on_set_numUnits);
+	        if (this == null) yield break;
 	        // Resolve never returns 0 under normal Neo/Forge defaults; keep guard for safety.
 	        if(num_ctrlnetUnits==0){
 	            UnityEngine.Debug.LogWarning("[ControlNet] Unit count resolved to 0; skipping EnsureExact this pass (will retry on next fetch).");
@@ -751,7 +763,8 @@ namespace spz {
 	            settingsUnits = settings != null ? settings.num_units() : 0;
 	        };
 
-	        yield return StartCtrlNetCrtn(FetchData_crtn(API_URL+"/settings", onResult));
+	        yield return FetchData_crtn(API_URL+"/settings", onResult);
+	        if (this == null) yield break;
 	        if (settingsOk && settingsUnits > 0){
 	            on_set_numUnits( settingsUnits );
 	            DEBUG_FetchInfo(6, "success");
