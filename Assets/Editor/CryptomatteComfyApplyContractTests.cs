@@ -38,6 +38,9 @@ public sealed class CryptomatteComfyApplyContractTests {
 		Assert.That(apply, Does.Contain("catch {"));
 		Assert.That(apply, Does.Contain("downloadHandler.data.Length == 0"));
 		Assert.That(apply, Does.Contain("needs a CryptoFlux ControlNet folder"));
+		Assert.That(apply, Does.Contain("CoUploadB64Png"));
+		Assert.That(apply, Does.Contain("VAEEncode"));
+		Assert.That(apply, Does.Contain("PrefCryptoModel"));
 		int ckptFail = apply.IndexOf("Cryptomatte Comfy apply needs a checkpoint filename", StringComparison.Ordinal);
 		int upload = apply.IndexOf("CoUploadPng", StringComparison.Ordinal);
 		Assert.That(ckptFail, Is.GreaterThan(0));
@@ -73,6 +76,16 @@ public sealed class CryptomatteComfyApplyContractTests {
 		Assert.That(g.ToString(), Does.Not.Contain("\"canny\""));
 		Assert.That(g["1"]["inputs"]["preflight_only"]?.Value<bool>(), Is.False);
 		Assert.That(g["20"]["inputs"]["width"]?.Value<int>(), Is.EqualTo(1024));
+		Assert.That(g["22"]["inputs"]["denoise"]?.Value<float>(), Is.EqualTo(1f).Within(0.001f));
+		JObject i2 = CryptomatteComfyApply.BuildApiPrompt(
+			exrs, "a cat", "bad", "flux.safetensors", @"models\crypto.safetensors",
+			1024, 1024, 20, 42, 0.8f, 0f, 1f, "spz_union_depth.png", 0.45f, "spz_crypto_init.png");
+		Assert.That(i2["31"]?["class_type"]?.ToString(), Is.EqualTo("LoadImage"));
+		Assert.That(i2["32"]?["class_type"]?.ToString(), Is.EqualTo("VAEEncode"));
+		Assert.That(i2["22"]["inputs"]["latent_image"]?[0]?.ToString(), Is.EqualTo("32"));
+		Assert.That(i2["22"]["inputs"]["denoise"]?.Value<float>(), Is.EqualTo(0.45f).Within(0.001f));
+		Assert.That(i2["20"], Is.Null);
+		Assert.That(CryptomatteComfyApply.SanitizeCryptoModelPath("none"), Is.Empty);
 		Assert.That(CryptomatteComfyApply.AlignLatent(1000), Is.EqualTo(992));
 		Assert.That(CryptomatteComfyApply.AlignLatent(8), Is.EqualTo(64));
 		Assert.That(CryptomatteComfyApply.ComfyCheckpointName(@"C:\models\flux1-dev.safetensors"),

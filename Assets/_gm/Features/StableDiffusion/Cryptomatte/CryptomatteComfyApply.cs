@@ -17,6 +17,7 @@ namespace spz {
 	public static class CryptomatteComfyApply {
 
 		public const string PrefOrigin = "SpzComfyPromptOrigin";
+		public const string PrefCryptoModel = "SpzCryptoFluxModelPath";
 		public const string DefaultOrigin = "http://127.0.0.1:8188";
 
 		public static string PromptOrigin {
@@ -94,6 +95,14 @@ namespace spz {
 			return null;
 		}
 
+		public static string ResolveCryptoModelPath(string fromSlot) {
+			string s = SanitizeCryptoModelPath(fromSlot);
+			if (!string.IsNullOrEmpty(s)) return s;
+			string saved = "";
+			try { saved = PlayerPrefs.GetString(PrefCryptoModel, ""); } catch { /* */ }
+			return SanitizeCryptoModelPath(saved);
+		}
+
 		public static JObject BuildApiPrompt(
 			IReadOnlyList<string> exrPaths,
 			string prompt,
@@ -107,7 +116,9 @@ namespace spz {
 			float cryptoStrength,
 			float cryptoStart,
 			float cryptoEnd,
-			string depthImageName) {
+			string depthImageName,
+			float denoise = 1f,
+			string initImageName = null) {
 			var graph = new JObject();
 			var exrs = new List<string>();
 			if (exrPaths != null) {
@@ -193,6 +204,15 @@ namespace spz {
 				};
 			}
 
+			bool useInit = !string.IsNullOrEmpty(initImageName);
+			if (useInit) {
+				graph["31"] = new JObject {
+					["class_type"] = "LoadImage",
+					["inputs"] = new JObject { ["image"] = initImageName },
+				};
+				graph["32"] = JObject.Parse(
+					@"{""class_type"":""VAEEncode"",""inputs"":{""pixels"":[""31"",0],""vae"":[""10"",2]}}");
+			} else {
 			graph["20"] = new JObject {
 				["class_type"] = "EmptySD3LatentImage",
 				["inputs"] = new JObject {
@@ -201,6 +221,7 @@ namespace spz {
 					["batch_size"] = 1,
 				},
 			};
+			}
 			JArray kPos = unionDepth ? new JArray("19", 0)
 				: firstConv != null ? new JArray("1", 0) : new JArray("15", 0);
 			JArray kNeg = firstConv != null ? new JArray("1", 1) : new JArray("14", 0);
@@ -212,11 +233,11 @@ namespace spz {
 					["cfg"] = 1.0f,
 					["sampler_name"] = "euler",
 					["scheduler"] = "simple",
-					["denoise"] = 1.0f,
+					["denoise"] = Mathf.Clamp(denoise, 0.01f, 1f),
 					["model"] = new JArray("10", 0),
 					["positive"] = kPos,
 					["negative"] = kNeg,
-					["latent_image"] = new JArray("20", 0),
+					["latent_image"] = useInit ? new JArray("32", 0) : new JArray("20", 0),
 				},
 			};
 			graph["23"] = JObject.Parse(@"{""class_type"":""VAEDecode"",""inputs"":{""samples"":[""22"",0],""vae"":[""10"",2]}}");
@@ -264,19 +285,35 @@ namespace spz {
 			int seed = t2i != null ? t2i.seed : (i2i != null ? i2i.seed : 1);
 			string prompt = t2i != null ? t2i.prompt : i2i?.prompt;
 			string neg = t2i != null ? t2i.negative_prompt : i2i?.negative_prompt;
+			if (intermediates.cryptomatteSlots == null || intermediates.cryptomatteSlots.Count == 0) {
+				onFail?.Invoke("Cryptomatte slot route is empty.");
+				yield break;
+			}
 			CryptomatteSlotRoute first = intermediates.cryptomatteSlots[0];
 			float strength = first.strength;
 			float start = first.startPercent;
 			float end = first.endPercent;
-			string modelPath = first.modelPath ?? "";
-			if (string.Equals(modelPath, "none", StringComparison.OrdinalIgnoreCase)) modelPath = "";
-			modelPath = SanitizeCryptoModelPath(modelPath);
+			string modelPath = ResolveCryptoModelPath(first.modelPath);
 			if (string.IsNullOrEmpty(modelPath)) {
 				onFail?.Invoke("Cryptomatte Comfy apply needs a CryptoFlux ControlNet folder (not Union or Forge RGB).");
 				yield break;
 			}
 
-			JObject graph = BuildApiPrompt(exrs, prompt, neg, ckpt, modelPath, w, h, steps, seed, strength, start, end, depthName);
+			string initName = null;
+			float denoise = 1f;
+			if (i2i != null && i2i.init_images != null && i2i.init_images.Length > 0
+			    && !string.IsNullOrEmpty(i2i.init_images[0])) {
+				denoise = i2i.denoising_strength;
+				string initErr = null;
+				yield return CoUploadB64Png(i2i.init_images[0], "spz_crypto_init.png",
+					n => initName = n, e => initErr = e);
+				if (!string.IsNullOrEmpty(initErr) || string.IsNullOrEmpty(initName)) {
+					onFail?.Invoke(initErr ?? "Comfy img2img init upload returned no name.");
+					yield break;
+				}
+			}
+
+			JObject graph = BuildApiPrompt(exrs, prompt, neg, ckpt, modelPath, w, h, steps, seed, strength, start, end, depthName, denoise, initName);
 			string promptId = null;
 			string postErr = null;
 			yield return CoPostPrompt(graph, id => promptId = id, e => postErr = e);
@@ -428,6 +465,42 @@ namespace spz {
 				t += 1.2f;
 			}
 			onErr?.Invoke("Comfy history timed out.");
+		}
+
+		static IEnumerator CoUploadB64Png(string b64, string fileName, Action<string> onName, Action<string> onErr) {
+			if (string.IsNullOrEmpty(b64)) {
+				onErr?.Invoke("Cryptomatte img2img init image is empty.");
+				yield break;
+			}
+			int comma = b64.IndexOf(',');
+			if (comma >= 0 && b64.IndexOf("base64", StringComparison.OrdinalIgnoreCase) >= 0)
+				b64 = b64.Substring(comma + 1);
+			byte[] raw;
+			try { raw = Convert.FromBase64String(b64); }
+			catch (Exception ex) {
+				onErr?.Invoke("Cryptomatte img2img init is not base64: " + ex.Message);
+				yield break;
+			}
+			if (raw == null || raw.Length == 0) {
+				onErr?.Invoke("Cryptomatte img2img init decoded to empty bytes.");
+				yield break;
+			}
+			var form = new WWWForm();
+			form.AddBinaryData("image", raw, fileName ?? "spz_crypto_init.png", "image/png");
+			form.AddField("overwrite", "true");
+			using (var req = UnityWebRequest.Post(PromptOrigin + "/upload/image", form)) {
+				yield return req.SendWebRequest();
+				if (req.result != UnityWebRequest.Result.Success) {
+					onErr?.Invoke("Comfy init upload failed: " + req.error);
+					yield break;
+				}
+				try {
+					var jo = JObject.Parse(req.downloadHandler.text);
+					onName?.Invoke(ComfyUploadedImageWidget(jo));
+				} catch (Exception ex) {
+					onErr?.Invoke(ex.Message);
+				}
+			}
 		}
 
 		static IEnumerator CoUploadPng(Texture2D tex, Action<string> onName, Action<string> onErr) {
