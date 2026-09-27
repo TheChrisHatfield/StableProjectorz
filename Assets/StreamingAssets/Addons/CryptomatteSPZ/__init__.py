@@ -105,7 +105,7 @@ def _arm_capture_worker() -> None:
     try:
         result = _rpc("spz.cmd.cryptomatte_arm")
         if not result or not result.get("success"):
-            _show(str((result or {}).get("error") or "Arm failed"))
+            _show(str((result or {}).get("error") or "Arm failed"), duration=8.0)
             return
         extra = _apply_preview(result.get("preview_path"))
         first = str(result.get("object_name") or "").strip()
@@ -123,27 +123,28 @@ def _arm_capture_worker() -> None:
         if len(names) > 1:
             captured = f"{captured}  names {len(names)}"
         preview_error = str(result.get("preview_error") or "").strip()
-        parts = [p for p in (extra, preview_error, captured) if p]
+        warning = str(result.get("warning") or "").strip()
+        parts = [p for p in (extra, preview_error, warning, captured) if p]
         _show("  ".join(parts), duration=8.0)
     except Exception as exc:
-        _show(f"Arm failed: {exc}")
+        _show(f"Arm failed: {exc}", duration=8.0)
     finally:
         _job_lock.release()
 
 
 def capture_status() -> None:
     if not _job_lock.acquire(blocking=False):
-        _show("Cryptomatte is already running")
+        _show("Cryptomatte is already running", duration=8.0)
         return
     try:
         result = _rpc("spz.cmd.cryptomatte_status")
         if not result or not result.get("success"):
-            _show(str((result or {}).get("error") or "No cryptomatte captured yet"))
+            _show(str((result or {}).get("error") or "No cryptomatte captured yet"), duration=8.0)
             return
         cameras = result.get("cameras") or []
         extra = _apply_preview(result.get("preview_path"))
         if not cameras:
-            _show(extra or "No cryptomatte captured yet")
+            _show(extra or "No cryptomatte captured yet", duration=8.0)
             return
         first = cameras[0]
         keys = first.get("manifest_keys") or []
@@ -156,9 +157,9 @@ def capture_status() -> None:
             summary = f"{keys[0]}  {summary}"
         err = result.get("error")
         parts = [p for p in (err, extra, summary) if p]
-        _show(". ".join(parts))
+        _show(". ".join(parts), duration=8.0)
     except Exception as exc:
-        _show(f"Status failed: {exc}")
+        _show(f"Status failed: {exc}", duration=8.0)
     finally:
         _job_lock.release()
 
@@ -171,13 +172,13 @@ def write_exr() -> None:
 
 def _write_exr_worker() -> None:
     try:
-        directory = str(_panel_value("directory", "") or "").strip()
+        directory = str(_panel_value("directory", "") or "").strip().strip('"')
         params: Dict[str, Any] = {}
         if directory:
             params["directory"] = directory
         result = _rpc("spz.cmd.cryptomatte_write", params)
         if not result or not result.get("success"):
-            _show(str((result or {}).get("error") or "EXR write failed"))
+            _show(str((result or {}).get("error") or "EXR write failed"), duration=8.0)
             return
         files = result.get("files") or []
         name = result.get("object_name") or ""
@@ -191,19 +192,19 @@ def _write_exr_worker() -> None:
             duration=8.0,
         )
     except Exception as exc:
-        _show(f"EXR write failed: {exc}")
+        _show(f"EXR write failed: {exc}", duration=8.0)
     finally:
         _job_lock.release()
 
 
 def preview_id() -> None:
     if not _job_lock.acquire(blocking=False):
-        _show("Cryptomatte is already running")
+        _show("Cryptomatte is already running", duration=8.0)
         return
     try:
         name = str(_panel_value("name", "") or "").strip()
         if not name:
-            _show("Type an object name")
+            _show("Type an object name", duration=8.0)
             return
         raw_cam = str(_panel_value("camera", "") or "").strip()
         params: Dict[str, Any] = {"name": name}
@@ -211,15 +212,15 @@ def preview_id() -> None:
             try:
                 params["camera_index"] = int(raw_cam)
             except ValueError:
-                _show("Camera slot must be a number, or empty for one camera")
+                _show("Camera slot must be a number, or empty for one camera", duration=8.0)
                 return
         result = _rpc("spz.cmd.cryptomatte_id", params)
         if not result or not result.get("success"):
-            _show(str((result or {}).get("error") or "Cryptomatte id failed"))
+            _show(str((result or {}).get("error") or "Cryptomatte id failed"), duration=8.0)
             return
-        _show(f"{result.get('manifest_key')}  {result.get('id_hex')}")
+        _show(f"{result.get('manifest_key')}  {result.get('id_hex')}", duration=8.0)
     except Exception as exc:
-        _show(f"Cryptomatte id failed: {exc}")
+        _show(f"Cryptomatte id failed: {exc}", duration=8.0)
     finally:
         _job_lock.release()
 
@@ -233,7 +234,7 @@ def register() -> None:
             f"{ADDON_ID}: create_panel failed — refusing load so Unity tears down the ribbon shell"
         )
     _el = {}
-    _el["name"] = _panel.add_text_input("Object", "EYE_R")
+    _el["name"] = _panel.add_text_input("Object", "")
     _el["camera"] = _panel.add_text_input("Camera slot", "")
     _el["directory"] = _panel.add_text_input("EXR folder", "")
     try:

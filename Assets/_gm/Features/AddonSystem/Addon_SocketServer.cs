@@ -1308,6 +1308,9 @@ namespace spz {
 			};
 			if (!string.IsNullOrEmpty(previewError))
 				result["preview_error"] = previewError;
+			int activeViews = CryptomatteCapture.ActiveViewCameraCount();
+			if (activeViews > CryptomatteCapture.Notes.Count)
+				result["warning"] = "Packed " + CryptomatteCapture.Notes.Count + " of " + activeViews + " view cameras (max " + CryptomatteCapture.MaxCameras + ")";
 			return result;
 		}
 
@@ -1370,8 +1373,6 @@ namespace spz {
 
 		static JObject CryptomatteWriteResult(JObject @params) {
 			string directory = @params?["directory"]?.ToString();
-			if (string.IsNullOrWhiteSpace(directory))
-				directory = Path.Combine(Application.persistentDataPath, "Cryptomatte");
 			try {
 				string[] files = CryptomatteCapture.WriteExrs(directory);
 				var arr = new JArray();

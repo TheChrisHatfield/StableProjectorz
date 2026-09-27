@@ -90,6 +90,15 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(addon, Does.Contain("def register"));
 		Assert.That(addon, Does.Contain("def preview_id"));
 		Assert.That(addon, Does.Contain("add_art_icon"));
+		Assert.That(addon, Does.Contain("add_text_input(\"Object\", \"\")"));
+		string addonJson = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "StreamingAssets", "Addons", "CryptomatteSPZ", "addon.json"));
+		Assert.That(addonJson, Does.Contain("does not pack crypto_c6"));
+		string wire = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Render", "VisualizeFinalMat_Helper.cs"));
+		Assert.That(wire, Does.Contain("ui != null && ui._useWireframe_onSelected"));
 		Assert.That(addon, Does.Contain("EXR folder"));
 		Assert.That(addon, Does.Contain("isinstance(result, dict)"));
 		string shader = File.ReadAllText(Path.Combine(
@@ -162,10 +171,17 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("_beauties"));
 		Assert.That(capture, Does.Contain("DrawBeauty"));
 		Assert.That(socket, Does.Contain("[\"object_names\"]"));
+		Assert.That(capture, Does.Contain("ResolveDirectory"));
+		Assert.That(capture, Does.Contain("!Path.IsPathRooted(directory)"));
 		Assert.That(capture, Does.Contain("TemporaryPreventWireframe_onSelected"));
 		Assert.That(capture, Does.Contain("allowMSAA = false"));
 		Assert.That(addon, Does.Contain("set_value"));
 		Assert.That(capture, Does.Contain("mesh3d._sharedMesh"));
+		Assert.That(socket, Does.Contain("[\"warning\"]"));
+		Assert.That(socket, Does.Contain("ActiveViewCameraCount"));
+		Assert.That(capture, Does.Contain("WritePreviewPng"));
+		Assert.That(capture, Does.Contain("directory = ResolveDirectory(directory)"));
+		Assert.That(addon, Does.Contain("result.get(\"warning\")"));
 		string depthLoop = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "UserCameras_MGR.cs"));
@@ -175,6 +191,8 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(sdBody, Does.Contain("_Act_WillRender_viewCamDepth_ids?.Invoke(true)"));
 		Assert.That(sdBody, Does.Contain("_Act_WillRender_viewCamDepth_ids?.Invoke(false)"));
 		Assert.That(sdBody, Does.Contain("r32_linear == null || r32_contrast == null"));
+		Assert.That(sdBody.IndexOf("r32_linear == null", System.StringComparison.Ordinal), Is.LessThan(
+			sdBody.IndexOf("OnUpdate_SD_ContentDepth_Started", System.StringComparison.Ordinal)));
 	}
 
 	[Test]
@@ -206,5 +224,16 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(CryptomatteCapture.ManifestCameraToken(null), Is.Null);
 		Assert.That(CryptomatteCapture.ManifestCameraToken(0), Is.Null);
 		Assert.That(CryptomatteCapture.ManifestCameraToken(2), Is.Null);
+	}
+
+	[Test]
+	public void ResolveDirectory_PutsRelativeFoldersUnderPersistentCryptomatte() {
+		string empty = CryptomatteCapture.ResolveDirectory("  ");
+		Assert.That(Path.IsPathRooted(empty), Is.True);
+		Assert.That(empty, Does.Contain("Cryptomatte"));
+		string rel = CryptomatteCapture.ResolveDirectory("shots");
+		Assert.That(rel, Does.Contain("Cryptomatte"));
+		Assert.That(rel, Does.Contain("shots"));
+		Assert.That(CryptomatteCapture.ResolveDirectory("\"shots\""), Does.Contain("shots"));
 	}
 }

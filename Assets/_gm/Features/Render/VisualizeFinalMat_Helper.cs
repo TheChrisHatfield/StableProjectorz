@@ -38,9 +38,11 @@ namespace spz {
 	        if(ModelsHandler_3D.instance == null) { return; } //scenes are probably still loading
 
 	        IReadOnlyList<SD_3D_Mesh> sel = ModelsHandler_3D.instance.selectedMeshes;
+	        if (sel == null) { return; }
 
 	        bool useWire =  !isPreventWireframe;
-	             useWire &=  ModelsHandler_3D_UI.instance._useWireframe_onSelected;
+	        var ui = ModelsHandler_3D_UI.instance;
+	             useWire &=  ui != null && ui._useWireframe_onSelected;
 
 	        foreach (SD_3D_Mesh sm in sel){
 	            Material mat =  useWire ? _finalMat_wireframe : _finalMat;

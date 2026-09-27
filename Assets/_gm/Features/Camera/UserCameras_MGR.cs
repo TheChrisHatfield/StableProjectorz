@@ -552,18 +552,16 @@ namespace spz {
 
 
 	    void OnUpdate_SD_DepthCams_render(){//depth that might be sent to StableDiffusion, if we generate (512x512, etc)
-	        _camTextures.OnUpdate_SD_ContentDepth_Started(); //clears the depth textures, etc.
-
-	        //single-channel texture, receives [0,1] color.
-	        //Notice, depth will get stored separately in unity's native buffers.
 	        RenderTexture r32_linear   = _camTextures._SD_depthCam_RT_R32_linear; 
 	        RenderTexture r32_contrast = _camTextures._SD_depthCam_RT_R32_contrast;
 
-	        CryptomatteCapture.BeginDepthLoop();
 	        if (r32_linear == null || r32_contrast == null) {
+	            CryptomatteCapture.BeginDepthLoop();
 	            CryptomatteCapture.EndDepthLoop();
 	            return;
 	        }
+	        _camTextures.OnUpdate_SD_ContentDepth_Started(); //clears the depth textures, etc.
+	        CryptomatteCapture.BeginDepthLoop();
 	        _Act_WillRender_viewCamDepth_ids?.Invoke(true);
 	        try {
 	        bool clear = true;//Using this bool because 'i==0' might actually be inactive cam.

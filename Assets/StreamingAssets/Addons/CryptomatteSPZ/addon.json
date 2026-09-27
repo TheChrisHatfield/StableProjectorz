@@ -1,6 +1,6 @@
 {
   "version": "0.1.0",
   "displayName": "SPZ Cryptomatte",
-  "description": "Object cryptomatte EXRs from each view camera, packed for the cryptomatte control net.",
+  "description": "Object cryptomatte EXRs from each view camera. SPZ writes the EXR; it does not pack crypto_c6.",
   "author": "StableProjectorz"
 }

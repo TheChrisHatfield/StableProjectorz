@@ -199,6 +199,7 @@ namespace spz {
 		public static string WritePreviewPng(string directory) {
 			if (_mattes.Count == 0 || _notes.Count == 0)
 				throw new InvalidOperationException("No cryptomatte capture to preview");
+			directory = ResolveDirectory(directory);
 			Directory.CreateDirectory(directory);
 			CameraNote note = _notes[0];
 			byte[] raw = ReadMatteBytes(_mattes[0], note.width, note.height);
@@ -233,6 +234,7 @@ namespace spz {
 		}
 
 		public static string[] WriteExrs(string directory) {
+			directory = ResolveDirectory(directory);
 			if (_mattes.Count == 0) throw new InvalidOperationException("No cryptomatte capture to write");
 			if (_notes.Count != _mattes.Count) throw new InvalidOperationException("cryptomatte capture notes do not match the mattes");
 			if (_beauties.Count != _mattes.Count) throw new InvalidOperationException("cryptomatte beauty does not match the mattes");
@@ -265,6 +267,15 @@ namespace spz {
 				paths.Add(WriteBeautyPng(directory, note, combined));
 			}
 			return paths.ToArray();
+		}
+
+		public static string ResolveDirectory(string directory) {
+			if (string.IsNullOrWhiteSpace(directory))
+				return Path.Combine(Application.persistentDataPath, "Cryptomatte");
+			directory = directory.Trim().Trim('"');
+			if (!Path.IsPathRooted(directory))
+				directory = Path.Combine(Application.persistentDataPath, "Cryptomatte", directory);
+			return Path.GetFullPath(directory);
 		}
 
 		static int PixelStride(byte[] raw, int width, int height) {
@@ -478,6 +489,8 @@ namespace spz {
 			rt.Release();
 			UnityEngine.Object.DestroyImmediate(rt);
 		}
+
+		public static int ActiveViewCameraCount() => CountActiveViewCameras();
 
 		public static int? ManifestCameraToken(int? requested) {
 			if (CountActiveViewCameras() <= 1) return null;
