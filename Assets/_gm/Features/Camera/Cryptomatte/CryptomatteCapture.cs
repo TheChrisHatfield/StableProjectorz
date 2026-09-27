@@ -214,8 +214,10 @@ namespace spz {
 
 		static Material Mat() {
 			if (_mat != null) return _mat;
-			Shader shader = Shader.Find("Hidden/SPZ/CryptomatteId");
-			if (shader == null) return null;
+			Shader shader = Resources.Load<Shader>("CryptomatteId");
+			if (shader == null)
+				shader = Shader.Find("Hidden/SPZ/CryptomatteId");
+			if (shader == null || shader.name == "Hidden/InternalErrorShader") return null;
 			_mat = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
 			return _mat;
 		}
