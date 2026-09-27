@@ -270,6 +270,14 @@ def _preview_id_worker() -> None:
         if not result or not result.get("success"):
             _show(str((result or {}).get("error") or "Cryptomatte id failed"), duration=8.0)
             return
+        ids = result.get("ids") or []
+        if len(ids) > 1:
+            bits = "  ".join(
+                f"cam {row.get('camera_token')} {row.get('manifest_key')} {row.get('id_hex')}"
+                for row in ids
+            )
+            _show(bits, duration=8.0)
+            return
         _show(f"{result.get('manifest_key')}  {result.get('id_hex')}", duration=8.0)
     except Exception as exc:
         _show(f"Cryptomatte id failed: {exc}", duration=8.0)

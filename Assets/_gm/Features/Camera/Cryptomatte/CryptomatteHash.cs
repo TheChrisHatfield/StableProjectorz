@@ -33,10 +33,30 @@ namespace spz {
 		/// <summary>
 		/// Single-camera exports hash the object name. Multi-view exports append
 		/// the _viewCameras slot, which is not renumbered when a slot is inactive.
+		/// A name that already ends in _camN is left as-is (Preview Id from List object IDs).
 		/// </summary>
+		public static bool TrySplitCameraSuffix(string objectName, out string baseName, out int? viewCameraIndex) {
+			baseName = objectName ?? "";
+			viewCameraIndex = null;
+			if (string.IsNullOrEmpty(objectName)) return false;
+			int at = objectName.LastIndexOf("_cam", System.StringComparison.Ordinal);
+			if (at <= 0) return false;
+			string rest = objectName.Substring(at + 4);
+			if (rest.Length == 0 || !int.TryParse(rest, out int ix) || ix < 0) return false;
+			baseName = objectName.Substring(0, at);
+			if (string.IsNullOrEmpty(baseName)) return false;
+			viewCameraIndex = ix;
+			return true;
+		}
+
 		public static string ManifestKey(string objectName, int? viewCameraIndex) {
 			if (string.IsNullOrEmpty(objectName))
 				throw new System.ArgumentException("cryptomatte name is empty", nameof(objectName));
+			if (TrySplitCameraSuffix(objectName, out string baseName, out int? existing)) {
+				if (viewCameraIndex != null && viewCameraIndex.Value != existing.Value)
+					throw new System.ArgumentException("camera_index does not match the name's _cam suffix");
+				return baseName + "_cam" + existing.Value.ToString();
+			}
 			if (viewCameraIndex == null)
 				return objectName;
 			if (viewCameraIndex.Value < 0)

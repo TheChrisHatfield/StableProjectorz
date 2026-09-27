@@ -46,6 +46,9 @@ public sealed class CryptomatteHashContractTests {
 		uint cam1 = CryptomatteHash.Mm3HashFloatBits(CryptomatteHash.ManifestKey("arm", 1));
 		Assert.That(cam0, Is.Not.EqualTo(cam1));
 		Assert.That(CryptomatteHash.IdToHex(cam0), Is.EqualTo("3a87ec2b"));
+		Assert.That(CryptomatteHash.ManifestKey("arm_cam0", 0), Is.EqualTo("arm_cam0"));
+		Assert.That(CryptomatteHash.ManifestKey("arm_cam0", null), Is.EqualTo("arm_cam0"));
+		Assert.That(() => CryptomatteHash.ManifestKey("arm_cam0", 1), Throws.TypeOf<System.ArgumentException>());
 		Assert.That(CryptomatteCapture.ViewCameraIndexFromExrPath(@"C:\out\cryptomatte_cam4.exr"), Is.EqualTo(4));
 		Assert.That(CryptomatteCapture.ViewCameraIndexFromExrPath("mesh.exr"), Is.EqualTo(-1));
 	}
@@ -197,8 +200,11 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("[\"camera_count\"]"));
 		Assert.That(capture, Does.Contain("Geometry Hidden"));
 		Assert.That(capture, Does.Contain(" (Instance)"));
-		Assert.That(socket, Does.Contain("CryptomatteCapture.ManifestCameraToken"));
-		Assert.That(addon, Does.Contain("Cryptomatte captured"));
+		Assert.That(capture, Does.Contain("KnownCaptureCameraIndices"));
+		Assert.That(socket, Does.Contain("KnownCaptureCameraIndices"));
+		Assert.That(socket, Does.Contain("TrySplitCameraSuffix"));
+		Assert.That(socket, Does.Contain("[\"ids\"]"));
+		Assert.That(addon, Does.Contain("result.get(\"ids\")"));
 		Assert.That(addon, Does.Contain("view_camera_indices"));
 		Assert.That(addon, Does.Contain("Cryptomatte is already running"));
 		Assert.That(addon, Does.Contain("duration=120.0"));

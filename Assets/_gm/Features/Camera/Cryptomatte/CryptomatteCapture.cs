@@ -378,6 +378,30 @@ namespace spz {
 			return WrittenExrFilesStillOnDisk();
 		}
 
+		public static int[] KnownCaptureCameraIndices() {
+			var set = new SortedSet<int>();
+			for (int i = 0; i < _notes.Count; i++)
+				set.Add(_notes[i].viewCameraIndex);
+			for (int i = 0; i < _lastWrittenExrs.Count; i++) {
+				int ix = ViewCameraIndexFromExrPath(_lastWrittenExrs[i]);
+				if (ix >= 0) set.Add(ix);
+			}
+			if (set.Count == 0) {
+				string[] disk = WrittenExrFilesStillOnDisk();
+				for (int i = 0; i < disk.Length; i++) {
+					int ix = ViewCameraIndexFromExrPath(disk[i]);
+					if (ix >= 0) set.Add(ix);
+				}
+			}
+			if (set.Count == 0 && _lastArmedSlotCount > 1) {
+				for (int i = 0; i < _lastArmedSlotCount; i++)
+					set.Add(i);
+			}
+			var arr = new int[set.Count];
+			set.CopyTo(arr);
+			return arr;
+		}
+
 		static void EnsureInsideCryptomatteRoot(string full, string root) {
 			string prefix = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
 				+ Path.DirectorySeparatorChar;
@@ -694,6 +718,8 @@ namespace spz {
 			if (_notes.Count > n) n = _notes.Count;
 			if (_lastArmedSlotCount > n) n = _lastArmedSlotCount;
 			if (_lastWrittenExrs.Count > n) n = _lastWrittenExrs.Count;
+			int[] known = KnownCaptureCameraIndices();
+			if (known != null && known.Length > n) n = known.Length;
 			return n;
 		}
 
