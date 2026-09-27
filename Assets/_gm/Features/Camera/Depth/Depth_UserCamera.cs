@@ -25,6 +25,7 @@ namespace spz {
 	                                        CameraClearFlags clearFlags, int viewCameraIndex = -1){
 
 	        if(UserCameras_Permissions.depthCam_keepRendering.isLocked() == false){ return; }
+	        if (depthCam_RT_R32_linear == null || depthCam_RT_R32_forContrast == null){ return; }
 
 	        var prevParams = new ParamsBeforeRender(_camera);
 	            _camera.aspect = depthCam_RT_R32_linear.width / (float)depthCam_RT_R32_linear.height;

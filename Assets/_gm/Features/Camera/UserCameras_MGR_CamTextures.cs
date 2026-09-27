@@ -99,6 +99,7 @@ namespace spz {
 	        if (depth_needed==false){ return; }
 
 	        var tr = LeftRibbon_UI.instance;
+	        if (tr == null || _SD_depthCam_RT_R32_contrast == null){ return; }
 	        var contrastMode = Depth_Contrast_Helper.ContrastMode.ApplyExact;
 	        var depthArg = new Depth_Contrast_Helper.DepthContrast_arg( _SD_depthCam_RT_R32_contrast, contrastMode, tr.depthContrast, tr.depthBrightness );
 	        depthArg.blurStepSize01 = tr.depthBlur_StepSize;

@@ -560,6 +560,10 @@ namespace spz {
 	        RenderTexture r32_contrast = _camTextures._SD_depthCam_RT_R32_contrast;
 
 	        CryptomatteCapture.BeginDepthLoop();
+	        if (r32_linear == null || r32_contrast == null) {
+	            CryptomatteCapture.EndDepthLoop();
+	            return;
+	        }
 	        bool clear = true;//Using this bool because 'i==0' might actually be inactive cam.
 
 	        for (int i=0; i<_viewCameras.Count; ++i){

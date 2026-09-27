@@ -90,6 +90,8 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(addon, Does.Contain("def register"));
 		Assert.That(addon, Does.Contain("def preview_id"));
 		Assert.That(addon, Does.Contain("add_art_icon"));
+		Assert.That(addon, Does.Contain("EXR folder"));
+		Assert.That(addon, Does.Contain("isinstance(result, dict)"));
 		string shader = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "Resources", "CryptomatteId.shader"));
@@ -101,6 +103,8 @@ public sealed class CryptomatteHashContractTests {
 			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "CryptomatteCapture.cs"));
 		Assert.That(capture, Does.Contain("SD_3D_Mesh"));
 		Assert.That(socket, Does.Contain("cameraParams"));
+		Assert.That(socket, Does.Contain("CameraTexType.DepthUserCamera"));
+		Assert.That(socket, Does.Contain("Depth render target is missing"));
 	}
 
 	[Test]
@@ -156,6 +160,11 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("_beauties"));
 		Assert.That(capture, Does.Contain("DrawBeauty"));
 		Assert.That(capture, Does.Contain("sharedMaterials"));
+		Assert.That(capture, Does.Contain("_lastPreviewPath = null"));
+		string depthLoop = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Camera", "UserCameras_MGR.cs"));
+		Assert.That(depthLoop, Does.Contain("r32_linear == null || r32_contrast == null"));
 	}
 
 	[Test]

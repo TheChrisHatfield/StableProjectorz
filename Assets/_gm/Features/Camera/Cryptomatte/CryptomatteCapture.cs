@@ -63,6 +63,7 @@ namespace spz {
 		public static void Discard() {
 			ReleaseMattes();
 			_notes.Clear();
+			_lastPreviewPath = null;
 		}
 
 		public static void AbortArm() {

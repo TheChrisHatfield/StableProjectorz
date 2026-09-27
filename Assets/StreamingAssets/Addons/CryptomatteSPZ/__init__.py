@@ -60,7 +60,10 @@ def _panel_value(key: str, default: Any = None) -> Any:
 
 
 def _rpc(method: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    return _api()._client._send_request(method, params or {})
+    result = _api()._client._send_request(method, params or {})
+    if isinstance(result, dict):
+        return result
+    return {"success": False, "error": str(result or "RPC returned no result")}
 
 
 def _apply_preview(path: Any) -> str:
@@ -152,7 +155,11 @@ def write_exr() -> None:
 
 def _write_exr_worker() -> None:
     try:
-        result = _rpc("spz.cmd.cryptomatte_write")
+        directory = str(_panel_value("directory", "") or "").strip()
+        params: Dict[str, Any] = {}
+        if directory:
+            params["directory"] = directory
+        result = _rpc("spz.cmd.cryptomatte_write", params)
         if not result or not result.get("success"):
             _show(str((result or {}).get("error") or "EXR write failed"))
             return
@@ -212,6 +219,7 @@ def register() -> None:
     _el = {}
     _el["name"] = _panel.add_text_input("Object", "EYE_R")
     _el["camera"] = _panel.add_text_input("Camera slot", "")
+    _el["directory"] = _panel.add_text_input("EXR folder", "")
     try:
         _panel.add_art_icon_row()
         _el["preview"] = _panel.add_art_icon("Preview", "capture_status", icon="Image")

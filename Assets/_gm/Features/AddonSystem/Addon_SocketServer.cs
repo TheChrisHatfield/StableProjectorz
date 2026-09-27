@@ -1259,12 +1259,19 @@ namespace spz {
 		static JObject CryptomatteArmResult() {
 			if (Update_callbacks_MGR.content_depthRender == null)
 				return new JObject { ["success"] = false, ["error"] = "Depth cameras are not ready" };
-			CryptomatteCapture.Arm();
+			object lockOwner = typeof(CryptomatteCapture);
+			UserCameras_Permissions.LockOrUnlock_ByType(CameraTexType.DepthUserCamera, lockOwner, isLock: true);
 			try {
+				CryptomatteCapture.Arm();
 				Update_callbacks_MGR.cameraParams?.Invoke();
+				var cams = UserCameras_MGR.instance != null ? UserCameras_MGR.instance.camTextures : null;
+				if (cams == null || cams._SD_depthCam_RT_R32_contrast == null)
+					return CryptomatteArmFail("Depth render target is missing");
 				Update_callbacks_MGR.content_depthRender.Invoke();
 			} catch (Exception ex) {
 				return CryptomatteArmFail(ex.Message);
+			} finally {
+				UserCameras_Permissions.LockOrUnlock_ByType(CameraTexType.DepthUserCamera, lockOwner, isLock: false);
 			}
 			for (int i = 0; i < CryptomatteCapture.Notes.Count; i++) {
 				if (CryptomatteCapture.Notes[i].drawnCount <= 0)
