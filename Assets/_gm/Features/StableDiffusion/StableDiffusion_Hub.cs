@@ -161,9 +161,13 @@ namespace spz {
 
 	        // Do not heal here. isCanGenerate polls this every frame; rewriting the model dropdown
 	        // snaps every unit back to the preferred depth weight (often diffusers_xl_depth_full).
-	        bool is_img2img   =  WorkflowRibbon_UI.instance.isMode_using_img2img();
+	        // Ribbons can be missing during load; a null deref here disables Gen Art every frame.
+	        var workflow = WorkflowRibbon_UI.instance;
+	        if (workflow == null) return false;
+	        bool is_img2img = workflow.isMode_using_img2img();
+	        var workflowOptions = SD_WorkflowOptionsRibbon_UI.instance;
 	        // Ignore means GetArgs skips depth/normals — do not require a phantom inactive unit's model.
-	        if (is_img2img && SD_WorkflowOptionsRibbon_UI.instance.ignoreDepthOrNormals)
+	        if (is_img2img && workflowOptions != null && workflowOptions.ignoreDepthOrNormals)
 	            return true;
 
 	        // Valid model must be on an *active* depth/normals unit (same unit GetArgs will send).
