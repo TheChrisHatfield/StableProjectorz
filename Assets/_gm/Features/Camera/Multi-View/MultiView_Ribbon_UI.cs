@@ -353,8 +353,10 @@ namespace spz {
 	        _isEditingMode = false;
 	        OnToggleButton_EditMode();
 
-	        _editPOV_toggles.ForEach(t=>t.SetIsOnWithoutNotify(false));
-	        _editPOV_toggles[0].isOn = true;//to invoke the OnEditPov_Toggle() callback.
+	        if (_editPOV_toggles != null && _editPOV_toggles.Count > 0) {
+	            _editPOV_toggles.ForEach(t=>t.SetIsOnWithoutNotify(false));
+	            _editPOV_toggles[0].isOn = true;//to invoke the OnEditPov_Toggle() callback.
+	        }
 	        RefreshPovAndGridChromeSelection();
 
 	        GenData2D_Archive.OnWillGenerate += On_SD_willGenerateArt;

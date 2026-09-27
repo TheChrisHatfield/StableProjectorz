@@ -33,6 +33,8 @@ public sealed class HuntLoop52ContractTests {
 			Does.Contain("if (Cursor_UI.instance != null)"));
 		Assert.That(Read("Assets", "_gm", "Features", "Camera", "Multi-View", "MultiView_Ribbon_UI.cs"),
 			Does.Contain("if (Settings_MGR.instance != null)"));
+		Assert.That(Read("Assets", "_gm", "Features", "Camera", "Multi-View", "MultiView_Ribbon_UI.cs"),
+			Does.Contain("if (_editPOV_toggles != null && _editPOV_toggles.Count > 0)"));
 		Assert.That(Read("Assets", "_gm", "Features", "3D Generate", "Generation3D_Prompt_UI.cs"),
 			Does.Contain("if (Settings_MGR.instance != null)"));
 	}
