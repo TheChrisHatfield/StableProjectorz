@@ -29,6 +29,10 @@ namespace spz {
 	        }
 	        //important! Feb 2024 user told that after opening File window they couldn't
 	        //manipulate camera anymore, even after focusing the stable projectorz
+	        if (EventSystem.current == null) {
+	            isHovering = false;
+	            return;
+	        }
 	        var cursor = new PointerEventData(EventSystem.current);
 	        cursor.position = new Vector2(0, 0);
 	        OnPointerExit(cursor);

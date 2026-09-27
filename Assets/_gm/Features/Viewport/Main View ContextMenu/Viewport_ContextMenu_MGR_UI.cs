@@ -75,6 +75,7 @@ namespace spz {
 	        if(_currentlyActiveMenu == null){ return; }
 	        if(Time.time <= _time_StartedShowMenu){ return; }//did it this frame, give it time to show up.
         
+	        if (EventSystem.current == null || _raycaster == null) return;
 	        PointerEventData p = new PointerEventData(EventSystem.current);
 	        p.position = KeyMousePenInput.cursorScreenPos();
 	        List<RaycastResult> appendResultsHere = new List<RaycastResult>(20);

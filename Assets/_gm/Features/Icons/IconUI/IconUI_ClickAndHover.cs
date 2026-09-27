@@ -84,11 +84,13 @@ namespace spz {
 	        bool specialKey  = KeyMousePenInput.isKey_CtrlOrCommand_pressed();
 	             specialKey |= KeyMousePenInput.isKey_Shift_pressed();
 
-	        View_UserCamera cam = UserCameras_MGR.instance._curr_viewCamera;
-	        bool isMovingAround  = cam.cameraOrbit._isOrbiting;
-	             isMovingAround |= cam.cameraDolly._isZooming;
+	        var camMgr = UserCameras_MGR.instance;
+	        View_UserCamera cam = camMgr != null ? camMgr._curr_viewCamera : null;
+	        if (cam == null || genData == null) return;
+	        bool isMovingAround = cam.cameraOrbit != null && cam.cameraOrbit._isOrbiting;
+	        isMovingAround |= cam.cameraDolly != null && cam.cameraDolly._isZooming;
 
-	        if (specialKey && !isMovingAround && genData._projCamera != null){
+	        if (specialKey && !isMovingAround && genData._projCamera != null && ProjectorCameras_MGR.instance != null){
 	            ProjectorCameras_MGR.instance.HighlightProjCamera(genData._projCamera );
 	        }
 	    }

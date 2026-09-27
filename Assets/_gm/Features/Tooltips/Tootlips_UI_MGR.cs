@@ -25,12 +25,12 @@ namespace spz {
 
 	    public void ShowTooltipFor( CanShowTooltip_UI forThis){
 
-	        if(forThis!=_currentRequestor){//sometimes OnPointerExit isn't invoked, so ensure manually:
+	        if(forThis!=_currentRequestor && EventSystem.current != null){//sometimes OnPointerExit isn't invoked, so ensure manually:
 	            _currentRequestor?.OnPointerExit( new PointerEventData(EventSystem.current) );
 	        }
 
 	        //check if focused, to avoid distracting user if not:
-	        if(Settings_MGR.instance.get_isAllowTooltips()==false || Application.isFocused==false){
+	        if(Settings_MGR.instance == null || Settings_MGR.instance.get_isAllowTooltips()==false || Application.isFocused==false){
 	            _currentRequestor = null;
 	            return; 
 	        }

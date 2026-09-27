@@ -154,10 +154,13 @@ namespace spz {
 	        Art2D_IconsUI_List.instance?.TriggerImportToLayer();
 	    }
 
-	    void OnMightUpscale_Button(float possible_upscaleFactor) 
-	        => SD_Upscalers.instance.PlayAttentionAnim();
+	    void OnMightUpscale_Button(float possible_upscaleFactor) {
+	        if (SD_Upscalers.instance != null)
+	            SD_Upscalers.instance.PlayAttentionAnim();
+	    }
 
 	    void OnUpscaleButton(float upscaleFactor){
+	        if (StableDiffusion_Hub.instance == null || _myOwnerList == null || _genData == null) return;
 	        StableDiffusion_Hub.instance.ManuallyUpscale(upscaleFactor, texture0().guid, _genData);
 	        _myOwnerList.ChangeVisibility_of_IconGroup(this, ArtIconsGroup.GroupVisibility.Hide);
 	    }
@@ -176,7 +179,7 @@ namespace spz {
 	    void OnDeleteButton(){
 	        if(StableDiffusion_Hub.instance != null && StableDiffusion_Hub.instance._generating){
 	            string msg = "can't remove icon while stable diffusion still generating and reports progress";
-	            Viewport_StatusText.instance.ShowStatusText(msg, textIsETA_number: false, textVisibleDur:1, progressVisibility:true); 
+	            Viewport_StatusText.instance?.ShowStatusText(msg, textIsETA_number: false, textVisibleDur:1, progressVisibility:true); 
 	            return; 
 	        }
 	        GenerationData_Kind kind =  _genData?.kind ?? GenerationData_Kind.Unknown;
