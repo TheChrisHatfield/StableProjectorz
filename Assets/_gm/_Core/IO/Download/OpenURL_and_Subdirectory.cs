@@ -25,9 +25,19 @@ namespace spz {
 	            string dir  = _subdir_relative_to_exe_EDITOR.TrimStart('/', '\\');
 	                   dir  = Path.Combine(Directory.GetParent(Application.dataPath).FullName, _subdir_relative_to_exe_EDITOR);
 	        #else
-	            bool hasForgeWebui = SD_SysInfo_MGR.instance.isForgeWebui_detected();
-	            string dir =   SD_SysInfo_MGR.instance.sysInfo.DataPath.TrimEnd('/', '\\');
-	                   dir +=  hasForgeWebui ? _subdir_rel_webuiDatapath_FORGE : _subdir_rel_webuiDatapath_A1111;
+	            string dir;
+	            if (!string.IsNullOrEmpty(absFilePath)) {
+	                dir = absFilePath;
+	            } else if (!SD_SysInfo_MGR.TryResolveControlNetModelsDir(
+	                    _subdir_rel_webuiDatapath_FORGE,
+	                    _subdir_rel_webuiDatapath_A1111,
+	                    out dir,
+	                    out string denyReason)) {
+	                UnityEngine.Debug.LogWarning("[OpenURL_and_Subdirectory] " + denyReason);
+	                string urlOnly = customURL != "" ? customURL : _url_file_or_page;
+	                if (!string.IsNullOrEmpty(urlOnly)) Application.OpenURL(urlOnly);
+	                return;
+	            }
 	        #endif
 
 	        dir = dir.Replace('\\', '/'); // Normalize the path
