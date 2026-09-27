@@ -81,18 +81,18 @@ namespace spz {
 			RenderTexture prev = RenderTexture.active;
 			var prevTarget = depthCamera.targetTexture;
 			bool prevHdr = depthCamera.allowHDR;
-			depthCamera.allowHDR = true;
-			depthCamera.targetTexture = matte;
-			depthCamera.cullingMatrix = Matrix4x4.Ortho(-100000f, 100000f, -100000f, 100000f, -100000f, 100000f);
-			CameraTools.ShiftViewportCenter_ofProjMat(depthCamera, ProjectionCenter(viewCameraIndex));
-			RenderTexture.active = matte;
-			GL.Clear(true, true, Color.clear);
 			var keys = new List<string>();
 			var materialKeys = new List<string>();
 			var assetKeys = new List<string>();
 			bool pushed = false;
 			bool stored = false;
 			try {
+				depthCamera.allowHDR = true;
+				depthCamera.targetTexture = matte;
+				depthCamera.cullingMatrix = Matrix4x4.Ortho(-100000f, 100000f, -100000f, 100000f, -100000f, 100000f);
+				CameraTools.ShiftViewportCenter_ofProjMat(depthCamera, ProjectionCenter(viewCameraIndex));
+				RenderTexture.active = matte;
+				GL.Clear(true, true, Color.clear);
 				GL.PushMatrix();
 				pushed = true;
 				GL.LoadProjectionMatrix(depthCamera.projectionMatrix);
@@ -168,17 +168,21 @@ namespace spz {
 				tex.ReadPixels(new Rect(0, 0, note.width, note.height), 0, 0, false);
 				tex.Apply(false, false);
 				RenderTexture.active = prev;
-				Color[] pixels = tex.GetPixels();
+				byte[] raw = tex.GetRawTextureData();
 				UnityEngine.Object.DestroyImmediate(tex);
-				var id = new float[pixels.Length];
-				var matId = new float[pixels.Length];
-				var assetId = new float[pixels.Length];
-				var cov = new float[pixels.Length];
-				for (int p = 0; p < pixels.Length; p++) {
-					id[p] = pixels[p].r;
-					matId[p] = pixels[p].g;
-					assetId[p] = pixels[p].b;
-					cov[p] = pixels[p].a;
+				int count = note.width * note.height;
+				if (raw == null || raw.Length < count * 16)
+					throw new InvalidOperationException("cryptomatte readback was not float RGBA");
+				var id = new float[count];
+				var matId = new float[count];
+				var assetId = new float[count];
+				var cov = new float[count];
+				for (int p = 0; p < count; p++) {
+					int o = p * 16;
+					id[p] = BitConverter.ToSingle(raw, o);
+					matId[p] = BitConverter.ToSingle(raw, o + 4);
+					assetId[p] = BitConverter.ToSingle(raw, o + 8);
+					cov[p] = BitConverter.ToSingle(raw, o + 12);
 				}
 				string file = Path.Combine(directory, "cryptomatte_cam" + note.viewCameraIndex.ToString() + ".exr");
 				CryptomatteExrWriter.WriteObjectMatte(file, note.width, note.height, id, cov, note.manifestKeys, matId, assetId, note.materialKeys, note.assetKeys);
