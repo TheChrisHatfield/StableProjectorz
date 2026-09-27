@@ -37,17 +37,25 @@ namespace spz {
 		public static IReadOnlyList<CameraNote> Notes => _notes;
 		public static string LastError => _lastError;
 
+		public static void ClearLastError() {
+			_lastError = null;
+		}
+
 		public static void Arm() {
 			_arm = true;
 			_lastError = null;
 		}
 
 		static bool _replacedThisLoop;
+		static int _skippedEmpty;
+
+		public static int SkippedEmptyCameras => _skippedEmpty;
 
 		public static void BeginDepthLoop() {
 			if (!_arm) return;
 			_loopOpen = true;
 			_replacedThisLoop = false;
+			_skippedEmpty = 0;
 			_lastError = null;
 			Discard();
 		}
@@ -74,6 +82,7 @@ namespace spz {
 
 		public static void DrawContrastMatte(Camera depthCamera, int viewCameraIndex, int width, int height) {
 			if (!_loopOpen || depthCamera == null || width <= 0 || height <= 0) return;
+			if (viewCameraIndex < 0) return;
 			if (_replacedThisLoop && _mattes.Count >= MaxCameras) return;
 			if (ModelsHandler_3D.instance == null) {
 				_lastError = "No 3D model is loaded";
@@ -133,6 +142,9 @@ namespace spz {
 				Renderer[] renderers = ModelRenderers();
 				int drawn = 0;
 				drawn += DrawRenderers(mat, mask, cam, keys, materialKeys, assetKeys, renderers);
+				if (drawn <= 0) {
+					_skippedEmpty++;
+				} else {
 				beauty = new RenderTexture(width, height, 24, RenderTextureFormat.ARGBFloat) {
 					name = "CryptomatteBeauty_" + viewCameraIndex,
 					hideFlags = HideFlags.HideAndDontSave,
@@ -167,7 +179,8 @@ namespace spz {
 					materialKeys = materialKeys.ToArray(),
 					assetKeys = assetKeys.ToArray(),
 				});
-				stored = true;
+					stored = true;
+				}
 			} catch (Exception ex) {
 				_lastError = ex.Message;
 			} finally {

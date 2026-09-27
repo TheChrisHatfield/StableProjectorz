@@ -569,6 +569,7 @@ namespace spz {
 	        for (int i=0; i<_viewCameras.Count; ++i){
 	            View_UserCamera vcam = _viewCameras[i];
 	            if (vcam == null || vcam.gameObject.activeInHierarchy==false){ continue; }
+	            if (vcam.depthCam == null){ continue; }
 
 	            //the camera will only render "Geometry" layer.
 	            var flags =  clear? CameraClearFlags.Depth : CameraClearFlags.Nothing;

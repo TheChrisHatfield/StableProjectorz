@@ -83,10 +83,12 @@ def _apply_preview(path: Any) -> str:
     return ""
 
 
-def _start_job(worker, name: str, busy: str) -> bool:
+def _start_job(worker, name: str, busy: str, pending: str = "") -> bool:
     if not _job_lock.acquire(blocking=False):
         _show(busy, duration=8.0)
         return False
+    if pending:
+        _show(pending, duration=120.0)
     try:
         threading.Thread(target=worker, name=name, daemon=True).start()
     except Exception:
@@ -96,9 +98,21 @@ def _start_job(worker, name: str, busy: str) -> bool:
 
 
 def arm_capture() -> None:
-    if not _start_job(_arm_capture_worker, "CryptomatteSPZ-arm", "Cryptomatte is already running"):
-        return
-    _show("Capturing cryptomatte…", duration=120.0)
+    _start_job(
+        _arm_capture_worker,
+        "CryptomatteSPZ-arm",
+        "Cryptomatte is already running",
+        "Capturing cryptomatte…",
+    )
+
+
+def write_exr() -> None:
+    _start_job(
+        _write_exr_worker,
+        "CryptomatteSPZ-write",
+        "Cryptomatte is already running",
+        "Writing cryptomatte EXR…",
+    )
 
 
 def _arm_capture_worker() -> None:
@@ -163,12 +177,6 @@ def capture_status() -> None:
         _show(f"Status failed: {exc}", duration=8.0)
     finally:
         _job_lock.release()
-
-
-def write_exr() -> None:
-    if not _start_job(_write_exr_worker, "CryptomatteSPZ-write", "Cryptomatte is already running"):
-        return
-    _show("Writing cryptomatte EXR…", duration=120.0)
 
 
 def _write_exr_worker() -> None:

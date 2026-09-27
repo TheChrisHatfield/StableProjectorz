@@ -266,11 +266,14 @@ namespace spz {
 			var sb = new StringBuilder();
 			sb.Append('{');
 			if (keys != null) {
+				int written = 0;
 				for (int i = 0; i < keys.Count; i++) {
-					if (i > 0) sb.Append(',');
 					string name = keys[i];
+					if (string.IsNullOrEmpty(name)) continue;
+					if (written > 0) sb.Append(',');
 					string hex = CryptomatteHash.IdToHex(CryptomatteHash.Mm3HashFloatBits(name));
 					sb.Append('"').Append(Escape(name)).Append("\":\"").Append(hex).Append('"');
+					written++;
 				}
 			}
 			sb.Append('}');

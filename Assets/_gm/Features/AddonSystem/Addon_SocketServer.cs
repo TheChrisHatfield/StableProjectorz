@@ -1256,11 +1256,17 @@ namespace spz {
 			return new JObject { ["success"] = false, ["error"] = error };
 		}
 
+		static void AppendCryptomatteWarning(JObject result, string text) {
+			if (result == null || string.IsNullOrEmpty(text)) return;
+			string prev = result["warning"]?.ToString();
+			result["warning"] = string.IsNullOrEmpty(prev) ? text : prev + "  " + text;
+		}
+
 		static void MaybeSetPackedCameraWarning(JObject result, int packed) {
 			if (result == null || packed <= 0) return;
 			int active = CryptomatteCapture.ActiveViewCameraCount();
 			if (active > packed)
-				result["warning"] = "Packed " + packed + " of " + active + " view cameras (max " + CryptomatteCapture.MaxCameras + ")";
+				AppendCryptomatteWarning(result, "Packed " + packed + " of " + active + " view cameras (max " + CryptomatteCapture.MaxCameras + ")");
 		}
 
 		static JObject CryptomatteArmResult() {
@@ -1280,15 +1286,11 @@ namespace spz {
 			} finally {
 				UserCameras_Permissions.LockOrUnlock_ByType(CameraTexType.DepthUserCamera, lockOwner, isLock: false);
 			}
-			for (int i = 0; i < CryptomatteCapture.Notes.Count; i++) {
-				if (CryptomatteCapture.Notes[i].drawnCount <= 0)
-					return CryptomatteArmFail("camera " + CryptomatteCapture.Notes[i].viewCameraIndex + " captured no visible meshes");
-			}
-			if (!string.IsNullOrEmpty(CryptomatteCapture.LastError))
-				return CryptomatteArmFail(CryptomatteCapture.LastError);
 			if (CryptomatteCapture.Notes.Count == 0) {
 				string err = string.IsNullOrEmpty(CryptomatteCapture.LastError)
-					? "Depth cameras did not draw a cryptomatte"
+					? (CryptomatteCapture.SkippedEmptyCameras > 0
+						? "View cameras captured no visible meshes"
+						: "Depth cameras did not draw a cryptomatte")
 					: CryptomatteCapture.LastError;
 				return CryptomatteArmFail(err);
 			}
@@ -1315,6 +1317,12 @@ namespace spz {
 			};
 			if (!string.IsNullOrEmpty(previewError))
 				result["preview_error"] = previewError;
+			if (!string.IsNullOrEmpty(CryptomatteCapture.LastError)) {
+				AppendCryptomatteWarning(result, CryptomatteCapture.LastError);
+				CryptomatteCapture.ClearLastError();
+			}
+			if (CryptomatteCapture.SkippedEmptyCameras > 0)
+				AppendCryptomatteWarning(result, "Skipped " + CryptomatteCapture.SkippedEmptyCameras + " view camera(s) with no visible meshes");
 			MaybeSetPackedCameraWarning(result, CryptomatteCapture.Notes.Count);
 			return result;
 		}
@@ -1369,6 +1377,8 @@ namespace spz {
 			if (!string.IsNullOrEmpty(CryptomatteCapture.LastError))
 				result["error"] = CryptomatteCapture.LastError;
 			MaybeSetPackedCameraWarning(result, cameras.Count);
+			if (cameras.Count > 0 && CryptomatteCapture.SkippedEmptyCameras > 0)
+				AppendCryptomatteWarning(result, "Skipped " + CryptomatteCapture.SkippedEmptyCameras + " view camera(s) with no visible meshes");
 			if (cameras.Count == 0) {
 				result["success"] = false;
 				if (result["error"] == null)

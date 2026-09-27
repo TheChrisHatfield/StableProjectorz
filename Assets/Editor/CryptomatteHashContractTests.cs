@@ -182,7 +182,13 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("MaybeSetPackedCameraWarning"));
 		Assert.That(capture, Does.Contain("WritePreviewPng"));
 		Assert.That(capture, Does.Contain("directory = ResolveDirectory(directory)"));
+		Assert.That(addon, Does.Contain("pending"));
 		Assert.That(addon, Does.Contain("result.get(\"warning\")"));
+		Assert.That(capture, Does.Contain("SkippedEmptyCameras"));
+		Assert.That(capture, Does.Contain("viewCameraIndex < 0"));
+		Assert.That(socket, Does.Contain("AppendCryptomatteWarning"));
+		Assert.That(socket, Does.Contain("ClearLastError"));
+		Assert.That(writer, Does.Contain("string.IsNullOrEmpty(name)"));
 		string depthLoop = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "UserCameras_MGR.cs"));
@@ -192,6 +198,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(sdBody, Does.Contain("_Act_WillRender_viewCamDepth_ids?.Invoke(true)"));
 		Assert.That(sdBody, Does.Contain("_Act_WillRender_viewCamDepth_ids?.Invoke(false)"));
 		Assert.That(sdBody, Does.Contain("r32_linear == null || r32_contrast == null"));
+		Assert.That(sdBody, Does.Contain("vcam.depthCam == null"));
 		Assert.That(sdBody.IndexOf("r32_linear == null", System.StringComparison.Ordinal), Is.LessThan(
 			sdBody.IndexOf("OnUpdate_SD_ContentDepth_Started", System.StringComparison.Ordinal)));
 	}
