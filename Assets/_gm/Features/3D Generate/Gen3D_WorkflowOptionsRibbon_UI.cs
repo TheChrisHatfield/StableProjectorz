@@ -113,7 +113,8 @@ namespace spz {
 	        if(!isDim3D){ return; }
 	        if (KeyMousePenInput.isSomeInputFieldActive()) { return; }
 
-	        if(Input.GetKeyDown(KeyCode.A) && KeyMousePenInput.isRMBpressed()==false){
+	        if(Input.GetKeyDown(KeyCode.A) && KeyMousePenInput.isRMBpressed()==false
+	           && _showAlphaOnly_toggle != null){
 	            _showAlphaOnly_toggle.isOn = !_showAlphaOnly_toggle.isOn;
 	        }
 	        if(Input.GetKeyDown(KeyCode.B) && KeyMousePenInput.isKey_CtrlOrCommand_pressed()){

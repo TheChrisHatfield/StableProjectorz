@@ -480,29 +480,22 @@ namespace spz {
 	        }
 
 	        bool any_inputField = KeyMousePenInput.isSomeInputFieldActive();
-
-	        if (Input.GetKeyDown(KeyCode.A) && !any_inputField){
-	            IReadOnlyList<SD_3D_Mesh> meshes = ModelsHandler_3D.instance.meshes;
-	            for(int i=0; i<meshes.Count; ++i){
-	                SD_3D_Mesh m = meshes[i];
-	                if(m._isSelected){ continue; }
+	        bool ctrl = KeyMousePenInput.isKey_CtrlOrCommand_pressed();
+	        // Help text is Ctrl+A / Ctrl+D. Bare A/D used to select or deselect every mesh
+	        // whenever mesh-select was already on, including the 3D alpha shortcut.
+	        if (ctrl && !any_inputField && ModelsHandler_3D.instance != null){
+	            if (Input.GetKeyDown(KeyCode.A)){
 	                SD_3D_Mesh.SelectAll();
+	                Viewport_StatusText.instance?.ShowStatusText(
+	                    "All objects Selected. CTRL+Click, or CTRL+D to deselect all.", false, 5, false);
+	                get_selectMode_toggle()?.PlayAnim();
 	            }
-	            string msg = "All objects Selected. CTRL+Click, or CTRL+D to deselect all.";
-	            Viewport_StatusText.instance.ShowStatusText(msg,false, 5, false);
-	            get_selectMode_toggle()?.PlayAnim();
-	        }
-
-	        if(Input.GetKeyDown(KeyCode.D) && !any_inputField){
-	            IReadOnlyList<SD_3D_Mesh> meshes = ModelsHandler_3D.instance.meshes;
-	            for(int i=0; i<meshes.Count; ++i){
-	                SD_3D_Mesh m = meshes[i];
-	                if(!m._isSelected){ continue; }
+	            if (Input.GetKeyDown(KeyCode.D)){
 	                SD_3D_Mesh.DeselectAll();
+	                Viewport_StatusText.instance?.ShowStatusText(
+	                    "All objects Deselected. CTRL+Click, or CTRL+A to select all.", false, 5, false);
+	                get_selectMode_toggle()?.PlayAnim();
 	            }
-	            string msg = "All objects Deselected. CTRL+Click, or CTRL+A to select all.";
-	            Viewport_StatusText.instance.ShowStatusText(msg,false, 5, false);
-	            get_selectMode_toggle()?.PlayAnim();
 	        }
 	    }
 
@@ -549,7 +542,7 @@ namespace spz {
 	    void OnToggled_SelectMode(bool isOn){
 	        _manuallyEnabled = isOn;
 	        string msg = "Show/Hide meshes.  You can just Ctrl+click them to do it easier :)\nAlso, Ctrl+A to select all, or Ctrl+D to deselect all.\n";
-	        Viewport_StatusText.instance.ShowStatusText(msg, false, 4, false);
+	        Viewport_StatusText.instance?.ShowStatusText(msg, false, 4, false);
 	    }
 
 
