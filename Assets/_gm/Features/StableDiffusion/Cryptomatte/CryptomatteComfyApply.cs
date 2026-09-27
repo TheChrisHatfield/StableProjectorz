@@ -73,6 +73,16 @@ namespace spz {
 			return (v / 16) * 16;
 		}
 
+		public static string ComfyUploadedImageWidget(JObject jo) {
+			if (jo == null) return null;
+			string name = jo.Value<string>("name");
+			if (string.IsNullOrEmpty(name)) return null;
+			string sub = jo.Value<string>("subfolder");
+			if (string.IsNullOrEmpty(sub)) return name;
+			sub = sub.Replace('\\', '/').Trim('/');
+			return string.IsNullOrEmpty(sub) ? name : sub + "/" + name;
+		}
+
 		public static string DescribePromptFailure(JObject jo) {
 			if (jo == null) return "Comfy /prompt returned empty JSON.";
 			var err = jo["error"];
@@ -435,7 +445,7 @@ namespace spz {
 				}
 				try {
 					var jo = JObject.Parse(req.downloadHandler.text);
-					onName?.Invoke(jo.Value<string>("name"));
+					onName?.Invoke(ComfyUploadedImageWidget(jo));
 				} catch (Exception ex) {
 					onErr?.Invoke(ex.Message);
 				}

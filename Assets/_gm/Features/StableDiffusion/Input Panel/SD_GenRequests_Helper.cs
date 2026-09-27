@@ -600,6 +600,9 @@ namespace spz {
 	    void FailComfyCryptomatte(string msg){
 	        GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
 	        _latestGenData?.Complete_PendingImages(null);
+	        if (GenData2D_Archive.instance != null)
+	            GenData2D_Archive.instance.OnTerminatedGeneration(_latestGenData);
+	        _latestGenData = null;
 	        _isGeneratingWhat = Generate_RequestingWhat.nothing;
 	        Viewport_StatusText.instance?.ShowStatusText(
 	            string.IsNullOrEmpty(msg) ? "Comfy Cryptomatte apply failed." : msg,

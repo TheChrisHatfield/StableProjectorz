@@ -27,6 +27,8 @@ public sealed class CryptomatteComfyApplyContractTests {
 		Assert.That(helper, Does.Contain("CoInterruptComfyCryptomatteThenFinish"));
 		Assert.That(helper, Does.Contain("CryptomatteComfyApply.CoInterrupt"));
 		Assert.That(helper, Does.Contain("!_applyTxt2imgFromCryptomatteComfy && RejectKleinDepthLikeResult"));
+		Assert.That(helper, Does.Contain("FailComfyCryptomatte"));
+		Assert.That(helper, Does.Contain("OnTerminatedGeneration(_latestGenData)"));
 		string apply = Read("Assets", "_gm", "Features", "StableDiffusion", "Cryptomatte", "CryptomatteComfyApply.cs");
 		int ckptFail = apply.IndexOf("Cryptomatte Comfy apply needs a checkpoint filename", StringComparison.Ordinal);
 		int upload = apply.IndexOf("CoUploadPng", StringComparison.Ordinal);
@@ -75,6 +77,11 @@ public sealed class CryptomatteComfyApplyContractTests {
 		Assert.That(CryptomatteComfyApply.DescribePromptFailure(JObject.Parse(
 			@"{""node_errors"":{""1"":{""errors"":[{""message"":""missing""}]}}}")), Does.Contain("node_errors"));
 		Assert.That(CryptomatteComfyApply.DescribePromptFailure(JObject.Parse(@"{""prompt_id"":""abc""}")), Is.Null);
+		Assert.That(CryptomatteComfyApply.ComfyUploadedImageWidget(JObject.Parse(
+			@"{""name"":""spz_union_depth.png"",""subfolder"":""input""}")),
+			Is.EqualTo("input/spz_union_depth.png"));
+		Assert.That(CryptomatteComfyApply.ComfyUploadedImageWidget(JObject.Parse(
+			@"{""name"":""spz_union_depth.png""}")), Is.EqualTo("spz_union_depth.png"));
 		Assert.That(CryptomatteComfyApply.DefaultOrigin, Does.Contain("8188"));
 		Assert.That(CryptomatteComfyApply.OriginLooksLikeForgeWebui("http://127.0.0.1:7860"), Is.True);
 		Assert.That(CryptomatteComfyApply.OriginLooksLikeForgeWebui("http://127.0.0.1:8188"), Is.False);
