@@ -79,7 +79,10 @@ namespace spz {
 	        //       Some of meshes will be culled even after we focus on them.
 	        _camera.cullingMatrix = Matrix4x4.Ortho(-100_000, 100_000, -100_000, 100_000, -100_000, 100_000);
 
-	        CameraTools.ShiftViewportCenter_ofProjMat(_camera, _view_camera_inParent._projectionMat_center);
+	        Vector2 center = new Vector2(0.5f, 0.5f);
+	        if (!UserCameras_MGR.OrbitCaptureHidesExtraViews && _view_camera_inParent != null)
+		        center = _view_camera_inParent._projectionMat_center;
+	        CameraTools.ShiftViewportCenter_ofProjMat(_camera, center);
 	    }
 
 

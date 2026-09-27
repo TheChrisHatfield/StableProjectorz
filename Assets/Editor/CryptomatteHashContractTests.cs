@@ -243,6 +243,11 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("IsHoldingViewCameras"));
 		Assert.That(capture, Does.Contain("PreviewEdgePx"));
 		Assert.That(capture, Does.Contain("AlignDepthCameraToViewSlot"));
+		string depthCam = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Camera", "Depth", "Depth_UserCamera.cs"));
+		Assert.That(depthCam, Does.Contain("OrbitCaptureHidesExtraViews"));
+		Assert.That(depthCam, Does.Contain("_view_camera_inParent != null"));
 		Assert.That(capture, Does.Contain("GetGPUProjectionMatrix"));
 		Assert.That(capture, Does.Contain("PopCaptureViewCameras"));
 		Assert.That(socket, Does.Contain("FocusArmSliceCamera(slice[0])"));
