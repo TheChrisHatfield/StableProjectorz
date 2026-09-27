@@ -1386,6 +1386,13 @@ namespace spz {
 			if (cameras.Count > 0 && CryptomatteCapture.SkippedEmptyCameras > 0)
 				AppendCryptomatteWarning(result, "Skipped " + CryptomatteCapture.SkippedEmptyCameras + " view camera(s) with no visible meshes");
 			if (cameras.Count == 0) {
+				string lastExr = CryptomatteCapture.LastWrittenExr ?? "";
+				if (!string.IsNullOrEmpty(lastExr) && File.Exists(lastExr)) {
+					result["success"] = true;
+					result["exr_file"] = lastExr;
+					AppendCryptomatteWarning(result, "No in-memory capture; last EXR is still on disk");
+					return result;
+				}
 				result["success"] = false;
 				if (result["error"] == null)
 					result["error"] = "No cryptomatte captured yet";
@@ -1402,7 +1409,8 @@ namespace spz {
 			string npyPrefix = CryptomatteStringParam(@params, "npy_prefix").Trim();
 			if (string.IsNullOrEmpty(npyPrefix)) npyPrefix = "crypto_pack_c6";
 			string idNormalize = CryptomatteChoice(@params, "id_normalize", new[] { "uint32_to_unit", "raw_float" }, "uint32_to_unit");
-			if (string.IsNullOrEmpty(idNormalize)) idNormalize = "uint32_to_unit";
+			if (string.IsNullOrEmpty(idNormalize))
+				return new JObject { ["success"] = false, ["error"] = "id_normalize must be uint32_to_unit or raw_float" };
 			bool normalizeId = idNormalize == "uint32_to_unit";
 			try {
 				string[] files = CryptomatteCapture.WriteExrs(directory);
@@ -1437,6 +1445,8 @@ namespace spz {
 					if (files[i] == null || !files[i].EndsWith(".exr", StringComparison.OrdinalIgnoreCase))
 						continue;
 					CryptomatteExrWriter.CryptoC6 c6 = CryptomatteExrWriter.PackStrategyAC6(files[i], normalizeId);
+					if (c6.Channels != 6 || c6.Chw == null || c6.Chw.Length != 6 * c6.Height * c6.Width)
+						return new JObject { ["success"] = false, ["error"] = "EXR was written but Strategy A pack was not C=6", ["files"] = arr };
 					if (c6Shape == null) {
 						c6Shape = new JArray { c6.Channels, c6.Height, c6.Width };
 						cov0 = c6.Cov0Sum;
@@ -1451,7 +1461,7 @@ namespace spz {
 				if (c6Shape == null)
 					return new JObject { ["success"] = false, ["error"] = "EXR was written but Strategy A C=6 pack failed", ["files"] = arr };
 				CryptomatteCapture.Discard();
-				return new JObject {
+				var written = new JObject {
 					["success"] = true,
 					["files"] = arr,
 					["exr_file"] = CryptomatteCapture.LastWrittenExr ?? "",
@@ -1469,6 +1479,11 @@ namespace spz {
 					["cov0_sum"] = cov0,
 					["npy_path"] = npyPath,
 				};
+				if (!string.IsNullOrEmpty(CryptomatteCapture.LastError)) {
+					AppendCryptomatteWarning(written, CryptomatteCapture.LastError);
+					CryptomatteCapture.ClearLastError();
+				}
+				return written;
 			} catch (Exception ex) {
 				return new JObject { ["success"] = false, ["error"] = ex.Message };
 			}
@@ -1532,7 +1547,7 @@ namespace spz {
 				return new JObject { ["success"] = false, ["error"] = "id_normalize must be uint32_to_unit or raw_float" };
 			string path = CryptomatteCapture.ResolveExrFile(CryptomatteStringParam(@params, "exr_file"));
 			if (string.IsNullOrEmpty(path) || !File.Exists(path))
-				return new JObject { ["success"] = false, ["error"] = "Write an EXR first, or set exr_file to an existing cryptomatte EXR" };
+				return new JObject { ["success"] = false, ["error"] = Directory.Exists(path) ? "exr_file is a folder" : "Write an EXR first, or set exr_file to an existing cryptomatte EXR" };
 			bool debugPreview = CryptomatteBoolParam(@params, "debug_preview", true);
 			bool saveNpy = CryptomatteBoolParam(@params, "save_npy", true);
 			string npyPrefix = CryptomatteStringParam(@params, "npy_prefix").Trim();
@@ -1559,6 +1574,8 @@ namespace spz {
 						names.Add(inPixels[n]);
 				}
 				CryptomatteExrWriter.CryptoC6 c6 = CryptomatteExrWriter.PackStrategyAC6(path, idNormalize == "uint32_to_unit");
+				if (c6.Channels != 6 || c6.Chw == null || c6.Chw.Length != 6 * c6.Height * c6.Width)
+					return new JObject { ["success"] = false, ["error"] = "Strategy A pack was not C=6", ["exr_file"] = path };
 				string npyPath = "";
 				if (saveNpy) {
 					npyPath = CryptomatteExrWriter.NpyPathBesideExr(path, npyPrefix);

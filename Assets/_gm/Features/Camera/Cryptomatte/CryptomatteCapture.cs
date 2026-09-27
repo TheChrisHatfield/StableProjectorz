@@ -289,7 +289,9 @@ namespace spz {
 			}
 			try {
 				paths.Add(WritePreviewPng(directory));
-			} catch {
+			} catch (Exception previewEx) {
+				if (string.IsNullOrEmpty(_lastError))
+					_lastError = previewEx.Message;
 			}
 			return paths.ToArray();
 		}
@@ -301,11 +303,7 @@ namespace spz {
 			directory = directory.Trim().Trim('"');
 			if (!Path.IsPathRooted(directory)) {
 				string full = Path.GetFullPath(Path.Combine(root, directory));
-				string prefix = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-					+ Path.DirectorySeparatorChar;
-				if (!full.Equals(root, StringComparison.OrdinalIgnoreCase)
-					&& !full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-					throw new InvalidOperationException("EXR folder must stay under Cryptomatte");
+				EnsureInsideCryptomatteRoot(full, root);
 				return full;
 			}
 			return Path.GetFullPath(directory);
@@ -315,9 +313,21 @@ namespace spz {
 			path = (path ?? "").Trim().Trim('"');
 			if (string.IsNullOrEmpty(path))
 				return _lastWrittenExr ?? "";
-			if (!Path.IsPathRooted(path))
-				path = Path.Combine(ResolveDirectory(null), path);
+			if (!Path.IsPathRooted(path)) {
+				string root = ResolveDirectory(null);
+				string full = Path.GetFullPath(Path.Combine(root, path));
+				EnsureInsideCryptomatteRoot(full, root);
+				return full;
+			}
 			return Path.GetFullPath(path);
+		}
+
+		static void EnsureInsideCryptomatteRoot(string full, string root) {
+			string prefix = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+				+ Path.DirectorySeparatorChar;
+			if (!full.Equals(root, StringComparison.OrdinalIgnoreCase)
+				&& !full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+				throw new InvalidOperationException("EXR folder must stay under Cryptomatte");
 		}
 
 		static int PixelStride(byte[] raw, int width, int height) {

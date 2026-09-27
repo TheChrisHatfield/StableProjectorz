@@ -268,6 +268,10 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(rawPack.Chw.Length, Is.EqualTo(24));
 		Assert.That(rawPack.Cov0Sum, Is.EqualTo(4f));
 		Assert.That(rawPack.Chw[0], Is.EqualTo(id));
+		Assert.That(rawPack.Chw[8], Is.EqualTo(0f));
+		Assert.That(rawPack.Chw[12], Is.EqualTo(0f));
+		Assert.That(rawPack.Chw[16], Is.EqualTo(0f));
+		Assert.That(rawPack.Chw[20], Is.EqualTo(0f));
 		var unitPack = CryptomatteExrWriter.PackStrategyAC6(path, true);
 		Assert.That(unitPack.Chw[0], Is.GreaterThan(0f).And.LessThan(1f));
 		string npy = CryptomatteExrWriter.NpyPathBesideExr(path, "crypto_pack_c6");
@@ -279,7 +283,12 @@ public sealed class CryptomatteHashContractTests {
 		string socket = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs"));
+		Assert.That(socket, Does.Contain("Strategy A pack was not C=6"));
 		Assert.That(socket, Does.Contain("PackStrategyAC6"));
+		string captureSrc = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "CryptomatteCapture.cs"));
+		Assert.That(captureSrc, Does.Contain("EnsureInsideCryptomatteRoot"));
 		string addon = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "StreamingAssets", "Addons", "CryptomatteSPZ", "__init__.py"));
@@ -303,5 +312,25 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(rel, Does.Contain("shots"));
 		Assert.That(CryptomatteCapture.ResolveDirectory("\"shots\""), Does.Contain("shots"));
 		Assert.That(() => CryptomatteCapture.ResolveDirectory(".."), Throws.TypeOf<System.InvalidOperationException>());
+		Assert.That(() => CryptomatteCapture.ResolveExrFile("..\\out.exr"), Throws.TypeOf<System.InvalidOperationException>());
+	}
+
+	[Test]
+	public void ManifestFirstHex_MatchesTheNameThatIsInPixels() {
+		string path = Path.Combine(Path.GetTempPath(), "spz_crypto_firsthex.exr");
+		float eye = CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits("EYE_R"));
+		CryptomatteExrWriter.WriteObjectMatte(
+			path, 1, 1,
+			new[] { eye },
+			new[] { 1f },
+			new[] { "HIDDEN", "EYE_R" },
+			new[] { 0f },
+			new[] { 0f },
+			new[] { "Paint" },
+			new[] { "SET_1" });
+		var read = CryptomatteExrWriter.ReadObjectManifest(path, true);
+		Assert.That(read.FirstName, Is.EqualTo("EYE_R"));
+		Assert.That(read.FirstHex, Is.EqualTo("f8dd0af3"));
+		Assert.That(read.NamesInPixels, Is.EquivalentTo(new[] { "EYE_R" }));
 	}
 }

@@ -163,6 +163,12 @@ def _capture_status_worker() -> None:
         cameras = result.get("cameras") or []
         extra = _apply_preview(result.get("preview_path"))
         if not cameras:
+            last_exr = str(result.get("exr_file") or "").strip()
+            warning = str(result.get("warning") or "").strip()
+            if last_exr:
+                parts = [p for p in (extra, warning, last_exr) if p]
+                _show("  ".join(parts), duration=8.0)
+                return
             _show(extra or "No cryptomatte captured yet", duration=8.0)
             return
         first = cameras[0]

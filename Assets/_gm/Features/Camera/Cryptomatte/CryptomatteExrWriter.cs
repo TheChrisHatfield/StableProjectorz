@@ -439,10 +439,11 @@ namespace spz {
 					if (layer.Name == objectLayer.Name) objectLayer = layer;
 				}
 				string[] inPixels = objectLayer.NamesInPixels ?? new string[0];
+				string firstName = inPixels.Length > 0 ? inPixels[0] : (objectLayer.Names.Length > 0 ? objectLayer.Names[0] : "");
 				return new ManifestRead {
 					LayerName = objectLayer.Name,
-					FirstName = inPixels.Length > 0 ? inPixels[0] : (objectLayer.Names.Length > 0 ? objectLayer.Names[0] : ""),
-					FirstHex = objectLayer.Hexes.Length > 0 ? objectLayer.Hexes[0] : "",
+					FirstName = firstName,
+					FirstHex = HexForName(objectLayer.Names, objectLayer.Hexes, firstName),
 					NameCount = objectLayer.Names.Length,
 					RankCount = objectLayer.RankCount,
 					IdsFoundInPixels = objectLayer.IdsFoundInPixels,
@@ -598,6 +599,17 @@ namespace spz {
 				uint bits = BitConverter.ToUInt32(BitConverter.GetBytes(plane[offset + i]), 0);
 				plane[offset + i] = (float)(bits / 4294967295.0);
 			}
+		}
+
+		static string HexForName(string[] names, string[] hexes, string name) {
+			if (hexes == null || hexes.Length == 0) return "";
+			if (names != null && name != null) {
+				int n = Math.Min(names.Length, hexes.Length);
+				for (int i = 0; i < n; i++) {
+					if (names[i] == name) return hexes[i];
+				}
+			}
+			return hexes[0];
 		}
 
 		static List<LayerRead> ReadLayers(Dictionary<string, byte[]> attrs) {
