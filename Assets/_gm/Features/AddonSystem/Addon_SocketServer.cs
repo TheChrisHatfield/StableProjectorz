@@ -652,6 +652,28 @@ namespace spz {
 			catch { error = "Invalid value/on (boolean)"; return false; }
 		}
 
+		static bool TryReadNamedBool(JObject @params, string key, out bool value, out string error) {
+			value = false;
+			error = null;
+			if (@params == null || !@params.TryGetValue(key, out JToken tok) || tok == null || tok.Type == JTokenType.Null) {
+				error = "Missing " + key + " (boolean)";
+				return false;
+			}
+			try { value = tok.ToObject<bool>(); return true; }
+			catch { error = "Invalid " + key + " (boolean)"; return false; }
+		}
+
+		static bool TryReadNamedFloat(JObject @params, string key, out float value, out string error) {
+			value = 0f;
+			error = null;
+			if (@params == null || !@params.TryGetValue(key, out JToken tok) || tok == null || tok.Type == JTokenType.Null) {
+				error = "Missing " + key + " (number)";
+				return false;
+			}
+			try { value = tok.ToObject<float>(); return true; }
+			catch { error = "Invalid " + key + " (number)"; return false; }
+		}
+
 		/// <summary>
 		/// Executes a command on the main thread
 		/// </summary>
@@ -1573,6 +1595,13 @@ namespace spz {
 			}
 		}
 
+		static float AddonUiFloatParam(JObject @params, string key, float fallback) {
+			JToken tok = @params?[key];
+			if (tok == null || tok.Type == JTokenType.Null) return fallback;
+			try { return Convert.ToSingle(tok.ToObject<double>()); }
+			catch { return fallback; }
+		}
+
 		static string CryptomatteStringParam(JObject @params, string key) {
 			JToken tok = @params?[key];
 			if (tok == null || tok.Type != JTokenType.String) return "";
@@ -1802,24 +1831,35 @@ namespace spz {
 				switch (method) {
 					case "spz.cmd.set_camera_pos":
 						int camIdx = @params["camera_index"]?.ToObject<int>() ?? 0;
-						float x = @params["x"]?.ToObject<float>() ?? 0f;
-						float y = @params["y"]?.ToObject<float>() ?? 0f;
-						float z = @params["z"]?.ToObject<float>() ?? 0f;
+						float x = 0f, y = 0f, z = 0f;
+						if (!TryReadNamedFloat(@params, "x", out x, out string posErr)
+						    || !TryReadNamedFloat(@params, "y", out y, out posErr)
+						    || !TryReadNamedFloat(@params, "z", out z, out posErr)) {
+							result["error"] = posErr;
+							break;
+						}
 						result["success"] = fastPath.SetCameraPosition(camIdx, x, y, z);
 						break;
 						
 					case "spz.cmd.set_camera_rot":
 						camIdx = @params["camera_index"]?.ToObject<int>() ?? 0;
-						x = @params["x"]?.ToObject<float>() ?? 0f;
-						y = @params["y"]?.ToObject<float>() ?? 0f;
-						z = @params["z"]?.ToObject<float>() ?? 0f;
-						float w = @params["w"]?.ToObject<float>() ?? 1f;
+						float w = 0f;
+						if (!TryReadNamedFloat(@params, "x", out x, out string rotErr)
+						    || !TryReadNamedFloat(@params, "y", out y, out rotErr)
+						    || !TryReadNamedFloat(@params, "z", out z, out rotErr)
+						    || !TryReadNamedFloat(@params, "w", out w, out rotErr)) {
+							result["error"] = rotErr;
+							break;
+						}
 						result["success"] = fastPath.SetCameraRotation(camIdx, x, y, z, w);
 						break;
 						
 					case "spz.cmd.set_camera_fov":
 						camIdx = @params["camera_index"]?.ToObject<int>() ?? 0;
-						float fov = @params["fov"]?.ToObject<float>() ?? 60f;
+						if (!TryReadNamedFloat(@params, "fov", out float fov, out string fovErr)) {
+							result["error"] = fovErr;
+							break;
+						}
 						result["success"] = fastPath.SetCameraFOV(camIdx, fov);
 						break;
 						
@@ -2530,7 +2570,10 @@ namespace spz {
 						
 					case "spz.cmd.set_controlnet_unit_enabled":
 						int unitIdx = @params["unit_index"]?.ToObject<int>() ?? 0;
-						bool enabled = @params["enabled"]?.ToObject<bool>() ?? false;
+						if (!TryReadNamedBool(@params, "enabled", out bool enabled, out string enErr)) {
+							result["error"] = enErr;
+							break;
+						}
 						result["success"] = fastPath.SetControlNetUnitEnabled(unitIdx, enabled);
 						break;
 						
@@ -2547,7 +2590,10 @@ namespace spz {
 						
 					case "spz.cmd.set_controlnet_unit_weight":
 						unitIdx = @params["unit_index"]?.ToObject<int>() ?? 0;
-						float weight = @params["weight"]?.ToObject<float>() ?? 1f;
+						if (!TryReadNamedFloat(@params, "weight", out float weight, out string weightErr)) {
+							result["error"] = weightErr;
+							break;
+						}
 						result["success"] = fastPath.SetControlNetUnitWeight(unitIdx, weight);
 						break;
 						
@@ -3167,7 +3213,14 @@ namespace spz {
 					case "spz.ui.add_art_icon_row":
 						addonId = @params["addon_id"]?.ToString() ?? "";
 						panelIdParam = @params["panel_id"]?.ToString() ?? "";
-						string rowId = uiMgr.AddArtIconRow(addonId, panelIdParam);
+						float rowCellW = AddonUiFloatParam(@params, "cell_width", AddonUI_MGR.ArtIconDefaultCellWidth);
+						float rowCellH = AddonUiFloatParam(@params, "cell_height", AddonUI_MGR.ArtIconDefaultCellHeight);
+						int rowCols = 3;
+						try {
+							if (@params["columns"] != null && @params["columns"].Type != JTokenType.Null)
+								rowCols = Convert.ToInt32(@params["columns"].ToObject<double>());
+						} catch { rowCols = 3; }
+						string rowId = uiMgr.AddArtIconRow(addonId, panelIdParam, rowCellW, rowCellH, rowCols);
 						if (rowId != null) {
 							result["success"] = true;
 							result["element_id"] = rowId;
@@ -3183,7 +3236,13 @@ namespace spz {
 						callbackName = @params["callback"]?.ToString() ?? "";
 						string lineIcon = @params["icon"]?.ToString() ?? "Image";
 						string faceHex = @params["face_color"]?.ToString() ?? "";
-						string artId = uiMgr.AddArtIconButton(addonId, panelIdParam, label, callbackName, lineIcon, faceHex, @params["tooltip"]?.ToString());
+						float artW = AddonUiFloatParam(@params, "cell_width", AddonUI_MGR.ArtIconDefaultCellWidth);
+						if (@params["width"] != null && @params["width"].Type != JTokenType.Null)
+							artW = AddonUiFloatParam(@params, "width", artW);
+						float artH = AddonUiFloatParam(@params, "cell_height", AddonUI_MGR.ArtIconDefaultCellHeight);
+						if (@params["height"] != null && @params["height"].Type != JTokenType.Null)
+							artH = AddonUiFloatParam(@params, "height", artH);
+						string artId = uiMgr.AddArtIconButton(addonId, panelIdParam, label, callbackName, lineIcon, faceHex, @params["tooltip"]?.ToString(), artW, artH);
 						if (artId != null) {
 							result["success"] = true;
 							result["element_id"] = artId;

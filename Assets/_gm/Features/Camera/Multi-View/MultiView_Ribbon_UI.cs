@@ -165,7 +165,11 @@ namespace spz {
 	        _turnMeON_ifEditingMode.SetActive(_isEditingMode);
 
 	        if (_isEditingMode){
-	            bool isToggleShown(int ix) => _editPOV_toggles[ix].gameObject.activeSelf;
+	            bool isToggleShown(int ix) =>
+	                _editPOV_toggles != null
+	                && ix >= 0 && ix < _editPOV_toggles.Count
+	                && _editPOV_toggles[ix] != null
+	                && _editPOV_toggles[ix].gameObject.activeSelf;
 
 	            if(Input.GetKeyDown(KeyCode.F1) && isToggleShown(0)){ _editPOV_toggles[0].isOn = true; }
 	            if(Input.GetKeyDown(KeyCode.F2) && isToggleShown(1)){ _editPOV_toggles[1].isOn = true; }
@@ -237,6 +241,7 @@ namespace spz {
 	    }
 
 	    void LateUpdate_EnsureEditPOV_Toggles(){
+	        if (_editPOV_toggles == null || _editPOV_toggles.Count == 0) return;
 	        int iconPovs = currIcon_numPovs();
 	        for (int i=0; i<_editPOV_toggles.Count; i++){
 	            bool need_gameObj_on  = i < iconPovs;
