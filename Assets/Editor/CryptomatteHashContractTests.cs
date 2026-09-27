@@ -228,6 +228,8 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("AbortArm"));
 		Assert.That(capture, Does.Contain("_lastArmedSlotCount = 0"));
 		Assert.That(capture, Does.Contain("ModelRenderers"));
+		Assert.That(capture, Does.Contain("_meshRenderer"));
+		Assert.That(addon, Does.Contain("if not exr_file:"));
 		Assert.That(capture, Does.Contain("No 3D model is loaded"));
 		Assert.That(capture, Does.Contain("GetComponent<SD_3D_Mesh>()"));
 		Assert.That(capture, Does.Contain("UniqueObjectKey"));

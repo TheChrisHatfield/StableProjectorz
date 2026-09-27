@@ -670,18 +670,23 @@ namespace spz {
 
 		static Renderer[] ModelRenderers() {
 			if (ModelsHandler_3D.instance == null) return Array.Empty<Renderer>();
+			var copy = new List<Renderer>();
 			var list = ModelsHandler_3D.instance.renderers;
-			if (list == null || list.Count == 0) return Array.Empty<Renderer>();
-			var copy = new Renderer[list.Count];
-			int n = 0;
-			for (int i = 0; i < list.Count; i++) {
-				if (list[i] != null)
-					copy[n++] = list[i];
+			if (list != null) {
+				for (int i = 0; i < list.Count; i++) {
+					if (list[i] != null) copy.Add(list[i]);
+				}
 			}
-			if (n == copy.Length) return copy;
-			var trimmed = new Renderer[n];
-			Array.Copy(copy, trimmed, n);
-			return trimmed;
+			if (copy.Count == 0) {
+				var meshes = ModelsHandler_3D.instance.meshes;
+				if (meshes != null) {
+					for (int i = 0; i < meshes.Count; i++) {
+						Renderer r = meshes[i] != null ? meshes[i]._meshRenderer : null;
+						if (r != null) copy.Add(r);
+					}
+				}
+			}
+			return copy.Count == 0 ? Array.Empty<Renderer>() : copy.ToArray();
 		}
 
 		static int DrawRenderers(Material mat, int mask, int? cam, List<string> keys, List<string> materialKeys, List<string> assetKeys, Renderer[] renderers, Matrix4x4 clip) {

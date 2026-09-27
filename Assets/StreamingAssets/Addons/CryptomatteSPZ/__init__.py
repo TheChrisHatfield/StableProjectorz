@@ -383,6 +383,8 @@ def _list_object_ids_worker() -> None:
         save_npy = _toggle_on("save_npy", True)
         npy_prefix = str(_panel_value("npy_prefix", "crypto_pack_c6") or "crypto_pack_c6").strip()
         exr_file = str(_panel_value("exr_file", "") or "").strip().strip('"')
+        if not exr_file:
+            exr_file = str(_panel_value("directory", "") or "").strip().strip('"')
         params: Dict[str, Any] = {
             "layer_mode": layer_mode,
             "L": ranks,
