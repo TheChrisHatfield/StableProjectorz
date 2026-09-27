@@ -80,6 +80,8 @@ namespace spz {
 			}
 			RenderTexture prev = RenderTexture.active;
 			var prevTarget = depthCamera.targetTexture;
+			bool prevHdr = depthCamera.allowHDR;
+			depthCamera.allowHDR = true;
 			depthCamera.targetTexture = matte;
 			depthCamera.cullingMatrix = Matrix4x4.Ortho(-100000f, 100000f, -100000f, 100000f, -100000f, 100000f);
 			CameraTools.ShiftViewportCenter_ofProjMat(depthCamera, ProjectionCenter(viewCameraIndex));
@@ -138,6 +140,7 @@ namespace spz {
 				if (pushed) GL.PopMatrix();
 				depthCamera.ResetCullingMatrix();
 				depthCamera.ResetProjectionMatrix();
+				depthCamera.allowHDR = prevHdr;
 				depthCamera.targetTexture = prevTarget;
 				RenderTexture.active = prev;
 			}
