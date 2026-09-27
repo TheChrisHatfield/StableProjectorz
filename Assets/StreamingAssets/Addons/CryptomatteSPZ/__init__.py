@@ -68,7 +68,7 @@ def _rpc(method: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]
 
 def _apply_preview(path: Any) -> str:
     if not path:
-        return "No preview image."
+        return ""
     if _panel is None:
         return f"Preview saved {path}"
     preview = _el.get("preview")
@@ -194,10 +194,11 @@ def _write_exr_worker() -> None:
         hex_id = result.get("id_hex") or ""
         exrs = [f for f in files if str(f).lower().endswith(".exr")]
         path = exrs[0] if exrs else (files[0] if files else "EXR written")
+        more = f"  {len(exrs)} EXRs" if len(exrs) > 1 else ""
         _show(
             f"{name} {hex_id}  layers {result.get('layer_count')}  "
             f"ranks {result.get('rank_count')}  names {result.get('manifest_count')}  "
-            f"ids {result.get('ids_in_pixels')}  {path}".strip(),
+            f"ids {result.get('ids_in_pixels')}  {path}{more}".strip(),
             duration=8.0,
         )
     except Exception as exc:

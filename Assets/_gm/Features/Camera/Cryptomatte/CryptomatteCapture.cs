@@ -210,7 +210,7 @@ namespace spz {
 		public static string LastPreviewPath => _lastPreviewPath;
 
 		public static string WritePreviewPng(string directory) {
-			if (_mattes.Count == 0 || _notes.Count == 0)
+			if (_mattes.Count == 0 || _notes.Count != _mattes.Count)
 				throw new InvalidOperationException("No cryptomatte capture to preview");
 			directory = ResolveDirectory(directory);
 			Directory.CreateDirectory(directory);
@@ -277,17 +277,28 @@ namespace spz {
 				string file = Path.Combine(directory, "cryptomatte_cam" + note.viewCameraIndex.ToString() + ".exr");
 				CryptomatteExrWriter.WriteObjectMatte(file, note.width, note.height, id, cov, note.manifestKeys, matId, assetId, note.materialKeys, note.assetKeys, combined);
 				paths.Add(file);
+				string sidecar = Path.ChangeExtension(file, ".json");
+				if (File.Exists(sidecar))
+					paths.Add(sidecar);
 				paths.Add(WriteBeautyPng(directory, note, combined));
 			}
 			return paths.ToArray();
 		}
 
 		public static string ResolveDirectory(string directory) {
+			string root = Path.GetFullPath(Path.Combine(Application.persistentDataPath, "Cryptomatte"));
 			if (string.IsNullOrWhiteSpace(directory))
-				return Path.Combine(Application.persistentDataPath, "Cryptomatte");
+				return root;
 			directory = directory.Trim().Trim('"');
-			if (!Path.IsPathRooted(directory))
-				directory = Path.Combine(Application.persistentDataPath, "Cryptomatte", directory);
+			if (!Path.IsPathRooted(directory)) {
+				string full = Path.GetFullPath(Path.Combine(root, directory));
+				string prefix = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+					+ Path.DirectorySeparatorChar;
+				if (!full.Equals(root, StringComparison.OrdinalIgnoreCase)
+					&& !full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+					throw new InvalidOperationException("EXR folder must stay under Cryptomatte");
+				return full;
+			}
 			return Path.GetFullPath(directory);
 		}
 
@@ -426,15 +437,18 @@ namespace spz {
 		static byte[] ReadMatteBytes(RenderTexture matte, int width, int height) {
 			var tex = new Texture2D(width, height, TextureFormat.RGBAFloat, false, true);
 			RenderTexture prev = RenderTexture.active;
-			RenderTexture.active = matte;
-			tex.ReadPixels(new Rect(0, 0, width, height), 0, 0, false);
-			tex.Apply(false, false);
-			RenderTexture.active = prev;
-			byte[] raw = tex.GetRawTextureData();
-			UnityEngine.Object.DestroyImmediate(tex);
-			if (raw == null || raw.Length < width * height * 16)
-				throw new InvalidOperationException("cryptomatte readback was not float RGBA");
-			return raw;
+			try {
+				RenderTexture.active = matte;
+				tex.ReadPixels(new Rect(0, 0, width, height), 0, 0, false);
+				tex.Apply(false, false);
+				byte[] raw = tex.GetRawTextureData();
+				if (raw == null || raw.Length < width * height * 16)
+					throw new InvalidOperationException("cryptomatte readback was not float RGBA");
+				return raw;
+			} finally {
+				RenderTexture.active = prev;
+				UnityEngine.Object.DestroyImmediate(tex);
+			}
 		}
 
 		static bool TryMesh(Renderer renderer, out Mesh mesh, out Matrix4x4 matrix) {

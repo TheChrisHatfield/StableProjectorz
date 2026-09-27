@@ -184,6 +184,10 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("directory = ResolveDirectory(directory)"));
 		Assert.That(addon, Does.Contain("pending"));
 		Assert.That(addon, Does.Contain("result.get(\"warning\")"));
+		Assert.That(capture, Does.Contain("EXR folder must stay under Cryptomatte"));
+		Assert.That(capture, Does.Contain("RenderTexture.active = prev"));
+		Assert.That(capture, Does.Contain("Path.ChangeExtension(file, \".json\")"));
+		Assert.That(addon, Does.Contain("len(exrs)"));
 		Assert.That(capture, Does.Contain("SkippedEmptyCameras"));
 		Assert.That(capture, Does.Contain("viewCameraIndex < 0"));
 		Assert.That(socket, Does.Contain("AppendCryptomatteWarning"));
@@ -243,5 +247,6 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(rel, Does.Contain("Cryptomatte"));
 		Assert.That(rel, Does.Contain("shots"));
 		Assert.That(CryptomatteCapture.ResolveDirectory("\"shots\""), Does.Contain("shots"));
+		Assert.That(() => CryptomatteCapture.ResolveDirectory(".."), Throws.TypeOf<System.InvalidOperationException>());
 	}
 }
