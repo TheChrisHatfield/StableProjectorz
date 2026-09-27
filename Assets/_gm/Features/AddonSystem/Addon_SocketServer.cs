@@ -1825,8 +1825,12 @@ namespace spz {
 				["camera_count"] = cameras.Count,
 				["preview_path"] = CryptomatteCapture.LastPreviewPath ?? "",
 			};
-			if (!string.IsNullOrEmpty(CryptomatteCapture.LastError))
-				result["error"] = CryptomatteCapture.LastError;
+			if (!string.IsNullOrEmpty(CryptomatteCapture.LastError)) {
+				if (cameras.Count > 0)
+					AppendCryptomatteWarning(result, CryptomatteCapture.LastError);
+				else
+					result["error"] = CryptomatteCapture.LastError;
+			}
 			MaybeSetPackedCameraWarning(result, cameras.Count);
 			if (cameras.Count > 0 && CryptomatteCapture.SkippedEmptyCameras > 0)
 				AppendCryptomatteWarning(result, "Skipped " + CryptomatteCapture.SkippedEmptyCameras + " view camera(s) with no visible meshes");

@@ -356,6 +356,12 @@ namespace spz {
 
 		static int PreviewMatteIndex() {
 			if (_notes.Count == 0 || _notes.Count != _mattes.Count) return 0;
+			int cur = UserCameras_MGR.instance != null
+				? UserCameras_MGR.instance.CurrentViewCameraIndex
+				: 0;
+			for (int i = 0; i < _notes.Count; i++) {
+				if (_notes[i].viewCameraIndex == cur) return i;
+			}
 			return 0;
 		}
 
@@ -1048,19 +1054,26 @@ namespace spz {
 
 		static void AlignDepthCameraToViewSlot(Camera depthCamera, int viewCameraIndex) {
 			if (depthCamera == null) return;
+			float near = depthCamera.nearClipPlane;
+			float far = depthCamera.farClipPlane;
+			float fov = depthCamera.fieldOfView;
+			bool ortho = depthCamera.orthographic;
+			float orthoSize = depthCamera.orthographicSize;
+			float aspect = depthCamera.aspect;
 			depthCamera.ResetWorldToCameraMatrix();
 			depthCamera.ResetProjectionMatrix();
 			View_UserCamera view = UserCameras_MGR.instance != null
 				? UserCameras_MGR.instance.GetViewCamera(viewCameraIndex)
 				: null;
 			Camera src = view != null ? view.myCamera : null;
-			if (src != null) {
-				depthCamera.fieldOfView = src.fieldOfView;
-				depthCamera.aspect = src.aspect;
-				depthCamera.orthographic = src.orthographic;
-				depthCamera.orthographicSize = src.orthographicSize;
+			if (src != null)
 				depthCamera.worldToCameraMatrix = src.worldToCameraMatrix;
-			}
+			depthCamera.nearClipPlane = near;
+			depthCamera.farClipPlane = far;
+			depthCamera.fieldOfView = fov;
+			depthCamera.orthographic = ortho;
+			depthCamera.orthographicSize = orthoSize;
+			depthCamera.aspect = aspect;
 			CameraTools.ShiftViewportCenter_ofProjMat(depthCamera, ProjectionCenter(viewCameraIndex));
 		}
 

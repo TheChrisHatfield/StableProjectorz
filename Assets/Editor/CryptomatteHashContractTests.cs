@@ -291,6 +291,9 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("could not reach"));
 		Assert.That(socket, Does.Contain("UnreachableViewCameras > 0"));
 		Assert.That(capture, Does.Contain("PreviewMatteIndex"));
+		Assert.That(capture, Does.Contain("CurrentViewCameraIndex"));
+		Assert.That(capture, Does.Contain("depthCamera.nearClipPlane = near"));
+		Assert.That(capture, Does.Contain("depthCamera.aspect = aspect"));
 		Assert.That(capture, Does.Contain("SlotHasDepthCam"));
 		Assert.That(capture, Does.Contain("view.depthCam != null"));
 		Assert.That(capture, Does.Contain("LiveCaptureSlots"));
@@ -357,6 +360,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("viewCameraIndex < 0"));
 		Assert.That(socket, Does.Contain("AppendCryptomatteWarning"));
 		Assert.That(socket, Does.Contain("ClearLastError"));
+		Assert.That(socket, Does.Contain("AppendCryptomatteWarning(result, CryptomatteCapture.LastError)"));
 		Assert.That(writer, Does.Contain("string.IsNullOrEmpty(name)"));
 		string depthLoop = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
