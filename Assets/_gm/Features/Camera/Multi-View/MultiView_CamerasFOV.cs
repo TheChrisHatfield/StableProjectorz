@@ -26,7 +26,8 @@ namespace spz {
 	    }
 
 	    void OnFOV_slider(float value){
-	        _cam_FOV_numberText.text = Mathf.RoundToInt(value).ToString();
+	        if (_cam_FOV_numberText != null)
+	            _cam_FOV_numberText.text = Mathf.RoundToInt(value).ToString();
 	        // If value is set directly (from code), ensure Pressed/Released callbacks
 	        // are still invoked! It's important, to initiate the fov-compensated-adjustment, etc.
 	        bool wasntPressed = !_fovSliderBeingPressed;
@@ -41,6 +42,7 @@ namespace spz {
 	    //if was changed through code, not because of our own fov slider:
 	    void OnCameraMGR_FovChanged(float fov){
 	        if(_fov_isSendingCallback){ return; }//skip, it's due to our own callback.
+	        if (_camera_FOV_slider == null) return;
 	        _camera_FOV_slider.SetSliderValue(fov, invokeCallback:false);
 	    }
 
@@ -59,17 +61,27 @@ namespace spz {
 	        UserCameras_MGR._Act_OnRestoreCameraPlacements += OnCameraPlacements_Restored;
 	        UserCameras_MGR._Act_OnFovChanged += OnCameraMGR_FovChanged;
 
-	        _camera_FOV_slider.onValueChanged.AddListener( OnFOV_slider );
-	        EventTrigger.Entry entryDown = new EventTrigger.Entry();
-	        entryDown.eventID = EventTriggerType.PointerDown;
-	        entryDown.callback.AddListener( (data)=>OnFovSliderPressed() );
+	        if (_camera_FOV_slider != null) {
+	            _camera_FOV_slider.onValueChanged.AddListener( OnFOV_slider );
+	            // The FOV prefab has no EventTrigger. Without one, Awake throws and a drag
+	            // restarts FOV compensation on every tick instead of once for the gesture.
+	            var trigger = _camera_FOV_slider.GetComponent<EventTrigger>();
+	            if (trigger == null)
+	                trigger = _camera_FOV_slider.gameObject.AddComponent<EventTrigger>();
+	            if (trigger.triggers == null)
+	                trigger.triggers = new List<EventTrigger.Entry>();
 
-	        EventTrigger.Entry entryUp = new EventTrigger.Entry();
-	        entryUp.eventID = EventTriggerType.PointerUp;
-	        entryUp.callback.AddListener((data) => OnFovSliderReleased());
+	            EventTrigger.Entry entryDown = new EventTrigger.Entry();
+	            entryDown.eventID = EventTriggerType.PointerDown;
+	            entryDown.callback.AddListener( (data)=>OnFovSliderPressed() );
 
-	        _camera_FOV_slider.GetComponent<EventTrigger>().triggers.Add(entryDown);
-	        _camera_FOV_slider.GetComponent<EventTrigger>().triggers.Add(entryUp);
+	            EventTrigger.Entry entryUp = new EventTrigger.Entry();
+	            entryUp.eventID = EventTriggerType.PointerUp;
+	            entryUp.callback.AddListener((data) => OnFovSliderReleased());
+
+	            trigger.triggers.Add(entryDown);
+	            trigger.triggers.Add(entryUp);
+	        }
 
 	        EnsureFovFillThumbMarker();
 	        SpzUiThemeOps.ThemeChanged += ApplyThemeTokens;
