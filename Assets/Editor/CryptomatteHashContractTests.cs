@@ -162,7 +162,9 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("_beauties"));
 		Assert.That(capture, Does.Contain("DrawBeauty"));
 		Assert.That(socket, Does.Contain("[\"object_names\"]"));
-		Assert.That(capture, Does.Contain("for (int pass = 0; pass < 2; pass++)"));
+		Assert.That(capture, Does.Contain("TemporaryPreventWireframe_onSelected"));
+		Assert.That(capture, Does.Contain("allowMSAA = false"));
+		Assert.That(addon, Does.Contain("set_value"));
 		Assert.That(capture, Does.Contain("mesh3d._sharedMesh"));
 		string depthLoop = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),

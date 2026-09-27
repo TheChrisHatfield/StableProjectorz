@@ -105,6 +105,7 @@ namespace spz {
 			RenderTexture prev = RenderTexture.active;
 			var prevTarget = depthCamera.targetTexture;
 			bool prevHdr = depthCamera.allowHDR;
+			bool prevMsaa = depthCamera.allowMSAA;
 			Camera prevCurrent = Camera.current;
 			bool prevSrgb = GL.sRGBWrite;
 			var keys = new List<string>();
@@ -115,6 +116,7 @@ namespace spz {
 			RenderTexture beauty = null;
 			try {
 				depthCamera.allowHDR = true;
+				depthCamera.allowMSAA = false;
 				depthCamera.targetTexture = matte;
 				depthCamera.cullingMatrix = Matrix4x4.Ortho(-100000f, 100000f, -100000f, 100000f, -100000f, 100000f);
 				CameraTools.ShiftViewportCenter_ofProjMat(depthCamera, ProjectionCenter(viewCameraIndex));
@@ -144,7 +146,15 @@ namespace spz {
 				RenderTexture.active = beauty;
 				GL.sRGBWrite = false;
 				GL.Clear(true, true, Color.clear);
-				DrawBeauty(mask, renderers);
+				var objects = Objects_Renderer_MGR.instance;
+				if (objects != null)
+					objects.TemporaryPreventWireframe_onSelected(true);
+				try {
+					DrawBeauty(mask, renderers);
+				} finally {
+					if (objects != null)
+						objects.TemporaryPreventWireframe_onSelected(false);
+				}
 				_mattes.Add(matte);
 				_beauties.Add(beauty);
 				_notes.Add(new CameraNote {
@@ -167,6 +177,7 @@ namespace spz {
 				depthCamera.ResetCullingMatrix();
 				depthCamera.ResetProjectionMatrix();
 				depthCamera.allowHDR = prevHdr;
+				depthCamera.allowMSAA = prevMsaa;
 				depthCamera.targetTexture = prevTarget;
 				RenderTexture.active = prev;
 			}

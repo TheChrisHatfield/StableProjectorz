@@ -109,6 +109,13 @@ def _arm_capture_worker() -> None:
             return
         extra = _apply_preview(result.get("preview_path"))
         first = str(result.get("object_name") or "").strip()
+        if first and _panel is not None:
+            name_el = _el.get("name")
+            if name_el:
+                try:
+                    _panel.set_value(name_el, first)
+                except Exception:
+                    pass
         names = result.get("object_names") or []
         captured = f"Cryptomatte captured {result.get('camera_count')} camera(s)"
         if first:
