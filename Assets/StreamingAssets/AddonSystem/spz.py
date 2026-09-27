@@ -323,6 +323,12 @@ class ViewCamerasAPI:
         })
         return r.get("success", False)
 
+    def set_auto_blend(self, enabled):
+        """When false, Multi View Z leaves Blend Cams for the user after Generate."""
+        r = self._client._send_request(
+            "spz.cmd.set_orbit_auto_blend", {"enabled": bool(enabled)})
+        return r.get("success", False)
+
     def snap_povs(self, povs):
         """Write every view-camera slot immediately. Does not fly or compensate FOV."""
         r = self._client._send_request(

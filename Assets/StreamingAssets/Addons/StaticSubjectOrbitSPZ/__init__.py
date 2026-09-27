@@ -39,7 +39,7 @@ HELP = (
     "• Re-fit after FOV, orbit, pan, or image size\n"
     "• Cardinal, Orbit, and Trio follow the mesh shape\n"
     "• Tap a lit number to edit that angle\n"
-    "• Blend Cams opens when Generate finishes"
+    "• Blend after Generate is on unless you turn it off"
 )
 
 _panel = None
@@ -415,6 +415,18 @@ def refit_orbit() -> None:
     apply_orbit()
 
 
+def set_auto_blend() -> None:
+    raw = _panel_value("auto_blend", True)
+    if isinstance(raw, str):
+        enabled = raw.strip().lower() not in ("0", "false", "off", "")
+    else:
+        enabled = bool(raw)
+    try:
+        _api().view_cameras.set_auto_blend(enabled)
+    except Exception:
+        pass
+
+
 def register() -> None:
     global _panel, _el, _modules
     api = _api()
@@ -439,6 +451,12 @@ def register() -> None:
     _panel.add_button("Orbit", "use_orbit")
     _panel.add_button("Trio", "use_trio")
     _panel.add_button("Re-fit", "refit_orbit")
+    _el["auto_blend"] = _panel.add_toggle(
+        "Blend after Generate",
+        default_on=True,
+        callback="set_auto_blend",
+        tooltip="Turn off to keep the single view after Generate. The 1–4 paint numbers stay hidden.",
+    )
     _panel.add_button("Apply", "apply_orbit")
     dial_row = _panel.add_art_icon_row()
     dial_host = type(_panel)(_panel._client, dial_row, ADDON_ID) if dial_row else _panel
@@ -454,6 +472,7 @@ def register() -> None:
     if help_fold:
         _panel.collapse_foldout(help_fold)
     refresh_origin()
+    set_auto_blend()
     print(f"[{ADDON_ID}] registered")
 
 

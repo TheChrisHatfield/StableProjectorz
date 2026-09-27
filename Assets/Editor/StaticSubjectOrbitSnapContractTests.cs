@@ -57,6 +57,7 @@ public sealed class StaticSubjectOrbitSnapContractTests {
 		string hints = MethodBody(src, "void LateUpdate_PrntHints_maybe");
 		Assert.That(hints, Does.Contain("if (_prevSliderValue == _wantedNumCams) { return; }"));
 		string blend = MethodBody(src, "public void EnterBlendModeAfterOrbitGeneration");
+		Assert.That(blend, Does.Contain("OrbitAutoBlendAfterGenerate"));
 		Assert.That(blend, Does.Contain("OrbitCaptureHidesExtraViews"));
 		Assert.That(blend, Does.Contain("_wantedNumCams = 1"));
 		string helper = File.ReadAllText(Path.GetFullPath(Path.Combine(
@@ -70,6 +71,7 @@ public sealed class StaticSubjectOrbitSnapContractTests {
 			Application.dataPath, "_gm/Features/AddonSystem/Addon_SocketServer.cs"));
 		string src = File.ReadAllText(path);
 		Assert.That(src, Does.Contain("spz.cmd.snap_view_camera_povs"));
+		Assert.That(src, Does.Contain("spz.cmd.set_orbit_auto_blend"));
 		Assert.That(src, Does.Contain("SnapViewCameraPovsFromJson"));
 	}
 

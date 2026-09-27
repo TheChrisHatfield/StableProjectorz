@@ -726,7 +726,7 @@ namespace spz {
 				"spz.cmd.set_brush_angle", "spz.cmd.set_brush_opacity", "spz.cmd.set_brush_roundness",
 				"spz.cmd.set_brush_size", "spz.cmd.set_brush_spacing", "spz.cmd.set_brush_stamp_index",
 				"spz.cmd.set_camera_fov", "spz.cmd.set_camera_pos", "spz.cmd.set_camera_rot",
-				"spz.cmd.set_current_view_camera", "spz.cmd.set_controlnet_unit_enabled", "spz.cmd.set_controlnet_unit_weight",
+				"spz.cmd.set_current_view_camera", "spz.cmd.set_orbit_auto_blend", "spz.cmd.set_controlnet_unit_enabled", "spz.cmd.set_controlnet_unit_weight",
 				"spz.cmd.set_cursor_state",
 				"spz.cmd.set_display_mode",
 				"spz.cmd.set_editor_layout",
@@ -1469,6 +1469,11 @@ namespace spz {
 						catch {
 							result["error"] = "Invalid camera_index or pov";
 						}
+						break;
+
+					case "spz.cmd.set_orbit_auto_blend":
+						UserCameras_MGR.OrbitAutoBlendAfterGenerate = @params["enabled"]?.ToObject<bool>() ?? true;
+						result["success"] = true;
 						break;
 
 					case "spz.cmd.snap_view_camera_povs":

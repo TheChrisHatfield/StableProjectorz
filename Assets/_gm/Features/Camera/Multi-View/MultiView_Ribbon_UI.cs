@@ -100,6 +100,7 @@ namespace spz {
 	    /// After an orbit Generate finishes, enter Blend Cams (edit / paint mode) the same way the button does.
 	    /// </summary>
 	    public void EnterBlendModeAfterOrbitGeneration(GenData2D gen) {
+		    if (!UserCameras_MGR.OrbitAutoBlendAfterGenerate) { return; }
 		    if (!UserCameras_MGR.OrbitCaptureHidesExtraViews) { return; }
 		    if (gen == null || gen.povInfos == null || gen.povInfos.numEnabled <= 1) { return; }
 		    if (_isEditingMode) { return; }
