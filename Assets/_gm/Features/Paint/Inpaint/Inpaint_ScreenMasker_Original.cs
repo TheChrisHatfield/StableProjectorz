@@ -113,11 +113,11 @@ namespace spz {
 	    // The result is the silhuette, of the inpaint-color-mask that was applied to objects.
 	    public void RenderScreenMask( RenderUdims objectUV_brushedColorRGBA ){
 	        Args_MakeScreenMask arg = makeMaskArg();
-	        Alloc_ScreenMaskRT_maybe();
+	        if (arg == null) return;
+	        if (!Alloc_ScreenMaskRT_maybe()) return;
 
 	        var helper = new HelperArg();
 	        try {
-	        if (arg == null) return;
 	        helper.Init(arg, _screenMaskRT_fixedRes_antiEdge);
 	        if (helper.mask == null || helper.depthLinear_ref == null) return;
 	        if (UserCameras_MGR.instance == null || TextureDilation_MGR.instance == null || _preventBlur_ifDistanceMask == null)
@@ -315,6 +315,7 @@ namespace spz {
 	        blurArg.farSteps_amplification01 = blurStepAplification;
                
 	        for(int i=0; i<blurNumIters; i++){
+	            if (BlurTextures_MGR.instance == null) return;
 	            BlurTextures_MGR.instance.Blur_texture(blurArg);
 	        }
 	    }
@@ -325,7 +326,8 @@ namespace spz {
 	        int dilationTexels = kernelRadius * iterations;
 	        int dilationNum = Mathf.RoundToInt(dilationTexels*blurStepSize01);
 
-	        if (WorkflowRibbon_UI.instance.currentMode() != WorkflowRibbon_CurrMode.Inpaint_NoColor){
+	        if (WorkflowRibbon_UI.instance == null
+	            || WorkflowRibbon_UI.instance.currentMode() != WorkflowRibbon_CurrMode.Inpaint_NoColor){
 	            // Feels too much, so dividing by 1.5. This keeps dilation tighter yet doesn't allow blur to creep "inwards" :)
 	            // Probably it works just for the current 'INPAINT_MASK_MAX_PX_SIZE'.
 	            dilationNum = Mathf.RoundToInt(dilationNum/1.5f); 
@@ -335,14 +337,18 @@ namespace spz {
 
 
 	    void Equip_Obj_Material( Args_MakeScreenMask arg,  RenderUdims objectUV_brushedColorRGBA ){
+	        var renderer = Objects_Renderer_MGR.instance;
+	        var modeRibbon = WorkflowRibbon_UI.instance;
+	        if (renderer == null || arg == null || modeRibbon == null || objectUV_brushedColorRGBA == null) return;
 	        Material mat; 
-	        bool isColorless = WorkflowRibbon_UI.instance.currentMode() == WorkflowRibbon_CurrMode.Inpaint_NoColor;
+	        bool isColorless = modeRibbon.currentMode() == WorkflowRibbon_CurrMode.Inpaint_NoColor;
 
 	        switch (arg.maskingMode){
 	            case MaskingMode.MaskWhereEmpty:{
 	                mat = _uvWhereEmpty_to_screen_mat;
+	                if (mat == null) return;
 	                RenderUdims.SetNumUdims(objectUV_brushedColorRGBA, mat);
-	                RenderUdims accumTex =  Objects_Renderer_MGR.instance.accumulationTextures_ref();
+	                RenderUdims accumTex =  renderer.accumulationTextures_ref();
 	                mat.SetTexture("_AccumulatedArt_Tex", accumTex?.texArray );
 	                    TextureTools_SPZ.SetKeyword_Material(mat, "EXTRA_WHERE_NORMALS_OK", false);
 	                break;
@@ -353,7 +359,8 @@ namespace spz {
 	            default:
 	                bool isFullyWhite = arg.maskingMode == MaskingMode.MaskFullSilhouette
 	                                   || arg.maskingMode == MaskingMode.MaskFull_and_AntiEdge;
-	                mat = _uvColorMask_to_screen_mat; 
+	                mat = _uvColorMask_to_screen_mat;
+	                if (mat == null) return;
 	                RenderUdims.SetNumUdims(objectUV_brushedColorRGBA, mat);
 	                mat.SetTexture("_ObjectUV_MaskTex", objectUV_brushedColorRGBA.texArray);
 	                mat.SetFloat("_isColorlessMask", isColorless? 1:0);
@@ -361,12 +368,16 @@ namespace spz {
 	                TextureTools_SPZ.SetKeyword_Material(mat, "ONLY_WHERE_NORMALS_OK", false);
 	                break;
 	        }
-	        Objects_Renderer_MGR.instance.EquipMaterial_on_ALL( mat );
+	        renderer.EquipMaterial_on_ALL( mat );
 	    }
 
 
-	    void Alloc_ScreenMaskRT_maybe(){
-	        RenderTexture content = UserCameras_MGR.instance.camTextures._contentCam_RT_ref;
+	    bool Alloc_ScreenMaskRT_maybe(){
+	        var cams = UserCameras_MGR.instance;
+	        RenderTexture content = cams != null && cams.camTextures != null
+	            ? cams.camTextures._contentCam_RT_ref
+	            : null;
+	        if (content == null) return false;
 	        Vector2 newSize  = Calc_NewMask_Size(content.width, content.height);
 	        int neededWidth  = Mathf.RoundToInt(newSize.x);
 	        int neededHeight = Mathf.RoundToInt(newSize.y);
@@ -391,6 +402,7 @@ namespace spz {
 	            _screenMaskRT_skipAntiEdge = new RenderTexture(desc);
 	            _screenMaskRT_skipAntiEdge.filterMode = FilterMode.Point;
 	        }
+	        return true;
 	    }
 
 
