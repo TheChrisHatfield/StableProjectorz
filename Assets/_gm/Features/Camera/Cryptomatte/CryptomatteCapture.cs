@@ -98,7 +98,10 @@ namespace spz {
 		public static void DrawContrastMatte(Camera depthCamera, int viewCameraIndex, int width, int height) {
 			if (!_loopOpen || depthCamera == null || width <= 0 || height <= 0) return;
 			if (viewCameraIndex < 0) return;
-			if (_replacedThisLoop && _mattes.Count >= MaxCameras) return;
+			if (_replacedThisLoop && _mattes.Count >= MaxCameras) {
+				NoteUnreachableSlot(viewCameraIndex);
+				return;
+			}
 			if (ModelsHandler_3D.instance == null) {
 				_lastError = "No 3D model is loaded";
 				return;

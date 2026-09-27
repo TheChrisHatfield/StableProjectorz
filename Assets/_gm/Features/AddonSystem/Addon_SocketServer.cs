@@ -429,7 +429,9 @@ namespace spz {
 				case "spz.cmd.export_projection_textures":
 				case "spz.cmd.export_projection_textures_to_path":
 				case "spz.cmd.export_view_textures":
+				case "spz.cmd.cryptomatte_id":
 				case "spz.cmd.cryptomatte_arm":
+				case "spz.cmd.cryptomatte_status":
 				case "spz.cmd.cryptomatte_write":
 				case "spz.cmd.cryptomatte_list_ids":
 					return true;

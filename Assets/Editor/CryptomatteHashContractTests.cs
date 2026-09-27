@@ -151,6 +151,8 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(longBody, Does.Contain("spz.cmd.cryptomatte_arm"));
 		Assert.That(longBody, Does.Contain("spz.cmd.cryptomatte_write"));
 		Assert.That(longBody, Does.Contain("spz.cmd.cryptomatte_list_ids"));
+		Assert.That(longBody, Does.Contain("spz.cmd.cryptomatte_id"));
+		Assert.That(longBody, Does.Contain("spz.cmd.cryptomatte_status"));
 		string spz = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "StreamingAssets", "AddonSystem", "spz.py"));
@@ -159,6 +161,8 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(pyBody, Does.Contain("spz.cmd.cryptomatte_arm"));
 		Assert.That(pyBody, Does.Contain("spz.cmd.cryptomatte_write"));
 		Assert.That(pyBody, Does.Contain("spz.cmd.cryptomatte_list_ids"));
+		Assert.That(pyBody, Does.Contain("spz.cmd.cryptomatte_id"));
+		Assert.That(pyBody, Does.Contain("spz.cmd.cryptomatte_status"));
 		string addon = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "StreamingAssets", "Addons", "CryptomatteSPZ", "__init__.py"));
@@ -187,6 +191,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("ArmedViewCameraSlots"));
 		Assert.That(capture, Does.Contain("HasParkedViewCameras"));
 		Assert.That(capture, Does.Contain("NoteUnreachableSlot"));
+		Assert.That(capture, Does.Contain("_mattes.Count >= MaxCameras"));
 		Assert.That(capture, Does.Contain("LastArmedSlotCount"));
 		Assert.That(socket, Does.Contain("only reached"));
 		Assert.That(socket, Does.Contain("cameraParams?.Invoke()"));

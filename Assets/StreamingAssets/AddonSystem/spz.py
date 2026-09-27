@@ -47,7 +47,9 @@ class SPZClient:
         "spz.cmd.export_projection_textures",
         "spz.cmd.export_projection_textures_to_path",
         "spz.cmd.export_view_textures",
+        "spz.cmd.cryptomatte_id",
         "spz.cmd.cryptomatte_arm",
+        "spz.cmd.cryptomatte_status",
         "spz.cmd.cryptomatte_write",
         "spz.cmd.cryptomatte_list_ids",
     }
