@@ -17,6 +17,17 @@ namespace spz {
 	        this.isKeep_ArtBG_Icons = isKeep_ArtBG_Icons;
 	        this.isKeep_AO_Icons = isKeep_AO_Icons;
 	    }
+
+	    /// <summary>
+	    /// Project restore already loaded ART / BG / AO from JSON. Import start is deferred until Assimp
+	    /// succeeds, so the default (keep=false) wipe would delete those gens after they were restored.
+	    /// </summary>
+	    public static ModelsHandler_ImporingInfo KeepAllForProjectRestore() {
+		    return new ModelsHandler_ImporingInfo(
+			    isKeep_Art2D_Icons: true,
+			    isKeep_ArtBG_Icons: true,
+			    isKeep_AO_Icons: true);
+	    }
 	}
 
 
@@ -218,8 +229,10 @@ namespace spz {
 
 
 	    void OnStartedImporting(){
-	        _importingInfo = _importingInfo??new ModelsHandler_ImporingInfo();//could be null if Loading a project
-	        Act_onWillLoadModel?.Invoke(_importingInfo);                      //In that case, just default stuff.
+	        // Project Load() sets KeepAllForProjectRestore() before TryLoad. User mesh import sets
+	        // keep flags from keep_art_icons. Default (all false) is only for unexpected start.
+	        _importingInfo = _importingInfo??new ModelsHandler_ImporingInfo();
+	        Act_onWillLoadModel?.Invoke(_importingInfo);
 	        // Do NOT Remove_CurrentModel here. Assimp / Init can still fail; wiping the scene first left
 	        // users with an empty viewport and only an error toast. The import helper parks the live
 	        // model, Init's the new root, then commits (destroys) or restores the park.
@@ -499,6 +512,9 @@ namespace spz {
 
 	    public bool Load( StableProjectorz_SL sl ){
 	        if (sl.modelsHandler3D == null) return true;
+	        // Must be set before TryLoad: Assimp start is a later frame, after GenData + ART icons
+	        // have already been restored. Keep=false would dispose them (empty ART tab, white mesh).
+	        _importingInfo = ModelsHandler_ImporingInfo.KeepAllForProjectRestore();
 	        return _importHelper.TryLoad(sl.modelsHandler3D, sl.filepath_dataDir, out _);
 	    }
 

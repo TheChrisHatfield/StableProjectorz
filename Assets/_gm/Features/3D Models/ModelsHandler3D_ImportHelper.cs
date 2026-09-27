@@ -203,8 +203,13 @@ namespace spz {
         
 	        o3d.meshes.ForEach(sm => sm.TryChange_SelectionStatus(true, out bool isSuccess));
         
+	        // Capture before OnImportComplete() nulls _modelsHandler_SL. Project restore already has
+	        // ART/UV/AO gens from JSON; pulling Assimp material maps would add a white albedo overlay
+	        // and/or duplicate icons.
+	        bool isProjectRestore = _modelsHandler_SL != null;
 	        OnImportComplete();
-	        CreateImportedTextures(rootObj); //AFTER the onComplete callbacks
+	        if (!isProjectRestore)
+		        CreateImportedTextures(rootObj); //AFTER the onComplete callbacks
 	    }
 
 
