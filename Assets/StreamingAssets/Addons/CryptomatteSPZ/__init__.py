@@ -213,6 +213,18 @@ def _write_exr_worker() -> None:
         if directory:
             params["directory"] = directory
         result = _rpc("spz.cmd.cryptomatte_write", params)
+        err = str((result or {}).get("error") or "")
+        if (not result or not result.get("success")) and "No cryptomatte capture" in err:
+            armed = _rpc("spz.cmd.cryptomatte_arm")
+            if not armed or not armed.get("success"):
+                _show(str((armed or {}).get("error") or err or "Arm failed"), duration=8.0)
+                return
+            extra_arm = _apply_preview(armed.get("preview_path"))
+            result = _rpc("spz.cmd.cryptomatte_write", params)
+            if extra_arm and result and result.get("success"):
+                result = dict(result)
+                warn = str(result.get("warning") or "").strip()
+                result["warning"] = "  ".join(p for p in (extra_arm, warn) if p)
         if not result or not result.get("success"):
             _show(str((result or {}).get("error") or "EXR write failed"), duration=8.0)
             return

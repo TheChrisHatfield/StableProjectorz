@@ -39,6 +39,9 @@ public sealed class CryptomatteHashContractTests {
 
 	[Test]
 	public void MultiViewKey_UsesCameraSlot_NotASpace() {
+		Assert.That(CryptomatteHash.SanitizeObjectName("EYE_R  f8dd0af3"), Is.EqualTo("EYE_R"));
+		Assert.That(CryptomatteHash.SanitizeObjectName("1. arm_cam0  3a87ec2b"), Is.EqualTo("arm_cam0"));
+		Assert.That(CryptomatteHash.SanitizeObjectName("arm_cam0"), Is.EqualTo("arm_cam0"));
 		Assert.That(CryptomatteHash.ManifestKey("EYE_R", null), Is.EqualTo("EYE_R"));
 		Assert.That(CryptomatteHash.ManifestKey("arm", 0), Is.EqualTo("arm_cam0"));
 		Assert.That(CryptomatteHash.ManifestKey("arm", 1), Is.EqualTo("arm_cam1"));
@@ -379,7 +382,10 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(writer, Does.Contain("NamesInPixels"));
 		Assert.That(writer, Does.Contain("ObjectManifestNames"));
 		Assert.That(writer, Does.Contain("ManifestNames"));
-		Assert.That(socket, Does.Contain("ObjectManifestNames"));
+		Assert.That(socket, Does.Contain("SanitizeObjectName"));
+		Assert.That(capture, Does.Contain("GetComponentInParent<SD_3D_Mesh>"));
+		Assert.That(capture, Does.Contain("CleanMeshLabel"));
+		Assert.That(addon, Does.Contain("No cryptomatte capture"));
 		Assert.That(socket, Does.Contain("[\"hexes\"]"));
 		Assert.That(socket, Does.Not.Contain("EXR was written without ViewLayer.Combined"));
 		Assert.That(capture, Does.Contain("Cryptomatte beauty pass skipped"));
@@ -392,7 +398,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("readback size did not match"));
 		Assert.That(socket, Does.Contain("hard-coverage sidecar"));
 		Assert.That(socket, Does.Contain("dirTok.Type == JTokenType.String"));
-		Assert.That(socket, Does.Contain("(@params?[\"name\"]?.ToString() ?? \"\").Trim()"));
+		Assert.That(socket, Does.Contain("CryptomatteHash.SanitizeObjectName"));
 		Assert.That(capture, Does.Contain("SkippedEmptyCameras"));
 		Assert.That(capture, Does.Contain("viewCameraIndex < 0"));
 		Assert.That(socket, Does.Contain("AppendCryptomatteWarning"));

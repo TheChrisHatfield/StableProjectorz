@@ -1,3 +1,4 @@
+using System;
 using System.Text;
 
 namespace spz {
@@ -19,6 +20,39 @@ namespace spz {
 		}
 
 		public static string IdToHex(uint bits) => bits.ToString("x8");
+
+		/// <summary>
+		/// List object IDs prints "name  hex". Preview Id must hash the name, not that whole line.
+		/// </summary>
+		public static string SanitizeObjectName(string objectName) {
+			string s = (objectName ?? "").Trim().Trim('"');
+			if (s.Length == 0) return s;
+			int numbered = s.IndexOf(". ", StringComparison.Ordinal);
+			if (numbered > 0) {
+				bool digits = true;
+				for (int i = 0; i < numbered; i++) {
+					if (!char.IsDigit(s[i])) { digits = false; break; }
+				}
+				if (digits) s = s.Substring(numbered + 2).Trim();
+			}
+			int sp = s.LastIndexOf(' ');
+			if (sp > 0) {
+				string tok = s.Substring(sp + 1).Trim();
+				if (IsHex8(tok))
+					s = s.Substring(0, sp).Trim();
+			}
+			return s;
+		}
+
+		static bool IsHex8(string tok) {
+			if (tok == null || tok.Length != 8) return false;
+			for (int i = 0; i < 8; i++) {
+				char c = tok[i];
+				bool hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+				if (!hex) return false;
+			}
+			return true;
+		}
 
 		public static string LayerHash(string layerName) {
 			string hex = IdToHex(Mm3HashFloatBits(layerName));

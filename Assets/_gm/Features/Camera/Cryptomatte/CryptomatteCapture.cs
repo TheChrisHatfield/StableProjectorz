@@ -722,7 +722,7 @@ namespace spz {
 				Renderer renderer = renderers[i];
 				if (renderer == null) continue;
 				if ((viewLayer & (1 << renderer.gameObject.layer)) == 0) continue;
-				if (renderer.GetComponent<SD_3D_Mesh>() == null) continue;
+				if (renderer.GetComponentInParent<SD_3D_Mesh>(true) == null) continue;
 				if (renderer.GetComponentInParent<Canvas>() != null) continue;
 				if (renderer.GetComponentInParent<CameraOrbit_ClickPivot>() != null) continue;
 				bool inDepth = (mask & (1 << renderer.gameObject.layer)) != 0;
@@ -775,7 +775,7 @@ namespace spz {
 				if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy) continue;
 				if ((viewLayer & (1 << renderer.gameObject.layer)) == 0) continue;
 				if ((mask & (1 << renderer.gameObject.layer)) == 0) continue;
-				if (renderer.GetComponent<SD_3D_Mesh>() == null) continue;
+				if (renderer.GetComponentInParent<SD_3D_Mesh>(true) == null) continue;
 				if (renderer.GetComponentInParent<Canvas>() != null) continue;
 				if (renderer.GetComponentInParent<CameraOrbit_ClickPivot>() != null) continue;
 				if (!TryMesh(renderer, out Mesh mesh, out Matrix4x4 matrix)) continue;
@@ -809,7 +809,7 @@ namespace spz {
 		}
 
 		static string MeshStableId(Renderer renderer) {
-			var mesh3d = renderer.GetComponent<SD_3D_Mesh>();
+			var mesh3d = renderer.GetComponentInParent<SD_3D_Mesh>(true);
 			if (mesh3d != null) return mesh3d.unique_id.ToString();
 			return renderer.GetInstanceID().ToString();
 		}
@@ -855,13 +855,24 @@ namespace spz {
 		}
 
 		static string MeshName(Renderer renderer, Mesh mesh) {
-			var mesh3d = renderer.GetComponent<SD_3D_Mesh>();
+			var mesh3d = renderer.GetComponentInParent<SD_3D_Mesh>(true);
 			Mesh named = mesh;
 			if ((named == null || named.name == "Skinned Mesh") && mesh3d != null)
 				named = mesh3d._sharedMesh;
 			if (named != null && !string.IsNullOrEmpty(named.name) && named.name != "Skinned Mesh")
-				return named.name;
-			return renderer.gameObject.name;
+				return CleanMeshLabel(named.name);
+			return CleanMeshLabel(renderer.gameObject.name);
+		}
+
+		static string CleanMeshLabel(string name) {
+			if (string.IsNullOrEmpty(name)) return name;
+			const string clone = " (Clone)";
+			const string inst = " (Instance)";
+			if (name.EndsWith(clone, StringComparison.Ordinal))
+				name = name.Substring(0, name.Length - clone.Length);
+			if (name.EndsWith(inst, StringComparison.Ordinal))
+				name = name.Substring(0, name.Length - inst.Length);
+			return name;
 		}
 
 		static string MaterialName(Renderer renderer) {

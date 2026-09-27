@@ -1751,7 +1751,7 @@ namespace spz {
 		}
 
 		static JObject CryptomatteIdResult(JObject @params) {
-			string cryptoName = (@params?["name"]?.ToString() ?? "").Trim();
+			string cryptoName = CryptomatteHash.SanitizeObjectName(@params?["name"]?.ToString() ?? "");
 			if (string.IsNullOrEmpty(cryptoName))
 				return new JObject { ["success"] = false, ["error"] = "Type an object name" };
 			int? requestedCam = null;
