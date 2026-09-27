@@ -77,24 +77,24 @@ namespace spz {
 	            string msg = flux2DevEmpty
 	                ? "Can't Generate yet: FLUX.2-dev needs Fun-Union ControlNet.\nCTRL NETS → open a unit → Download More → Fun-Union (or the big download button)."
 	                : "Can't Generate images yet. You need to download a Depth Control Net.\nGo to ControlNet tab, open unit, and download it.";
-	            CommandRibbon_UI.instance.Attention_toCtrlNetButton();
-	            Viewport_StatusText.instance.ShowStatusText(msg, false, 5, true);
+	            CommandRibbon_UI.instance?.Attention_toCtrlNetButton();
+	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 5, true);
 	            return true;
 	        }
 	        if (ControlNetUnit_DownloadHelper.isSomeUnit_downloadingModels){
-	            Viewport_StatusText.instance.ShowStatusText("Can't Generate images while ControlNet downloads a model. Please wait.", false, 2, true);
+	            Viewport_StatusText.instance?.ShowStatusText("Can't Generate images while ControlNet downloads a model. Please wait.", false, 2, true);
 	            return true;
 	        }
 	        if(_generating){
-	            Viewport_StatusText.instance.ShowStatusText("Can't Generate — a generation is already in progress (or cancelling).", false, 2, true);
+	            Viewport_StatusText.instance?.ShowStatusText("Can't Generate — a generation is already in progress (or cancelling).", false, 2, true);
 	            return true;
 	        }
 	        if(_finalPreparations_beforeGen){
-	            Viewport_StatusText.instance.ShowStatusText("Can't Generate — still preparing the last request.", false, 2, true);
+	            Viewport_StatusText.instance?.ShowStatusText("Can't Generate — still preparing the last request.", false, 2, true);
 	            return true;
 	        }
 	        if (Time.unscaledTime < _generationCooldownUntil){
-	            Viewport_StatusText.instance.ShowStatusText("Can't Generate yet — brief cooldown after cancel/finish.", false, 2, true);
+	            Viewport_StatusText.instance?.ShowStatusText("Can't Generate yet — brief cooldown after cancel/finish.", false, 2, true);
 	            return true;
 	        }
 
@@ -109,8 +109,8 @@ namespace spz {
 	                ? "To generate with FLUX.2-dev you need Fun-Union ControlNet (Depth).\nCTRL NETS → Download More → Fun-Union, then assign Depth / restart after install."
 	                : "To generate projections you need  a Depth or a Normals Control Net." +
 	                  "\nGo to ControlNet tab, open a unit and assign depth or normals";
-	            CommandRibbon_UI.instance.Attention_toCtrlNetButton();
-	            Viewport_StatusText.instance.ShowStatusText(msg, false, 5, true);
+	            CommandRibbon_UI.instance?.Attention_toCtrlNetButton();
+	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 5, true);
 	            return true;
 	        }
 	        // Empty CustomFile only blocks when there is no other valid Klein pixel init.
@@ -119,16 +119,16 @@ namespace spz {
 	            && SD_ControlNetsList_UI.instance.HasArmedEmptyKleinCustomFile()
 	            && !SD_ControlNetsList_UI.instance.HasKleinImg2ImgInitSource()){
 	            string msg = "Can't Generate: a ControlNet unit is set to CustomFile but no image is loaded.\nLoad a file or switch What-to-send to ContentCam / None.";
-	            CommandRibbon_UI.instance.Attention_toCtrlNetButton();
-	            Viewport_StatusText.instance.ShowStatusText(msg, false, 5, true);
+	            CommandRibbon_UI.instance?.Attention_toCtrlNetButton();
+	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 5, true);
 	            return true;
 	        }
 	        // Klein Gen Art requires mesh depth structure (ImageStitch), not Depth-as-init.
 	        if (klein && allow_without_controlnets==false
 	            && !SD_KleinStructureChannel.CanCaptureMeshDepth()){
 	            string msg = "Flux.2 Klein Gen Art needs mesh depth structure (3D geometry depth RT).\nEnsure a mesh is loaded and depth cameras can render.";
-	            CommandRibbon_UI.instance.Attention_toCtrlNetButton();
-	            Viewport_StatusText.instance.ShowStatusText(msg, false, 5, true);
+	            CommandRibbon_UI.instance?.Attention_toCtrlNetButton();
+	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 5, true);
 	            return true;
 	        }
 	        // ImageStitch encodes depth through sd_vae — None / wrong VAE silently drops structure lock.
@@ -137,7 +137,7 @@ namespace spz {
 	            bool hasKleinVae = SD_Neural_Models.EnsureKleinSdVaeSelected();
 	            if (!hasKleinVae){
 	                string msg = "Flux.2 Klein Gen Art needs VAE flux2_klein_4b_vae.safetensors.\nSelect it in the SD VAE dropdown (sd_vae=None breaks depth structure).";
-	                Viewport_StatusText.instance.ShowStatusText(msg, false, 6, true);
+	                Viewport_StatusText.instance?.ShowStatusText(msg, false, 6, true);
 	                return true;
 	            }
 	        }
@@ -194,11 +194,13 @@ namespace spz {
 	    void OnGenerateButton(bool isMakingBackgrounds){
 	        if( DenyWithMessage_ifCantGenerate(allow_without_controlnets:isMakingBackgrounds) ){ return; }
 
-	        bool isMode_Img2Img = WorkflowRibbon_UI.instance.isMode_using_img2img();
-	        bool hasAutoMask    = WorkflowRibbon_UI.instance.has_auto_mask();
-	        bool hasBrushedMask = WorkflowRibbon_UI.instance.has_brushed_mask();
-	        bool hasBackground  = WorkflowRibbon_UI.instance.has_background_mask();
-	        bool hasBackgroundColors = SkyboxBackground_MGR.instance.isGradientColorClear==false;
+	        var workflow = WorkflowRibbon_UI.instance;
+	        bool isMode_Img2Img = workflow != null && workflow.isMode_using_img2img();
+	        bool hasAutoMask    = workflow != null && workflow.has_auto_mask();
+	        bool hasBrushedMask = workflow != null && workflow.has_brushed_mask();
+	        bool hasBackground  = workflow != null && workflow.has_background_mask();
+	        var sky = SkyboxBackground_MGR.instance;
+	        bool hasBackgroundColors = sky != null && sky.isGradientColorClear==false;
 
 	        bool do_img2Img  =  isMode_Img2Img && (hasAutoMask || hasBrushedMask);
 	             do_img2Img |=  hasBackground || hasBackgroundColors;
@@ -224,13 +226,13 @@ namespace spz {
 	        if(DenyWithMessage_ifCantGenerate(allow_without_controlnets:true)){ return; }
 
 	        GenData_TextureRef texRef = fromGen_canBeNull?.GetTexture_ref(textureGuid_insideGen);
-	        if(fromGen_canBeNull!=null && texRef.tex2D==null){
-	            Viewport_StatusText.instance.ShowStatusText("Can't upscale composite images, only separate ones", false, 2, true);
+	        if(fromGen_canBeNull!=null && (texRef == null || texRef.tex2D==null)){
+	            Viewport_StatusText.instance?.ShowStatusText("Can't upscale composite images, only separate ones", false, 2, true);
 	            return;
 	        }
 	        _Act_img2img_willRequest?.Invoke();
 	        _genRequest_helper.Upscale_img2extra( upscaleBy, fromGen_canBeNull, 
-	                                              texRef.tex2D, OnAfterRequested_img2img );
+	                                              texRef?.tex2D, OnAfterRequested_img2img );
 	    }
 
 
@@ -300,12 +302,12 @@ namespace spz {
 	                case GenerationData_Kind.UvTextures_FromFile:
 	                case GenerationData_Kind.UvNormals_FromFile:
 	                case GenerationData_Kind.AmbientOcclusion:
-	                    CommandRibbon_UI.instance.clickArtList_toggle_manual();//merely shows the ui panel
+	                    CommandRibbon_UI.instance?.clickArtList_toggle_manual();//merely shows the ui panel
 	                    break;
 	                case GenerationData_Kind.SD_Backgrounds:
 	                case GenerationData_Kind.BgNormals_FromFile:
 	                default:
-	                    CommandRibbon_UI.instance.clickArtBGList_toggle_manual();//merely shows the ui panel
+	                    CommandRibbon_UI.instance?.clickArtBGList_toggle_manual();//merely shows the ui panel
 	                    break;
 	            }
 	        }
@@ -333,18 +335,24 @@ namespace spz {
 	        if (DimensionMode_MGR.instance == null) return;
 	        bool isSD = DimensionMode_MGR.instance._dimensionMode == DimensionMode.dim_sd;
 
-	        if (isSD){ 
-	            if(Input.GetKeyDown(KeyCode.G) && KeyMousePenInput.isKey_CtrlOrCommand_pressed()){
-	                OnGenerateButton(isMakingBackgrounds:false);
+	        if (isSD){
+	            // Ctrl+G is art, Shift+G is background. Both modifiers together used to start
+	            // art and then immediately replace it with a background job in the same frame.
+	            if (Input.GetKeyDown(KeyCode.G)){
+	                bool ctrl = KeyMousePenInput.isKey_CtrlOrCommand_pressed();
+	                bool shift = KeyMousePenInput.isKey_Shift_pressed();
+	                if (ctrl && !shift)
+	                    OnGenerateButton(isMakingBackgrounds:false);
+	                else if (shift && !ctrl)
+	                    OnGenerateButton(isMakingBackgrounds: true);
 	            }
-	            if(Input.GetKeyDown(KeyCode.G) && KeyMousePenInput.isKey_Shift_pressed()){
-	                OnGenerateButton(isMakingBackgrounds: true);
-	            }
-	            if(Input.GetKeyDown(KeyCode.V) && KeyMousePenInput.isKey_CtrlOrCommand_pressed()){
-	                ManuallyUpscale_View(upscaleBy:2);
-	            }
-	            if(Input.GetKeyDown(KeyCode.V) && KeyMousePenInput.isKey_Shift_pressed()){
-	                ManuallyUpscale_View(upscaleBy:4);
+	            if (Input.GetKeyDown(KeyCode.V)){
+	                bool ctrl = KeyMousePenInput.isKey_CtrlOrCommand_pressed();
+	                bool shift = KeyMousePenInput.isKey_Shift_pressed();
+	                if (ctrl && !shift)
+	                    ManuallyUpscale_View(upscaleBy:2);
+	                else if (shift && !ctrl)
+	                    ManuallyUpscale_View(upscaleBy:4);
 	            }
 	        }
 	    }
@@ -370,6 +378,8 @@ namespace spz {
 	    }
 
 	    void OnDestroy(){
+	        if (ReferenceEquals(instance, this))
+	            instance = null;
 	        GenerateButtons_UI.OnDeleteGenerationButton -= OnDeleteLast_Button;
 	        GenerateButtons_UI.OnCancelGenerationButton -= OnStopGenerate_Button;
 	        SD_Upscalers.OnGenUpscaleVisible_ButtonX2 = null;

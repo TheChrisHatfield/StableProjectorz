@@ -199,7 +199,8 @@ namespace spz {
 	        // No CN weights selected — never send alwayson ControlNet (preprocessor alone is not enough).
 	        if (is_currModel_none){ return null; }
 
-	        bool ignoreDepthOrNorms  = SD_WorkflowOptionsRibbon_UI.instance.ignoreDepthOrNormals;
+	        var workflowOptions = SD_WorkflowOptionsRibbon_UI.instance;
+	        bool ignoreDepthOrNorms = workflowOptions != null && workflowOptions.ignoreDepthOrNormals;
 	        if(isForDepth() && ignoreDepthOrNorms){ return null; }
 	        if(isForNormals() && ignoreDepthOrNorms){ return null; }
 

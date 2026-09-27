@@ -869,11 +869,13 @@ namespace spz {
 	        if(excess<=0){ return false;}
 	        //too many:
 	        DEBUG_EnsureCount(2, excess.ToString()+ " removing redundant ones");
-	        for (int i=0; i<excess; ++i){ 
+	        for (int i=0; i<excess; ++i){
+	            var unit = _controlNet_units[count-i-1];
+	            if (unit == null) continue;
 	            if(instantDestroy_excess){
-	                DestroyImmediate(_controlNet_units[count-i-1].gameObject); 
+	                DestroyImmediate(unit.gameObject);
 	            }else{
-	                Destroy(_controlNet_units[count-i-1].gameObject);
+	                Destroy(unit.gameObject);
 	            }
 	        }
 	        _controlNet_units.RemoveRange(count-excess, excess);
