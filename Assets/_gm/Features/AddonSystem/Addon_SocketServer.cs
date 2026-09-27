@@ -1460,13 +1460,13 @@ namespace spz {
 					if (string.Equals(text, options[i], StringComparison.OrdinalIgnoreCase))
 						return options[i];
 				}
-				return fallback;
+				return null;
 			}
 			try {
 				int ix = Convert.ToInt32(tok.ToObject<double>());
 				if (ix >= 0 && ix < options.Length) return options[ix];
 			} catch { }
-			return fallback;
+			return null;
 		}
 
 		static int CryptomatteIntParam(JObject @params, string key, int fallback) {
@@ -1498,6 +1498,8 @@ namespace spz {
 			if (ranks != 3)
 				return new JObject { ["success"] = false, ["error"] = "L is locked to 3" };
 			string idNormalize = CryptomatteChoice(@params, "id_normalize", new[] { "uint32_to_unit", "raw_float" }, "uint32_to_unit");
+			if (string.IsNullOrEmpty(idNormalize))
+				return new JObject { ["success"] = false, ["error"] = "id_normalize must be uint32_to_unit or raw_float" };
 			string path = CryptomatteCapture.ResolveExrFile(CryptomatteStringParam(@params, "exr_file"));
 			if (string.IsNullOrEmpty(path) || !File.Exists(path))
 				return new JObject { ["success"] = false, ["error"] = "Write an EXR first, or set exr_file to an existing cryptomatte EXR" };

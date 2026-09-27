@@ -201,7 +201,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(addon, Does.Contain("CryptomatteSPZ-status"));
 		Assert.That(addon, Does.Contain("CryptomatteSPZ-id"));
 		Assert.That(socket, Does.Contain("Type an object name"));
-		Assert.That(socket, Does.Contain("CryptomatteChoice"));
+		Assert.That(socket, Does.Contain("id_normalize must be uint32_to_unit or raw_float"));
 		Assert.That(capture, Does.Contain("ResolveExrFile"));
 		Assert.That(capture, Does.Contain("srcH - 1 - (y * srcH / dstH)"));
 		Assert.That(capture, Does.Not.Contain("_lastPreviewPath = null"));
