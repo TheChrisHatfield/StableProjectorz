@@ -95,18 +95,19 @@ namespace spz {
 				GL.Clear(true, true, Color.clear);
 				GL.PushMatrix();
 				pushed = true;
+				Camera.SetupCurrent(depthCamera);
 				GL.LoadProjectionMatrix(depthCamera.projectionMatrix);
 				GL.modelview = depthCamera.worldToCameraMatrix;
 				int mask = depthCamera.cullingMask;
-				var renderers = UnityEngine.Object.FindObjectsOfType<MeshRenderer>();
+				var renderers = UnityEngine.Object.FindObjectsOfType<Renderer>();
 				for (int i = 0; i < renderers.Length; i++) {
-					MeshRenderer renderer = renderers[i];
+					Renderer renderer = renderers[i];
 					if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy) continue;
 					if ((mask & (1 << renderer.gameObject.layer)) == 0) continue;
-					MeshFilter filter = renderer.GetComponent<MeshFilter>();
-					if (filter == null || filter.sharedMesh == null) continue;
-					Mesh mesh = filter.sharedMesh;
-					string meshName = string.IsNullOrEmpty(mesh.name) ? renderer.gameObject.name : mesh.name;
+					Mesh mesh;
+					Matrix4x4 matrix;
+					if (!TryMesh(renderer, out mesh, out matrix)) continue;
+					string meshName = MeshName(renderer, mesh);
 					if (string.IsNullOrEmpty(meshName)) continue;
 					string key = CryptomatteHash.ManifestKey(meshName, viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
 					string materialKey = CryptomatteHash.ManifestKey(MaterialName(renderer), viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
@@ -114,9 +115,14 @@ namespace spz {
 					mat.SetFloat("_CryptoId", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(key)));
 					mat.SetFloat("_CryptoMat", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(materialKey)));
 					mat.SetFloat("_CryptoAsset", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(assetKey)));
-					if (!mat.SetPass(0)) continue;
+					bool baked = renderer is SkinnedMeshRenderer;
+					if (!mat.SetPass(0)) {
+						if (baked) UnityEngine.Object.DestroyImmediate(mesh);
+						continue;
+					}
 					for (int s = 0; s < mesh.subMeshCount; s++)
-						Graphics.DrawMeshNow(mesh, renderer.localToWorldMatrix, s);
+						Graphics.DrawMeshNow(mesh, matrix, s);
+					if (baked) UnityEngine.Object.DestroyImmediate(mesh);
 					if (!keys.Contains(key)) keys.Add(key);
 					if (!materialKeys.Contains(materialKey)) materialKeys.Add(materialKey);
 					if (!assetKeys.Contains(assetKey)) assetKeys.Add(assetKey);
@@ -138,6 +144,7 @@ namespace spz {
 					_mattes.RemoveAt(_mattes.Count - 1);
 			} finally {
 				if (pushed) GL.PopMatrix();
+				Camera.SetupCurrent(null);
 				depthCamera.ResetCullingMatrix();
 				depthCamera.ResetProjectionMatrix();
 				depthCamera.allowHDR = prevHdr;
@@ -193,13 +200,35 @@ namespace spz {
 			return paths;
 		}
 
-		static string MaterialName(MeshRenderer renderer) {
+		static bool TryMesh(Renderer renderer, out Mesh mesh, out Matrix4x4 matrix) {
+			mesh = null;
+			matrix = renderer.localToWorldMatrix;
+			var skinned = renderer as SkinnedMeshRenderer;
+			if (skinned != null) {
+				if (skinned.sharedMesh == null) return false;
+				mesh = new Mesh { hideFlags = HideFlags.HideAndDontSave };
+				skinned.BakeMesh(mesh);
+				return mesh.vertexCount > 0;
+			}
+			MeshFilter filter = renderer.GetComponent<MeshFilter>();
+			if (filter == null || filter.sharedMesh == null) return false;
+			mesh = filter.sharedMesh;
+			return true;
+		}
+
+		static string MeshName(Renderer renderer, Mesh mesh) {
+			if (mesh != null && !string.IsNullOrEmpty(mesh.name) && mesh.name != "Skinned Mesh")
+				return mesh.name;
+			return renderer.gameObject.name;
+		}
+
+		static string MaterialName(Renderer renderer) {
 			Material source = renderer.sharedMaterial;
 			if (source == null || string.IsNullOrEmpty(source.name)) return "(null)";
 			return source.name;
 		}
 
-		static string AssetName(MeshRenderer renderer) {
+		static string AssetName(Renderer renderer) {
 			Transform root = renderer.transform.root;
 			if (root == null || string.IsNullOrEmpty(root.name)) return "(null)";
 			return root.name;
