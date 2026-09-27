@@ -90,7 +90,7 @@ namespace spz {
 
 
 	    void On_will_import_3d_model(ModelsHandler_ImporingInfo info){
-	        if (info.isKeep_ArtBG_Icons){ return; }
+	        if (info == null || info.isKeep_ArtBG_Icons){ return; }
 	        /*we actually don't destroy the backgrounds when importing 3d. 
 	          Keep the method in case we decide to change that */
 	    }
@@ -102,7 +102,7 @@ namespace spz {
 	        void onYes(){
             
 	            FileBrowser.ShowLoadDialog( (paths) => {
-                
+	                if (paths == null || paths.Length == 0 || string.IsNullOrEmpty(paths[0])) return;
 	                string folderPath = paths[0];
 	                List<IconUI> icons = base.allMyIcons();
                 
@@ -110,7 +110,9 @@ namespace spz {
 	                List<Texture2D> toBeDestroyed = new List<Texture2D>();
 	                try {
 	                    foreach(IconUI i in icons){
+	                        if (i == null || i._genData == null) continue;
 	                        Dictionary<Texture2D,UDIM_Sector> texs = i._genData.GetTextures2D_expensive(out bool destroyWhenDone);
+	                        if (texs == null) continue;
 	                        List<Texture2D> keys = texs.Keys.ToList();
 
 	                        textures.AddRange(keys);

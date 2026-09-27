@@ -159,12 +159,21 @@ namespace spz {
 
 
 	    void On_will_import_3d_model(ModelsHandler_ImporingInfo info){
-	        if(info.isKeep_Art2D_Icons){ return; }
+	        if (info == null || info.isKeep_Art2D_Icons){ return; }
 	        var genDict = GenData2D_Archive.instance;
-	        List<GenData2D> proj_genData = genDict.FindAll_GenData_ofKind(GenerationData_Kind.SD_ProjTextures);
-	        List<GenData2D> tex_genData = genDict.FindAll_GenData_ofKind(GenerationData_Kind.UvTextures_FromFile);
-	        proj_genData.ForEach(d=>genDict.DisposeGenerationData(d.total_GUID));
-	        tex_genData.ForEach(d=>genDict.DisposeGenerationData(d.total_GUID));
+	        if (genDict == null) return;
+	        DisposeKind(genDict, GenerationData_Kind.SD_ProjTextures);
+	        DisposeKind(genDict, GenerationData_Kind.UvTextures_FromFile);
+	    }
+
+	    static void DisposeKind(GenData2D_Archive genDict, GenerationData_Kind kind){
+	        var list = genDict.FindAll_GenData_ofKind(kind);
+	        if (list == null) return;
+	        for (int i = 0; i < list.Count; i++) {
+	            var d = list[i];
+	            if (d != null)
+	                genDict.DisposeGenerationData(d.total_GUID);
+	        }
 	    }
 
 
@@ -292,11 +301,12 @@ namespace spz {
 
 
 	    public void OnExportAllIcons_Button(){
+	        if (ConfirmPopup_UI.instance == null) return;
 	        ConfirmPopup_UI.instance.Show("Dump all Art images into a folder?\nThis might take some time.\n<b>Can overwrite existing files!</b>", onYes, null);
 	        void onYes(){
 	            // CHANGED: Using SimpleFileBrowser for Folder Selection
 	            FileBrowser.ShowLoadDialog((paths) => {
-	                if(paths.Length == 0) return;
+	                if (paths == null || paths.Length == 0) return;
 	                string folderPath = paths[0];
 
 	                List<IconUI> icons = base.allMyIcons();
@@ -305,7 +315,9 @@ namespace spz {
 
 	                try {
 	                    foreach(IconUI i in icons){
+	                        if (i == null || i._genData == null) continue;
 	                        Dictionary<Texture2D,UDIM_Sector> texs = i._genData.GetTextures2D_expensive(out bool destroyWhenDone);
+	                        if (texs == null) continue;
 	                        List<Texture2D> keys = texs.Keys.ToList();
 
 	                        textures.AddRange(keys);

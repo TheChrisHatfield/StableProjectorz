@@ -105,10 +105,12 @@ namespace spz {
 	        if (!isShow){
 	            //Unity doesn't allow to do this in OnEnable() nor OnDisable(), so doing here.
 	            //return the delete button back under this context menu, so it's hidden with it:
-	            _delete_button.transform.SetParent(transform, worldPositionStays: true);
-	            _delete_button.transform.SetAsLastSibling();
+	            if (_delete_button != null) {
+	                _delete_button.transform.SetParent(transform, worldPositionStays: true);
+	                _delete_button.transform.SetAsLastSibling();
+	            }
 	            return;
-	        }else{
+	        }else if (_delete_button != null){
 	            //return the delete button back under this context menu, so it's hidden with it:
 	            _delete_button.transform.SetParent(transform.parent, worldPositionStays: true);
 	            _delete_button.transform.SetAsLastSibling();
@@ -117,8 +119,8 @@ namespace spz {
 	        ApplyThemeTokens();
 	        if (_delete_button != null && SpzUiThemeOps.ShouldRecolorBoundChrome)
 	            SpzUiThemeOps.ApplyContextMenuChrome(_delete_button.gameObject);
-	        bool isDepthOn = _showDepth_toggle.isPressed;
-	        _disableWhenDepth.ForEach(go => go.SetActive(!isDepthOn));
+	        bool isDepthOn = _showDepth_toggle != null && _showDepth_toggle.isPressed;
+	        SetDepthObstructorsActive(!isDepthOn);
 	    }
 
 	    public ProjBlendingParams projBlends
@@ -183,7 +185,16 @@ namespace spz {
 	    void OnDepthButton(bool isOn){
 	        Act_OnDepthButton?.Invoke(isOn);
 	        //so that we can see the depth in the thumbnail, without obstructing by sliders:
-	        _disableWhenDepth.ForEach(go => go.SetActive(!isOn));
+	        SetDepthObstructorsActive(!isOn);
+	    }
+
+	    void SetDepthObstructorsActive(bool active){
+	        if (_disableWhenDepth == null) return;
+	        for (int i = 0; i < _disableWhenDepth.Count; i++) {
+	            var go = _disableWhenDepth[i];
+	            if (go != null)
+	                go.SetActive(active);
+	        }
 	    }
 
 
