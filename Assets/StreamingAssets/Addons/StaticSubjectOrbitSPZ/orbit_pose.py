@@ -342,11 +342,12 @@ def modules_for_preset(preset: str, size: Sequence[float]) -> List[str]:
             return ["top", "front", "right"]
         return ["top", "front", "right", "back", "left", "bottom"]
     if kind == "tall":
+        # A top camera lands in the last column as a head crop. Keep side views.
         if name == "cardinal":
-            return ["front", "right", "back", "top"]
+            return preset_cardinal()
         if name == "trio":
-            return ["front", "front_right", "top"]
-        return ["front", "right", "back", "left", "front_right", "top"]
+            return preset_trio()
+        return preset_orbit()
     if kind == "long":
         if long_along_z:
             if name == "cardinal":

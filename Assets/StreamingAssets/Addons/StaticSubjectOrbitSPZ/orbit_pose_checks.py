@@ -93,8 +93,8 @@ class OrbitPoseChecks(unittest.TestCase):
         self.assertIn("top", pose.modules_for_preset("orbit", (4.0, 0.2, 3.0)))
         self.assertEqual(pose.modules_for_preset("orbit", (1.0, 1.0, 1.0)), pose.preset_orbit())
         tall = pose.modules_for_preset("cardinal", (1.0, 5.0, 1.0))
-        self.assertIn("top", tall)
-        self.assertEqual(len(tall), 4)
+        self.assertEqual(tall, pose.preset_cardinal())
+        self.assertNotIn("top", tall)
         long_z = pose.modules_for_preset("trio", (1.0, 2.5, 6.0))
         self.assertEqual(long_z[0], "right")
 
