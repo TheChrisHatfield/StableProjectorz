@@ -18,10 +18,10 @@ namespace spz {
 	    [SerializeField] List<ControlNetUnit_UI> _controlNet_units;
 
 	    /// <summary>
-	    /// Floor set by + slot (and by project load). Host <c>control_net_unit_count</c> may still grow
-	    /// the list; it must not delete slots the user added. 0 means "follow the host exactly."
+	    /// Floor set by the tab default, + slot, and project load. Host <c>control_net_unit_count</c>
+	    /// may still grow the list; it must not delete slots below this floor. 0 means "follow the host exactly."
 	    /// </summary>
-	    int _userMinimumUnitCount;
+	    int _userMinimumUnitCount = DefaultDisplayedControlNetUnitCount;
 
 	    public const string AddControlNetSlotButtonName = "AddControlNetSlotBtn";
 
@@ -41,6 +41,12 @@ namespace spz {
 	    /// (forge-neo-swap R3). Matches Forge Neo / reForge <c>control_net_unit_count</c> default.
 	    /// </summary>
 	    public const int DefaultCtrlNetUnitCountWhenUnknown = 3;
+
+	    /// <summary>
+	    /// Slots on the Control Net tab before the user adds one or a project load replaces the floor.
+	    /// Two above Forge's usual <c>control_net_unit_count</c> of 3.
+	    /// </summary>
+	    public const int DefaultDisplayedControlNetUnitCount = 5;
 
 	    //will be fetched from network, via API json:
 	    public CTRLnets_ModelList _models { get; private set; }  = new CTRLnets_ModelList();

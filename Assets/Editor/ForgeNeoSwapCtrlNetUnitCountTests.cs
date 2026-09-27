@@ -44,6 +44,16 @@ public sealed class ForgeNeoSwapCtrlNetUnitCountTests {
 	}
 
 	[Test]
+	public void DefaultDisplayedSlots_AreTwoAboveForgeDefault() {
+		Assert.That(SD_ControlNetsList_UI.DefaultDisplayedControlNetUnitCount, Is.EqualTo(5));
+		Assert.That(
+			SD_ControlNetsList_UI.ResolveWantedUnitCount(
+				hostCount: SD_ControlNetsList_UI.DefaultCtrlNetUnitCountWhenUnknown,
+				userMinimum: SD_ControlNetsList_UI.DefaultDisplayedControlNetUnitCount),
+			Is.EqualTo(5));
+	}
+
+	[Test]
 	public void ResolveWanted_FollowsHostWhenUserHasNoFloor() {
 		Assert.That(SD_ControlNetsList_UI.ResolveWantedUnitCount(hostCount: 3, userMinimum: 0), Is.EqualTo(3));
 	}
@@ -72,6 +82,7 @@ public sealed class ForgeNeoSwapCtrlNetUnitCountTests {
 		Assert.That(src, Does.Contain("AddUserControlNetSlot"));
 		Assert.That(src, Does.Contain("ResolveWantedUnitCount(num_ctrlnetUnits, _userMinimumUnitCount)"));
 		Assert.That(src, Does.Contain("_userMinimumUnitCount = unitsSL.Count"));
+		Assert.That(src, Does.Contain("_userMinimumUnitCount = DefaultDisplayedControlNetUnitCount"));
 		Assert.That(src, Does.Contain("AddControlNetSlotButtonName"));
 
 		string thumbs = System.IO.Path.Combine(
