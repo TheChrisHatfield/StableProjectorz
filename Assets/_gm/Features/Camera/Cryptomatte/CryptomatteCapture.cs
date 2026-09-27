@@ -61,7 +61,7 @@ namespace spz {
 				return;
 			}
 
-			var matte = new RenderTexture(width, height, 24, RenderTextureFormat.ARGBFloat) {
+			var matte = new RenderTexture(width, height, 32, RenderTextureFormat.ARGBFloat) {
 				name = "Cryptomatte_" + viewCameraIndex,
 				hideFlags = HideFlags.HideAndDontSave,
 				antiAliasing = 1,
@@ -212,7 +212,12 @@ namespace spz {
 				if (skinned.sharedMesh == null) return false;
 				mesh = new Mesh { hideFlags = HideFlags.HideAndDontSave };
 				skinned.BakeMesh(mesh);
-				return mesh.vertexCount > 0;
+				if (mesh.vertexCount <= 0) {
+					UnityEngine.Object.DestroyImmediate(mesh);
+					mesh = null;
+					return false;
+				}
+				return true;
 			}
 			MeshFilter filter = renderer.GetComponent<MeshFilter>();
 			if (filter == null || filter.sharedMesh == null) return false;
