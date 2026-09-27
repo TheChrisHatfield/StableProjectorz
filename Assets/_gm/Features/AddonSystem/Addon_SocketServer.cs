@@ -565,7 +565,36 @@ namespace spz {
 			CryptomatteCapture.ShowPackSticky(sticky);
 			try {
 				yield return null;
-				JObject depthErr = CryptomatteArmRunDepth();
+				JObject prepErr = CryptomatteArmPrepareKeepLock();
+				if (prepErr != null) {
+					done(prepErr);
+					yield break;
+				}
+				int n = Mathf.Max(1, CryptomatteCapture.LastArmedSlotCount);
+				CryptomatteCapture.BeginSlicedArm(n);
+				PaintUndo_Scheduler sched = CryptomatteCapture.SchedulerForPack();
+				sched.BeginCollapseCompositeSession(
+					Mathf.Max(1, CryptomatteCapture.CapturedWidth),
+					Mathf.Max(1, CryptomatteCapture.CapturedHeight),
+					n);
+				for (int s = 0; s < n; s++) {
+					CryptomatteCapture.SetArmSlice(s);
+					float dt = Time.unscaledDeltaTime;
+					if (dt <= 1e-4f) dt = 1f / 60f;
+					sched.BeginRestoreTick(dt);
+					float start = Time.realtimeSinceStartup;
+					try {
+						Update_callbacks_MGR.content_depthRender.Invoke();
+					} catch (Exception ex) {
+						done(CryptomatteArmFail(ex.Message));
+						yield break;
+					}
+					sched.RegisterRestoreBanditObservation((Time.realtimeSinceStartup - start) * 1000f, 1);
+					CryptomatteCapture.ReportPackProgress(n <= 0 ? 1f : (s + 1) / (float)n);
+					if (s < n - 1)
+						yield return null;
+				}
+				JObject depthErr = CryptomatteArmValidateNotes();
 				if (depthErr != null) {
 					done(depthErr);
 					yield break;
@@ -581,6 +610,7 @@ namespace spz {
 				yield return null;
 				done(CryptomatteArmBuildSuccess(previewPath, previewError));
 			} finally {
+				CryptomatteArmReleaseLock();
 				CryptomatteCapture.StopPackSticky(sticky);
 				CryptomatteCapture.EndPackJob();
 			}
@@ -1561,27 +1591,46 @@ namespace spz {
 				AppendCryptomatteWarning(result, "Packed " + packed + " of " + active + " view cameras (max " + CryptomatteCapture.MaxCameras + ")");
 		}
 
-		static JObject CryptomatteArmRunDepth() {
+		static readonly object CryptomatteArmLockOwner = typeof(CryptomatteCapture);
+		static bool _cryptoArmLockHeld;
+
+		static void CryptomatteArmReleaseLock() {
+			CryptomatteCapture.PopCaptureViewCameras();
+			CryptomatteCapture.ClearSlicedArm();
+			if (!_cryptoArmLockHeld) return;
+			UserCameras_Permissions.LockOrUnlock_ByType(CameraTexType.DepthUserCamera, CryptomatteArmLockOwner, isLock: false);
+			_cryptoArmLockHeld = false;
+		}
+
+		static JObject CryptomatteArmPrepareKeepLock() {
 			if (Update_callbacks_MGR.content_depthRender == null)
 				return new JObject { ["success"] = false, ["error"] = "Depth cameras are not ready" };
-			object lockOwner = typeof(CryptomatteCapture);
-			UserCameras_Permissions.LockOrUnlock_ByType(CameraTexType.DepthUserCamera, lockOwner, isLock: true);
+			UserCameras_Permissions.LockOrUnlock_ByType(CameraTexType.DepthUserCamera, CryptomatteArmLockOwner, isLock: true);
+			_cryptoArmLockHeld = true;
 			try {
 				CryptomatteCapture.Arm();
 				Update_callbacks_MGR.cameraParams?.Invoke();
-				if (!CryptomatteCapture.TryPushCaptureViewCameras())
-					return CryptomatteArmFail("No view cameras for cryptomatte");
+				if (!CryptomatteCapture.TryPushCaptureViewCameras()) {
+					JObject fail = CryptomatteArmFail("No view cameras for cryptomatte");
+					CryptomatteArmReleaseLock();
+					return fail;
+				}
 				Update_callbacks_MGR.cameraParams?.Invoke();
 				var cams = UserCameras_MGR.instance != null ? UserCameras_MGR.instance.camTextures : null;
-				if (cams == null || cams._SD_depthCam_RT_R32_linear == null || cams._SD_depthCam_RT_R32_contrast == null)
-					return CryptomatteArmFail("Depth render target is missing");
-				Update_callbacks_MGR.content_depthRender.Invoke();
+				if (cams == null || cams._SD_depthCam_RT_R32_linear == null || cams._SD_depthCam_RT_R32_contrast == null) {
+					JObject fail = CryptomatteArmFail("Depth render target is missing");
+					CryptomatteArmReleaseLock();
+					return fail;
+				}
+				return null;
 			} catch (Exception ex) {
-				return CryptomatteArmFail(ex.Message);
-			} finally {
-				CryptomatteCapture.PopCaptureViewCameras();
-				UserCameras_Permissions.LockOrUnlock_ByType(CameraTexType.DepthUserCamera, lockOwner, isLock: false);
+				JObject fail = CryptomatteArmFail(ex.Message);
+				CryptomatteArmReleaseLock();
+				return fail;
 			}
+		}
+
+		static JObject CryptomatteArmValidateNotes() {
 			int slotHint = CryptomatteCapture.LastArmedSlotCount;
 			if (CryptomatteCapture.UnreachableViewCameras > 0)
 				return CryptomatteArmFail("Cryptomatte could not reach " + CryptomatteCapture.UnreachableViewCameras + " of " + slotHint + " view cameras");
@@ -1598,6 +1647,19 @@ namespace spz {
 				return CryptomatteArmFail(err);
 			}
 			return null;
+		}
+
+		static JObject CryptomatteArmRunDepth() {
+			JObject prepErr = CryptomatteArmPrepareKeepLock();
+			if (prepErr != null) return prepErr;
+			try {
+				Update_callbacks_MGR.content_depthRender.Invoke();
+			} catch (Exception ex) {
+				return CryptomatteArmFail(ex.Message);
+			} finally {
+				CryptomatteArmReleaseLock();
+			}
+			return CryptomatteArmValidateNotes();
 		}
 
 		static JObject CryptomatteArmBuildSuccess(string previewPath, string previewError) {

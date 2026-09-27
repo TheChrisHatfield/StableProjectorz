@@ -98,14 +98,15 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("inner.MoveNext()"));
 		Assert.That(socket, Does.Contain("files == null"));
 		Assert.That(socket, Does.Contain("maxSlices = 1"));
-		Assert.That(socket, Does.Contain("CoCryptomatteArm"));
-		Assert.That(socket, Does.Contain("CryptomatteArmRunDepth"));
+		Assert.That(socket, Does.Contain("CryptomatteArmPrepareKeepLock"));
+		Assert.That(socket, Does.Contain("BeginSlicedArm"));
+		Assert.That(socket, Does.Contain("SetArmSlice"));
 		Assert.That(socket, Does.Contain("TrySetTextInputByLabel"));
 		string addonUiSrc = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "AddonSystem", "AddonUI_MGR.cs"));
 		Assert.That(addonUiSrc, Does.Contain("TrySetTextInputByLabel"));
-		Assert.That(addonUiSrc, Does.Contain("_addonUIElements.TryGetValue"));
+		Assert.That(addonUiSrc, Does.Contain("grow.Refit()"));
 		Assert.That(addonUiSrc, Does.Contain("TextInput_"));
 		string sched = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
@@ -295,6 +296,10 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("TryBeginPackJob"));
 		Assert.That(capture, Does.Contain("Writing cryptomatte EXR..."));
 		Assert.That(capture, Does.Contain("Capturing cryptomatte..."));
+		Assert.That(capture, Does.Contain("StageMatteExr"));
+		Assert.That(capture, Does.Contain("FlushStagedExr"));
+		Assert.That(capture, Does.Contain("BeginSlicedArm"));
+		Assert.That(capture, Does.Contain("!_armSliced || _armSlice == 0"));
 		Assert.That(capture, Does.Contain("Listing cryptomatte object IDs..."));
 		Assert.That(capture, Does.Contain("ShowStickyMsg"));
 		Assert.That(capture, Does.Contain("ReportProgress"));

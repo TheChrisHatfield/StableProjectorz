@@ -3457,6 +3457,9 @@ namespace spz {
 			}
 			if (field == null) return false;
 			field.text = text;
+			var grow = field.GetComponentInParent<AddonGrowTextField>();
+			if (grow != null)
+				grow.Refit();
 			foreach (var kv in _uiElementComponents) {
 				if (!ReferenceEquals(kv.Value, field)) continue;
 				_uiElementValues[kv.Key] = text;

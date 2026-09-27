@@ -104,24 +104,49 @@ namespace spz {
 		static bool _replacedThisLoop;
 		static int _skippedEmpty;
 		static int _unreachableSlots;
+		static int _armSlice;
+		static int _armSliceCount;
+		static bool _armSliced;
 
 		public static int SkippedEmptyCameras => _skippedEmpty;
 		public static int UnreachableViewCameras => _unreachableSlots;
 
+		public static void BeginSlicedArm(int slotCount) {
+			_armSliced = slotCount > 1;
+			_armSlice = 0;
+			_armSliceCount = Mathf.Max(0, slotCount);
+		}
+
+		public static void SetArmSlice(int slice) {
+			_armSlice = slice;
+		}
+
+		public static void ClearSlicedArm() {
+			_armSliced = false;
+			_armSlice = 0;
+			_armSliceCount = 0;
+		}
+
 		public static void BeginDepthLoop() {
 			if (!_arm) return;
 			_loopOpen = true;
-			_replacedThisLoop = false;
-			_skippedEmpty = 0;
-			_unreachableSlots = 0;
-			_lastError = null;
-			Discard();
+			bool first = !_armSliced || _armSlice == 0;
+			if (first) {
+				_replacedThisLoop = false;
+				_skippedEmpty = 0;
+				_unreachableSlots = 0;
+				_lastError = null;
+				Discard();
+			}
 		}
 
 		public static void EndDepthLoop() {
 			if (!_loopOpen) return;
 			_loopOpen = false;
+			bool last = !_armSliced || _armSliceCount <= 0 || _armSlice >= _armSliceCount - 1;
+			if (!last) return;
 			_arm = false;
+			ClearSlicedArm();
 			if (!_replacedThisLoop && string.IsNullOrEmpty(_lastError))
 				_lastError = "Depth cameras did not draw a cryptomatte";
 		}
@@ -136,6 +161,7 @@ namespace spz {
 			_loopOpen = false;
 			_lastArmedSlotCount = 0;
 			_pushedSlots = null;
+			ClearSlicedArm();
 			Discard();
 		}
 
@@ -339,24 +365,45 @@ namespace spz {
 		}
 
 		static void WriteOneMatteExr(string directory, int i, List<string> paths) {
+			FlushStagedExr(directory, StageMatteExr(i), i, paths);
+		}
+
+		struct StagedExr {
+			public CameraNote note;
+			public float[] id;
+			public float[] matId;
+			public float[] assetId;
+			public float[] cov;
+			public float[] combined;
+		}
+
+		static StagedExr StageMatteExr(int i) {
 			CameraNote note = _notes[i];
 			byte[] raw = ReadMatteBytes(_mattes[i], note.width, note.height);
 			int count = note.width * note.height;
 			int stride = PixelStride(raw, note.width, note.height);
-			var id = new float[count];
-			var matId = new float[count];
-			var assetId = new float[count];
-			var cov = new float[count];
+			var staged = new StagedExr {
+				note = note,
+				id = new float[count],
+				matId = new float[count],
+				assetId = new float[count],
+				cov = new float[count],
+			};
 			for (int p = 0; p < count; p++) {
 				int o = p * stride;
-				id[p] = BitConverter.ToSingle(raw, o);
-				matId[p] = BitConverter.ToSingle(raw, o + 4);
-				assetId[p] = BitConverter.ToSingle(raw, o + 8);
-				cov[p] = BitConverter.ToSingle(raw, o + 12);
+				staged.id[p] = BitConverter.ToSingle(raw, o);
+				staged.matId[p] = BitConverter.ToSingle(raw, o + 4);
+				staged.assetId[p] = BitConverter.ToSingle(raw, o + 8);
+				staged.cov[p] = BitConverter.ToSingle(raw, o + 12);
 			}
-			float[] combined = ReadCombined(ReadMatteBytes(_beauties[i], note.width, note.height), note.width, note.height);
+			staged.combined = ReadCombined(ReadMatteBytes(_beauties[i], note.width, note.height), note.width, note.height);
+			return staged;
+		}
+
+		static void FlushStagedExr(string directory, StagedExr staged, int i, List<string> paths) {
+			CameraNote note = staged.note;
 			string file = Path.Combine(directory, "cryptomatte_cam" + note.viewCameraIndex.ToString() + ".exr");
-			CryptomatteExrWriter.WriteObjectMatte(file, note.width, note.height, id, cov, note.manifestKeys, matId, assetId, note.materialKeys, note.assetKeys, combined);
+			CryptomatteExrWriter.WriteObjectMatte(file, note.width, note.height, staged.id, staged.cov, note.manifestKeys, staged.matId, staged.assetId, note.materialKeys, note.assetKeys, staged.combined);
 			paths.Add(file);
 			_lastWrittenExrs.Add(file);
 			if (i == 0)
@@ -364,7 +411,7 @@ namespace spz {
 			string sidecar = Path.ChangeExtension(file, ".json");
 			if (File.Exists(sidecar))
 				paths.Add(sidecar);
-			paths.Add(WriteBeautyPng(directory, note, combined));
+			paths.Add(WriteBeautyPng(directory, note, staged.combined));
 		}
 
 		static void TryAppendPreview(string directory, List<string> paths) {
@@ -412,8 +459,16 @@ namespace spz {
 				int uploaded = 0;
 				while (uploaded < maxSlices && i < n) {
 					if ((Time.realtimeSinceStartup - start) * 1000f >= budgetMs && uploaded > 0) break;
+					StagedExr staged;
 					try {
-						WriteOneMatteExr(dir, i, paths);
+						staged = StageMatteExr(i);
+					} catch (Exception ex) {
+						fail?.Invoke(ex.Message);
+						yield break;
+					}
+					yield return null;
+					try {
+						FlushStagedExr(dir, staged, i, paths);
 					} catch (Exception ex) {
 						fail?.Invoke(ex.Message);
 						yield break;
@@ -755,6 +810,10 @@ namespace spz {
 		public static int LastArmedSlotCount => _lastArmedSlotCount;
 
 		public static int[] ArmedViewCameraSlots() {
+			if (_armSliced && _pushedSlots != null && _pushedSlots.Length > 0) {
+				int ix = Mathf.Clamp(_armSlice, 0, _pushedSlots.Length - 1);
+				return new[] { _pushedSlots[ix] };
+			}
 			if (_pushedSlots != null && _pushedSlots.Length > 0) return _pushedSlots;
 			return CaptureViewCameraSlots();
 		}

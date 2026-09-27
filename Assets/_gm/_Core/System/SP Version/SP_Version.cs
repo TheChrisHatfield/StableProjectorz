@@ -47,8 +47,17 @@ namespace spz {
 
     
 	    void Awake(){
-	        if (instance != null) { DestroyImmediate(instance); return; }
+	        // A second copy must not destroy the live singleton and then return, leaving instance fake-null.
+	        if (instance != null && !ReferenceEquals(instance, this)) {
+	            DestroyImmediate(this);
+	            return;
+	        }
 	        instance = this;
+	    }
+
+	    void OnDestroy(){
+	        if (ReferenceEquals(instance, this))
+	            instance = null;
 	    }
 
 
