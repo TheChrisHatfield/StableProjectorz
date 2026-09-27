@@ -1256,6 +1256,13 @@ namespace spz {
 			return new JObject { ["success"] = false, ["error"] = error };
 		}
 
+		static void MaybeSetPackedCameraWarning(JObject result, int packed) {
+			if (result == null || packed <= 0) return;
+			int active = CryptomatteCapture.ActiveViewCameraCount();
+			if (active > packed)
+				result["warning"] = "Packed " + packed + " of " + active + " view cameras (max " + CryptomatteCapture.MaxCameras + ")";
+		}
+
 		static JObject CryptomatteArmResult() {
 			if (Update_callbacks_MGR.content_depthRender == null)
 				return new JObject { ["success"] = false, ["error"] = "Depth cameras are not ready" };
@@ -1265,7 +1272,7 @@ namespace spz {
 				CryptomatteCapture.Arm();
 				Update_callbacks_MGR.cameraParams?.Invoke();
 				var cams = UserCameras_MGR.instance != null ? UserCameras_MGR.instance.camTextures : null;
-				if (cams == null || cams._SD_depthCam_RT_R32_contrast == null)
+				if (cams == null || cams._SD_depthCam_RT_R32_linear == null || cams._SD_depthCam_RT_R32_contrast == null)
 					return CryptomatteArmFail("Depth render target is missing");
 				Update_callbacks_MGR.content_depthRender.Invoke();
 			} catch (Exception ex) {
@@ -1308,9 +1315,7 @@ namespace spz {
 			};
 			if (!string.IsNullOrEmpty(previewError))
 				result["preview_error"] = previewError;
-			int activeViews = CryptomatteCapture.ActiveViewCameraCount();
-			if (activeViews > CryptomatteCapture.Notes.Count)
-				result["warning"] = "Packed " + CryptomatteCapture.Notes.Count + " of " + activeViews + " view cameras (max " + CryptomatteCapture.MaxCameras + ")";
+			MaybeSetPackedCameraWarning(result, CryptomatteCapture.Notes.Count);
 			return result;
 		}
 
@@ -1363,6 +1368,7 @@ namespace spz {
 			};
 			if (!string.IsNullOrEmpty(CryptomatteCapture.LastError))
 				result["error"] = CryptomatteCapture.LastError;
+			MaybeSetPackedCameraWarning(result, cameras.Count);
 			if (cameras.Count == 0) {
 				result["success"] = false;
 				if (result["error"] == null)

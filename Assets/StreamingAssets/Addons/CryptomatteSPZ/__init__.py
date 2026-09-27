@@ -156,7 +156,8 @@ def capture_status() -> None:
         if keys:
             summary = f"{keys[0]}  {summary}"
         err = result.get("error")
-        parts = [p for p in (err, extra, summary) if p]
+        warning = str(result.get("warning") or "").strip()
+        parts = [p for p in (err, extra, warning, summary) if p]
         _show(". ".join(parts), duration=8.0)
     except Exception as exc:
         _show(f"Status failed: {exc}", duration=8.0)

@@ -114,6 +114,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("cameraParams"));
 		Assert.That(socket, Does.Contain("CameraTexType.DepthUserCamera"));
 		Assert.That(socket, Does.Contain("Depth render target is missing"));
+		Assert.That(socket, Does.Contain("_SD_depthCam_RT_R32_linear"));
 	}
 
 	[Test]
@@ -178,7 +179,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(addon, Does.Contain("set_value"));
 		Assert.That(capture, Does.Contain("mesh3d._sharedMesh"));
 		Assert.That(socket, Does.Contain("[\"warning\"]"));
-		Assert.That(socket, Does.Contain("ActiveViewCameraCount"));
+		Assert.That(socket, Does.Contain("MaybeSetPackedCameraWarning"));
 		Assert.That(capture, Does.Contain("WritePreviewPng"));
 		Assert.That(capture, Does.Contain("directory = ResolveDirectory(directory)"));
 		Assert.That(addon, Does.Contain("result.get(\"warning\")"));
