@@ -166,6 +166,36 @@ namespace spz {
 	    }
 
 	    /// <summary>
+	    /// Blend Cams: show one POV on the live camera and park the others under the edit-mode parent.
+	    /// Does not change the camera-count slider.
+	    /// </summary>
+	    public bool PresentEditModeCamera(int index) {
+		    if (_editMode_disabledGO == null || _noEditMode_enabledGO == null) { return false; }
+		    if (index < 0 || index >= _viewCameras.Count) { return false; }
+		    var cam = _viewCameras[index];
+		    if (cam == null) { return false; }
+		    for (int i = 0; i < _viewCameras.Count; i++) {
+			    var vc = _viewCameras[i];
+			    if (vc == null) { continue; }
+			    Transform parent = i == index ? _noEditMode_enabledGO : _editMode_disabledGO;
+			    if (vc.transform.parent != parent)
+				    vc.transform.SetParent(parent, worldPositionStays: true);
+		    }
+		    _navLockedCameraIx = -1;
+		    _navLockOwner = null;
+		    if (ix_currentViewCam != index)
+			    SetCurrViewCamera(index);
+		    else
+			    _curr_viewCamera = cam;
+		    if (OrbitCaptureHidesExtraViews) {
+			    OrbitCaptureHidesExtraViews = false;
+			    CamerasMGR_PinsZone_UI.instance?.SetOrbitPinsHidden(false);
+		    }
+		    SyncOrbitCaptureCameraEnabled();
+		    return cam.gameObject.activeInHierarchy;
+	    }
+
+	    /// <summary>
 	    /// Make an active view camera the current one (orbit / primary). Returns false if index invalid or camera inactive.
 	    /// </summary>
 	    public bool TrySetCurrentViewCameraIndex(int index) {

@@ -13,8 +13,13 @@ namespace spz {
 	    [SerializeField] WorkflowRibbon_UI _rib;
 	    [SerializeField] BrushRibbon_UI_Colors _colors;
 
+	    public static SD_BrushRibbon_UI_Direction instance { get; private set; }
+
 	    /// <summary> JSON-RPC / add-ons: paint, smudge, or erase without simulating UI toggles. </summary>
 	    public void SetToolModeFromApi(BrushToolMode mode) => SetToolMode(mode);
+
+	    /// <summary>White brush. Blend-number clicks use this when edit mode starts before the icon is ready.</summary>
+	    public void ArmProjectionPaint() => SetToolMode(BrushToolMode.Paint);
     
 	    void OnUpdateDirection_Mode( WorkflowRibbon_CurrMode currMode ){
 	        switch (currMode){
@@ -63,6 +68,7 @@ namespace spz {
 
 
 	    protected override void Awake(){
+	        instance = this;
 	        base.Awake();
 	        CreateSmudgeToggle_IfNeeded();
 	        MultiView_Ribbon_UI.OnStartEditMode += OnStartedEditMode_MultiView;
@@ -83,6 +89,7 @@ namespace spz {
 	    }
 
 	    void OnDestroy(){
+	        if (instance == this) instance = null;
 	        MultiView_Ribbon_UI.OnStartEditMode -= OnStartedEditMode_MultiView;
 	        if (_rib != null){
 	            WorkflowRibbon_UI._Act_OnModeChanged -= OnUpdateDirection_Mode;

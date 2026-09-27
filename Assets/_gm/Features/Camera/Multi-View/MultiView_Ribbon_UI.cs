@@ -357,7 +357,13 @@ namespace spz {
 	        }
 	    }
 
-	    void OnPovOrGridChromeChanged(bool _) => RefreshPovAndGridChromeSelection();
+	    void OnPovOrGridChromeChanged(bool isOn) {
+		    RefreshPovAndGridChromeSelection();
+		    if (!isOn || !_isEditingMode) { return; }
+		    // The number only highlighted a POV. Show that camera and arm the white brush.
+		    UserCameras_MGR.instance?.PresentEditModeCamera(currentPovIx);
+		    SD_BrushRibbon_UI_Direction.instance?.ArmProjectionPaint();
+	    }
 
 	    /// <summary>Re-apply flat selected fills from current isOn (BoundChrome only).</summary>
 	    public void RefreshPovAndGridChromeSelection() {
