@@ -184,13 +184,20 @@ namespace spz {
 	        // If we know that we hover something, tell our siblings to hide their own squares.
 	        // The siblings kept them active even when we started dragging, to avoid initial jitter.
 	        // But now they can be disabled, since hovered squares will already start adding padding anyway:
-	        if(_hoveredSquare!=null){  _squares.ForEach(sq=>sq.gameObject.SetActive(false));  }
+	        if(_hoveredSquare!=null && _squares != null){
+	            for (int i = 0; i < _squares.Count; i++) {
+	                var sq = _squares[i];
+	                if (sq != null) sq.gameObject.SetActive(false);
+	            }
+	        }
 	    }
 
 	    List<RaycastResult> Hover_Raycast(){
+	        var results = new List<RaycastResult>();
+	        if (EventSystem.current == null || _myGrid == null || _myGrid.raycaster == null)
+	            return results;
 	        var cursor = new PointerEventData(EventSystem.current);
 	        cursor.position = KeyMousePenInput.cursorScreenPos();
-	        var results = new List<RaycastResult>();
 	        _myGrid.raycaster.Raycast(cursor, results);
 	        return results;
 	    }
