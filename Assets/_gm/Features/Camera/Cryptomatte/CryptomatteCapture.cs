@@ -302,11 +302,6 @@ namespace spz {
 
 		static int PreviewMatteIndex() {
 			if (_notes.Count == 0 || _notes.Count != _mattes.Count) return 0;
-			if (UserCameras_MGR.instance == null) return 0;
-			int cur = UserCameras_MGR.instance.CurrentViewCameraIndex;
-			for (int i = 0; i < _notes.Count; i++) {
-				if (_notes[i].viewCameraIndex == cur) return i;
-			}
 			return 0;
 		}
 
