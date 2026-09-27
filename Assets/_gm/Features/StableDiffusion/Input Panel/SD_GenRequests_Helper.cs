@@ -298,6 +298,11 @@ namespace spz {
 	            _payload_maker.Create_upscale_payload(upscaleBy, out payload, out intermediates);
 	        }
 
+	        if (payload == null) {
+	            intermediates?.Dispose();
+	            yield break;
+	        }
+
 	        if (_cancelRequested){
 	            intermediates?.Dispose();
 	            AbortPrepAfterCancel();

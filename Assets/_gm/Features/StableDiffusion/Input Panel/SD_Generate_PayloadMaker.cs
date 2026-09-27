@@ -360,20 +360,35 @@ namespace spz {
 	    public void Create_upscale_payload( float upscaleBy, 
 	                                        out SD_img2extra_payload payload_, 
 	                                        out SD_GenRequestArgs_byproducts byproducts){
+	        payload_ = null;
+	        byproducts = new SD_GenRequestArgs_byproducts();
+	        var cameras = UserCameras_MGR.instance;
+	        var painter = Inpaint_MaskPainter.instance;
+	        var workflow = WorkflowRibbon_UI.instance;
+	        if (cameras == null || cameras.camTextures == null || painter == null || workflow == null) {
+	            if (Viewport_StatusText.instance != null)
+	                Viewport_StatusText.instance.ShowStatusText(
+	                    "Upscale aborted: cameras, mask painter, or workflow not ready.", false, 5f, false);
+	            return;
+	        }
 	        if (Objects_Renderer_MGR.instance != null)
 		        Objects_Renderer_MGR.instance.EnsureInpaintColorLayerAppliedForCapture();
-	        Texture2D viewTex = UserCameras_MGR.instance.camTextures.GetDisposable_ContentCamTexture();
+	        Texture2D viewTex = cameras.camTextures.GetDisposable_ContentCamTexture();
+	        if (viewTex == null) {
+	            if (Viewport_StatusText.instance != null)
+	                Viewport_StatusText.instance.ShowStatusText(
+	                    "Upscale aborted: content camera capture was empty.", false, 5f, false);
+	            return;
+	        }
 	        make_upscale_payload(viewTex, upscaleBy, out payload_);
-	        byproducts = new SD_GenRequestArgs_byproducts();
 	        byproducts.usualView_disposableTexture = viewTex;
 
-	        var painter  = Inpaint_MaskPainter.instance;
 	        Texture2D screenMask_skipAntiEdge_;
 	        Texture2D screenMask_withAntiEdge_;
 
 	        // If we are in projectionMask, request full white mask. Otherwise it would remain black.
 	        // Else, proceed with whatever is needed (TotalObj with anti-edge, etc).
-	        var currMode = WorkflowRibbon_UI.instance.currentMode();
+	        var currMode = workflow.currentMode();
 	        bool forceFullWhite =  currMode== WorkflowRibbon_CurrMode.ProjectionsMasking;
 	        painter.GetDisposable_ScreenMask( forceFullWhite:forceFullWhite,
 	                                          out screenMask_skipAntiEdge_, out screenMask_withAntiEdge_);
@@ -384,11 +399,15 @@ namespace spz {
 
 
 	    void make_upscale_payload(Texture2D tex, float upscaleBy, out SD_img2extra_payload payload_){
+	        if (tex == null) {
+	            payload_ = null;
+	            return;
+	        }
 	        var imgEntry = new SD_Img2Extra_Image(){  
 	            data = TextureTools_SPZ.TextureToBase64(tex), 
 	            name = "0"
 	        };
-	        string upscaler_name = SD_Upscalers.instance.selectedUpscaler_name;
+	        string upscaler_name = SD_Upscalers.instance != null ? SD_Upscalers.instance.selectedUpscaler_name : null;
 	               upscaler_name = string.IsNullOrEmpty(upscaler_name) ? "R-ESRGAN 4x+" : upscaler_name;
 
 	        payload_ = new SD_img2extra_payload{
