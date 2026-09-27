@@ -176,8 +176,14 @@ def _capture_status_worker() -> None:
             return
         first = cameras[0]
         keys = first.get("manifest_keys") or []
+        cam_ids = [
+            str(c.get("view_camera_index"))
+            for c in cameras
+            if c.get("view_camera_index") is not None
+        ]
+        slots = ",".join(cam_ids) if cam_ids else str(first.get("view_camera_index"))
         summary = (
-            f"{len(cameras)} matte(s), cam {first.get('view_camera_index')} "
+            f"{len(cameras)} matte(s), cam {slots} "
             f"{first.get('width')}x{first.get('height')} "
             f"{first.get('drawn_count')}/{first.get('mesh_count')} drawn"
         )
@@ -213,19 +219,22 @@ def _write_exr_worker() -> None:
         hex_id = result.get("id_hex") or ""
         exrs = [f for f in files if str(f).lower().endswith(".exr")]
         path = result.get("exr_file") or (exrs[0] if exrs else (files[0] if files else "EXR written"))
-        if path and _panel is not None:
+        cam_n = int(result.get("camera_count") or 0)
+        if cam_n < 1:
+            cam_n = len(exrs)
+        if _panel is not None:
             exr_el = _el.get("exr_file")
             if exr_el:
                 try:
-                    _panel.set_value(exr_el, str(path))
+                    # Blank keeps List object IDs packing every cryptomatte_camN.exr.
+                    _panel.set_value(exr_el, "" if cam_n > 1 else str(path))
                 except Exception:
                     pass
         more = f"  {len(exrs)} EXRs" if len(exrs) > 1 else ""
-        cam_n = result.get("camera_count")
         if cam_n:
             more = f"  {cam_n} camera EXRs"
         leftover = result.get("leftover_id_count")
-        leftover_s = f"  leftover {leftover}" if leftover else ""
+        leftover_s = f"  leftover {leftover}" if leftover is not None else ""
         extra = _apply_preview(result.get("preview_path"))
         c6 = result.get("c6_shape") or []
         npy = result.get("npy_path") or ""

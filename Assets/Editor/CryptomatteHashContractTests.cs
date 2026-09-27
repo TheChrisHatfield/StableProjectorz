@@ -204,7 +204,17 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("KnownCaptureCameraIndices"));
 		Assert.That(socket, Does.Contain("TrySplitCameraSuffix"));
 		Assert.That(socket, Does.Contain("[\"ids\"]"));
-		Assert.That(addon, Does.Contain("result.get(\"ids\")"));
+		Assert.That(addon, Does.Contain("\"\" if cam_n > 1"));
+		Assert.That(addon, Does.Contain("cam_ids"));
+		Assert.That(capture, Does.Contain("!File.Exists(p)"));
+		Assert.That(capture, Does.Not.Contain("set.Add(i);"));
+		Assert.That(socket, Does.Contain("leftoverSum"));
+		Assert.That(socket, Does.Contain("could not reach"));
+		Assert.That(socket, Does.Contain("UnreachableViewCameras > 0"));
+		Assert.That(capture, Does.Contain("PreviewMatteIndex"));
+		Assert.That(capture, Does.Contain("SlotHasDepthCam"));
+		Assert.That(capture, Does.Contain("view.depthCam != null"));
+		Assert.That(addon, Does.Contain("leftover is not None"));
 		Assert.That(addon, Does.Contain("view_camera_indices"));
 		Assert.That(addon, Does.Contain("Cryptomatte is already running"));
 		Assert.That(addon, Does.Contain("duration=120.0"));

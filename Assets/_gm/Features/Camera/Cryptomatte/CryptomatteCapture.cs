@@ -219,13 +219,24 @@ namespace spz {
 			}
 		}
 
+		static int PreviewMatteIndex() {
+			if (_notes.Count == 0 || _notes.Count != _mattes.Count) return 0;
+			if (UserCameras_MGR.instance == null) return 0;
+			int cur = UserCameras_MGR.instance.CurrentViewCameraIndex;
+			for (int i = 0; i < _notes.Count; i++) {
+				if (_notes[i].viewCameraIndex == cur) return i;
+			}
+			return 0;
+		}
+
 		public static string WritePreviewPng(string directory) {
 			if (_mattes.Count == 0 || _notes.Count != _mattes.Count)
 				throw new InvalidOperationException("No cryptomatte capture to preview");
 			directory = ResolveDirectory(directory);
 			Directory.CreateDirectory(directory);
-			CameraNote note = _notes[0];
-			byte[] raw = ReadMatteBytes(_mattes[0], note.width, note.height);
+			int ix = PreviewMatteIndex();
+			CameraNote note = _notes[ix];
+			byte[] raw = ReadMatteBytes(_mattes[ix], note.width, note.height);
 			int srcW = note.width;
 			int srcH = note.height;
 			int stride = PixelStride(raw, srcW, srcH);
@@ -383,7 +394,9 @@ namespace spz {
 			for (int i = 0; i < _notes.Count; i++)
 				set.Add(_notes[i].viewCameraIndex);
 			for (int i = 0; i < _lastWrittenExrs.Count; i++) {
-				int ix = ViewCameraIndexFromExrPath(_lastWrittenExrs[i]);
+				string p = _lastWrittenExrs[i];
+				if (string.IsNullOrEmpty(p) || !File.Exists(p)) continue;
+				int ix = ViewCameraIndexFromExrPath(p);
 				if (ix >= 0) set.Add(ix);
 			}
 			if (set.Count == 0) {
@@ -392,10 +405,6 @@ namespace spz {
 					int ix = ViewCameraIndexFromExrPath(disk[i]);
 					if (ix >= 0) set.Add(ix);
 				}
-			}
-			if (set.Count == 0 && _lastArmedSlotCount > 1) {
-				for (int i = 0; i < _lastArmedSlotCount; i++)
-					set.Add(i);
 			}
 			var arr = new int[set.Count];
 			set.CopyTo(arr);
@@ -658,12 +667,12 @@ namespace spz {
 			if (slots.Count > 1) return slots.ToArray();
 			var gen = Art2D_IconsUI_List.instance?._mainSelectedIcon?._genData;
 			if (gen?.povInfos?.povs != null && gen.povInfos.numEnabled > 1) {
-				AddEnabledPovs(gen.povInfos.povs, cap, slots);
+				AddEnabledPovs(gen.povInfos.povs, cap, slots, mgr);
 				if (slots.Count > 1) return slots.ToArray();
 			}
 			IReadOnlyList<CameraPovInfo> before = mgr.PovInfosBeforeEditMode;
 			if (mgr.HasParkedViewCameras() && CountEnabledPovs(before) > 1) {
-				AddEnabledPovs(before, cap, slots);
+				AddEnabledPovs(before, cap, slots, mgr);
 				if (slots.Count > 1) return slots.ToArray();
 			}
 			int wanted = MultiView_Ribbon_UI.instance != null ? MultiView_Ribbon_UI.instance.WantedNumViewCameras : 0;
@@ -671,7 +680,7 @@ namespace spz {
 				slots.Clear();
 				int n = Mathf.Min(wanted, cap);
 				for (int i = 0; i < n; i++) {
-					if (mgr.GetViewCamera(i) != null) slots.Add(i);
+					if (SlotHasDepthCam(mgr, i)) slots.Add(i);
 				}
 				if (slots.Count > 0) return slots.ToArray();
 			}
@@ -679,7 +688,14 @@ namespace spz {
 			if (slots.Count == 0) AddActiveSelf(mgr, cap, slots);
 			if (slots.Count == 0) {
 				int ix = mgr.CurrentViewCameraIndex;
-				slots.Add(ix >= 0 ? ix : 0);
+				if (ix < 0 || !SlotHasDepthCam(mgr, ix)) ix = 0;
+				if (SlotHasDepthCam(mgr, ix)) slots.Add(ix);
+				else {
+					for (int i = 0; i < cap; i++) {
+						if (SlotHasDepthCam(mgr, i)) { slots.Add(i); break; }
+					}
+				}
+				if (slots.Count == 0) slots.Add(ix >= 0 ? ix : 0);
 			}
 			return slots.ToArray();
 		}
@@ -728,11 +744,16 @@ namespace spz {
 			return CaptureViewCameraSlots().Length;
 		}
 
+		static bool SlotHasDepthCam(UserCameras_MGR mgr, int i) {
+			View_UserCamera view = mgr.GetViewCamera(i);
+			return view != null && view.depthCam != null;
+		}
+
 		static void AddActiveSelf(UserCameras_MGR mgr, int cap, List<int> slots) {
 			slots.Clear();
 			for (int i = 0; i < cap; i++) {
 				View_UserCamera view = mgr.GetViewCamera(i);
-				if (view != null && view.gameObject.activeSelf) slots.Add(i);
+				if (view != null && view.depthCam != null && view.gameObject.activeSelf) slots.Add(i);
 			}
 		}
 
@@ -740,7 +761,7 @@ namespace spz {
 			slots.Clear();
 			for (int i = 0; i < cap; i++) {
 				View_UserCamera view = mgr.GetViewCamera(i);
-				if (view != null && view.gameObject.activeInHierarchy) slots.Add(i);
+				if (view != null && view.depthCam != null && view.gameObject.activeInHierarchy) slots.Add(i);
 			}
 		}
 
@@ -753,12 +774,12 @@ namespace spz {
 			return n;
 		}
 
-		static void AddEnabledPovs(IReadOnlyList<CameraPovInfo> povs, int cap, List<int> slots) {
+		static void AddEnabledPovs(IReadOnlyList<CameraPovInfo> povs, int cap, List<int> slots, UserCameras_MGR mgr) {
 			slots.Clear();
 			if (povs == null) return;
 			int n = Mathf.Min(povs.Count, cap);
 			for (int i = 0; i < n; i++) {
-				if (povs[i] != null && povs[i].wasEnabled) slots.Add(i);
+				if (povs[i] != null && povs[i].wasEnabled && SlotHasDepthCam(mgr, i)) slots.Add(i);
 			}
 		}
 

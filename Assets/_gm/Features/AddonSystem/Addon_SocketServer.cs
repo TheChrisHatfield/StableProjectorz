@@ -1293,9 +1293,10 @@ namespace spz {
 				UserCameras_Permissions.LockOrUnlock_ByType(CameraTexType.DepthUserCamera, lockOwner, isLock: false);
 			}
 			int slotHint = CryptomatteCapture.LastArmedSlotCount;
+			if (CryptomatteCapture.UnreachableViewCameras > 0)
+				return CryptomatteArmFail("Cryptomatte could not reach " + CryptomatteCapture.UnreachableViewCameras + " of " + slotHint + " view cameras");
 			int reached = CryptomatteCapture.Notes.Count
-				+ CryptomatteCapture.SkippedEmptyCameras
-				+ CryptomatteCapture.UnreachableViewCameras;
+				+ CryptomatteCapture.SkippedEmptyCameras;
 			if (slotHint > 1 && reached < slotHint)
 				return CryptomatteArmFail("Cryptomatte only reached " + reached + " of " + slotHint + " view cameras");
 			if (CryptomatteCapture.Notes.Count == 0) {
@@ -1486,6 +1487,9 @@ namespace spz {
 				JArray camIx = new JArray();
 				float cov0 = 0f;
 				int exrCount = 0;
+				int leftoverSum = 0;
+				int uniqueSum = 0;
+				int idsSum = 0;
 				for (int i = 0; i < files.Length; i++) {
 					if (files[i] == null || !files[i].EndsWith(".exr", StringComparison.OrdinalIgnoreCase))
 						continue;
@@ -1510,6 +1514,9 @@ namespace spz {
 						return new JObject { ["success"] = false, ["error"] = "EXR was written but Strategy A pack was not C=6", ["files"] = arr };
 					if (!verified) first = read;
 					verified = true;
+					leftoverSum += read.LeftoverIdCount;
+					uniqueSum += read.UniqueIdCount;
+					idsSum += read.IdsFoundInPixels;
 					if (c6Shape == null) {
 						c6Shape = new JArray { c6.Channels, c6.Height, c6.Width };
 						cov0 = c6.Cov0Sum;
@@ -1545,10 +1552,10 @@ namespace spz {
 					["manifest_count"] = first.NameCount,
 					["layer_count"] = first.Layers == null ? 0 : first.Layers.Length,
 					["rank_count"] = first.RankCount,
-					["ids_in_pixels"] = first.IdsFoundInPixels,
-					["unique_id_count"] = first.UniqueIdCount,
+					["ids_in_pixels"] = idsSum,
+					["unique_id_count"] = uniqueSum,
 					["preview_path"] = CryptomatteCapture.LastPreviewPath ?? "",
-					["leftover_id_count"] = first.LeftoverIdCount,
+					["leftover_id_count"] = leftoverSum,
 					["id_normalize"] = idNormalize,
 					["c6_shape"] = c6Shape,
 					["cov0_sum"] = cov0,
