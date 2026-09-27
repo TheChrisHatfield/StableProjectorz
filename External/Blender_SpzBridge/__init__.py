@@ -10,7 +10,7 @@
 bl_info = {
     "name": "SPZ GO (HTTP)",
     "author": "StableProjectorz / community",
-    "version": (0, 7, 0),
+    "version": (0, 7, 2),
     "blender": (4, 0, 0),
     "location": "3D Viewport: N (toggle sidebar) → top tab 'SPZ GO' (not auto-open; scroll tab row if needed)",
     "description": "Link with StableProjectorz: pull/push 3D via REST; shared exchange folder; FBX and UV (SVG) helpers",
@@ -499,10 +499,85 @@ _watch_needs_seed = True
 _stream_skip_next_ready_fbx = False
 # Set when go_import got a stream ACK; converted to _stream_skip_next_ready_fbx only after materialize succeeds.
 _stream_skip_pending = False
+_stream_skip_pending_since = 0.0
+_stream_skip_next_ready_fbx_since = 0.0
 _stream_texture_results = queue.Queue()
+_watch_http_fail_until = 0.0
 
 
 _GO_IMPORT_MAX_TICKS = 900  # 900 * 0.2s ≈ 180s fallback wait (HTTP path already waited for textures)
+# Drain timer runs only while stream/texture work is in flight; stops completely when idle so Blender
+# is not woken on a fixed interval (viewport blink / erratic UI).
+_MESH_STREAM_DRAIN_FAST_S = 0.05
+_STREAM_SKIP_PENDING_TIMEOUT_S = 12.0
+_STREAM_SKIP_FBX_TIMEOUT_S = 45.0
+_WATCH_IDLE_S = 3.0
+_WATCH_SLOW_S = 8.0
+_HTTP_RESOLVE_CACHE_S = 30.0
+_HTTP_RESOLVE_FAIL_BACKOFF_S = 15.0
+
+
+def _arm_stream_skip_pending() -> None:
+    global _stream_skip_pending, _stream_skip_pending_since
+    _stream_skip_pending = True
+    _stream_skip_pending_since = time.time()
+
+
+def _arm_stream_skip_next_ready_fbx() -> None:
+    global _stream_skip_next_ready_fbx, _stream_skip_next_ready_fbx_since
+    _stream_skip_next_ready_fbx = True
+    _stream_skip_next_ready_fbx_since = time.time()
+
+
+def _clear_stream_skip_pending() -> None:
+    global _stream_skip_pending, _stream_skip_pending_since
+    _stream_skip_pending = False
+    _stream_skip_pending_since = 0.0
+
+
+def _clear_stream_skip_next_ready_fbx() -> None:
+    global _stream_skip_next_ready_fbx, _stream_skip_next_ready_fbx_since
+    _stream_skip_next_ready_fbx = False
+    _stream_skip_next_ready_fbx_since = 0.0
+
+
+def _expire_stale_stream_flags(now: Optional[float] = None) -> None:
+    """Drop stream handoff flags that never completed — they would keep fast timers alive forever."""
+    global _stream_skip_pending, _stream_skip_pending_since
+    global _stream_skip_next_ready_fbx, _stream_skip_next_ready_fbx_since
+    now = now if now is not None else time.time()
+    if _stream_skip_pending and not mesh_stream.has_pending():
+        if _stream_skip_pending_since and (now - _stream_skip_pending_since) > _STREAM_SKIP_PENDING_TIMEOUT_S:
+            print("SPZ GO: cleared stale stream pending (no mesh packet arrived).")
+            _clear_stream_skip_pending()
+    if _stream_skip_next_ready_fbx:
+        has_streamed = any(
+            getattr(obj, "type", None) == "MESH" and bool(obj.get("spz_mesh_stream"))
+            for obj in bpy.data.objects
+        )
+        if not has_streamed and _stream_skip_next_ready_fbx_since and (
+            now - _stream_skip_next_ready_fbx_since
+        ) > _STREAM_SKIP_FBX_TIMEOUT_S:
+            print("SPZ GO: cleared stale stream texture handoff (no streamed geometry).")
+            _clear_stream_skip_next_ready_fbx()
+
+
+def _mesh_stream_drain_needs_fast_poll() -> bool:
+    _expire_stale_stream_flags()
+    if _stream_skip_pending or _stream_skip_next_ready_fbx:
+        return True
+    if mesh_stream.has_pending():
+        return True
+    try:
+        return not _stream_texture_results.empty()
+    except Exception:
+        return False
+
+
+def _ensure_mesh_stream_drain_timer() -> None:
+    if bpy.app.timers.is_registered(_mesh_stream_drain_timer):
+        return
+    bpy.app.timers.register(_mesh_stream_drain_timer, first_interval=_MESH_STREAM_DRAIN_FAST_S, persistent=True)
 
 
 def _mesh_stream_drain_timer():
@@ -513,13 +588,13 @@ def _mesh_stream_drain_timer():
         if created is not None:
             if created and _stream_skip_pending:
                 # Arm textures-only skip exactly once per intentional stream ACK.
-                _stream_skip_next_ready_fbx = True
+                _arm_stream_skip_next_ready_fbx()
             elif not created:
-                _stream_skip_next_ready_fbx = False
-            _stream_skip_pending = False
+                _clear_stream_skip_next_ready_fbx()
+            _clear_stream_skip_pending()
     except Exception as e:
-        _stream_skip_pending = False
-        _stream_skip_next_ready_fbx = False
+        _clear_stream_skip_pending()
+        _clear_stream_skip_next_ready_fbx()
         print("SPZ GO mesh stream materialize:", e)
     deferred = []
     while True:
@@ -528,7 +603,7 @@ def _mesh_stream_drain_timer():
         except queue.Empty:
             break
         if not ok:
-            _stream_skip_next_ready_fbx = False
+            _clear_stream_skip_next_ready_fbx()
             print("SPZ GO: streamed geometry is active, but texture completion failed:", detail)
             continue
         has_streamed_objects = any(
@@ -543,11 +618,13 @@ def _mesh_stream_drain_timer():
             continue
         _auto_apply_exchange_texture_after_import(fbx_path)
         _mark_exchange_stamp_seen_for_fbx(fbx_path)
-        _stream_skip_next_ready_fbx = False
+        _clear_stream_skip_next_ready_fbx()
         print("SPZ GO: applied completed textures to streamed geometry.")
     for item in deferred:
         _stream_texture_results.put(item)
-    return 0.05
+    if _mesh_stream_drain_needs_fast_poll():
+        return _MESH_STREAM_DRAIN_FAST_S
+    return None
 
 
 def _request_stream_texture_completion(base_url: str, fbx_path: str) -> None:
@@ -756,11 +833,13 @@ def _apply_spz_export_scale_litmus(fbx_path: str) -> None:
 
 
 def _resolve_exchange_dir_cached() -> str:
-    """Best-effort exchange folder (cached ~5s) for the auto-import watcher."""
-    global _watch_cached_exchange_dir, _watch_cached_exchange_at
+    """Best-effort exchange folder (cached) for the auto-import watcher."""
+    global _watch_cached_exchange_dir, _watch_cached_exchange_at, _watch_http_fail_until
     now = time.time()
-    if _watch_cached_exchange_dir and (now - _watch_cached_exchange_at) < 5.0:
+    if _watch_cached_exchange_dir and (now - _watch_cached_exchange_at) < _HTTP_RESOLVE_CACHE_S:
         return _watch_cached_exchange_dir
+    if now < _watch_http_fail_until:
+        return _watch_cached_exchange_dir or ""
     try:
         p = prefs()
         info = spz_http.get_project_info(p.base_url)
@@ -768,9 +847,10 @@ def _resolve_exchange_dir_cached() -> str:
             d = os.path.join(info["data_dir"], p.exchange_subdir)
             _watch_cached_exchange_dir = d
             _watch_cached_exchange_at = now
+            _watch_http_fail_until = 0.0
             return d
     except Exception:
-        pass
+        _watch_http_fail_until = now + _HTTP_RESOLVE_FAIL_BACKOFF_S
     return _watch_cached_exchange_dir or ""
 
 
@@ -814,19 +894,26 @@ def _clear_stale_pull_request(exdir: str) -> None:
 def _exchange_watch_timer():
     """Persistent timer: when SPZ writes from_spz.spz_go_ready, auto-import the FBX."""
     global _watch_last_ready_fp, _watch_needs_seed, _stream_skip_next_ready_fbx
+    _expire_stale_stream_flags()
+    if mesh_stream.has_pending() or mesh_stream.consume_pending_activity():
+        _ensure_mesh_stream_drain_timer()
     try:
         p = prefs()
     except Exception:
-        return 2.0
-    if not getattr(p, "auto_import_from_spz", True):
-        return 2.0
+        return _WATCH_SLOW_S
+    auto_import = getattr(p, "auto_import_from_spz", True)
+    respond_pull = getattr(p, "respond_to_spz_pull", True)
+    if not auto_import and not respond_pull:
+        return _WATCH_SLOW_S
     exdir = _resolve_exchange_dir_cached()
     if not exdir or not os.path.isdir(exdir):
-        return 2.0
+        return _WATCH_SLOW_S
     # SPZ Import (host → SPZ) drops a pull request here. Consume it and push the current selection.
     # Handled before the ready-stamp check so a pending request is never starved by SPZ→Blender traffic.
     if getattr(p, "respond_to_spz_pull", True):
         _consume_spz_pull_request(exdir)
+    if not auto_import:
+        return _WATCH_IDLE_S
     base = (bpy.path.clean_name(p.spz_pull_basename) or "from_spz").strip()
     stamp = os.path.join(exdir, base + ".spz_go_ready")
     fbx = os.path.join(exdir, base + ".fbx")
@@ -838,18 +925,18 @@ def _exchange_watch_timer():
         if _watch_needs_seed:
             _watch_last_ready_fp = None
             _watch_needs_seed = False
-        return 1.0
+        return _WATCH_IDLE_S
     # First sight of exchange (e.g. SPZ was down at register): adopt stamp, do not import stale mesh.
     if _watch_needs_seed:
         _watch_last_ready_fp = fp
         _watch_needs_seed = False
-        return 1.0
+        return _WATCH_IDLE_S
     if _watch_last_ready_fp is not None and fp == _watch_last_ready_fp:
-        return 1.0
+        return _WATCH_IDLE_S
     # New/updated stamp — import if FBX is present and non-trivial.
     mesh_fp = _file_fingerprint(fbx)
     if mesh_fp is None or mesh_fp[1] <= 32:
-        return 0.5
+        return 1.0
     if _stream_skip_next_ready_fbx:
         # Geometry already arrived. The legacy export continued so textures and its ready stamp
         # could complete; consume this stamp and attach maps without duplicating FBX geometry.
@@ -857,20 +944,20 @@ def _exchange_watch_timer():
             getattr(obj, "type", None) == "MESH" and bool(obj.get("spz_mesh_stream"))
             for obj in bpy.data.objects
         ):
-            return 0.1
-        _stream_skip_next_ready_fbx = False
+            return 1.0
+        _clear_stream_skip_next_ready_fbx()
         _watch_last_ready_fp = fp
         _auto_apply_exchange_texture_after_import(fbx)
         print("SPZ GO: streamed geometry already active; consumed FBX stamp for textures only.")
-        return 1.0
+        return _WATCH_IDLE_S
     if _try_import_exchange_fbx(fbx):
         # Only advance after success so a transient lock/AV miss can retry the same stamp.
         _watch_last_ready_fp = fp
         print("SPZ GO: auto-imported from SPZ export:", fbx)
     else:
         print("SPZ GO: auto-import failed (will retry):", fbx)
-        return 2.0
-    return 1.0
+        return _WATCH_SLOW_S
+    return _WATCH_IDLE_S
 
 
 def _go_import_timer():
@@ -1058,7 +1145,8 @@ class SPZ_OT_go_import(Operator):
                         streamed_ok = True
                         stream_count = int(streamed.get("mesh_count", 0) or 0)
                         # Packet is queued; arm textures-only skip only after materialize succeeds.
-                        _stream_skip_pending = True
+                        _arm_stream_skip_pending()
+                        _ensure_mesh_stream_drain_timer()
                     else:
                         print("SPZ GO: direct mesh stream unavailable; falling back to FBX:", streamed)
                 except spz_http.SpzHttpError as e:
@@ -1066,8 +1154,9 @@ class SPZ_OT_go_import(Operator):
             else:
                 print("SPZ GO: mesh listener unavailable; falling back to FBX:", mesh_stream.last_error())
         if streamed_ok:
-            # Do not block Blender's main thread for the FBX/texture pipeline: the 50ms drain
-            # timer must be allowed to materialize the packet immediately.
+            # Do not block Blender's main thread for the FBX/texture pipeline: wake the drain
+            # timer so the queued packet can materialize immediately.
+            _ensure_mesh_stream_drain_timer()
             threading.Thread(
                 target=_request_stream_texture_completion,
                 args=(p.base_url, fbx),
@@ -1298,7 +1387,7 @@ def installed_bridge_version() -> tuple:
     global _disk_version_cache
     now = time.time()
     checked_at, cached = _disk_version_cache
-    if now - checked_at < 5.0:
+    if now - checked_at < 30.0:
         return cached
     version = ()
     try:
@@ -1455,10 +1544,8 @@ def register():
         mesh_stream.ensure_listener(int(getattr(prefs(), "mesh_stream_port", mesh_stream.DEFAULT_PORT)))
     except Exception as e:
         print("SPZ GO: mesh stream listener did not start:", e)
-    if not bpy.app.timers.is_registered(_mesh_stream_drain_timer):
-        bpy.app.timers.register(_mesh_stream_drain_timer, first_interval=0.05, persistent=True)
     if not bpy.app.timers.is_registered(_exchange_watch_timer):
-        bpy.app.timers.register(_exchange_watch_timer, first_interval=1.0, persistent=True)
+        bpy.app.timers.register(_exchange_watch_timer, first_interval=_WATCH_IDLE_S, persistent=True)
     print(
         "SPZ GO: add-on on. 3D View: press N → 'SPZ GO'. Auto-import watches exchange for SPZ Export."
     )

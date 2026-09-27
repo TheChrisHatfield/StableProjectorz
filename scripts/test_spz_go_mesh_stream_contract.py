@@ -28,6 +28,7 @@ class SpzGoMeshStreamContractTests(unittest.TestCase):
         self.assertIn("MAX_WIRE_BYTES", src)
         self.assertIn("source.read(raw_size + 1)", src)
         self.assertIn('mesh.vertices.foreach_set("co"', src)
+        self.assertIn("consume_pending_activity", src)
         self.assertIn('mesh.loops.foreach_set("vertex_index"', src)
         self.assertIn('uv_layer.data.foreach_set("uv"', src)
         self.assertNotIn("from_pydata", src)
@@ -73,15 +74,21 @@ class SpzGoMeshStreamContractTests(unittest.TestCase):
         self.assertGreater(thread_at, stream_at)
         self.assertGreater(fallback_at, thread_at)
         self.assertIn("post_export_3d_to_path", src[worker_at:operator_at])
-        self.assertIn("_stream_skip_pending = True", src)
+        self.assertIn("_arm_stream_skip_pending()", src)
         self.assertIn("materialize + textures continue in background", src)
         drain_at = src.find("def _mesh_stream_drain_timer")
         self.assertGreater(drain_at, 0)
+        stream_section = src[drain_at - 900 : src.find("def _request_stream_texture_completion", drain_at)]
         drain_body = src[drain_at:src.find("def _request_stream_texture_completion", drain_at)]
         self.assertIn("materialize_next()", drain_body)
         self.assertIn("_stream_skip_pending", drain_body)
-        self.assertIn("_stream_skip_next_ready_fbx = True", drain_body)
+        self.assertIn("_arm_stream_skip_next_ready_fbx()", drain_body)
         self.assertNotIn("_stream_skip_next_ready_fbx = bool(created)", drain_body)
+        self.assertIn("def _ensure_mesh_stream_drain_timer", stream_section)
+        self.assertIn("_WATCH_IDLE_S", src)
+        self.assertIn("mesh_stream.has_pending()", stream_section)
+        self.assertIn("return None", drain_body)
+        self.assertNotIn("return 0.05", drain_body)
 
 
 if __name__ == "__main__":

@@ -45,6 +45,7 @@ class Transfer:
 
 
 _pending: queue.Queue[Transfer] = queue.Queue(maxsize=4)
+_activity = threading.Event()
 _listener_socket: Optional[socket.socket] = None
 _listener_thread: Optional[threading.Thread] = None
 _stop = threading.Event()
@@ -145,6 +146,7 @@ def _handle_connection(conn: socket.socket) -> None:
         transfer.codec = codec
         try:
             _pending.put_nowait(transfer)
+            _activity.set()
         except queue.Full as exc:
             status = 6
             raise ValueError("mesh stream queue is full") from exc
@@ -258,6 +260,19 @@ def listener_port() -> int:
 
 def last_error() -> str:
     return _last_error
+
+
+def has_pending() -> bool:
+    """True when a transfer is queued and waiting for main-thread materialize."""
+    return not _pending.empty()
+
+
+def consume_pending_activity() -> bool:
+    """True once after the receiver thread enqueues a transfer (clears the latch)."""
+    if _activity.is_set():
+        _activity.clear()
+        return True
+    return False
 
 
 _SPZ_GENERATED_NODE_STEMS = ("SPZ_ExportAxis",)
