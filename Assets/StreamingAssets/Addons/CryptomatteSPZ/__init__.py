@@ -122,7 +122,7 @@ def write_exr() -> None:
     path = files[0] if files else "EXR written"
     _show(
         f"{name} {hex_id}  layers {result.get('layer_count')}  "
-        f"ranks {result.get('rank_count')}  ids {result.get('ids_in_pixels')}  {path}".strip()
+        f"ranks {result.get('rank_count')}  names {result.get('manifest_count')}  {path}".strip()
     )
 
 

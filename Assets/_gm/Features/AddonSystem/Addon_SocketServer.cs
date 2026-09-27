@@ -1345,13 +1345,11 @@ namespace spz {
 				var arr = new JArray();
 				for (int i = 0; i < files.Length; i++) arr.Add(files[i]);
 				CryptomatteExrWriter.ManifestRead first = default(CryptomatteExrWriter.ManifestRead);
-				int ids = 0;
 				for (int i = 0; i < files.Length; i++) {
 					CryptomatteExrWriter.ManifestRead read = CryptomatteExrWriter.ReadObjectManifest(files[i], false);
 					if (read.NameCount <= 0)
 						return new JObject { ["success"] = false, ["error"] = "EXR was written but its object manifest did not read back", ["files"] = arr };
 					if (i == 0) first = read;
-					ids += read.IdsFoundInPixels;
 				}
 				return new JObject {
 					["success"] = true,
@@ -1361,7 +1359,6 @@ namespace spz {
 					["manifest_count"] = first.NameCount,
 					["layer_count"] = first.Layers == null ? 0 : first.Layers.Length,
 					["rank_count"] = first.RankCount,
-					["ids_in_pixels"] = ids,
 				};
 			} catch (Exception ex) {
 				return new JObject { ["success"] = false, ["error"] = ex.Message };
