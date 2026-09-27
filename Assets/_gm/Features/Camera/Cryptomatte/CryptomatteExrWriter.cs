@@ -303,5 +303,264 @@ namespace spz {
 			Buffer.BlockCopy(b, 0, both, a.Length, b.Length);
 			return both;
 		}
+
+		public struct LayerRead {
+			public string Name;
+			public string Hash;
+			public string Conversion;
+			public int RankCount;
+			public string[] Names;
+			public string[] Hexes;
+			public int IdsFoundInPixels;
+		}
+
+		public struct ManifestRead {
+			public string LayerName;
+			public string FirstName;
+			public string FirstHex;
+			public int NameCount;
+			public int RankCount;
+			public int IdsFoundInPixels;
+			public bool PixelsDecoded;
+			public LayerRead[] Layers;
+		}
+
+		/// <summary>
+		/// Load one cryptomatte EXR the way the CoCo loader interprets it:
+		/// part 0 header buckets, every cryptomatte layer's manifest, and
+		/// rank channels in id/coverage order. Hash floats are not normalized.
+		/// </summary>
+		public static ManifestRead ReadObjectManifest(string path) {
+			if (string.IsNullOrEmpty(path) || !File.Exists(path))
+				throw new FileNotFoundException("cryptomatte EXR is missing", path);
+			using (var file = File.OpenRead(path))
+			using (var br = new BinaryReader(file)) {
+				if (br.ReadInt32() != 20000630)
+					throw new InvalidDataException("not an OpenEXR file");
+				int version = br.ReadInt32();
+				if ((version & 0x1000) != 0)
+					throw new InvalidDataException("multipart EXR is not this reader; cryptomatte is on part 0");
+				var attrs = new Dictionary<string, byte[]>();
+				while (true) {
+					string name = ReadCString(br);
+					if (name.Length == 0) break;
+					ReadCString(br);
+					int size = br.ReadInt32();
+					attrs[name] = br.ReadBytes(size);
+				}
+				var layers = ReadLayers(attrs);
+				LayerRead objectLayer = new LayerRead();
+				bool foundObject = false;
+				for (int i = 0; i < layers.Count; i++) {
+					if (layers[i].Name.IndexOf("CryptoObject", StringComparison.Ordinal) < 0) continue;
+					objectLayer = layers[i];
+					foundObject = true;
+					break;
+				}
+				if (!foundObject)
+					throw new InvalidDataException("object cryptomatte header is missing");
+				if (objectLayer.Names == null || objectLayer.Names.Length == 0)
+					throw new InvalidDataException("object manifest is empty");
+				if (!attrs.TryGetValue("dataWindow", out byte[] box) || box.Length < 16)
+					throw new InvalidDataException("dataWindow is missing");
+				if (!attrs.TryGetValue("channels", out byte[] chlist))
+					throw new InvalidDataException("channel list is missing");
+				List<string> fileChannels = ReadChlist(chlist);
+				int width = BitConverter.ToInt32(box, 8) - BitConverter.ToInt32(box, 0) + 1;
+				int height = BitConverter.ToInt32(box, 12) - BitConverter.ToInt32(box, 4) + 1;
+				byte[] pixels = ReadZipPixels(file, br, width, height, fileChannels.Count);
+				bool decoded = pixels != null && pixels.Length == width * height * fileChannels.Count * 4;
+				for (int i = 0; i < layers.Count; i++) {
+					LayerRead layer = layers[i];
+					List<int> rankChannels = RankChannels(fileChannels, layer.Name);
+					layer.RankCount = rankChannels.Count / 4;
+					if (decoded)
+						layer.IdsFoundInPixels = CountIdsInPixels(pixels, width, height, fileChannels, rankChannels, layer.Hexes);
+					layers[i] = layer;
+					if (layer.Name == objectLayer.Name) objectLayer = layer;
+				}
+				return new ManifestRead {
+					LayerName = objectLayer.Name,
+					FirstName = objectLayer.Names.Length > 0 ? objectLayer.Names[0] : "",
+					FirstHex = objectLayer.Hexes.Length > 0 ? objectLayer.Hexes[0] : "",
+					NameCount = objectLayer.Names.Length,
+					RankCount = objectLayer.RankCount,
+					IdsFoundInPixels = objectLayer.IdsFoundInPixels,
+					PixelsDecoded = decoded,
+					Layers = layers.ToArray(),
+				};
+			}
+		}
+
+		static List<LayerRead> ReadLayers(Dictionary<string, byte[]> attrs) {
+			var buckets = new Dictionary<string, LayerRead>();
+			foreach (var pair in attrs) {
+				if (!pair.Key.StartsWith("cryptomatte/", StringComparison.Ordinal)) continue;
+				string[] parts = pair.Key.Split('/');
+				if (parts.Length < 3) continue;
+				string id = parts[1];
+				string key = parts[2];
+				if (!buckets.TryGetValue(id, out LayerRead layer))
+					layer = new LayerRead { Names = new string[0], Hexes = new string[0] };
+				string text = Encoding.UTF8.GetString(pair.Value);
+				if (key == "name") layer.Name = text;
+				else if (key == "hash") layer.Hash = text;
+				else if (key == "conversion") layer.Conversion = text;
+				else if (key == "manifest") ParseManifest(text, out layer.Names, out layer.Hexes);
+				buckets[id] = layer;
+			}
+			var list = new List<LayerRead>();
+			foreach (var pair in buckets) {
+				if (string.IsNullOrEmpty(pair.Value.Name)) continue;
+				list.Add(pair.Value);
+			}
+			if (list.Count == 0)
+				throw new InvalidDataException("cryptomatte header is missing");
+			return list;
+		}
+
+		static void ParseManifest(string manifest, out string[] names, out string[] hexes) {
+			var nameList = new List<string>();
+			var hexList = new List<string>();
+			string pending = null;
+			for (int i = 0; i < manifest.Length; i++) {
+				if (manifest[i] != '"') continue;
+				int end = i + 1;
+				var token = new StringBuilder();
+				while (end < manifest.Length) {
+					char c = manifest[end];
+					if (c == '\\' && end + 1 < manifest.Length) {
+						token.Append(manifest[end + 1]);
+						end += 2;
+						continue;
+					}
+					if (c == '"') break;
+					token.Append(c);
+					end++;
+				}
+				if (pending == null) pending = token.ToString();
+				else {
+					nameList.Add(pending);
+					hexList.Add(token.ToString());
+					pending = null;
+				}
+				i = end;
+			}
+			names = nameList.ToArray();
+			hexes = hexList.ToArray();
+		}
+
+		static List<string> ReadChlist(byte[] data) {
+			var names = new List<string>();
+			int i = 0;
+			while (i < data.Length) {
+				int start = i;
+				while (i < data.Length && data[i] != 0) i++;
+				if (i >= data.Length) break;
+				if (i == start) break;
+				names.Add(Encoding.UTF8.GetString(data, start, i - start));
+				i += 1 + 4 + 4 + 4 + 4;
+			}
+			if (names.Count == 0)
+				throw new InvalidDataException("channel list is empty");
+			return names;
+		}
+
+		static byte[] ReadZipPixels(FileStream file, BinaryReader br, int width, int height, int channelCount) {
+			int scanBytes = width * channelCount * 4;
+			int chunks = (height + 15) / 16;
+			var pixels = new byte[height * scanBytes];
+			long table = file.Position;
+			for (int chunk = 0; chunk < chunks; chunk++) {
+				file.Position = table + chunk * 8L;
+				long chunkPos = br.ReadInt64();
+				file.Position = chunkPos;
+				int y0 = br.ReadInt32();
+				int packedLen = br.ReadInt32();
+				byte[] raw = ExrZipUndo(ZlibInflate(br.ReadBytes(packedLen)));
+				int lines = Math.Min(16, height - y0);
+				int need = lines * scanBytes;
+				if (raw.Length < need)
+					return null;
+				Buffer.BlockCopy(raw, 0, pixels, y0 * scanBytes, need);
+			}
+			return pixels;
+		}
+
+		static List<int> RankChannels(List<string> fileChannels, string layerName) {
+			var found = new List<int>();
+			string prefix = layerName + ".";
+			for (int i = 0; i < fileChannels.Count; i++) {
+				if (fileChannels[i].StartsWith(prefix, StringComparison.Ordinal) || fileChannels[i].StartsWith(layerName, StringComparison.Ordinal))
+					found.Add(i);
+			}
+			found.Sort(delegate (int a, int b) {
+				return ChannelSortKey(fileChannels[a]).CompareTo(ChannelSortKey(fileChannels[b]));
+			});
+			return found;
+		}
+
+		static int ChannelSortKey(string channel) {
+			int dot = channel.LastIndexOf('.');
+			string suffix = dot >= 0 ? channel.Substring(dot + 1).ToLowerInvariant() : "";
+			string stem = dot >= 0 ? channel.Substring(0, dot) : channel;
+			int component = suffix.StartsWith("r", StringComparison.Ordinal) ? 0
+				: suffix.StartsWith("g", StringComparison.Ordinal) ? 1
+				: suffix.StartsWith("b", StringComparison.Ordinal) ? 2
+				: suffix.StartsWith("a", StringComparison.Ordinal) ? 3 : 0;
+			int rank = 0;
+			int i = stem.Length - 1;
+			int mul = 1;
+			while (i >= 0 && char.IsDigit(stem[i])) {
+				rank += (stem[i] - '0') * mul;
+				mul *= 10;
+				i--;
+			}
+			return rank * 4 + component;
+		}
+
+		static int CountIdsInPixels(byte[] pixels, int width, int height, List<string> fileChannels, List<int> rankChannels, string[] hexes) {
+			if (hexes == null || rankChannels == null) return 0;
+			int channelCount = fileChannels.Count;
+			int found = 0;
+			int scanFloats = width * channelCount;
+			for (int h = 0; h < hexes.Length; h++) {
+				if (!uint.TryParse(hexes[h], System.Globalization.NumberStyles.HexNumber, null, out uint bits))
+					continue;
+				bool hit = false;
+				for (int c = 0; c < rankChannels.Count && !hit; c++) {
+					if (!IsIdChannel(fileChannels[rankChannels[c]])) continue;
+					int channel = rankChannels[c];
+					for (int y = 0; y < height && !hit; y++) {
+						int row = y * scanFloats + channel * width;
+						for (int x = 0; x < width; x++) {
+							int offset = (row + x) * 4;
+							if (BitConverter.ToUInt32(pixels, offset) == bits) {
+								hit = true;
+								break;
+							}
+						}
+					}
+				}
+				if (hit) found++;
+			}
+			return found;
+		}
+
+		static bool IsIdChannel(string channel) {
+			int dot = channel.LastIndexOf('.');
+			string suffix = dot >= 0 ? channel.Substring(dot + 1).ToLowerInvariant() : "";
+			return suffix.StartsWith("r", StringComparison.Ordinal) || suffix.StartsWith("b", StringComparison.Ordinal);
+		}
+
+		static string ReadCString(BinaryReader br) {
+			var bytes = new List<byte>();
+			while (true) {
+				byte b = br.ReadByte();
+				if (b == 0) break;
+				bytes.Add(b);
+			}
+			return Encoding.UTF8.GetString(bytes.ToArray());
+		}
 	}
 }

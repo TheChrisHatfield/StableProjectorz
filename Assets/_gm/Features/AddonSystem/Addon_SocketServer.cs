@@ -1336,7 +1336,19 @@ namespace spz {
 				string[] files = CryptomatteCapture.WriteExrs(directory);
 				var arr = new JArray();
 				for (int i = 0; i < files.Length; i++) arr.Add(files[i]);
-				return new JObject { ["success"] = true, ["files"] = arr };
+				CryptomatteExrWriter.ManifestRead read = CryptomatteExrWriter.ReadObjectManifest(files[0]);
+				if (!read.PixelsDecoded)
+					return new JObject { ["success"] = false, ["error"] = "EXR was written but its cryptomatte pixels did not read back", ["files"] = arr };
+				return new JObject {
+					["success"] = true,
+					["files"] = arr,
+					["object_name"] = read.FirstName,
+					["id_hex"] = read.FirstHex,
+					["manifest_count"] = read.NameCount,
+					["layer_count"] = read.Layers == null ? 0 : read.Layers.Length,
+					["rank_count"] = read.RankCount,
+					["ids_in_pixels"] = read.IdsFoundInPixels,
+				};
 			} catch (Exception ex) {
 				return new JObject { ["success"] = false, ["error"] = ex.Message };
 			}

@@ -105,7 +105,13 @@ def write_exr() -> None:
         _show(str((result or {}).get("error") or "EXR write failed"))
         return
     files = result.get("files") or []
-    _show(files[0] if files else "EXR written")
+    name = result.get("object_name") or ""
+    hex_id = result.get("id_hex") or ""
+    path = files[0] if files else "EXR written"
+    _show(
+        f"{name} {hex_id}  layers {result.get('layer_count')}  "
+        f"ranks {result.get('rank_count')}  ids {result.get('ids_in_pixels')}  {path}".strip()
+    )
 
 
 def preview_id() -> None:
