@@ -405,25 +405,29 @@ namespace spz {
 	        _finalPreparations_beforeGen = true;
 
 	        var inp = SD_InputPanel_UI.instance;
+	        var models = inp != null ? inp.models : null;
 
 	        // GetSelectedModel_name returns "" for disconnect placeholders (never null).
-	        if (string.IsNullOrEmpty(inp.models.selectedModel_name)){
+	        // A missing panel must clear the busy flag set above — otherwise the next Gen Art stays blocked.
+	        if (models == null || string.IsNullOrEmpty(models.selectedModel_name)){
 	            _isGeneratingWhat = Generate_RequestingWhat.nothing;
 	            _finalPreparations_beforeGen = false;
 	            // Socket may already be up while dropdown still shows only the disconnect placeholder.
 	            // OG health: black-window StatusText when truly disconnected; DisplayText when socket is up but no checkpoint yet.
-	            string msg = !Connection_MGR.is_sd_connected
-	                ? SdDisconnectPlaceholder.StatusText
-	                : !inp.models.HasValidModels
-	                    ? SdDisconnectPlaceholder.DisplayText
-	                    : "No Models detected in the Input panel. Enter PlayMode only after WebUI was launched";
-	            Viewport_StatusText.instance.ShowStatusText(msg, false, 10, progressVisibility:false);
+	            string msg = models == null
+	                ? "No Models detected in the Input panel. Enter PlayMode only after WebUI was launched"
+	                : !Connection_MGR.is_sd_connected
+	                    ? SdDisconnectPlaceholder.StatusText
+	                    : !models.HasValidModels
+	                        ? SdDisconnectPlaceholder.DisplayText
+	                        : "No Models detected in the Input panel. Enter PlayMode only after WebUI was launched";
+	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 10, progressVisibility:false);
 	            return false;//no models available. User should try clicking the refresh button next to dropdown.
 	        }
 	        if(inp.samplers?.value == null){
 	            _isGeneratingWhat = Generate_RequestingWhat.nothing;
 	            _finalPreparations_beforeGen = false;
-	            Viewport_StatusText.instance.ShowStatusText("No Samplers detected in the Input panel", false, 10, progressVisibility:false);
+	            Viewport_StatusText.instance?.ShowStatusText("No Samplers detected in the Input panel", false, 10, progressVisibility:false);
 	            return false; //no samplers available.
 	        }
 	        return true;
@@ -551,6 +555,14 @@ namespace spz {
 	        string json = result.downloadHandler.text;
 	        var settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto, };
 	        SD_txt2imgResponse response = JsonConvert.DeserializeObject<SD_txt2imgResponse>(json, settings);
+	        if (response == null){
+	            GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
+	            _latestGenData?.Complete_PendingImages(null);
+	            _isGeneratingWhat = Generate_RequestingWhat.nothing;
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                "Error: generation response was empty.", false, 8, progressVisibility:false);
+	            return;
+	        }
 
 	        // Klein: reject depth-plate false success before projection bake / success finish.
 	        // Complete_PendingImages(null) is a no-op — dispose pending GenData like interrupt.
@@ -652,8 +664,15 @@ namespace spz {
 
 
 	    bool Finish_if_ResultError( UnityWebRequest result ){
+	        if (result == null){
+	            _latestGenData?.Complete_PendingImages(null);
+	            _isGeneratingWhat = Generate_RequestingWhat.nothing;
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                "Error: generation returned no response.", false, 8, progressVisibility:false);
+	            return true;
+	        }
 	        string json = "";
-	        if(result!=null && result.downloadHandler != null){ 
+	        if(result.downloadHandler != null){ 
 	            json = result.downloadHandler.text; 
 	        }
 	        bool err =  result.result==UnityWebRequest.Result.ConnectionError 
@@ -664,7 +683,7 @@ namespace spz {
 	            json += jsonLow.Contains("cannot be multiplied") || jsonLow.Contains("server error") ?  
 	                        " ..Maybe you are mixing SDXL model with SD 1.5 Controlnet?"
 	                        : "";
-	            Viewport_StatusText.instance.ShowStatusText("Error: " + json, false, 15, progressVisibility:false);
+	            Viewport_StatusText.instance?.ShowStatusText("Error: " + json, false, 15, progressVisibility:false);
 	            _latestGenData?.Complete_PendingImages( null ); //using ? in case SD had exception
 	            _isGeneratingWhat = Generate_RequestingWhat.nothing;
 	            return true; 
