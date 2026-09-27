@@ -174,6 +174,7 @@ public sealed class CryptomatteHashContractTests {
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "CryptomatteCapture.cs"));
 		Assert.That(capture, Does.Contain("AbortArm"));
+		Assert.That(capture, Does.Contain("_lastArmedSlotCount = 0"));
 		Assert.That(capture, Does.Contain("ModelRenderers"));
 		Assert.That(capture, Does.Contain("No 3D model is loaded"));
 		Assert.That(capture, Does.Contain("GetComponent<SD_3D_Mesh>()"));

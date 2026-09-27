@@ -85,6 +85,8 @@ namespace spz {
 		public static void AbortArm() {
 			_arm = false;
 			_loopOpen = false;
+			_lastArmedSlotCount = 0;
+			_pushedSlots = null;
 			Discard();
 		}
 
