@@ -3,6 +3,7 @@ using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 
 namespace spz {
@@ -105,7 +106,7 @@ namespace spz {
 	    void DragAround_asGrabbed_maybe(){
 	        if(_currentlyGrabbedSibling != this){ return; }
 	        Vector2 cursorPos = KeyMousePenInput.cursorScreenPos();
-	        transform.position = cursorPos + _grabbed_cursorOffset;
+	        transform.position = ClampPivotToBoard(cursorPos + _grabbed_cursorOffset);
 	        _grabSensorFader?.FadeInThisFrame();
 	    }
 
@@ -124,7 +125,49 @@ namespace spz {
 	        float lerpSpeed = Time.deltaTime * _followTheGrabbed_speed * lerpFactor;
 
 	        Vector2 cursorPos = KeyMousePenInput.cursorScreenPos();
-	        transform.position = Vector3.Lerp(transform.position, cursorPos + _grabbed_cursorOffset, lerpSpeed);
+	        Vector3 target = ClampPivotToBoard(cursorPos + _grabbed_cursorOffset);
+	        transform.position = Vector3.Lerp(transform.position, target, lerpSpeed);
+	    }
+
+	    /// <summary>
+	    /// Art-list icons are reparented onto a drag canvas, so the list mask no longer holds them.
+	    /// Keep the pivot inside the list viewport (the board) while the row scrolls or the pointer slides.
+	    /// </summary>
+	    Vector3 ClampPivotToBoard(Vector2 worldPoint) {
+	        return ClampWorldPointInside(DragBoard(), worldPoint, IconHalfExtents());
+	    }
+
+	    RectTransform DragBoard() {
+	        if (_myGrid == null) return null;
+	        var scroll = _myGrid.GetComponentInParent<ScrollRect>();
+	        if (scroll != null && scroll.viewport != null) return scroll.viewport;
+	        return _myGrid.transform as RectTransform;
+	    }
+
+	    Vector2 IconHalfExtents() {
+	        if (_myRectTransf == null) return Vector2.zero;
+	        return new Vector2(
+		        Mathf.Abs(_myRectTransf.rect.width * _myRectTransf.lossyScale.x) * 0.5f,
+		        Mathf.Abs(_myRectTransf.rect.height * _myRectTransf.lossyScale.y) * 0.5f);
+	    }
+
+	    public static Vector3 ClampWorldPointInside(RectTransform board, Vector2 worldPoint, Vector2 halfExtents) {
+	        if (board == null) return new Vector3(worldPoint.x, worldPoint.y, 0f);
+	        Vector3[] corners = new Vector3[4];
+	        board.GetWorldCorners(corners);
+	        float minX = corners[0].x, maxX = corners[0].x, minY = corners[0].y, maxY = corners[0].y;
+	        for (int i = 1; i < 4; i++) {
+		        minX = Mathf.Min(minX, corners[i].x);
+		        maxX = Mathf.Max(maxX, corners[i].x);
+		        minY = Mathf.Min(minY, corners[i].y);
+		        maxY = Mathf.Max(maxY, corners[i].y);
+	        }
+	        float insetX = Mathf.Min(Mathf.Max(0f, halfExtents.x), (maxX - minX) * 0.5f);
+	        float insetY = Mathf.Min(Mathf.Max(0f, halfExtents.y), (maxY - minY) * 0.5f);
+	        return new Vector3(
+		        Mathf.Clamp(worldPoint.x, minX + insetX, maxX - insetX),
+		        Mathf.Clamp(worldPoint.y, minY + insetY, maxY - insetY),
+		        0f);
 	    }
 
 

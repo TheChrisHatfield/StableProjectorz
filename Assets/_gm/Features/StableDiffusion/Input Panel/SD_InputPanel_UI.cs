@@ -180,7 +180,20 @@ namespace spz {
 	    void Awake(){
 	        if(instance != null){ DestroyImmediate(this); return; }
 	        instance = this;
+	        ClipInputColumnToBoard();
 	        SpzUiThemeOps.ThemeChanged += ApplyThemeTokens;
+	    }
+
+	    /// <summary>
+	    /// The left SD column scrolls on itself and has no mask in the scene.
+	    /// Wheel and drag otherwise draw icons past the panel edge.
+	    /// </summary>
+	    public void ClipInputColumnToBoard() {
+	        if (_inputColumn_scrollRect == null) return;
+	        RectTransform board = _inputColumn_scrollRect.viewport != null
+		        ? _inputColumn_scrollRect.viewport
+		        : _inputColumn_scrollRect.transform as RectTransform;
+	        UiRectBoardClip.Ensure(board);
 	    }
 
 	    void OnDestroy() {

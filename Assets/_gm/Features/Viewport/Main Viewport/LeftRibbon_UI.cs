@@ -28,6 +28,7 @@ namespace spz {
 	    [SerializeField] GameObject _depthSlideOut_antiClick_surf;
 	    Color _themeAccent = Color.white;
 	    bool _lastNomadChrome;
+	    Coroutine _depthPreviewOffAfterLoadCrt;
 	    bool _lastDepthModeOn;
 	    bool _lastFinalBlurInsideOn;
 	    bool _lastWireframePressed;
@@ -106,6 +107,9 @@ namespace spz {
 	    }
 
 	    void Start(){
+	        // FOV / camera-count knobs are rotated horizontal sliders. Their icons
+	        // otherwise draw past the ribbon into the viewport while you slide them.
+	        UiRectBoardClip.EnsureSliders(transform);
 	        _toggleDepthMode_button.onValueChanged.AddListener( OnToggleDepthMode_button );
 	        _depthBlur_StepSize_slider.onValueChanged.AddListener( OnDepthStepSlider );
 	        Settings_MGR._Act_verticalRibbonsSwapped += OnSettings_ToolRibbonSwapped;
@@ -466,12 +470,12 @@ namespace spz {
 
 	        // Project load must return to textured viewport. Nomad DEP chrome + FileBrowser click-through
 	        // can leave "Black Background (SD Depth)" on — reads as black silhouette / "backwards" mesh.
-	        EnsureDepthPreviewOff();
-	        if (isActiveAndEnabled)
-	            StartCoroutine(CoEnsureDepthPreviewOffNextFrame());
+	        // One next-frame clear is not enough: the Load dialog often releases its click onto DEP
+	        // several frames later (or after IsOpen flips false).
+	        BeginEnsureDepthPreviewOffAfterLoad();
 	    }
 
-	    /// <summary>Force DEP off and UsualView (safe if already off).</summary>
+	    /// <summary>Force DEP off and UsualView (safe if already off). Also used at end of project Apply.</summary>
 	    public void EnsureDepthPreviewOff() {
 	        if (_toggleDepthMode_button != null)
 	            _toggleDepthMode_button.SetIsOnWithoutNotify(false);
@@ -480,9 +484,31 @@ namespace spz {
 	        SnapshotNomadChromeSelection();
 	    }
 
-	    IEnumerator CoEnsureDepthPreviewOffNextFrame() {
-	        yield return null;
+	    /// <summary>Sync clear now, then keep clearing across FileBrowser teardown + a few post-close frames.</summary>
+	    public void BeginEnsureDepthPreviewOffAfterLoad() {
 	        EnsureDepthPreviewOff();
+	        if (!isActiveAndEnabled) return;
+	        if (_depthPreviewOffAfterLoadCrt != null)
+	            StopCoroutine(_depthPreviewOffAfterLoadCrt);
+	        _depthPreviewOffAfterLoadCrt = StartCoroutine(CoEnsureDepthPreviewOffAfterLoad());
+	    }
+
+	    IEnumerator CoEnsureDepthPreviewOffAfterLoad() {
+	        // While the load dialog is still tearing down, keep forcing UsualView so a click-through
+	        // onto DEP cannot stick.
+	        const float maxWaitOpenSec = 2.5f;
+	        float elapsed = 0f;
+	        while (KeyMousePenInput.isFileBrowserOpen() && elapsed < maxWaitOpenSec) {
+	            EnsureDepthPreviewOff();
+	            elapsed += Time.unscaledDeltaTime;
+	            yield return null;
+	        }
+	        // Extra frames after IsOpen is false (or headless LoadProjectFromPath with no browser).
+	        for (int i = 0; i < 8; i++) {
+	            EnsureDepthPreviewOff();
+	            yield return null;
+	        }
+	        _depthPreviewOffAfterLoadCrt = null;
 	    }
 
 	}

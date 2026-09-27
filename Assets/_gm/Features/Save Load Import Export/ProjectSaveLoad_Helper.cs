@@ -369,6 +369,10 @@ namespace spz {
 
 	            Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 
+	            // End-of-apply clear: Load() already started a multi-frame DEP suppress, but re-assert here
+	            // after all other UI Load paths so nothing left Depth preview as a black silhouette.
+	            LeftRibbon_UI.instance?.BeginEnsureDepthPreviewOffAfterLoad();
+
 	            // Same as SaveProj: so GetProjectDataDirOrSession / SPZ GO exchange use this project, not a prior save or session folder.
 	            _last_saveFilepath = spzFilepath;
 	            LastProjectLoadSucceeded = meshLoadOk;
