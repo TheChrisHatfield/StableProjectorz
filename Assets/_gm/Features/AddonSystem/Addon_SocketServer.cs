@@ -1060,6 +1060,7 @@ namespace spz {
 				"spz.cmd.cryptomatte_id",
 				"spz.cmd.cryptomatte_arm",
 				"spz.cmd.cryptomatte_status",
+				"spz.cmd.cryptomatte_preview",
 				"spz.cmd.cryptomatte_write",
 				"spz.cmd.cryptomatte_list_ids",
 				"spz.cmd.get_controlnet_unit_count", "spz.cmd.get_controlnet_unit_enabled",
@@ -1727,6 +1728,7 @@ namespace spz {
 				["camera_count"] = CryptomatteCapture.Notes.Count,
 				["view_camera_indices"] = slotArr,
 				["preview_path"] = previewPath ?? "",
+				["view_camera_index"] = CryptomatteCapture.PreviewViewCameraIndex(),
 				["object_name"] = names.Count > 0 ? names[0].ToString() : "",
 				["object_names"] = names,
 			};
@@ -1820,6 +1822,34 @@ namespace spz {
 				};
 			} catch (Exception cryptoEx) {
 				return new JObject { ["success"] = false, ["error"] = cryptoEx.Message };
+			}
+		}
+
+		static JObject CryptomattePreviewResult(JObject @params) {
+			@params ??= new JObject();
+			string dir = Path.Combine(Application.persistentDataPath, "Cryptomatte");
+			try {
+				int step = 0;
+				if (@params["step"] != null && @params["step"].Type != JTokenType.Null)
+					step = @params["step"].ToObject<int>();
+				int? cam = null;
+				if (@params["camera_index"] != null && @params["camera_index"].Type != JTokenType.Null)
+					cam = @params["camera_index"].ToObject<int>();
+				string path;
+				if (cam != null)
+					path = CryptomatteCapture.WritePreviewPng(dir, cam);
+				else if (step != 0)
+					path = CryptomatteCapture.CyclePreviewPng(dir, step);
+				else
+					path = CryptomatteCapture.WritePreviewPng(dir);
+				return new JObject {
+					["success"] = true,
+					["preview_path"] = path ?? "",
+					["view_camera_index"] = CryptomatteCapture.PreviewViewCameraIndex(),
+					["camera_count"] = CryptomatteCapture.PreviewCameraCount(),
+				};
+			} catch (Exception previewEx) {
+				return new JObject { ["success"] = false, ["error"] = previewEx.Message };
 			}
 		}
 
@@ -2367,6 +2397,8 @@ namespace spz {
 				return CryptomatteArmResult();
 			if (method == "spz.cmd.cryptomatte_status")
 				return CryptomatteStatusResult();
+			if (method == "spz.cmd.cryptomatte_preview")
+				return CryptomattePreviewResult(@params);
 			if (method == "spz.cmd.cryptomatte_write")
 				return CryptomatteWriteResult(@params);
 			if (method == "spz.cmd.cryptomatte_list_ids")

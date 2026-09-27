@@ -287,6 +287,40 @@ def preview_id() -> None:
     )
 
 
+def preview_next_cam() -> None:
+    _start_job(
+        lambda: _preview_cam_worker(1),
+        "CryptomatteSPZ-preview",
+        "Cryptomatte is already running",
+    )
+
+
+def preview_prev_cam() -> None:
+    _start_job(
+        lambda: _preview_cam_worker(-1),
+        "CryptomatteSPZ-preview",
+        "Cryptomatte is already running",
+    )
+
+
+def _preview_cam_worker(step: int) -> None:
+    try:
+        result = _rpc("spz.cmd.cryptomatte_preview", {"step": int(step)})
+        if not result or not result.get("success"):
+            _show(str((result or {}).get("error") or "Clown preview failed"), duration=8.0)
+            return
+        extra = _apply_preview(result.get("preview_path"))
+        cam = result.get("view_camera_index")
+        n = result.get("camera_count")
+        summary = f"Clown cam {cam} of {n}"
+        parts = [p for p in (extra, summary) if p]
+        _show("  ".join(parts), duration=8.0)
+    except Exception as exc:
+        _show(f"Clown preview failed: {exc}", duration=8.0)
+    finally:
+        _job_lock.release()
+
+
 def _preview_id_worker() -> None:
     try:
         name = str(_panel_value("name", "") or "").strip()
@@ -523,6 +557,8 @@ def register() -> None:
         _el["preview"] = None
         print(f"[{ADDON_ID}] preview art icon failed: {exc}")
     _panel.add_button("Preview Id", "preview_id")
+    _panel.add_button("Prev clown cam", "preview_prev_cam")
+    _panel.add_button("Next clown cam", "preview_next_cam")
     _panel.add_button("Arm Capture", "arm_capture")
     _panel.add_button("Capture Status", "capture_status")
     _panel.add_button("Write EXR", "write_exr")

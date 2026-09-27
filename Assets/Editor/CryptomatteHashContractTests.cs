@@ -89,6 +89,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("spz.cmd.cryptomatte_arm"));
 		Assert.That(socket, Does.Contain("spz.cmd.cryptomatte_write"));
 		Assert.That(socket, Does.Contain("spz.cmd.cryptomatte_list_ids"));
+		Assert.That(socket, Does.Contain("spz.cmd.cryptomatte_preview"));
 		Assert.That(socket, Does.Contain("CryptomatteListIdsResult"));
 		Assert.That(socket, Does.Contain("DefersResponseUntilCryptomattePackIdle"));
 		Assert.That(socket, Does.Contain("ProcessRequestDirect cannot wait for Arm/Write slices"));
@@ -160,6 +161,15 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(addon, Does.Contain("for i, cam_name in enumerate(cam.get(\"names\")"));
 		Assert.That(addon, Does.Contain("def register"));
 		Assert.That(addon, Does.Contain("def preview_id"));
+		Assert.That(addon, Does.Contain("def preview_next_cam"));
+		Assert.That(addon, Does.Contain("def preview_prev_cam"));
+		Assert.That(addon, Does.Contain("spz.cmd.cryptomatte_preview"));
+		Assert.That(addon, Does.Contain("Next clown cam"));
+		string cnPreview = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_ImagesDisplay.cs"));
+		Assert.That(cnPreview, Does.Contain("CryptomatteCapture.LastPreviewPath"));
+		Assert.That(cnPreview, Does.Contain("path == _cryptoPreviewPath"));
 		Assert.That(addon, Does.Contain("add_art_icon"));
 		Assert.That(addon, Does.Contain("ADDON_ID = \"CryptomatteSPZ\""));
 		Assert.That(addon, Does.Contain("ADDON_TITLE = \"SPZ Cryptomatte\""));
@@ -272,8 +282,8 @@ public sealed class CryptomatteHashContractTests {
 		string depthCam = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "Depth", "Depth_UserCamera.cs"));
-		Assert.That(depthCam, Does.Contain("OrbitCaptureHidesExtraViews"));
 		Assert.That(depthCam, Does.Contain("cryptoFullFrame"));
+		Assert.That(depthCam, Does.Contain("Quiet view only hides extra cameras"));
 		Assert.That(depthCam, Does.Contain("CryptomatteCapture.IsArmed"));
 		Assert.That(depthCam, Does.Contain("_view_camera_inParent != null"));
 		Assert.That(depthCam, Does.Contain("_view_camera_inParent.myCamera == null"));
@@ -364,6 +374,13 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("[\"warning\"]"));
 		Assert.That(socket, Does.Contain("MaybeSetPackedCameraWarning"));
 		Assert.That(capture, Does.Contain("WritePreviewPng(directory)"));
+		Assert.That(capture, Does.Contain("CyclePreviewPng"));
+		Assert.That(capture, Does.Contain("cryptomatte_preview_cam"));
+		Assert.That(capture, Does.Contain("EnsureDiskClownPreviews"));
+		Assert.That(capture, Does.Contain("PackStrategyAC6(exrPath, false)"));
+		Assert.That(capture, Does.Contain("_lastPreviewPath = src"));
+		Assert.That(socket, Does.Contain("spz.cmd.cryptomatte_preview"));
+		Assert.That(socket, Does.Contain("CryptomattePreviewResult"));
 		Assert.That(capture, Does.Contain("dir = ResolveDirectory(directory)"));
 		Assert.That(capture, Does.Contain("maxSlices = 1"));
 		Assert.That(capture, Does.Contain("WriteOneMatteExr"));

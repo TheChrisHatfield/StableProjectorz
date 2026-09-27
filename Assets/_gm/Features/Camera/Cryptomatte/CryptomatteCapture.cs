@@ -372,8 +372,12 @@ namespace spz {
 			}
 		}
 
+		static int _previewMatteIndex;
+
 		static int PreviewMatteIndex() {
 			if (_notes.Count == 0 || _notes.Count != _mattes.Count) return 0;
+			if (_previewMatteIndex >= 0 && _previewMatteIndex < _notes.Count)
+				return _previewMatteIndex;
 			int cur = UserCameras_MGR.instance != null
 				? UserCameras_MGR.instance.CurrentViewCameraIndex
 				: 0;
@@ -383,14 +387,186 @@ namespace spz {
 			return 0;
 		}
 
+		public static int PreviewCameraCount() {
+			if (_notes.Count > 0 && _notes.Count == _mattes.Count) return _notes.Count;
+			return ListDiskPreviewCamIndices(ResolveDirectory(null)).Length;
+		}
+
+		public static int PreviewViewCameraIndex() {
+			if (_notes.Count > 0 && _notes.Count == _mattes.Count) {
+				int ix = Mathf.Clamp(_previewMatteIndex, 0, _notes.Count - 1);
+				return _notes[ix].viewCameraIndex;
+			}
+			int[] cams = ListDiskPreviewCamIndices(ResolveDirectory(null));
+			if (cams.Length == 0) return -1;
+			int di = Mathf.Clamp(_previewMatteIndex, 0, cams.Length - 1);
+			return cams[di];
+		}
+
+		public static string PreviewCamPngName(int viewCameraIndex) {
+			return "cryptomatte_preview_cam" + viewCameraIndex.ToString() + ".png";
+		}
+
 		public static string WritePreviewPng(string directory) {
+			return WritePreviewPng(directory, null);
+		}
+
+		public static string WritePreviewPng(string directory, int? viewCameraIndex) {
 			if (_mattes.Count == 0 || _notes.Count != _mattes.Count)
-				throw new InvalidOperationException("No cryptomatte capture to preview");
+				return CyclePreviewFromDisk(directory, 0, viewCameraIndex);
 			directory = ResolveDirectory(directory);
 			Directory.CreateDirectory(directory);
-			int ix = PreviewMatteIndex();
-			CameraNote note = _notes[ix];
-			byte[] raw = ReadMatteBytes(_mattes[ix], note.width, note.height);
+			for (int i = 0; i < _notes.Count; i++)
+				WriteOneClownPng(directory, i);
+			int ix = 0;
+			if (viewCameraIndex != null) {
+				for (int i = 0; i < _notes.Count; i++) {
+					if (_notes[i].viewCameraIndex == viewCameraIndex.Value) { ix = i; break; }
+				}
+			} else {
+				ix = PreviewMatteIndex();
+			}
+			_previewMatteIndex = ix;
+			return PublishPreviewCopy(directory, _notes[ix].viewCameraIndex);
+		}
+
+		public static string CyclePreviewPng(string directory, int step) {
+			if (_mattes.Count > 0 && _notes.Count == _mattes.Count) {
+				directory = ResolveDirectory(directory);
+				Directory.CreateDirectory(directory);
+				for (int i = 0; i < _notes.Count; i++) {
+					string one = Path.Combine(directory, PreviewCamPngName(_notes[i].viewCameraIndex));
+					if (!File.Exists(one))
+						WriteOneClownPng(directory, i);
+				}
+				int n = _notes.Count;
+				_previewMatteIndex = Mod(_previewMatteIndex + step, n);
+				return PublishPreviewCopy(directory, _notes[_previewMatteIndex].viewCameraIndex);
+			}
+			return CyclePreviewFromDisk(directory, step, null);
+		}
+
+		static string CyclePreviewFromDisk(string directory, int step, int? viewCameraIndex) {
+			directory = ResolveDirectory(directory);
+			EnsureDiskClownPreviews(directory);
+			int[] cams = ListDiskPreviewCamIndices(directory);
+			if (cams.Length == 0)
+				throw new InvalidOperationException("No per-camera clown previews yet. Arm Capture (or Write EXR) again.");
+			int ix;
+			if (viewCameraIndex != null) {
+				ix = 0;
+				for (int i = 0; i < cams.Length; i++) {
+					if (cams[i] == viewCameraIndex.Value) { ix = i; break; }
+				}
+			} else {
+				ix = Mod(_previewMatteIndex + step, cams.Length);
+			}
+			_previewMatteIndex = ix;
+			return PublishPreviewCopy(directory, cams[ix]);
+		}
+
+		static int Mod(int v, int n) {
+			if (n <= 0) return 0;
+			int r = v % n;
+			return r < 0 ? r + n : r;
+		}
+
+		static int[] ListDiskPreviewCamIndices(string directory) {
+			if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+				return Array.Empty<int>();
+			var list = new List<int>();
+			string[] files = Directory.GetFiles(directory, "cryptomatte_preview_cam*.png");
+			for (int i = 0; i < files.Length; i++) {
+				string stem = Path.GetFileNameWithoutExtension(files[i]) ?? "";
+				const string prefix = "cryptomatte_preview_cam";
+				if (stem.Length <= prefix.Length || !stem.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+					continue;
+				if (int.TryParse(stem.Substring(prefix.Length), out int cam) && !list.Contains(cam))
+					list.Add(cam);
+			}
+			list.Sort();
+			return list.ToArray();
+		}
+
+		static int[] ListDiskExrCamIndices(string directory) {
+			if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+				return Array.Empty<int>();
+			var list = new List<int>();
+			string[] files = Directory.GetFiles(directory, "cryptomatte_cam*.exr");
+			for (int i = 0; i < files.Length; i++) {
+				int cam = ViewCameraIndexFromExrPath(files[i]);
+				if (cam >= 0 && !list.Contains(cam))
+					list.Add(cam);
+			}
+			list.Sort();
+			return list.ToArray();
+		}
+
+		static void EnsureDiskClownPreviews(string directory) {
+			if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
+				return;
+			int[] exrs = ListDiskExrCamIndices(directory);
+			for (int i = 0; i < exrs.Length; i++) {
+				int cam = exrs[i];
+				string png = Path.Combine(directory, PreviewCamPngName(cam));
+				if (File.Exists(png)) continue;
+				string exr = Path.Combine(directory, "cryptomatte_cam" + cam.ToString() + ".exr");
+				if (!File.Exists(exr)) continue;
+				try { WriteClownPngFromExr(exr, png); }
+				catch { /* leave this camera out; others still cycle */ }
+			}
+		}
+
+		static void WriteClownPngFromExr(string exrPath, string pngPath) {
+			CryptomatteExrWriter.CryptoC6 c6 = CryptomatteExrWriter.PackStrategyAC6(exrPath, false);
+			if (c6.Chw == null || c6.Width <= 0 || c6.Height <= 0 || c6.Channels < 2)
+				throw new InvalidOperationException("EXR has no rank-0 clown to preview");
+			int srcW = c6.Width;
+			int srcH = c6.Height;
+			int plane = srcW * srcH;
+			if (c6.Chw.Length < plane * 2)
+				throw new InvalidOperationException("EXR C=6 buffer is too small for clown preview");
+			int dstW = Mathf.Min(PreviewEdgePx, srcW);
+			int dstH = Mathf.Max(1, srcH * dstW / srcW);
+			var preview = new Texture2D(dstW, dstH, TextureFormat.RGB24, false);
+			try {
+			var colors = new Color32[dstW * dstH];
+			for (int y = 0; y < dstH; y++) {
+				int srcY = y * srcH / dstH;
+				for (int x = 0; x < dstW; x++) {
+					int srcX = x * srcW / dstW;
+					int p = srcY * srcW + srcX;
+					uint bits = (uint)BitConverter.ToInt32(BitConverter.GetBytes(c6.Chw[p]), 0);
+					float cov = c6.Chw[plane + p];
+					byte r = (byte)(bits & 255u);
+					byte g = (byte)((bits >> 8) & 255u);
+					byte b = (byte)((bits >> 16) & 255u);
+					if (cov <= 0f) { r = 0; g = 0; b = 0; }
+					colors[y * dstW + x] = new Color32(r, g, b, 255);
+				}
+			}
+			preview.SetPixels32(colors);
+			preview.Apply(false, false);
+			Directory.CreateDirectory(Path.GetDirectoryName(pngPath) ?? ".");
+			File.WriteAllBytes(pngPath, preview.EncodeToPNG());
+			} finally {
+				UnityEngine.Object.DestroyImmediate(preview);
+			}
+		}
+
+		static string PublishPreviewCopy(string directory, int viewCameraIndex) {
+			string src = Path.Combine(directory, PreviewCamPngName(viewCameraIndex));
+			if (!File.Exists(src))
+				throw new InvalidOperationException("No clown preview for camera " + viewCameraIndex);
+			string path = Path.Combine(directory, "cryptomatte_preview.png");
+			File.Copy(src, path, true);
+			_lastPreviewPath = src;
+			return src;
+		}
+
+		static void WriteOneClownPng(string directory, int matteIndex) {
+			CameraNote note = _notes[matteIndex];
+			byte[] raw = ReadMatteBytes(_mattes[matteIndex], note.width, note.height);
 			int srcW = note.width;
 			int srcH = note.height;
 			int stride = PixelStride(raw, srcW, srcH);
@@ -415,10 +591,8 @@ namespace spz {
 			}
 			preview.SetPixels32(colors);
 			preview.Apply(false, false);
-			string path = Path.Combine(directory, "cryptomatte_preview.png");
+			string path = Path.Combine(directory, PreviewCamPngName(note.viewCameraIndex));
 			File.WriteAllBytes(path, preview.EncodeToPNG());
-			_lastPreviewPath = path;
-			return path;
 			} finally {
 				UnityEngine.Object.DestroyImmediate(preview);
 			}
