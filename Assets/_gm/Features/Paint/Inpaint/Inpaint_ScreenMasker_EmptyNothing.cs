@@ -42,19 +42,26 @@ namespace spz {
 	        public float edgeBlur01 { get; private set; }
 
 	        public void Init(float thick, RenderTexture screenMask_fixedRes ){
+	            var cams = UserCameras_MGR.instance;
+	            var oRib = SD_WorkflowOptionsRibbon_UI.instance;
+	            if (screenMask_fixedRes == null || cams == null || cams.camTextures == null || oRib == null)
+	                return;
+	            var depthLinear = cams.camTextures._SD_depthCam_RT_R32_linear;
+	            var depthContrast = cams.camTextures._SD_depthCam_RT_R32_contrast;
+	            if (depthLinear == null || depthContrast == null) return;
+
 	            var descriptor = screenMask_fixedRes.descriptor;//A copy of the struct. Ensuring it's single chanel:
 	                descriptor.graphicsFormat = UnityEngine.Experimental.Rendering.GraphicsFormat.R8_SNorm;
 	            mask = RenderTexture.GetTemporary( descriptor );
 	            mask.enableRandomWrite = true;
 
-	            depthLinear_ref             = UserCameras_MGR.instance.camTextures._SD_depthCam_RT_R32_linear;
-	            depthNonLinear_contrast_ref = UserCameras_MGR.instance.camTextures._SD_depthCam_RT_R32_contrast;
+	            depthLinear_ref             = depthLinear;
+	            depthNonLinear_contrast_ref = depthContrast;
 
-	            edges       = RenderTexture.GetTemporary(depthNonLinear_contrast_ref.width, depthNonLinear_contrast_ref.height, depthBuffer: 0, RenderTextureFormat.R16);
-	            edgesBuffer = RenderTexture.GetTemporary(depthNonLinear_contrast_ref.width, depthNonLinear_contrast_ref.height, depthBuffer: 0, RenderTextureFormat.R16);
+	            edges       = RenderTexture.GetTemporary(depthContrast.width, depthContrast.height, depthBuffer: 0, RenderTextureFormat.R16);
+	            edgesBuffer = RenderTexture.GetTemporary(depthContrast.width, depthContrast.height, depthBuffer: 0, RenderTextureFormat.R16);
 	            edges.enableRandomWrite = true;
 	            edgesBuffer.enableRandomWrite = true;
-	            var oRib = SD_WorkflowOptionsRibbon_UI.instance;
 	            edgeThresh01 = oRib.edgeThresh;
 	            edgeThick01  = thick;
 	            edgeBlur01   = oRib.edgeBlur;
@@ -83,8 +90,14 @@ namespace spz {
 	        Alloc_ScreenMaskRT_maybe();
 
 	        var helper = new HelperArg();
+	        try {
 	        //use 0.24, same as in 'Inpaint_ScreenMasker_EmptyNothing.cs'
 	        helper.Init(thick:0.24f, _screenMaskRT_fixedRes_antiEdge);
+	        if (helper.mask == null || helper.edges == null || helper.depthLinear_ref == null)
+	            return;
+	        if (UserCameras_MGR.instance == null || TextureDilation_MGR.instance == null
+	            || SD_WorkflowOptionsRibbon_UI.instance == null || _preventBlur_ifDistanceMask == null)
+	            return;
 	        DetectEdges(helper);
 
 	        Equip_Obj_Material(objectUV_brushedColorRGBA);
@@ -119,7 +132,9 @@ namespace spz {
 	              TextureTools_SPZ.Blit(helper.edges, _screenMaskRT_fixedRes_antiEdge);
 	          }
 	        #endif
-	        helper.Dispose();
+	        } finally {
+	            helper.Dispose();
+	        }
 	    }
 
 	    public int _preview = 0;

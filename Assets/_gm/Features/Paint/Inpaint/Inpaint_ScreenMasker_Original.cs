@@ -66,18 +66,25 @@ namespace spz {
 	        public float edgeBlur01 { get; private set; }
 
 	        public void Init( Args_MakeScreenMask arg, RenderTexture screenMask_fixedRes ){
+	            var cams = UserCameras_MGR.instance;
+	            if (arg == null || screenMask_fixedRes == null || cams == null || cams.camTextures == null)
+	                return;
+	            var depthLinear = cams.camTextures._SD_depthCam_RT_R32_linear;
+	            var depthContrast = cams.camTextures._SD_depthCam_RT_R32_contrast;
+	            if (depthLinear == null || depthContrast == null) return;
+
 	            //we always have this texture, because we'll output into it even if not doing edgeDetect:
 	            var descriptor = screenMask_fixedRes.descriptor;//A copy of the struct. Ensure it's single chanel, to hold dot product:
 	                descriptor.graphicsFormat = UnityEngine.Experimental.Rendering.GraphicsFormat.R8_SNorm;
 	            mask = RenderTexture.GetTemporary( descriptor );
 	            mask.enableRandomWrite = true;
 
-	            depthLinear_ref             = UserCameras_MGR.instance.camTextures._SD_depthCam_RT_R32_linear;
-	            depthNonLinear_contrast_ref = UserCameras_MGR.instance.camTextures._SD_depthCam_RT_R32_contrast;
+	            depthLinear_ref             = depthLinear;
+	            depthNonLinear_contrast_ref = depthContrast;
 
 	            if (!arg.detectEdges){ return; }
-	            edges       = RenderTexture.GetTemporary(depthNonLinear_contrast_ref.width, depthNonLinear_contrast_ref.height, depthBuffer: 0, RenderTextureFormat.R16);
-	            edgesBuffer = RenderTexture.GetTemporary(depthNonLinear_contrast_ref.width, depthNonLinear_contrast_ref.height, depthBuffer: 0, RenderTextureFormat.R16);
+	            edges       = RenderTexture.GetTemporary(depthContrast.width, depthContrast.height, depthBuffer: 0, RenderTextureFormat.R16);
+	            edgesBuffer = RenderTexture.GetTemporary(depthContrast.width, depthContrast.height, depthBuffer: 0, RenderTextureFormat.R16);
 	            edges.enableRandomWrite = true;
 	            edgesBuffer.enableRandomWrite = true;
 	            edgeThresh01 = arg.edgeThresh01;
@@ -109,7 +116,12 @@ namespace spz {
 	        Alloc_ScreenMaskRT_maybe();
 
 	        var helper = new HelperArg();
+	        try {
+	        if (arg == null) return;
 	        helper.Init(arg, _screenMaskRT_fixedRes_antiEdge);
+	        if (helper.mask == null || helper.depthLinear_ref == null) return;
+	        if (UserCameras_MGR.instance == null || TextureDilation_MGR.instance == null || _preventBlur_ifDistanceMask == null)
+	            return;
 	        DetectEdges_maybe(helper);
 
 	        Equip_Obj_Material(arg, objectUV_brushedColorRGBA);
@@ -132,8 +144,9 @@ namespace spz {
 
 	        AntiEdge_and_FinalResults(arg, helper);
 	        Final_Dilate_and_Erode();
-
-	        helper.Dispose();
+	        } finally {
+	            helper.Dispose();
+	        }
 	    }
 
 
@@ -151,6 +164,8 @@ namespace spz {
 	    Args_MakeScreenMask makeMaskArg(){
 	        var optRib   = SD_WorkflowOptionsRibbon_UI.instance;
 	        var toolsRib = WorkflowRibbon_UI.instance;
+	        if (optRib == null || toolsRib == null || Inpaint_MaskPainter.instance == null || ArtBG_IconsUI_List.instance == null)
+	            return null;
 	        bool hasBrushedMask = Inpaint_MaskPainter.instance.isPaintMaskEmpty==false;
 	        bool hasBackground  = ArtBG_IconsUI_List.instance.hasBackground(considerGradientColors:true);
 	        bool isMode_Img2Img  = toolsRib.isMode_using_img2img();
