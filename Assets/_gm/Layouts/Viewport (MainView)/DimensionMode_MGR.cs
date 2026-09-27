@@ -363,11 +363,11 @@ namespace spz {
 	        // Mask / radial Filled dials must keep authored sprites (same litmus as ApplyRoundedControlSprite).
 	        if (SpzUiThemeOps.IsUiMaskGraphic(img) || img.type == Image.Type.Filled)
 	            return;
-	        // Unselected discs used plain control_bg and disappeared into panel charcoal; lift them and
-	        // keep the active chip bright (text_primary) so SD/3D/UV/BG stay obvious.
+	        // Keep the global Nomad palette dark — only lift idle SD/3D/UV/BG discs slightly so they
+	        // read against panel charcoal (do not brighten control_bg app-wide).
 	        Color fill = selected
-	            ? Color.Lerp(t.textPrimary, t.accent, 0.06f)
-	            : Color.Lerp(t.controlBg, t.textPrimary, 0.18f);
+	            ? Color.Lerp(t.controlBg, t.accent, 0.22f)
+	            : Color.Lerp(t.controlBg, t.textPrimary, 0.22f);
 	        SpzUiThemeOps.ApplyBoundChromeGraphic(img, fill);
 	        var tag = img.GetComponent<SpzUiThemeRoundedControl>();
 	        if (tag == null) {
