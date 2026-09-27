@@ -28,13 +28,14 @@ namespace spz {
 	    public static Action<Trellis_ImageSlot> _Act_onMirrorButton;
 
 	    public bool has_image()
-	        => _image.visibleTexture_ref != null;
+	        => _image != null && _image.visibleTexture_ref != null;
 
 	    public Texture visibleTexture_ref 
-	        => _image.visibleTexture_ref;
+	        => _image != null ? _image.visibleTexture_ref : null;
     
 
 	    public string image_as_base64(){
+	        if (_image == null) return "";
 	        RenderTexture as_rt = _image.visibleTexture_ref as RenderTexture;
 	        Texture2D as_2D    = _image.visibleTexture_ref as Texture2D;
 	        if(as_rt != null){
@@ -48,17 +49,19 @@ namespace spz {
 
 
 	    public void SwapWithNewImage(Texture2D tex_takeOwnership){
+	        if (_image == null) return;
 	        // MODIF check if we may pass ownership, or if GenData was made for this imported image
 	        _image.gameObject.SetActive(true);
-	        _cover_go.SetActive(false);
+	        if (_cover_go != null) _cover_go.SetActive(false);
 	        _image.RemoveLatestTexture_ifExists();
 	        _image.ShowTexture_takeOwnership( tex_takeOwnership, 0, isGenerated:false, CameraTexType.Nothing);
 	    }
 
 	    public void DisposeTheImage(){
+	        if (_image == null) return;
 	        _image.RemoveLatestTexture_ifExists();
 	        _image.gameObject.SetActive(false);
-	        _cover_go.SetActive(true);
+	        if (_cover_go != null) _cover_go.SetActive(true);
 	    }
 
 	    public void DestroySelf(){
@@ -68,6 +71,7 @@ namespace spz {
 
 
 	    void OnImageButton(int buttonIx){
+	        if (Images_ImportHelper.instance == null) return;
 	        Images_ImportHelper.instance.ImportCustomImageButton( GenerationData_Kind.SD_Backgrounds, 
 	                                                              allow_multipleFiles:_isMultiImage, 
 	                                                              OnImportedImage, OnImportedFail );
@@ -75,7 +79,9 @@ namespace spz {
 
 	    void OnImportedImage( GenerationData_Kind kind,  Dictionary<Texture2D,UDIM_Sector> images ){
 	        //don't show the texture yet, let the callback reciever (our owner) decide where to put it.
+	        if (images == null) return;
 	        foreach (var kvp in images){
+	            if (kvp.Key == null) continue;
 	            _Act_OnImageFile?.Invoke(this,kvp.Key);
 	        }
 	    }
@@ -96,7 +102,7 @@ namespace spz {
 	        FileBrowser.SetDefaultFilter("png");
 
 	        FileBrowser.ShowSaveDialog((paths) => {
-	            if(paths.Length == 0) return;
+	            if (paths == null || paths.Length == 0 || string.IsNullOrWhiteSpace(paths[0])) return;
 	            if (!has_image()) return;
 	            string filepath = paths[0];
 
