@@ -2095,11 +2095,29 @@ namespace spz {
 		/// Cryptomatte is a Comfy C=6/EXR tap on any slot. CustomFile does not open a picker.
 		/// </summary>
 		public bool SetControlNetWhatToSend(int unitIndex, string what) {
+			return SetControlNetWhatToSend(unitIndex, what, out _);
+		}
+
+		public bool SetControlNetWhatToSend(int unitIndex, string what, out string error) {
+			error = null;
 			var unit = GetControlNetUnit(unitIndex);
-			if (unit == null || string.IsNullOrWhiteSpace(what)) return false;
-			if (!Enum.TryParse(typeof(WhatImageToSend_CTRLNET), what.Trim(), true, out object parsed) || parsed == null)
+			if (unit == null) {
+				error = "unit_index out of range";
 				return false;
-			return unit.TrySetWhatImageToSend((WhatImageToSend_CTRLNET)parsed, allowOpenFileDialog: false);
+			}
+			if (string.IsNullOrWhiteSpace(what)) {
+				error = "what_to_send is empty";
+				return false;
+			}
+			if (!Enum.TryParse(typeof(WhatImageToSend_CTRLNET), what.Trim(), true, out object parsed) || parsed == null) {
+				error = "what_to_send must be None|Depth|Normals|VertexColors|ContentCam|CustomFile|Cryptomatte";
+				return false;
+			}
+			if (!unit.TrySetWhatImageToSend((WhatImageToSend_CTRLNET)parsed, allowOpenFileDialog: false)) {
+				error = "Failed to set what_to_send=" + what.Trim();
+				return false;
+			}
+			return true;
 		}
 		
 		// ============================================

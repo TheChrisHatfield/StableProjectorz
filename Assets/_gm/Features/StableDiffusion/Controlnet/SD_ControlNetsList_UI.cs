@@ -437,7 +437,9 @@ namespace spz {
 	    /// One Cryptomatte tap (any of the 5 slots) fans N camera EXRs into packs 1..6.
 	    /// </summary>
 	    public void AppendCryptomatteSlotRoutes(SD_GenRequestArgs_byproducts intermediates) {
-	        if (intermediates == null || _controlNet_units == null) return;
+	        if (intermediates == null) return;
+	        intermediates.cryptomatteSlots = null;
+	        if (_controlNet_units == null) return;
 	        var donors = new List<CryptomatteSlotRoute>();
 	        for (int i = 0; i < _controlNet_units.Count; ++i) {
 	            var unit = _controlNet_units[i];

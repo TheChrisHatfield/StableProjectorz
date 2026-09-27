@@ -129,6 +129,7 @@ public sealed class AgentBridgeAddonContractTests {
 		Assert.That(proto, Does.Contain("PROTOCOL_VERSION = 2"));
 		string socket = File.ReadAllText(RepoPath("Assets", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs"));
 		Assert.That(socket, Does.Contain("public JObject ProcessRequestDirect"));
+		Assert.That(socket, Does.Contain("ProcessRequestDirect cannot wait for Arm/Write slices"));
 	}
 
 	[Test]

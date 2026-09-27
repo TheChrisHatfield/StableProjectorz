@@ -42,6 +42,11 @@ public sealed class ControlNetCryptomatteSlotRouteContractTests {
 		Assert.That(list, Does.Contain("WrittenExrFilesStillOnDisk"));
 		Assert.That(list, Does.Contain("ArmKleinStructureIntentWithoutWipingCryptomatte"));
 		Assert.That(list, Does.Contain("only the first"));
+		Assert.That(list, Does.Contain("intermediates.cryptomatteSlots = null"));
+		string fast = Read("Assets", "_gm", "Features", "AddonSystem", "FastPath_API.cs");
+		Assert.That(fast, Does.Contain("unit_index out of range"));
+		string sl = Read("Assets", "_gm", "Features", "Save Load Import Export", "SerializationObjects.cs");
+		Assert.That(sl, Does.Contain("List<CryptomatteSlotRoute> cryptomatteSlots"));
 		string payloads = Read("Assets", "_gm", "Features", "StableDiffusion", "Serialization", "SD_JSON_Payloads.cs");
 		Assert.That(payloads, Does.Contain("class CryptomatteSlotRoute"));
 		Assert.That(payloads, Does.Contain("MaxPacksOnOneNode = 6"));

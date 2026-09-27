@@ -256,6 +256,7 @@ namespace spz {
 	    public string vertexColors;
 	    public string screenSpaceMask_WE;//filepath with extensions (with anti-Edge)
 	    public string screenSpaceMask_NE;//filepath with extensions (No anti-Edge)
+	    public List<CryptomatteSlotRoute> cryptomatteSlots;
 	}
 
 

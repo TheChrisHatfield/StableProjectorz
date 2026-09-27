@@ -451,6 +451,11 @@ namespace spz {
 	            ProjectSaveLoad_Helper.Save_Tex2D_To_DataFolder(screenSpaceMask_WE_disposableTex, spz.filepath_dataDir, pathInDataFolder);
 	            saveLoad.screenSpaceMask_WE = pathInDataFolder;
 	        }
+	        if (cryptomatteSlots != null && cryptomatteSlots.Count > 0) {
+	            saveLoad.cryptomatteSlots = new List<CryptomatteSlotRoute>(cryptomatteSlots.Count);
+	            for (int i = 0; i < cryptomatteSlots.Count; i++)
+	                saveLoad.cryptomatteSlots.Add(cryptomatteSlots[i]?.Clone());
+	        }
 	        return saveLoad;
 	    }
 
@@ -473,6 +478,12 @@ namespace spz {
 
 	        vertexColors_disposableTex = ProjectSaveLoad_Helper.Load_Texture2D_from_DataFolder(spz.filepath_dataDir, byproductsSL.vertexColors,
 	                                                                                         r8g8b8a8, r8g8b8a8);
+	        cryptomatteSlots = null;
+	        if (byproductsSL.cryptomatteSlots != null && byproductsSL.cryptomatteSlots.Count > 0) {
+	            cryptomatteSlots = new List<CryptomatteSlotRoute>(byproductsSL.cryptomatteSlots.Count);
+	            for (int i = 0; i < byproductsSL.cryptomatteSlots.Count; i++)
+	                cryptomatteSlots.Add(byproductsSL.cryptomatteSlots[i]?.Clone());
+	        }
 	    }
 	}
 

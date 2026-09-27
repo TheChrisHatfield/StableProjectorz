@@ -1027,6 +1027,17 @@ namespace spz {
 			if (string.IsNullOrEmpty(method)) {
 				return CreateErrorResponse(-32600, "Invalid Request", null);
 			}
+
+			if (DefersResponseUntilCryptomattePackIdle(method)) {
+				return new JObject {
+					["jsonrpc"] = "2.0",
+					["result"] = new JObject {
+						["success"] = false,
+						["deferred"] = true,
+						["error"] = method + " needs the sliced pack waiter (TCP JSON-RPC or HTTP ExecuteJsonRpcSync). ProcessRequestDirect cannot wait for Arm/Write slices.",
+					}
+				};
+			}
 			
 			return ExecuteCommand(method, @params);
 		}
@@ -3207,9 +3218,11 @@ namespace spz {
 					case "spz.cmd.set_controlnet_unit_what_to_send":
 						unitIdx = @params["unit_index"]?.ToObject<int>() ?? 0;
 						string whatSet = @params["what_to_send"]?.ToString() ?? "";
-						result["success"] = fastPath.SetControlNetWhatToSend(unitIdx, whatSet);
+						result["success"] = fastPath.SetControlNetWhatToSend(unitIdx, whatSet, out string whatErr);
 						if (!(bool)result["success"])
-							result["error"] = "what_to_send must be None|Depth|Normals|VertexColors|ContentCam|CustomFile";
+							result["error"] = string.IsNullOrEmpty(whatErr)
+								? "what_to_send must be None|Depth|Normals|VertexColors|ContentCam|CustomFile|Cryptomatte"
+								: whatErr;
 						break;
 						
 					case "spz.cmd.set_mesh_positions":

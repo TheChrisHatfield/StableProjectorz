@@ -91,6 +91,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("spz.cmd.cryptomatte_list_ids"));
 		Assert.That(socket, Does.Contain("CryptomatteListIdsResult"));
 		Assert.That(socket, Does.Contain("DefersResponseUntilCryptomattePackIdle"));
+		Assert.That(socket, Does.Contain("ProcessRequestDirect cannot wait for Arm/Write slices"));
 		Assert.That(socket, Does.Contain("BeginCommandAndRespondWhenCryptomattePackIdle"));
 		Assert.That(socket, Does.Contain("CoCryptomatteWrite"));
 		Assert.That(socket, Does.Contain("CoCryptomatteListIds"));
