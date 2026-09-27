@@ -47,6 +47,22 @@ namespace spz {
 			return origin.IndexOf(":7860", StringComparison.Ordinal) >= 0;
 		}
 
+		public static string SanitizeCryptoModelPath(string modelPath) {
+			if (string.IsNullOrEmpty(modelPath)) return "";
+			string p = modelPath.Trim();
+			if (string.Equals(p, "none", StringComparison.OrdinalIgnoreCase)) return "";
+			string low = p.Replace('\\', '/').ToLowerInvariant();
+			string file = Path.GetFileName(low);
+			if (file.EndsWith(".pth", StringComparison.Ordinal)
+			    || file.Contains("control_v1")
+			    || file.Contains("fun-control")
+			    || file.Contains("union-pro")
+			    || file.Contains("t2iadapter")
+			    || (low.Contains("/controlnet/") && (file.Contains("union") || file.Contains("canny") || file.Contains("depth"))))
+				return "";
+			return p;
+		}
+
 		public static string ComfyCheckpointName(string selectedModelName) {
 			if (string.IsNullOrEmpty(selectedModelName)) return "";
 			return Path.GetFileName(selectedModelName.Replace('\\', '/'));
@@ -248,6 +264,7 @@ namespace spz {
 			float end = first.endPercent;
 			string modelPath = first.modelPath ?? "";
 			if (string.Equals(modelPath, "none", StringComparison.OrdinalIgnoreCase)) modelPath = "";
+			modelPath = SanitizeCryptoModelPath(modelPath);
 
 			JObject graph = BuildApiPrompt(exrs, prompt, neg, ckpt, modelPath, w, h, steps, seed, strength, start, end, depthName);
 			string promptId = null;
@@ -355,6 +372,7 @@ namespace spz {
 								if (cand is JArray) { images = cand; break; }
 							}
 						}
+						bool completed = status != null && status.Value<bool?>("completed") == true;
 						if (images is JArray arr && arr.Count > 0) {
 							var im = arr[0] as JObject;
 							string fn = im?.Value<string>("filename");
@@ -373,6 +391,10 @@ namespace spz {
 									yield break;
 								}
 							}
+						}
+						if (completed) {
+							onErr?.Invoke("Comfy job completed with no SaveImage output.");
+							yield break;
 						}
 					}
 				}

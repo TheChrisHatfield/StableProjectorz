@@ -29,6 +29,7 @@ public sealed class CryptomatteComfyApplyContractTests {
 		Assert.That(helper, Does.Contain("!_applyTxt2imgFromCryptomatteComfy && RejectKleinDepthLikeResult"));
 		Assert.That(helper, Does.Contain("CryptomatteComfyApply.EnsureDepthTex"));
 		string list = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "SD_ControlNetsList_UI.cs");
+		Assert.That(list, Does.Contain("HasActivatedCryptomatteTap"));
 		int nullUnits = list.IndexOf("if (_controlNet_units == null){", StringComparison.Ordinal);
 		Assert.That(nullUnits, Is.GreaterThan(0));
 		string early = list.Substring(nullUnits, 280);
@@ -62,6 +63,11 @@ public sealed class CryptomatteComfyApplyContractTests {
 		Assert.That(CryptomatteComfyApply.AlignLatent(8), Is.EqualTo(64));
 		Assert.That(CryptomatteComfyApply.ComfyCheckpointName(@"C:\models\flux1-dev.safetensors"),
 			Is.EqualTo("flux1-dev.safetensors"));
+		Assert.That(CryptomatteComfyApply.SanitizeCryptoModelPath("none"), Is.EqualTo(""));
+		Assert.That(CryptomatteComfyApply.SanitizeCryptoModelPath("control_v11f1p_sd15_depth.pth"), Is.EqualTo(""));
+		Assert.That(CryptomatteComfyApply.SanitizeCryptoModelPath("FLUX.1-dev-ControlNet-Union-Pro.safetensors"), Is.EqualTo(""));
+		Assert.That(CryptomatteComfyApply.SanitizeCryptoModelPath(@"F:\models\flux-controlnet\crypto-cn\final"),
+			Does.Contain("crypto-cn"));
 		Assert.That(CryptomatteComfyApply.DescribePromptFailure(JObject.Parse(
 			@"{""node_errors"":{""1"":{""errors"":[{""message"":""missing""}]}}}")), Does.Contain("node_errors"));
 		Assert.That(CryptomatteComfyApply.DescribePromptFailure(JObject.Parse(@"{""prompt_id"":""abc""}")), Is.Null);
