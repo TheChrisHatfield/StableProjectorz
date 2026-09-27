@@ -591,7 +591,7 @@ namespace spz {
 					sched.BeginRestoreTick(dt);
 					float start = Time.realtimeSinceStartup;
 					try {
-						Update_callbacks_MGR.content_depthRender.Invoke();
+						CryptomatteCapture.InvokeArmedDepth();
 					} catch (Exception ex) {
 						done(CryptomatteArmFail(ex.Message));
 						yield break;
@@ -1662,7 +1662,15 @@ namespace spz {
 			JObject prepErr = CryptomatteArmPrepareKeepLock();
 			if (prepErr != null) return prepErr;
 			try {
-				Update_callbacks_MGR.content_depthRender.Invoke();
+				int n = Mathf.Max(1, CryptomatteCapture.LastArmedSlotCount);
+				CryptomatteCapture.BeginSlicedArm(n);
+				for (int s = 0; s < n; s++) {
+					CryptomatteCapture.SetArmSlice(s);
+					int[] slice = CryptomatteCapture.ArmedViewCameraSlots();
+					if (slice != null && slice.Length > 0)
+						CryptomatteCapture.FocusArmSliceCamera(slice[0]);
+					CryptomatteCapture.InvokeArmedDepth();
+				}
 			} catch (Exception ex) {
 				return CryptomatteArmFail(ex.Message);
 			} finally {

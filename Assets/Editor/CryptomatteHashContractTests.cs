@@ -101,6 +101,12 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("CryptomatteArmPrepareKeepLock"));
 		Assert.That(socket, Does.Contain("BeginSlicedArm"));
 		Assert.That(socket, Does.Contain("SetArmSlice"));
+		Assert.That(socket, Does.Contain("InvokeArmedDepth"));
+		string capture = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "CryptomatteCapture.cs"));
+		Assert.That(capture, Does.Contain("InvokeArmedDepth"));
+		Assert.That(capture, Does.Contain("if (!_arm || !_depthTick) return"));
 		Assert.That(socket, Does.Contain("FocusArmSliceCamera"));
 		Assert.That(socket, Does.Contain("TrySetCurrentViewCameraIndex(restoreView)"));
 		Assert.That(socket, Does.Contain("TrySetTextInputByLabel"));
@@ -175,9 +181,6 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(shader, Does.Not.Contain("UNITY_MATRIX_MVP"));
 		Assert.That(shader, Does.Not.Contain("UNITY_MATRIX_VP"));
 		Assert.That(shader, Does.Not.Contain("Upgrade NOTE"));
-		string capture = File.ReadAllText(Path.Combine(
-			Directory.GetCurrentDirectory(),
-			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "CryptomatteCapture.cs"));
 		Assert.That(capture, Does.Contain("SD_3D_Mesh"));
 		Assert.That(socket, Does.Contain("cameraParams"));
 		Assert.That(socket, Does.Contain("CameraTexType.DepthUserCamera"));

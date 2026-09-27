@@ -108,6 +108,7 @@ namespace spz {
 		static int _armSlice;
 		static int _armSliceCount;
 		static bool _armSliced;
+		static bool _depthTick;
 
 		public static int SkippedEmptyCameras => _skippedEmpty;
 		public static int UnreachableViewCameras => _unreachableSlots;
@@ -128,8 +129,19 @@ namespace spz {
 			_armSliceCount = 0;
 		}
 
+		public static void InvokeArmedDepth() {
+			if (Update_callbacks_MGR.content_depthRender == null)
+				throw new InvalidOperationException("Depth cameras are not ready");
+			_depthTick = true;
+			try {
+				Update_callbacks_MGR.content_depthRender.Invoke();
+			} finally {
+				_depthTick = false;
+			}
+		}
+
 		public static void BeginDepthLoop() {
-			if (!_arm) return;
+			if (!_arm || !_depthTick) return;
 			_loopOpen = true;
 			bool first = !_armSliced || _armSlice == 0;
 			if (first) {
@@ -160,6 +172,7 @@ namespace spz {
 		public static void AbortArm() {
 			_arm = false;
 			_loopOpen = false;
+			_depthTick = false;
 			_lastArmedSlotCount = 0;
 			ClearSlicedArm();
 			Discard();
