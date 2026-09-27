@@ -224,24 +224,31 @@ namespace spz {
 
 	    //box that encapsulates all mesh renderers.
 	    public Bounds GetTotalBounds_ofSelectedMeshes(){
-	        if (selectedMeshes.Count == 0){ return new Bounds(); }
-
-	        Bounds bounds = selectedMeshes[0].bounds;
-	        for (int i=1; i<selectedMeshes.Count; ++i){
-	            bounds.Encapsulate(selectedMeshes[i].bounds);
+	        if (selectedMeshes == null) return new Bounds();
+	        Bounds bounds = default;
+	        bool have = false;
+	        for (int i = 0; i < selectedMeshes.Count; ++i) {
+	            var m = selectedMeshes[i];
+	            if (m == null) continue;
+	            if (!have) { bounds = m.bounds; have = true; }
+	            else bounds.Encapsulate(m.bounds);
 	        }
-	        return bounds;
+	        return have ? bounds : new Bounds();
 	    }
 
 	    //box that encapsulates every loaded mesh (whole scene), regardless of selection.
 	    public Bounds GetTotalBounds_ofAllMeshes(){
-	        if (meshes.Count == 0){ return new Bounds(); }
+	        if (meshes == null || meshes.Count == 0){ return new Bounds(); }
 
-	        Bounds bounds = meshes[0].bounds;
-	        for (int i=1; i<meshes.Count; ++i){
-	            bounds.Encapsulate(meshes[i].bounds);
+	        Bounds bounds = default;
+	        bool have = false;
+	        for (int i = 0; i < meshes.Count; ++i) {
+	            var m = meshes[i];
+	            if (m == null) continue;
+	            if (!have) { bounds = m.bounds; have = true; }
+	            else bounds.Encapsulate(m.bounds);
 	        }
-	        return bounds;
+	        return have ? bounds : new Bounds();
 	    }
 
 

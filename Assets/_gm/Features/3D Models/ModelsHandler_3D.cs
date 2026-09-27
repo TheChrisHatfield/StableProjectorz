@@ -243,7 +243,11 @@ namespace spz {
 	        Act_onImportComplete?.Invoke(isSuccess, loadedRoot);
 	        if(!isSuccess){ return; }
          
-	        o3d.meshes.ForEach(sm => sm.TryChange_SelectionStatus(true, out bool isSuccessOut, isDeselectOthers:false));
+	        for (int i = 0; i < o3d.meshes.Count; i++) {
+	            var sm = o3d.meshes[i];
+	            if (sm != null)
+	                sm.TryChange_SelectionStatus(true, out bool isSuccessOut, isDeselectOthers:false);
+	        }
 
 	        Act_onImported?.Invoke(o3d.currModelRootGO);
 	    }
@@ -498,10 +502,12 @@ namespace spz {
 
 	        spz.modelsHandler3D.selectedMeshes = new List<ushort>();
 	        foreach (SD_3D_Mesh m in o3d.selectedMeshes){
+	            if (m == null) continue;
 	            spz.modelsHandler3D.selectedMeshes.Add( m.unique_id );
 	        }
 	        spz.modelsHandler3D.meshes = new List<SD_3D_Mesh_SL>();
 	        for(int i=0; i<o3d.meshes.Count; ++i){
+	            if (o3d.meshes[i] == null) continue;
 	            var meshSL = new SD_3D_Mesh_SL();
 	            o3d.meshes[i].Save( meshSL );
 	            spz.modelsHandler3D.meshes.Add(meshSL);

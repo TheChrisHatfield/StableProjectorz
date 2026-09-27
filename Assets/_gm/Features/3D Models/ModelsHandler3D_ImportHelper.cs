@@ -201,7 +201,11 @@ namespace spz {
 	        Viewport_StatusText.instance?.ShowStatusText($"Scanning UVs. Progress: {progress01}", false, 2.5f, false);
 	        if(progress01<1.0){ return; }
         
-	        o3d.meshes.ForEach(sm => sm.TryChange_SelectionStatus(true, out bool isSuccess));
+	        for (int i = 0; i < o3d.meshes.Count; i++) {
+	            var sm = o3d.meshes[i];
+	            if (sm != null)
+	                sm.TryChange_SelectionStatus(true, out bool isSuccess);
+	        }
         
 	        // Capture before OnImportComplete() nulls _modelsHandler_SL. Project restore already has
 	        // ART/UV/AO gens from JSON; pulling Assimp material maps would add a white albedo overlay
@@ -296,19 +300,26 @@ namespace spz {
 			        UnityEngine.Debug.LogWarning("[ModelsHandler3D_ImportHelper] ProjectLoad: mesh SL count mismatch at i=" + i);
 			        break;
 		        }
+	            SD_3D_Mesh mesh = o3d.meshes[i];
 	            SD_3D_Mesh_SL sl = _modelsHandler_SL.meshes[i];
-	            o3d.meshes[i].Load( sl );
-	            o3d.meshID_to_mesh.Add( sl.unique_id, o3d.meshes[i] );//we cleared above, so re-add with a new ID.
+	            if (mesh == null || sl == null) continue;
+	            mesh.Load( sl );
+	            o3d.meshID_to_mesh[sl.unique_id] = mesh;
 	        }
 
-	        HashSet<ushort> selectedMeshesId = new HashSet<ushort>(_modelsHandler_SL.selectedMeshes );
+	        var savedSelection = _modelsHandler_SL.selectedMeshes;
+	        HashSet<ushort> selectedMeshesId = savedSelection != null
+	            ? new HashSet<ushort>(savedSelection)
+	            : new HashSet<ushort>();
 	        for(int i=0; i<o3d.meshes.Count; ++i){
-	            bool isSelect =  selectedMeshesId.Contains( o3d.meshes[i].unique_id );
+	            SD_3D_Mesh mesh = o3d.meshes[i];
+	            if (mesh == null) continue;
+	            bool isSelect = selectedMeshesId.Contains( mesh.unique_id );
 	            bool success;
 	            //invokes callbacks etc:
 	            o3d.meshes[i].TryChange_SelectionStatus( isSELECT:isSelect, out success,  
 	                                                     isDeselectOthers:false, preventDeselect_ifLast:true);
-	            if(!isSelect){ o3d.nonSelectedMeshes.Add(o3d.meshes[i]);  }
+	            if(!isSelect){ o3d.nonSelectedMeshes.Add(mesh);  }
 	        }
 
 	        // Restore model facing. Import/fit left the root at identity; a legacy project (null euler)

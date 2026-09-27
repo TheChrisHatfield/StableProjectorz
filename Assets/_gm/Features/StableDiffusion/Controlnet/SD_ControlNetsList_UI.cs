@@ -722,7 +722,13 @@ namespace spz {
 	        EnsureExact_num_CTRLnets( wantedUnits, instantDestroy_excess:true );
 
 	        DEBUG_FetchInfo(8, _controlNet_units.Count.ToString());
-	        _controlNet_units.ForEach(u => u.OnRefresh_WebuiInfo_Complete());
+	        if (_controlNet_units != null) {
+	            for (int i = 0; i < _controlNet_units.Count; i++) {
+	                var u = _controlNet_units[i];
+	                if (u != null)
+	                    u.OnRefresh_WebuiInfo_Complete();
+	            }
+	        }
 	    }
 
 
