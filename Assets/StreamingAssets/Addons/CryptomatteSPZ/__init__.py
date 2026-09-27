@@ -197,6 +197,7 @@ def _write_exr_worker() -> None:
             "save_npy": _toggle_on("save_npy", True),
             "npy_prefix": str(_panel_value("npy_prefix", "crypto_pack_c6") or "crypto_pack_c6").strip(),
             "id_normalize": _choice("id_normalize", _ID_NORMALIZE, "uint32_to_unit"),
+            "L": _slider_int("L", 3),
         }
         if directory:
             params["directory"] = directory
@@ -276,34 +277,55 @@ _ID_NORMALIZE = ["uint32_to_unit", "raw_float"]
 
 def _choice(key: str, options: list, default: str) -> str:
     val = _panel_value(key, None)
-    if isinstance(val, str) and val in options:
-        return val
+    if val is None:
+        return default
+    if isinstance(val, str):
+        s = val.strip()
+        if s == "":
+            return default
+        if s in options:
+            return s
+        val = s
     try:
         ix = int(val)
         if 0 <= ix < len(options):
             return options[ix]
     except (TypeError, ValueError):
         pass
-    return default
+    raise ValueError(f"{key} must be one of {options}")
 
 
 def _toggle_on(key: str, default: bool) -> bool:
     val = _panel_value(key, default)
+    if val is None:
+        return default
     if isinstance(val, bool):
         return val
     if isinstance(val, (int, float)):
         return bool(val)
     if isinstance(val, str):
-        return val.strip().lower() in ("1", "true", "on", "yes")
+        s = val.strip().lower()
+        if s == "":
+            return default
+        if s in ("1", "true", "on", "yes"):
+            return True
+        if s in ("0", "false", "off", "no"):
+            return False
+        raise ValueError(f"{key} must be true or false")
     return default
 
 
 def _slider_int(key: str, default: int) -> int:
     val = _panel_value(key, default)
-    try:
-        return int(round(float(val)))
-    except (TypeError, ValueError):
+    if val is None:
         return default
+    try:
+        n = int(round(float(val)))
+    except (TypeError, ValueError):
+        raise ValueError("L is locked to 3")
+    if n != 3:
+        raise ValueError("L is locked to 3")
+    return n
 
 
 def _set_id_list(text: str) -> None:

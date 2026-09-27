@@ -378,6 +378,20 @@ namespace spz {
 		}
 
 		public static ManifestRead ReadObjectManifest(string path, bool scanPixels) {
+			DecodedExr decoded = DecodeExr(path, scanPixels);
+			return ManifestFromDecoded(decoded);
+		}
+
+		struct DecodedExr {
+			public Dictionary<string, byte[]> Attrs;
+			public List<string> Channels;
+			public int Width;
+			public int Height;
+			public byte[] Pixels;
+			public bool Decoded;
+		}
+
+		static DecodedExr DecodeExr(string path, bool scanPixels) {
 			if (string.IsNullOrEmpty(path) || !File.Exists(path))
 				throw new FileNotFoundException("cryptomatte EXR is missing", path);
 			using (var file = File.OpenRead(path))
@@ -395,28 +409,11 @@ namespace spz {
 					int size = br.ReadInt32();
 					attrs[name] = br.ReadBytes(size);
 				}
-				var layers = ReadLayers(attrs);
-				LayerRead objectLayer = new LayerRead();
-				bool foundObject = false;
-				for (int i = 0; i < layers.Count; i++) {
-					if (layers[i].Name.IndexOf("CryptoObject", StringComparison.Ordinal) < 0) continue;
-					objectLayer = layers[i];
-					foundObject = true;
-					break;
-				}
-				if (!foundObject)
-					throw new InvalidDataException("object cryptomatte header is missing");
-				if (objectLayer.Names == null || objectLayer.Names.Length == 0)
-					throw new InvalidDataException("object manifest is empty");
 				if (!attrs.TryGetValue("dataWindow", out byte[] box) || box.Length < 16)
 					throw new InvalidDataException("dataWindow is missing");
 				if (!attrs.TryGetValue("channels", out byte[] chlist))
 					throw new InvalidDataException("channel list is missing");
 				List<string> fileChannels = ReadChlist(chlist);
-				bool hasCombined = false;
-				for (int c = 0; c < fileChannels.Count; c++) {
-					if (fileChannels[c] == "ViewLayer.Combined.R") { hasCombined = true; break; }
-				}
 				int width = BitConverter.ToInt32(box, 8) - BitConverter.ToInt32(box, 0) + 1;
 				int height = BitConverter.ToInt32(box, 12) - BitConverter.ToInt32(box, 4) + 1;
 				byte[] pixels = null;
@@ -425,36 +422,70 @@ namespace spz {
 					pixels = ReadZipPixels(file, br, width, height, fileChannels.Count);
 					decoded = pixels != null && pixels.Length == width * height * fileChannels.Count * 4;
 				}
-				for (int i = 0; i < layers.Count; i++) {
-					LayerRead layer = layers[i];
-					List<int> rankChannels = RankChannels(fileChannels, layer.Name);
-					layer.RankCount = rankChannels.Count / 4;
-					if (decoded) {
-						layer.IdsFoundInPixels = CountIdsInPixels(pixels, width, height, fileChannels, rankChannels, layer.Hexes);
-						HashSet<uint> seen;
-						CountPixelIdStats(pixels, width, height, fileChannels, rankChannels, layer.Hexes, out layer.UniqueIdCount, out layer.LeftoverIdCount, out seen);
-						layer.NamesInPixels = NamesSeenInPixels(layer.Names, layer.Hexes, seen);
-					}
-					layers[i] = layer;
-					if (layer.Name == objectLayer.Name) objectLayer = layer;
-				}
-				string[] inPixels = objectLayer.NamesInPixels ?? new string[0];
-				string firstName = inPixels.Length > 0 ? inPixels[0] : (objectLayer.Names.Length > 0 ? objectLayer.Names[0] : "");
-				return new ManifestRead {
-					LayerName = objectLayer.Name,
-					FirstName = firstName,
-					FirstHex = HexForName(objectLayer.Names, objectLayer.Hexes, firstName),
-					NameCount = objectLayer.Names.Length,
-					RankCount = objectLayer.RankCount,
-					IdsFoundInPixels = objectLayer.IdsFoundInPixels,
-					UniqueIdCount = objectLayer.UniqueIdCount,
-					LeftoverIdCount = objectLayer.LeftoverIdCount,
-					NamesInPixels = inPixels,
-					PixelsDecoded = scanPixels ? decoded : true,
-					HasCombined = hasCombined,
-					Layers = layers.ToArray(),
+				return new DecodedExr {
+					Attrs = attrs,
+					Channels = fileChannels,
+					Width = width,
+					Height = height,
+					Pixels = pixels,
+					Decoded = decoded,
 				};
 			}
+		}
+
+		static ManifestRead ManifestFromDecoded(DecodedExr decoded) {
+			var layers = ReadLayers(decoded.Attrs);
+			LayerRead objectLayer = new LayerRead();
+			bool foundObject = false;
+			for (int i = 0; i < layers.Count; i++) {
+				if (layers[i].Name.IndexOf("CryptoObject", StringComparison.Ordinal) < 0) continue;
+				objectLayer = layers[i];
+				foundObject = true;
+				break;
+			}
+			if (!foundObject)
+				throw new InvalidDataException("object cryptomatte header is missing");
+			if (objectLayer.Names == null || objectLayer.Names.Length == 0)
+				throw new InvalidDataException("object manifest is empty");
+			bool hasCombined = false;
+			for (int c = 0; c < decoded.Channels.Count; c++) {
+				if (decoded.Channels[c] == "ViewLayer.Combined.R") { hasCombined = true; break; }
+			}
+			for (int i = 0; i < layers.Count; i++) {
+				LayerRead layer = layers[i];
+				List<int> rankChannels = RankChannels(decoded.Channels, layer.Name);
+				layer.RankCount = rankChannels.Count / 4;
+				if (decoded.Decoded) {
+					layer.IdsFoundInPixels = CountIdsInPixels(decoded.Pixels, decoded.Width, decoded.Height, decoded.Channels, rankChannels, layer.Hexes);
+					HashSet<uint> seen;
+					CountPixelIdStats(decoded.Pixels, decoded.Width, decoded.Height, decoded.Channels, rankChannels, layer.Hexes, out layer.UniqueIdCount, out layer.LeftoverIdCount, out seen);
+					layer.NamesInPixels = NamesSeenInPixels(layer.Names, layer.Hexes, seen);
+				}
+				layers[i] = layer;
+				if (layer.Name == objectLayer.Name) objectLayer = layer;
+			}
+			string[] inPixels = objectLayer.NamesInPixels ?? new string[0];
+			string firstName = inPixels.Length > 0 ? inPixels[0] : (objectLayer.Names.Length > 0 ? objectLayer.Names[0] : "");
+			return new ManifestRead {
+				LayerName = objectLayer.Name,
+				FirstName = firstName,
+				FirstHex = HexForName(objectLayer.Names, objectLayer.Hexes, firstName),
+				NameCount = objectLayer.Names.Length,
+				RankCount = objectLayer.RankCount,
+				IdsFoundInPixels = objectLayer.IdsFoundInPixels,
+				UniqueIdCount = objectLayer.UniqueIdCount,
+				LeftoverIdCount = objectLayer.LeftoverIdCount,
+				NamesInPixels = inPixels,
+				PixelsDecoded = decoded.Decoded,
+				HasCombined = hasCombined,
+				Layers = layers.ToArray(),
+			};
+		}
+
+		public static void ReadObjectAndPackC6(string path, bool normalizeId, out ManifestRead read, out CryptoC6 c6) {
+			DecodedExr decoded = DecodeExr(path, true);
+			read = ManifestFromDecoded(decoded);
+			c6 = PackFromDecoded(decoded, normalizeId);
 		}
 
 		/// <summary>
@@ -481,61 +512,46 @@ namespace spz {
 		};
 
 		public static CryptoC6 PackStrategyAC6(string path, bool normalizeId) {
-			if (string.IsNullOrEmpty(path) || !File.Exists(path))
-				throw new FileNotFoundException("cryptomatte EXR is missing", path);
-			using (var file = File.OpenRead(path))
-			using (var br = new BinaryReader(file)) {
-				if (br.ReadInt32() != 20000630)
-					throw new InvalidDataException("not an OpenEXR file");
-				int version = br.ReadInt32();
-				if ((version & 0x1000) != 0)
-					throw new InvalidDataException("multipart EXR is not this reader; cryptomatte is on part 0");
-				var attrs = new Dictionary<string, byte[]>();
-				while (true) {
-					string name = ReadCString(br);
-					if (name.Length == 0) break;
-					ReadCString(br);
-					int size = br.ReadInt32();
-					attrs[name] = br.ReadBytes(size);
+			DecodedExr decoded = DecodeExr(path, true);
+			return PackFromDecoded(decoded, normalizeId);
+		}
+
+		static CryptoC6 PackFromDecoded(DecodedExr decoded, bool normalizeId) {
+			if (!decoded.Decoded || decoded.Pixels == null)
+				throw new InvalidDataException("CoCo-style pixel decode failed");
+			List<string> fileChannels = decoded.Channels;
+			int width = decoded.Width;
+			int height = decoded.Height;
+			byte[] pixels = decoded.Pixels;
+			if (pixels.Length != width * height * fileChannels.Count * 4)
+				throw new InvalidDataException("CoCo-style pixel decode failed");
+			int plane = width * height;
+			var chw = new float[6 * plane];
+			float cov0 = 0f;
+			for (int rank = 0; rank < 3; rank++) {
+				int idCh = FindChannel(fileChannels, StrategyAIdChannels[rank]);
+				int covCh = FindChannel(fileChannels, StrategyACovChannels[rank]);
+				if (idCh < 0 || covCh < 0)
+					throw new InvalidDataException("Strategy A C=6 rank " + rank + " channels are missing");
+				CopyChannel(pixels, width, height, fileChannels.Count, idCh, chw, rank * 2 * plane);
+				CopyChannel(pixels, width, height, fileChannels.Count, covCh, chw, (rank * 2 + 1) * plane);
+				if (normalizeId)
+					NormalizeUint32ToUnit(chw, rank * 2 * plane, plane);
+				if (rank == 0) {
+					int covOff = plane;
+					for (int i = 0; i < plane; i++) cov0 += chw[covOff + i];
 				}
-				if (!attrs.TryGetValue("dataWindow", out byte[] box) || box.Length < 16)
-					throw new InvalidDataException("dataWindow is missing");
-				if (!attrs.TryGetValue("channels", out byte[] chlist))
-					throw new InvalidDataException("channel list is missing");
-				List<string> fileChannels = ReadChlist(chlist);
-				int width = BitConverter.ToInt32(box, 8) - BitConverter.ToInt32(box, 0) + 1;
-				int height = BitConverter.ToInt32(box, 12) - BitConverter.ToInt32(box, 4) + 1;
-				byte[] pixels = ReadZipPixels(file, br, width, height, fileChannels.Count);
-				if (pixels == null || pixels.Length != width * height * fileChannels.Count * 4)
-					throw new InvalidDataException("CoCo-style pixel decode failed");
-				int plane = width * height;
-				var chw = new float[6 * plane];
-				float cov0 = 0f;
-				for (int rank = 0; rank < 3; rank++) {
-					int idCh = FindChannel(fileChannels, StrategyAIdChannels[rank]);
-					int covCh = FindChannel(fileChannels, StrategyACovChannels[rank]);
-					if (idCh < 0 || covCh < 0)
-						throw new InvalidDataException("Strategy A C=6 rank " + rank + " channels are missing");
-					CopyChannel(pixels, width, height, fileChannels.Count, idCh, chw, rank * 2 * plane);
-					CopyChannel(pixels, width, height, fileChannels.Count, covCh, chw, (rank * 2 + 1) * plane);
-					if (normalizeId)
-						NormalizeUint32ToUnit(chw, rank * 2 * plane, plane);
-					if (rank == 0) {
-						int covOff = plane;
-						for (int i = 0; i < plane; i++) cov0 += chw[covOff + i];
-					}
-				}
-				if (cov0 <= 0f)
-					throw new InvalidDataException("Coverage rank0 sum is 0 — cryptomatte pack looks empty");
-				return new CryptoC6 {
-					Channels = 6,
-					Height = height,
-					Width = width,
-					Chw = chw,
-					Cov0Sum = cov0,
-					Normalized = normalizeId,
-				};
 			}
+			if (cov0 <= 0f)
+				throw new InvalidDataException("Coverage rank0 sum is 0 — cryptomatte pack looks empty");
+			return new CryptoC6 {
+				Channels = 6,
+				Height = height,
+				Width = width,
+				Chw = chw,
+				Cov0Sum = cov0,
+				Normalized = normalizeId,
+			};
 		}
 
 		public static string NpyPathBesideExr(string exrPath, string npyPrefix) {
@@ -571,6 +587,61 @@ namespace spz {
 				var raw = new byte[chw.Length * 4];
 				Buffer.BlockCopy(chw, 0, raw, 0, raw.Length);
 				file.Write(raw, 0, raw.Length);
+			}
+		}
+
+		public static CryptoC6 ReadNpyCHW(string path) {
+			if (string.IsNullOrEmpty(path) || !File.Exists(path))
+				throw new FileNotFoundException("C=6 npy is missing", path);
+			using (var file = File.OpenRead(path))
+			using (var br = new BinaryReader(file)) {
+				if (br.ReadByte() != 0x93)
+					throw new InvalidDataException("npy magic is missing");
+				string magic = Encoding.ASCII.GetString(br.ReadBytes(5));
+				if (magic != "NUMPY")
+					throw new InvalidDataException("npy magic is missing");
+				int major = br.ReadByte();
+				br.ReadByte();
+				int hlen;
+				if (major == 1) hlen = br.ReadUInt16();
+				else if (major == 2) hlen = (int)br.ReadUInt32();
+				else throw new InvalidDataException("npy version is not 1 or 2");
+				if (hlen <= 0 || hlen > 65536)
+					throw new InvalidDataException("npy header is empty");
+				string header = Encoding.ASCII.GetString(br.ReadBytes(hlen));
+				if (header.IndexOf("<f4", StringComparison.Ordinal) < 0)
+					throw new InvalidDataException("npy is not little-endian float32");
+				int open = header.IndexOf('(');
+				int close = header.IndexOf(')', open);
+				if (open < 0 || close <= open)
+					throw new InvalidDataException("npy shape is missing");
+				string[] parts = header.Substring(open + 1, close - open - 1).Split(',');
+				if (parts.Length < 3)
+					throw new InvalidDataException("npy shape is not (C,H,W)");
+				int channels = Convert.ToInt32(parts[0].Trim());
+				int height = Convert.ToInt32(parts[1].Trim());
+				int width = Convert.ToInt32(parts[2].Trim());
+				if (channels != 6 || height <= 0 || width <= 0)
+					throw new InvalidDataException("npy is not C=6");
+				int count = channels * height * width;
+				byte[] raw = br.ReadBytes(checked(count * 4));
+				if (raw.Length != count * 4)
+					throw new InvalidDataException("npy payload is truncated");
+				var chw = new float[count];
+				Buffer.BlockCopy(raw, 0, chw, 0, raw.Length);
+				float cov0 = 0f;
+				int plane = height * width;
+				for (int i = 0; i < plane; i++) cov0 += chw[plane + i];
+				if (cov0 <= 0f)
+					throw new InvalidDataException("npy coverage rank0 sum is 0 — C=6 pack looks empty");
+				return new CryptoC6 {
+					Channels = 6,
+					Height = height,
+					Width = width,
+					Chw = chw,
+					Cov0Sum = cov0,
+					Normalized = false,
+				};
 			}
 		}
 

@@ -100,6 +100,9 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(addon, Does.Contain("npy_prefix"));
 		Assert.That(addon, Does.Contain("exr_file"));
 		Assert.That(addon, Does.Contain("List object IDs"));
+		Assert.That(addon, Does.Contain("raise ValueError(\"L is locked to 3\")"));
+		Assert.That(addon, Does.Contain("must be true or false"));
+		Assert.That(addon, Does.Contain("must be one of {options}"));
 		Assert.That(addon, Does.Contain("Blender objects in this matte"));
 		Assert.That(addon, Does.Contain("def register"));
 		Assert.That(addon, Does.Contain("def preview_id"));
@@ -157,7 +160,9 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(addon, Does.Contain("def _start_job"));
 		Assert.That(addon, Does.Contain("CryptomatteSPZ-write"));
 		Assert.That(addon, Does.Contain("CryptomatteSPZ-arm"));
-		Assert.That(socket, Does.Contain("ReadObjectManifest(files[i], true)"));
+		Assert.That(socket, Does.Contain("ReadObjectAndPackC6"));
+		Assert.That(socket, Does.Contain("ReadNpyCHW"));
+		Assert.That(socket, Does.Contain("CryptomatteRequireL3"));
 		Assert.That(socket, Does.Contain("EndsWith(\".exr\""));
 		Assert.That(socket, Does.Contain("CryptomatteCapture.AbortArm()"));
 		string capture = File.ReadAllText(Path.Combine(
@@ -272,6 +277,12 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(rawPack.Chw[12], Is.EqualTo(0f));
 		Assert.That(rawPack.Chw[16], Is.EqualTo(0f));
 		Assert.That(rawPack.Chw[20], Is.EqualTo(0f));
+		CryptomatteExrWriter.ManifestRead packedRead;
+		CryptomatteExrWriter.CryptoC6 once;
+		CryptomatteExrWriter.ReadObjectAndPackC6(path, true, out packedRead, out once);
+		Assert.That(packedRead.IdsFoundInPixels, Is.EqualTo(1));
+		Assert.That(once.Channels, Is.EqualTo(6));
+		Assert.That(once.Chw[0], Is.GreaterThan(0f).And.LessThan(1f));
 		var unitPack = CryptomatteExrWriter.PackStrategyAC6(path, true);
 		Assert.That(unitPack.Chw[0], Is.GreaterThan(0f).And.LessThan(1f));
 		string npy = CryptomatteExrWriter.NpyPathBesideExr(path, "crypto_pack_c6");
@@ -280,11 +291,19 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(npyBytes[0], Is.EqualTo(0x93));
 		Assert.That(System.Text.Encoding.ASCII.GetString(npyBytes, 1, 5), Is.EqualTo("NUMPY"));
 		Assert.That(npyBytes.Length, Is.GreaterThan(24 * 4));
+		var npyRound = CryptomatteExrWriter.ReadNpyCHW(npy);
+		Assert.That(npyRound.Channels, Is.EqualTo(6));
+		Assert.That(npyRound.Height, Is.EqualTo(2));
+		Assert.That(npyRound.Width, Is.EqualTo(2));
+		Assert.That(npyRound.Chw.Length, Is.EqualTo(24));
+		Assert.That(npyRound.Cov0Sum, Is.EqualTo(unitPack.Cov0Sum).Within(0.001f));
 		string socket = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs"));
 		Assert.That(socket, Does.Contain("Strategy A pack was not C=6"));
-		Assert.That(socket, Does.Contain("PackStrategyAC6"));
+		Assert.That(socket, Does.Contain("C=6 npy did not round-trip"));
+		Assert.That(socket, Does.Contain("L is locked to 3"));
+		Assert.That(socket, Does.Contain("must be true or false"));
 		string captureSrc = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "CryptomatteCapture.cs"));
