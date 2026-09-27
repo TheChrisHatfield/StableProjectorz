@@ -355,8 +355,8 @@ class _Handler(BaseHTTPRequestHandler):
                         "Data path": "CloudInferenceSPZ/forge-shim",
                         "Script path": "CloudInferenceSPZ/forge-shim",
                         "Config": {
-                            "control_net_unit_count": 3,
-                            "control_net_max_models_num": 3,
+                            "control_net_unit_count": 5,
+                            "control_net_max_models_num": 5,
                             "control_net_model_cache_size": 1,
                         },
                     },

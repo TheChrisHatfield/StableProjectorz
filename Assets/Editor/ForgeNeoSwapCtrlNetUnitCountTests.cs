@@ -69,6 +69,35 @@ public sealed class ForgeNeoSwapCtrlNetUnitCountTests {
 	}
 
 	[Test]
+	public void ResolveWanted_CapsAtForgeSliderMax() {
+		Assert.That(SD_ControlNetsList_UI.MaxControlNetUnitCount, Is.EqualTo(10));
+		Assert.That(SD_ControlNetsList_UI.ResolveWantedUnitCount(hostCount: 12, userMinimum: 5), Is.EqualTo(10));
+		Assert.That(SD_ControlNetsList_UI.ClampControlNetUnitCount(14), Is.EqualTo(10));
+	}
+
+	[Test]
+	public void RaiseForgeConfig_SetsStockThreeToFive_AndCapsAboveTen() {
+		string raised = SD_ControlNetsList_UI.RaiseForgeConfigUnitCount(
+			"{ \"control_net_unit_count\": 3 }", out bool changed);
+		Assert.That(changed, Is.True);
+		Assert.That(raised, Does.Contain("\"control_net_unit_count\": 5"));
+
+		string kept = SD_ControlNetsList_UI.RaiseForgeConfigUnitCount(
+			"{ \"control_net_unit_count\": 8 }", out bool keptChanged);
+		Assert.That(keptChanged, Is.False);
+
+		string capped = SD_ControlNetsList_UI.RaiseForgeConfigUnitCount(
+			"{ \"control_net_unit_count\": 12, \"control_net_max_models_num\": 12 }", out bool capChanged);
+		Assert.That(capChanged, Is.True);
+		Assert.That(capped, Does.Contain("\"control_net_unit_count\": 10"));
+		Assert.That(capped, Does.Contain("\"control_net_max_models_num\": 10"));
+
+		string junk = SD_ControlNetsList_UI.RaiseForgeConfigUnitCount("{ not json", out bool junkChanged);
+		Assert.That(junkChanged, Is.False);
+		Assert.That(junk, Is.EqualTo("{ not json"));
+	}
+
+	[Test]
 	public void ResolveWanted_TreatsNegativesAsZero() {
 		Assert.That(SD_ControlNetsList_UI.ResolveWantedUnitCount(hostCount: -1, userMinimum: -4), Is.EqualTo(0));
 	}
@@ -81,7 +110,8 @@ public sealed class ForgeNeoSwapCtrlNetUnitCountTests {
 		string src = System.IO.File.ReadAllText(path);
 		Assert.That(src, Does.Contain("AddUserControlNetSlot"));
 		Assert.That(src, Does.Contain("ResolveWantedUnitCount(num_ctrlnetUnits, _userMinimumUnitCount)"));
-		Assert.That(src, Does.Contain("_userMinimumUnitCount = unitsSL.Count"));
+		Assert.That(src, Does.Contain("ClampControlNetUnitCount(unitsSL.Count)"));
+		Assert.That(src, Does.Contain("MaxControlNetUnitCount"));
 		Assert.That(src, Does.Contain("_userMinimumUnitCount = DefaultDisplayedControlNetUnitCount"));
 		Assert.That(src, Does.Contain("AddControlNetSlotButtonName"));
 
@@ -103,5 +133,11 @@ public sealed class ForgeNeoSwapCtrlNetUnitCountTests {
 		Assert.That(src, Does.Contain("ResolveCtrlNetUnitCount"));
 		Assert.That(src, Does.Contain("DefaultCtrlNetUnitCountWhenUnknown"));
 		Assert.That(src, Does.Contain("expected on Forge Neo").Or.Contain("expected on Neo"));
+
+		string launch = System.IO.Path.Combine(
+			System.IO.Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "StableDiffusion", "Webui", "Launch_WebUI_bat_File.cs");
+		string launchSrc = System.IO.File.ReadAllText(launch);
+		Assert.That(launchSrc, Does.Contain("EnsureForgeControlNetUnitCountDefault(workingDir, createIfMissing: true)"));
 	}
 }

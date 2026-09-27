@@ -47,8 +47,10 @@ namespace spz {
 	            preferredWidth: 56f,
 	            preferredHeight: -1f,
 	            expandWidth: false);
-	        if (button != null)
+	        if (button != null) {
 	            button.transform.SetAsLastSibling();
+	            button.interactable = list.numTotalUnitsExisting() < SD_ControlNetsList_UI.MaxControlNetUnitCount;
+	        }
 	    }
     
 	    void RemoveThumb_withDeadUnits(){

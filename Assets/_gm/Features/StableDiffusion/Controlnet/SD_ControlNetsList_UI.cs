@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
@@ -44,9 +45,12 @@ namespace spz {
 
 	    /// <summary>
 	    /// Slots on the Control Net tab before the user adds one or a project load replaces the floor.
-	    /// Two above Forge's usual <c>control_net_unit_count</c> of 3.
+	    /// Also the count written into Forge / Forge Neo <c>config.json</c> when that setting is missing or still at Forge's stock 3.
 	    /// </summary>
 	    public const int DefaultDisplayedControlNetUnitCount = 5;
+
+	    /// <summary>Forge's ControlNet slider maximum. The tab will not add or keep more than this.</summary>
+	    public const int MaxControlNetUnitCount = 10;
 
 	    //will be fetched from network, via API json:
 	    public CTRLnets_ModelList _models { get; private set; }  = new CTRLnets_ModelList();
@@ -436,11 +440,12 @@ namespace spz {
 	        EnsureExact_num_CTRLnets(0, instantDestroy_excess:true);
 	        //load new units:
 	        List<ControlNetUnit_SL> unitsSL = spz.controlNetUnits_panel.ctrl_units;
-	        EnsureExact_num_CTRLnets( unitsSL.Count, instantDestroy_excess:true );
+	        int loadedCount = ClampControlNetUnitCount(unitsSL.Count);
+	        EnsureExact_num_CTRLnets( loadedCount, instantDestroy_excess:true );
 	        // Saved slot count is the user's floor so the next host fetch cannot drop added units.
-	        _userMinimumUnitCount = unitsSL.Count;
+	        _userMinimumUnitCount = loadedCount;
 
-	        for (int i=0; i<unitsSL.Count; ++i){
+	        for (int i=0; i<loadedCount; ++i){
 	             _controlNet_units[i].Load(unitsSL[i], spz.filepath_dataDir);
 	        }
 	    }
@@ -472,6 +477,7 @@ namespace spz {
 	        if (_controlNet_PREFAB == null || _controlUnits_parent == null) return null;
 	        if (_controlNet_units == null)
 	            _controlNet_units = new List<ControlNetUnit_UI>();
+	        if (_controlNet_units.Count >= MaxControlNetUnitCount) return null;
 
 	        int wanted = _controlNet_units.Count + 1;
 	        _userMinimumUnitCount = Mathf.Max(_userMinimumUnitCount, wanted);
@@ -489,11 +495,60 @@ namespace spz {
 
 	    /// <summary>
 	    /// Host count is the webui/default size. User minimum keeps added slots when the host reports fewer.
+	    /// Never above <see cref="MaxControlNetUnitCount"/>.
 	    /// </summary>
 	    public static int ResolveWantedUnitCount(int hostCount, int userMinimum) {
 	        if (hostCount < 0) hostCount = 0;
 	        if (userMinimum < 0) userMinimum = 0;
-	        return Mathf.Max(hostCount, userMinimum);
+	        return ClampControlNetUnitCount(Mathf.Max(hostCount, userMinimum));
+	    }
+
+	    public static int ClampControlNetUnitCount(int count) {
+	        if (count < 0) count = 0;
+	        return Mathf.Min(count, MaxControlNetUnitCount);
+	    }
+
+	    /// <summary>
+	    /// Raise a Forge <c>config.json</c> so <c>control_net_unit_count</c> is at least
+	    /// <see cref="DefaultDisplayedControlNetUnitCount"/> and never above <see cref="MaxControlNetUnitCount"/>.
+	    /// A higher in-range value is left alone. Corrupt JSON is returned unchanged.
+	    /// </summary>
+	    public static string RaiseForgeConfigUnitCount(string json, out bool changed) {
+	        changed = false;
+	        JObject obj;
+	        if (string.IsNullOrWhiteSpace(json))
+	            obj = new JObject();
+	        else {
+	            try { obj = JObject.Parse(json); }
+	            catch { return json; }
+	        }
+
+	        bool hasUnit = TryReadConfigInt(obj, "control_net_unit_count", out int current);
+	        bool hasLegacy = TryReadConfigInt(obj, "control_net_max_models_num", out int legacy);
+	        int next = (!hasUnit || current < DefaultDisplayedControlNetUnitCount)
+	            ? DefaultDisplayedControlNetUnitCount
+	            : Mathf.Min(current, MaxControlNetUnitCount);
+	        int legacyNext = legacy;
+	        if (hasLegacy) {
+	            legacyNext = legacy < DefaultDisplayedControlNetUnitCount
+	                ? DefaultDisplayedControlNetUnitCount
+	                : Mathf.Min(legacy, MaxControlNetUnitCount);
+	        }
+	        bool unitChange = !hasUnit || current != next;
+	        bool legacyChange = hasLegacy && legacy != legacyNext;
+	        if (!unitChange && !legacyChange) return json;
+	        obj["control_net_unit_count"] = next;
+	        if (legacyChange)
+	            obj["control_net_max_models_num"] = legacyNext;
+	        changed = true;
+	        return obj.ToString(Formatting.Indented);
+	    }
+
+	    static bool TryReadConfigInt(JObject obj, string key, out int value) {
+	        value = 0;
+	        if (obj == null || obj[key] == null || obj[key].Type == JTokenType.Null) return false;
+	        try { value = obj[key].ToObject<int>(); return true; }
+	        catch { return false; }
 	    }
 
 	    /// <summary>
@@ -744,6 +799,7 @@ namespace spz {
 
 
 	    void EnsureExact_num_CTRLnets(int wantedNum, bool instantDestroy_excess){
+	        wantedNum = ClampControlNetUnitCount(wantedNum);
 	        DEBUG_EnsureCount(0);
 	        if (_controlNet_units == null)
 	            _controlNet_units = new List<ControlNetUnit_UI>();
@@ -783,8 +839,12 @@ namespace spz {
 	        }
 	        if (_controlUnits_parent == null) return;
 	        Transform add = _controlUnits_parent.Find(AddControlNetSlotButtonName);
-	        if (add != null)
+	        if (add != null) {
 	            add.SetAsLastSibling();
+	            var addButton = add.GetComponent<Button>();
+	            if (addButton != null)
+	                addButton.interactable = _controlNet_units.Count < MaxControlNetUnitCount;
+	        }
 	    }
 
 

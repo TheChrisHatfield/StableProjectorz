@@ -375,6 +375,41 @@ namespace spz {
 	    }
 
 	    /// <summary>Write the selected SD GPU device id to the Forge folder. Single programmable location: run_noQuickEdit.bat can read it with "set /p SPZ_DEVICE=&lt;spz_sd_device.txt" and "set COMMANDLINE_ARGS=--api --gpu-device-id %SPZ_DEVICE%" to use the same device when launching outside Unity.</summary>
+	    /// <summary>
+	    /// Forge and Forge Neo ship <c>control_net_unit_count</c> at 3. Raise that file to 5 before launch
+	    /// so the running host matches the Control Net tab. Values already between 5 and 10 are kept.
+	    /// </summary>
+	    public static void EnsureForgeControlNetUnitCountDefault(string forgeWorkingDir, bool createIfMissing) {
+	        if (string.IsNullOrEmpty(forgeWorkingDir)) return;
+	        bool dirExists = false;
+	        try { dirExists = Directory.Exists(forgeWorkingDir); } catch { }
+	        if (!dirExists) return;
+
+	        string webuiDir = Path.Combine(forgeWorkingDir, "webui");
+	        string webuiCfg = Path.Combine(webuiDir, "config.json");
+	        string rootCfg = Path.Combine(forgeWorkingDir, "config.json");
+	        bool wroteExisting = false;
+	        if (File.Exists(webuiCfg)) { ApplyForgeControlNetUnitCount(webuiCfg); wroteExisting = true; }
+	        if (File.Exists(rootCfg)) { ApplyForgeControlNetUnitCount(rootCfg); wroteExisting = true; }
+	        if (wroteExisting || !createIfMissing) return;
+
+	        bool webuiDirExists = false;
+	        try { webuiDirExists = Directory.Exists(webuiDir); } catch { }
+	        ApplyForgeControlNetUnitCount(webuiDirExists ? webuiCfg : rootCfg);
+	    }
+
+	    static void ApplyForgeControlNetUnitCount(string path) {
+	        try {
+	            string json = File.Exists(path) ? File.ReadAllText(path) : "";
+	            string updated = SD_ControlNetsList_UI.RaiseForgeConfigUnitCount(json, out bool changed);
+	            if (!changed) return;
+	            File.WriteAllText(path, updated);
+	            UnityEngine.Debug.Log("[LaunchWebUI] Updated control_net_unit_count in " + path);
+	        } catch (Exception e) {
+	            UnityEngine.Debug.LogWarning("[LaunchWebUI] Could not set control_net_unit_count: " + e.Message);
+	        }
+	    }
+
 	    public static void WriteSdDeviceToForgeFolder(string forgeWorkingDir, int gpuId) {
 	        if (string.IsNullOrEmpty(forgeWorkingDir) || gpuId < 0) return;
 	        try {
@@ -578,6 +613,7 @@ namespace spz {
 	        webuiFilePath = SplitLaunchPathAndExtraArgs(webuiFilePath, out string launchExtraArgs);
 	        var parent = Directory.GetParent(webuiFilePath);
 	        workingDir = parent != null ? parent.FullName : Path.GetDirectoryName(webuiFilePath) ?? "";
+	        EnsureForgeControlNetUnitCountDefault(workingDir, createIfMissing: true);
 	        // Settings (PlayerPrefs) always wins when user has set a device (>= 0). File is fallback when Settings is "default" (-1) so external .bat can set device.
 	        // Stale pins are cleared when Settings is explicitly set to -1 (see set_sdGpuDeviceId / ClearSdDeviceFromKnownWebuiFolders).
 	        int gpuId = UnityEngine.PlayerPrefs.GetInt("SD_GPU_DeviceId", -1);
