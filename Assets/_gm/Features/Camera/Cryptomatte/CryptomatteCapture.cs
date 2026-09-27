@@ -600,8 +600,25 @@ namespace spz {
 
 		public static string[] ResolveExrFiles(string requested) {
 			requested = (requested ?? "").Trim().Trim('"');
-			if (!string.IsNullOrEmpty(requested))
+			if (!string.IsNullOrEmpty(requested)) {
+				string full = Path.IsPathRooted(requested)
+					? Path.GetFullPath(requested)
+					: ResolveExrFile(requested);
+				if (Directory.Exists(full)) {
+					if (!Path.IsPathRooted(requested))
+						EnsureInsideCryptomatteRoot(full, ResolveDirectory(null));
+					string[] glob = Directory.GetFiles(full, "cryptomatte_cam*.exr");
+					var found = new List<string>();
+					if (glob != null) {
+						for (int g = 0; g < glob.Length; g++) {
+							if (!string.IsNullOrEmpty(glob[g])) found.Add(glob[g]);
+						}
+					}
+					found.Sort((a, b) => ViewCameraIndexFromExrPath(a).CompareTo(ViewCameraIndexFromExrPath(b)));
+					return found.ToArray();
+				}
 				return new[] { ResolveExrFile(requested) };
+			}
 			return WrittenExrFilesStillOnDisk();
 		}
 
@@ -663,7 +680,6 @@ namespace spz {
 
 		static int DrawRenderers(Material mat, int mask, int? cam, List<string> keys, List<string> materialKeys, List<string> assetKeys, Renderer[] renderers, Matrix4x4 clip) {
 			if (renderers == null) return 0;
-			mat.SetMatrix("_CryptoVP", clip);
 			int viewLayer = LayerMask.GetMask("Geometry", "Default", "Geometry Hidden");
 			if (viewLayer == 0) viewLayer = mask;
 			int drawn = 0;
@@ -686,6 +702,7 @@ namespace spz {
 				string key = UniqueObjectKey(keys, meshName, cam, renderer);
 				string materialKey = CryptomatteHash.ManifestKey(MaterialName(renderer), cam);
 				string assetKey = CryptomatteHash.ManifestKey(AssetName(renderer), cam);
+				mat.SetMatrix("_CryptoVP", clip);
 				mat.SetFloat("_CryptoId", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(key)));
 				mat.SetFloat("_CryptoMat", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(materialKey)));
 				mat.SetFloat("_CryptoAsset", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(assetKey)));

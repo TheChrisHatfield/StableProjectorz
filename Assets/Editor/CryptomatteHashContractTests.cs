@@ -232,6 +232,8 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("GetComponent<SD_3D_Mesh>()"));
 		Assert.That(capture, Does.Contain("UniqueObjectKey"));
 		Assert.That(capture, Does.Contain("while (keys.Contains(key))"));
+		Assert.That(capture, Does.Contain("Directory.Exists(full)"));
+		Assert.That(capture, Does.Contain("cryptomatte_cam*.exr"));
 		Assert.That(capture, Does.Contain("SetMatrix(\"_CryptoVP\""));
 		Assert.That(capture, Does.Contain("CompactMattesByViewCamera"));
 		Assert.That(capture, Does.Contain("if (!drew) continue"));
