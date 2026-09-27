@@ -61,21 +61,19 @@ def _rpc(method: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]
     return _api()._client._send_request(method, params or {})
 
 
-def _show_preview(path: Any) -> None:
+def _apply_preview(path: Any) -> str:
     if not path:
-        _show("Capture has no preview image")
-        return
+        return "No preview image."
     preview = _el.get("preview")
     if not preview:
-        _show(f"Preview saved {path}. Reload the Cryptomatte add-on to show it.")
-        return
+        return f"Preview saved {path}. Reload the Cryptomatte add-on to show it."
     try:
         ok = _panel.set_art_icon_image(preview, str(path))
     except Exception as exc:
-        _show(f"Preview failed: {exc}")
-        return
+        return f"Preview failed: {exc}"
     if not ok:
-        _show(f"Preview failed to load {path}")
+        return f"Preview failed to load {path}"
+    return ""
 
 
 def arm_capture() -> None:
@@ -87,8 +85,9 @@ def arm_capture() -> None:
     if not result or not result.get("success"):
         _show(str((result or {}).get("error") or "Arm failed"))
         return
-    _show_preview(result.get("preview_path"))
-    _show(f"Cryptomatte captured {result.get('camera_count')} camera(s)")
+    extra = _apply_preview(result.get("preview_path"))
+    captured = f"Cryptomatte captured {result.get('camera_count')} camera(s)"
+    _show(f"{extra} {captured}".strip() if extra else captured)
 
 
 def capture_status() -> None:
@@ -101,8 +100,9 @@ def capture_status() -> None:
         _show(str((result or {}).get("error") or "No cryptomatte captured yet"))
         return
     cameras = result.get("cameras") or []
+    extra = _apply_preview(result.get("preview_path"))
     if not cameras:
-        _show("No cryptomatte captured yet")
+        _show(extra or "No cryptomatte captured yet")
         return
     first = cameras[0]
     summary = (
@@ -110,8 +110,8 @@ def capture_status() -> None:
         f"{first.get('width')}x{first.get('height')} {first.get('mesh_count')} meshes"
     )
     err = result.get("error")
-    _show_preview(result.get("preview_path"))
-    _show(f"{err}. {summary}" if err else summary)
+    parts = [p for p in (err, extra, summary) if p]
+    _show(". ".join(parts))
 
 
 def write_exr() -> None:

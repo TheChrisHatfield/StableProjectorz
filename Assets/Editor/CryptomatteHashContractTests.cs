@@ -70,12 +70,22 @@ public sealed class CryptomatteHashContractTests {
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs"));
 		Assert.That(socket, Does.Contain("spz.cmd.cryptomatte_id"));
+		Assert.That(socket, Does.Contain("spz.cmd.cryptomatte_arm"));
+		Assert.That(socket, Does.Contain("spz.cmd.cryptomatte_write"));
 		Assert.That(socket, Does.Contain("CryptomatteHash.ManifestKey"));
 		string addon = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "StreamingAssets", "Addons", "CryptomatteSPZ", "__init__.py"));
 		Assert.That(addon, Does.Contain("spz.cmd.cryptomatte_id"));
+		Assert.That(addon, Does.Contain("spz.cmd.cryptomatte_arm"));
+		Assert.That(addon, Does.Contain("spz.cmd.cryptomatte_write"));
 		Assert.That(addon, Does.Contain("def register"));
 		Assert.That(addon, Does.Contain("def preview_id"));
+		Assert.That(addon, Does.Contain("add_art_icon"));
+		string shader = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "Resources", "CryptomatteId.shader"));
+		Assert.That(shader, Does.Contain("Hidden/SPZ/CryptomatteId"));
+		Assert.That(shader, Does.Contain("_CryptoId"));
 	}
 }

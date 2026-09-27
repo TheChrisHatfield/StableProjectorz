@@ -33,4 +33,5 @@ Shader "Hidden/SPZ/CryptomatteId" {
 			ENDCG
 		}
 	}
+	Fallback Off
 }
