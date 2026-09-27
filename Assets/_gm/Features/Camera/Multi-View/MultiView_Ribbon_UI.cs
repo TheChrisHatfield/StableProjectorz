@@ -43,6 +43,19 @@ namespace spz {
 	    /// <summary>Slider / orbit intent. May be greater than cameras currently drawn as columns.</summary>
 	    public int WantedNumViewCameras => _wantedNumCams;
 
+	    /// <summary>
+	    /// Traditional multi-view columns and Multi View Z share this slider.
+	    /// Blend Cams can drop <see cref="WantedNumViewCameras"/> to 1 while the slider/icon still hold N.
+	    /// </summary>
+	    public int CaptureNumViewCameras() {
+		    int n = Mathf.Max(1, _wantedNumCams);
+		    if (_numCameras_slider != null)
+			    n = Mathf.Max(n, Mathf.RoundToInt(_numCameras_slider.value));
+		    int icon = currIcon_numPovs();
+		    if (icon > n) n = icon;
+		    return Mathf.Clamp(n, 1, UserCameras_MGR.MAX_NUM_VIEW_CAMERAS);
+	    }
+
 	    // Helps to figure out which brush-mask to tweak (what we will be painting)
 	    // Even if we have 4 pov inside a generation, current camera might be #2,  but currentPovIx might be #3, etc
 	    // NOTICE 5 - sibling index because they are arranged in reversed order in hieararchy.
@@ -192,6 +205,7 @@ namespace spz {
 	    void LateUpdate(){
 	        if (UserCameras_MGR.instance == null) { return; } //scenes are probably still loading.
 	        if (ModelsHandler_3D.instance == null) { return; }
+	        if (CryptomatteCapture.IsHoldingViewCameras) { return; }
 
 	        LateUpdate_PrntHints_maybe();
 	        LateUpdate_EnsureEditPOV_Toggles();

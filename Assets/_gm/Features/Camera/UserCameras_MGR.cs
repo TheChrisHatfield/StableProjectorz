@@ -196,26 +196,23 @@ namespace spz {
 	    }
 
 	    /// <summary>
-	    /// Make an active view camera the current one (orbit / primary). Returns false if index invalid or camera inactive.
+	    /// Make a view-camera slot current without isolating the others.
+	    /// Does not require the slot to already be in the live hierarchy (cryptomatte may reparent first).
 	    /// </summary>
 	    public bool TrySetCurrentViewCameraIndex(int index) {
-		    if (index < 0 || index >= _viewCameras.Count) {
+		    if (_viewCameras == null || index < 0 || index >= _viewCameras.Count)
 			    return false;
-		    }
 		    var cam = _viewCameras[index];
-		    if (cam == null) { return false; }
+		    if (cam == null) return false;
 		    if (!cam.gameObject.activeInHierarchy && cam.gameObject.activeSelf)
 			    EnsureEnabledViewCamerasInLiveHierarchy();
-		    if (!cam.gameObject.activeInHierarchy) { return false; }
 		    _navLockedCameraIx = -1;
 		    _navLockOwner = null;
 		    SetCurrViewCamera(index);
-		    if (OrbitCaptureHidesExtraViews)
-			    SyncOrbitCaptureCameraEnabled();
+		    SyncOrbitCaptureCameraEnabled();
 		    return true;
 	    }
 
-    
 	    //even though multile ViewCameras might be on, only 1 is "Current".
 	    void SetCurrViewCamera(int ix){
 		    if (_viewCameras.Count == 0) {
@@ -506,7 +503,6 @@ namespace spz {
 			    want[ix] = true;
 		    }
 		    bool anyWanted = false;
-		    bool anyWasParked = false;
 		    for (int i = 0; i < _viewCameras.Count; i++) {
 			    var vc = _viewCameras[i];
 			    if (vc == null) continue;
@@ -514,7 +510,6 @@ namespace spz {
 			    restore.parent[i] = vc.transform.parent;
 			    if (!want[i]) continue;
 			    anyWanted = true;
-			    if (!vc.gameObject.activeInHierarchy) anyWasParked = true;
 		    }
 		    if (!anyWanted) return false;
 		    for (int i = 0; i < _viewCameras.Count; i++) {
@@ -522,15 +517,17 @@ namespace spz {
 			    ToggleViewCamera(i, want[i], doCallback: false);
 		    }
 		    EnsureEnabledViewCamerasInLiveHierarchy();
-		    if (slots.Length > 1 && (restore.orbitHide || anyWasParked)) {
-			    OrbitCaptureHidesExtraViews = true;
-			    SyncOrbitCaptureCameraEnabled();
-		    }
 		    for (int s = 0; s < slots.Length; s++) {
 			    int ix = slots[s];
 			    if (ix < 0 || ix >= _viewCameras.Count) continue;
 			    var live = _viewCameras[ix];
-			    if (live == null || !live.gameObject.activeInHierarchy) {
+			    if (live == null) continue;
+			    if (!live.gameObject.activeInHierarchy && _noEditMode_enabledGO != null) {
+				    live.transform.SetParent(_noEditMode_enabledGO.transform, worldPositionStays: true);
+				    if (!live.gameObject.activeSelf)
+					    live.gameObject.SetActive(true);
+			    }
+			    if (!live.gameObject.activeInHierarchy) {
 				    EndCryptomatteViewCapture(restore);
 				    restore = null;
 				    return false;

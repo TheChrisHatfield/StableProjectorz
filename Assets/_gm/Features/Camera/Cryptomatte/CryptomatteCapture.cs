@@ -808,6 +808,7 @@ namespace spz {
 		static int _lastArmedSlotCount;
 
 		public static int LastArmedSlotCount => _lastArmedSlotCount;
+		public static bool IsHoldingViewCameras => _viewCaptureRestore != null;
 
 		public static int[] ArmedViewCameraSlots() {
 			if (_armSliced && _pushedSlots != null && _pushedSlots.Length > 0) {
@@ -819,53 +820,44 @@ namespace spz {
 		}
 
 		/// <summary>
-		/// View-camera slots for cryptomatte / content-depth: Multi View Z orbit extras,
-		/// traditional multi-view columns, then generation / Blend Cams POV lists.
-		/// Does not scan scene Camera components.
+		/// View-camera slots for cryptomatte: the Multi View slider (traditional columns
+		/// and Multi View Z) plus any extra POVs already on. Does not scan scene Cameras.
 		/// </summary>
 		public static int[] CaptureViewCameraSlots() {
 			var mgr = UserCameras_MGR.instance;
 			if (mgr == null) return new[] { 0 };
 			int cap = Mathf.Min(mgr.GetViewCameraCount(), MaxCameras);
-			var slots = new List<int>();
-			if (UserCameras_MGR.OrbitCaptureHidesExtraViews) {
-				AddActiveSelf(mgr, cap, slots);
-				if (slots.Count > 1) return slots.ToArray();
+			if (cap <= 0) return new[] { 0 };
+			int n = 1;
+			var ribbon = MultiView_Ribbon_UI.instance;
+			int wanted = ribbon != null
+				? Mathf.Max(ribbon.WantedNumViewCameras, ribbon.CaptureNumViewCameras())
+				: 0;
+			if (wanted > n) n = wanted;
+			int live = mgr.numActiveViewCameras();
+			if (live > n) n = live;
+			int highestOn = -1;
+			for (int i = 0; i < cap; i++) {
+				View_UserCamera view = mgr.GetViewCamera(i);
+				if (view != null && view.gameObject.activeSelf) highestOn = i;
 			}
-			AddActiveInHierarchy(mgr, cap, slots);
-			if (slots.Count > 1) return slots.ToArray();
+			if (highestOn + 1 > n) n = highestOn + 1;
 			var gen = Art2D_IconsUI_List.instance?._mainSelectedIcon?._genData;
-			if (gen?.povInfos?.povs != null && gen.povInfos.numEnabled > 1) {
-				AddEnabledPovs(gen.povInfos.povs, cap, slots, mgr);
-				if (slots.Count > 1) return slots.ToArray();
+			if (gen?.povInfos?.povs != null) {
+				int povs = CountEnabledPovs(gen.povInfos.povs);
+				if (povs > n) n = povs;
 			}
 			IReadOnlyList<CameraPovInfo> before = mgr.PovInfosBeforeEditMode;
-			if (mgr.HasParkedViewCameras() && CountEnabledPovs(before) > 1) {
-				AddEnabledPovs(before, cap, slots, mgr);
-				if (slots.Count > 1) return slots.ToArray();
+			if (mgr.HasParkedViewCameras()) {
+				int parked = CountEnabledPovs(before);
+				if (parked > n) n = parked;
 			}
-			int wanted = MultiView_Ribbon_UI.instance != null ? MultiView_Ribbon_UI.instance.WantedNumViewCameras : 0;
-			if (wanted > 1) {
-				slots.Clear();
-				int n = Mathf.Min(wanted, cap);
-				for (int i = 0; i < n; i++) {
-					if (SlotHasDepthCam(mgr, i)) slots.Add(i);
-				}
-				if (slots.Count > 0) return slots.ToArray();
+			n = Mathf.Clamp(n, 1, cap);
+			var slots = new List<int>();
+			for (int i = 0; i < n; i++) {
+				if (mgr.GetViewCamera(i) != null) slots.Add(i);
 			}
-			if (slots.Count == 0) AddActiveInHierarchy(mgr, cap, slots);
-			if (slots.Count == 0) AddActiveSelf(mgr, cap, slots);
-			if (slots.Count == 0) {
-				int ix = mgr.CurrentViewCameraIndex;
-				if (ix < 0 || !SlotHasDepthCam(mgr, ix)) ix = 0;
-				if (SlotHasDepthCam(mgr, ix)) slots.Add(ix);
-				else {
-					for (int i = 0; i < cap; i++) {
-						if (SlotHasDepthCam(mgr, i)) { slots.Add(i); break; }
-					}
-				}
-				if (slots.Count == 0) slots.Add(ix >= 0 ? ix : 0);
-			}
+			if (slots.Count == 0) slots.Add(0);
 			return slots.ToArray();
 		}
 
@@ -918,22 +910,6 @@ namespace spz {
 			return view != null && view.depthCam != null;
 		}
 
-		static void AddActiveSelf(UserCameras_MGR mgr, int cap, List<int> slots) {
-			slots.Clear();
-			for (int i = 0; i < cap; i++) {
-				View_UserCamera view = mgr.GetViewCamera(i);
-				if (view != null && view.depthCam != null && view.gameObject.activeSelf) slots.Add(i);
-			}
-		}
-
-		static void AddActiveInHierarchy(UserCameras_MGR mgr, int cap, List<int> slots) {
-			slots.Clear();
-			for (int i = 0; i < cap; i++) {
-				View_UserCamera view = mgr.GetViewCamera(i);
-				if (view != null && view.depthCam != null && view.gameObject.activeInHierarchy) slots.Add(i);
-			}
-		}
-
 		static int CountEnabledPovs(IReadOnlyList<CameraPovInfo> povs) {
 			if (povs == null) return 0;
 			int n = 0;
@@ -941,15 +917,6 @@ namespace spz {
 				if (povs[i] != null && povs[i].wasEnabled) n++;
 			}
 			return n;
-		}
-
-		static void AddEnabledPovs(IReadOnlyList<CameraPovInfo> povs, int cap, List<int> slots, UserCameras_MGR mgr) {
-			slots.Clear();
-			if (povs == null) return;
-			int n = Mathf.Min(povs.Count, cap);
-			for (int i = 0; i < n; i++) {
-				if (povs[i] != null && povs[i].wasEnabled && SlotHasDepthCam(mgr, i)) slots.Add(i);
-			}
 		}
 
 		static float[] ReadCombined(byte[] raw, int width, int height) {
@@ -997,10 +964,19 @@ namespace spz {
 		}
 
 		static Vector2 ProjectionCenter(int viewCameraIndex) {
+			if (UserCameras_MGR.OrbitCaptureHidesExtraViews)
+				return new Vector2(0.5f, 0.5f);
 			if (UserCameras_MGR.instance == null) return new Vector2(0.5f, 0.5f);
 			View_UserCamera view = UserCameras_MGR.instance.GetViewCamera(viewCameraIndex);
 			if (view == null) return new Vector2(0.5f, 0.5f);
 			return view._projectionMat_center;
+		}
+
+		public static void FocusArmSliceCamera(int slot) {
+			var mgr = UserCameras_MGR.instance;
+			if (mgr == null) return;
+			mgr.TrySetCurrentViewCameraIndex(slot);
+			Update_callbacks_MGR.cameraParams?.Invoke();
 		}
 
 		static Material Mat() {
