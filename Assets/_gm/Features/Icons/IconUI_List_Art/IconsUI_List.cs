@@ -285,15 +285,21 @@ namespace spz {
 	        foreach(var kvp in _genGUID_to_iconGroup){
 	            Guid guid = kvp.Key;
 	            ArtIconsGroup grp = kvp.Value;
-	            //can't get sibling index of IconUI becuase it might still be unparented from its square (and still flying towards it)
-	            int siblingIx = grp.chosenIcon.myDraggableScript._mySquare.transform.GetSiblingIndex();
+	            // A group can still be flying, or its icon/square can be missing when the drag ends.
+	            // Keep the guid (at the end) instead of throwing and dropping the whole reorder.
+	            int siblingIx = int.MaxValue;
+	            var square = grp != null && grp.chosenIcon != null && grp.chosenIcon.myDraggableScript != null
+	                ? grp.chosenIcon.myDraggableScript._mySquare
+	                : null;
+	            if (square != null)
+	                siblingIx = square.transform.GetSiblingIndex();
 	            indexGuidPairs.Add(new KeyValuePair<Guid, int>(guid,siblingIx));
 	        }
 	        // Sort by transform-sibling-index
 	        indexGuidPairs.Sort( (pair1,pair2) => pair1.Value.CompareTo(pair2.Value) );
 	        _genGuids_ordered_in_grid =  indexGuidPairs.Select(pair => pair.Key).ToList();
 
-	        Objects_Renderer_MGR.instance.ReRenderAll_soon();
+	        Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 	    }
 
 
