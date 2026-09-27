@@ -1292,11 +1292,19 @@ namespace spz {
 			} catch (Exception previewEx) {
 				previewError = previewEx.Message;
 			}
+			var names = new JArray();
+			string[] firstKeys = CryptomatteCapture.Notes[0].manifestKeys;
+			if (firstKeys != null) {
+				for (int k = 0; k < firstKeys.Length; k++)
+					names.Add(firstKeys[k]);
+			}
 			var result = new JObject {
 				["success"] = true,
 				["armed"] = false,
 				["camera_count"] = CryptomatteCapture.Notes.Count,
 				["preview_path"] = previewPath,
+				["object_name"] = names.Count > 0 ? names[0].ToString() : "",
+				["object_names"] = names,
 			};
 			if (!string.IsNullOrEmpty(previewError))
 				result["preview_error"] = previewError;

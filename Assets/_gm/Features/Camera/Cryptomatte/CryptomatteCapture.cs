@@ -287,6 +287,7 @@ namespace spz {
 			int viewLayer = LayerMask.GetMask("Geometry", "Default", "Geometry Hidden");
 			if (viewLayer == 0) viewLayer = mask;
 			int drawn = 0;
+			for (int pass = 0; pass < 2; pass++) {
 			for (int i = 0; i < renderers.Length; i++) {
 				Renderer renderer = renderers[i];
 				if (renderer == null) continue;
@@ -296,6 +297,8 @@ namespace spz {
 				if (renderer.GetComponentInParent<CameraOrbit_ClickPivot>() != null) continue;
 				bool inDepth = (mask & (1 << renderer.gameObject.layer)) != 0;
 				bool visible = inDepth && renderer.enabled && renderer.gameObject.activeInHierarchy;
+				if (pass == 0 && !visible) continue;
+				if (pass == 1 && visible) continue;
 				Mesh mesh = null;
 				Matrix4x4 matrix = renderer.localToWorldMatrix;
 				bool baked = false;
@@ -308,13 +311,15 @@ namespace spz {
 					if (baked) UnityEngine.Object.DestroyImmediate(mesh);
 					continue;
 				}
-				if (!visible) {
-					if (baked) UnityEngine.Object.DestroyImmediate(mesh);
-					continue;
-				}
 				string key = UniqueObjectKey(keys, meshName, cam, renderer);
 				string materialKey = CryptomatteHash.ManifestKey(MaterialName(renderer), cam);
 				string assetKey = CryptomatteHash.ManifestKey(AssetName(renderer), cam);
+				if (!visible) {
+					if (!keys.Contains(key)) keys.Add(key);
+					if (!materialKeys.Contains(materialKey)) materialKeys.Add(materialKey);
+					if (!assetKeys.Contains(assetKey)) assetKeys.Add(assetKey);
+					continue;
+				}
 				mat.SetFloat("_CryptoId", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(key)));
 				mat.SetFloat("_CryptoMat", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(materialKey)));
 				mat.SetFloat("_CryptoAsset", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(assetKey)));
@@ -333,6 +338,7 @@ namespace spz {
 				if (!keys.Contains(key)) keys.Add(key);
 				if (!materialKeys.Contains(materialKey)) materialKeys.Add(materialKey);
 				if (!assetKeys.Contains(assetKey)) assetKeys.Add(assetKey);
+			}
 			}
 			return drawn;
 		}
@@ -418,8 +424,12 @@ namespace spz {
 		}
 
 		static string MeshName(Renderer renderer, Mesh mesh) {
-			if (mesh != null && !string.IsNullOrEmpty(mesh.name) && mesh.name != "Skinned Mesh")
-				return mesh.name;
+			var mesh3d = renderer.GetComponent<SD_3D_Mesh>();
+			Mesh named = mesh;
+			if ((named == null || named.name == "Skinned Mesh") && mesh3d != null)
+				named = mesh3d._sharedMesh;
+			if (named != null && !string.IsNullOrEmpty(named.name) && named.name != "Skinned Mesh")
+				return named.name;
 			return renderer.gameObject.name;
 		}
 

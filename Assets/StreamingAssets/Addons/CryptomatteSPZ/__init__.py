@@ -108,7 +108,13 @@ def _arm_capture_worker() -> None:
             _show(str((result or {}).get("error") or "Arm failed"))
             return
         extra = _apply_preview(result.get("preview_path"))
+        first = str(result.get("object_name") or "").strip()
+        names = result.get("object_names") or []
         captured = f"Cryptomatte captured {result.get('camera_count')} camera(s)"
+        if first:
+            captured = f"{captured}  {first}"
+        if len(names) > 1:
+            captured = f"{captured}  names {len(names)}"
         preview_error = str(result.get("preview_error") or "").strip()
         parts = [p for p in (extra, preview_error, captured) if p]
         _show("  ".join(parts), duration=8.0)
@@ -133,11 +139,14 @@ def capture_status() -> None:
             _show(extra or "No cryptomatte captured yet")
             return
         first = cameras[0]
+        keys = first.get("manifest_keys") or []
         summary = (
             f"{len(cameras)} matte(s), cam {first.get('view_camera_index')} "
             f"{first.get('width')}x{first.get('height')} "
             f"{first.get('drawn_count')}/{first.get('mesh_count')} drawn"
         )
+        if keys:
+            summary = f"{keys[0]}  {summary}"
         err = result.get("error")
         parts = [p for p in (err, extra, summary) if p]
         _show(". ".join(parts))
