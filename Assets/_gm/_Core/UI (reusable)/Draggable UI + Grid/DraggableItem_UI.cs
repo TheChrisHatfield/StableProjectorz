@@ -83,7 +83,7 @@ namespace spz {
 
 
 	    bool isSquare_ofSibling(DraggableItem_GridSquare_UI square){
-	        return _squares.Contains(square);
+	        return _squares != null && _squares.Contains(square);
 	    }
 
   
@@ -96,9 +96,16 @@ namespace spz {
 	        //prevents rare bug when icon keeps following the mouse
 	        //even though users released mouse button:   (July 2024)
 	        if(_currentlyGrabbedSibling == this && !KeyMousePenInput.isLMBpressed() && !KeyMousePenInput.isRMBpressed()){
-	            var p = new PointerEventData(EventSystem.current);
-	            p.position = KeyMousePenInput.cursorScreenPos();
-	            OnDropped(p);
+	            Vector2 pos = KeyMousePenInput.cursorScreenPos();
+	            if (EventSystem.current == null) {
+	                if (!OnDroppedBelowAboveAll_maybe(pos))
+	                    OnDropped_HasHoveredSquare_maybe(pos);
+	                OnDroppped_Finish();
+	            } else {
+	                var p = new PointerEventData(EventSystem.current);
+	                p.position = pos;
+	                OnDropped(p);
+	            }
 	        }
 	    }
      
@@ -309,20 +316,27 @@ namespace spz {
 	        _myGrid.isAboveOrBelow_AllSquares( cursorPos, this, out bool isAboveAll, out bool isBelowAll);
 	        if(!isAboveAll && !isBelowAll){ return false; }
          
+	        if (_squares == null) return false;
 	        if(isAboveAll){
-	            for(int i=_squares.Count-1; i>=0; --i){ _squares[i].transform.SetAsFirstSibling();  }//in REVERSE order
+	            for(int i=_squares.Count-1; i>=0; --i){
+	                if (_squares[i] != null) _squares[i].transform.SetAsFirstSibling();
+	            }
 	        }
-	        if (isBelowAll){ 
-	            for(int i=0; i<_squares.Count; ++i){  _squares.ForEach(sq => sq.transform.SetAsLastSibling()); }//in USUAL order 
+	        if (isBelowAll){
+	            for(int i=0; i<_squares.Count; ++i){
+	                if (_squares[i] != null) _squares[i].transform.SetAsLastSibling();
+	            }
 	        }
 	        return true;
 	    }
 
 
 	    void OnDropped_HasHoveredSquare_maybe(Vector2 cursorPos){
-	        if (_hoveredSquare == null){ return;}
+	        if (_hoveredSquare == null || _squares == null){ return;}
 
-	        _squares.ForEach( sq=>sq.transform.SetAsLastSibling() );
+	        for (int i = 0; i < _squares.Count; i++) {
+	            if (_squares[i] != null) _squares[i].transform.SetAsLastSibling();
+	        }
         
 	        bool isBefore =  true;
 	        int ix;
