@@ -34,6 +34,9 @@ namespace spz {
 	    public bool isInteractable { get; set; } = true;
 	    /// <summary>True while the pointer/pen is dragging this dial (Live must not fight a size edit).</summary>
 	    public bool IsDragging => _isDragging;
+	    /// <summary>Any ribbon/workflow CircleSlider is being dragged — silo brush paint from that mouse movement.</summary>
+	    public static bool IsDraggingAny => _activeDragCount > 0;
+	    static int _activeDragCount;
 
 	    bool _isDragging = false;
 	    float _value;
@@ -68,8 +71,22 @@ namespace spz {
 	    }
 
 	    void OnDisable(){
-	        _isDragging = false;
+	        SetDragging(false);
 	        _accumulatedPointerDeltaX = 0f;
+	        _accumulatedDelta = 0f;
+	    }
+
+	    void OnDestroy(){
+	        SetDragging(false);
+	    }
+
+	    void SetDragging(bool dragging) {
+	        if (_isDragging == dragging) return;
+	        _isDragging = dragging;
+	        if (dragging)
+	            _activeDragCount++;
+	        else
+	            _activeDragCount = Mathf.Max(0, _activeDragCount - 1);
 	    }
 
 	    public void OnPointerDown(PointerEventData eventData){
@@ -78,7 +95,7 @@ namespace spz {
 	        // because some runtimes do not map tip to InputButton.Left the same way as mouse.
 	        if (eventData.button == PointerEventData.InputButton.Right || eventData.button == PointerEventData.InputButton.Middle)
 		        return;
-	        _isDragging = true;
+	        SetDragging(true);
 	        onPressedDown?.Invoke();
 	    }
 
@@ -98,20 +115,9 @@ namespace spz {
 	        if(_isDragging && isInteractable){
 	            float sensit = _sensitivity;
 	            if (_scaleAffectsSinsitiv_optional != null) sensit /= _scaleAffectsSinsitiv_optional.localScale.x;
-	            float delta;
-	            // Stylus: legacy Mouse X does not track pen; use Pen.delta (same scale as OnDrag eventData.delta * 0.01).
-	            // Skip accumulating OnDrag for the same frame to avoid double-applying identical motion.
-	            if (Pen.current != null && (Pen.current.tip.isPressed || Pen.current.eraser.isPressed))
-	            {
-		            delta = Pen.current.delta.ReadValue().x * sensit * 0.01f * _penStylusDragGain;
-		            _accumulatedPointerDeltaX = 0f;
-	            }
-	            else
-	            {
-		            delta = Calc_MouseDelta() + _accumulatedPointerDeltaX;
-		            _accumulatedPointerDeltaX = 0f;
-	            }
-	            _accumulatedDelta += delta;
+	            // Detect mouse / pen / touch each frame so drag keeps working after the pointer
+	            // leaves the small ribbon dial (legacy Input Manager mouse axis is dead here).
+	            _accumulatedDelta += ResolveHorizontalDragDelta(sensit);
 
 	            float normalizedValue = Mathf.InverseLerp(_min, _max, _value);
 	            float newNormalizedValue = normalizedValue + _accumulatedDelta * 0.01f;
@@ -129,17 +135,29 @@ namespace spz {
 	            }
 	        }
 	        if(KeyMousePenInput.isLMBreleasedThisFrame() || (_isDragging && !isInteractable)){
-	            _isDragging = false;
+	            SetDragging(false);
 	            _accumulatedDelta = 0f;
 	            _accumulatedPointerDeltaX = 0f;
 	        }
 	    }
 
-	    float Calc_MouseDelta(){
-	        float mouseMovement = Input.GetAxis("Mouse X");
-	        float sensit = _sensitivity;
-	        if (_scaleAffectsSinsitiv_optional != null) { sensit /= _scaleAffectsSinsitiv_optional.localScale.x; }
-	        return mouseMovement * sensit;
+	    /// <summary>
+	    /// Same device priority as <see cref="KeyMousePenInput.delta_while_LMBpressed"/>: pen wins,
+	    /// then mouse, then EventSystem OnDrag (touch). Mouse/pen read Input System deltas so the
+	    /// dial tracks off-widget; OnDrag is not added on those frames (would double-apply).
+	    /// </summary>
+	    float ResolveHorizontalDragDelta(float sensit) {
+	        if (Pen.current != null && (Pen.current.tip.isPressed || Pen.current.eraser.isPressed)) {
+	            _accumulatedPointerDeltaX = 0f;
+	            return Pen.current.delta.ReadValue().x * sensit * 0.01f * _penStylusDragGain;
+	        }
+	        if (Mouse.current != null && Mouse.current.leftButton.isPressed) {
+	            _accumulatedPointerDeltaX = 0f;
+	            return Mouse.current.delta.ReadValue().x * sensit * 0.01f;
+	        }
+	        float fromPointer = _accumulatedPointerDeltaX;
+	        _accumulatedPointerDeltaX = 0f;
+	        return fromPointer;
 	    }
 
 	    void SetValue(float value){
