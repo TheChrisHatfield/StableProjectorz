@@ -2,7 +2,6 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using System.Collections.Generic;
-using System.Linq;
 using System;
 using UnityEngine.EventSystems;
 
@@ -61,13 +60,18 @@ namespace spz {
 	    // NOTICE 5 - sibling index because they are arranged in reversed order in hieararchy.
 	    public int currentPovIx {
 	        get {
-	            var on = _editPOV_toggles.FirstOrDefault(t => t.isOn);
-	            return on != null ? 5 - on.transform.GetSiblingIndex() : 0;
+	            if (_editPOV_toggles == null) return 0;
+	            for (int i = 0; i < _editPOV_toggles.Count; i++) {
+	                var t = _editPOV_toggles[i];
+	                if (t != null && t.isOn)
+	                    return 5 - t.transform.GetSiblingIndex();
+	            }
+	            return 0;
 	        }
 	    }
 	    public int hoveredPovIx { get; private set; } = -1; //cursor might be hovering a pov-toggle, but not click it yet. Useful for previewing via checker-texture.
 	    public bool _isEditingMode{ get; private set; } = false;
-	    public bool _isShowGrid => _showGrid_toggle.isOn;
+	    public bool _isShowGrid => _showGrid_toggle != null && _showGrid_toggle.isOn;
 
 	    public static Action<MultiView_StartEditMode_Args> OnStartEditMode { get; set; } = null;
 	    public static Action<MultiView_StopEdit_Args> OnStop1_EditMode { get; set; } = null;
@@ -76,13 +80,17 @@ namespace spz {
 
 
 
-	    void OnCameraPlacements_Restored(GenData2D genData)
-	        =>  _wantedNumCams = genData.povInfos.numEnabled;
+	    void OnCameraPlacements_Restored(GenData2D genData) {
+	        // A missing or empty POV list must not zero the camera count. Zero turns every view camera off.
+	        if (genData == null || genData.povInfos == null || genData.povInfos.numEnabled < 1) return;
+	        _wantedNumCams = genData.povInfos.numEnabled;
+	    }
 
 
 	    void OnSlider_NumCameras(float val){
 	        int sliderNum = Mathf.RoundToInt(val);
-	        _numCams_numberText.text = sliderNum.ToString();
+	        if (_numCams_numberText != null)
+	            _numCams_numberText.text = sliderNum.ToString();
 	        _wantedNumCams = sliderNum;
 	        //DO NOT update the _prevSliderValue, it's done in LateUpdate.
 	    }
@@ -147,7 +155,7 @@ namespace spz {
 	    }
 
 	    void OnOrderPins_Button(){
-	        int numCamsSlider = Mathf.RoundToInt(_numCameras_slider.value);
+	        int numCamsSlider = _numCameras_slider != null ? Mathf.RoundToInt(_numCameras_slider.value) : 0;
 	        int numCamsIcon   = currIcon_numPovs();
 	        // OG had `int _wantedNumCams` here (shadowed field — pins never updated wanted count). Assign the field.
 	        _wantedNumCams = Mathf.Max(numCamsSlider, numCamsIcon);
@@ -156,7 +164,7 @@ namespace spz {
 	    }
 
 	    void OnWillDispose_GenerationData(GenData2D genData){
-	        int numCamsSlider = Mathf.RoundToInt(_numCameras_slider.value);
+	        int numCamsSlider = _numCameras_slider != null ? Mathf.RoundToInt(_numCameras_slider.value) : 0;
 	        int numCamsIcon = currIcon_numPovs();
 	        _wantedNumCams = Mathf.Max(numCamsSlider, numCamsIcon);
 	        _stopEdit_args = MultiView_StopEdit_Args.Nothing;
@@ -166,7 +174,8 @@ namespace spz {
 	    void OnWorkflowMode_Toggled(){
 	        //Nov 2024 Commented out, annoying:
 	        // _wantedNumCams = 1;
-	        _BlendCams_button_anim.Play(); //to catch user's attention.
+	        if (_BlendCams_button_anim != null)
+	            _BlendCams_button_anim.Play(); //to catch user's attention.
 	    }
 
 	    void OnWorkflowMode_Changed(WorkflowRibbon_CurrMode _) => OnWorkflowMode_Toggled();
@@ -176,7 +185,8 @@ namespace spz {
 	        Vector2 cursorPos = KeyMousePenInput.cursorScreenPos();
 	        bool contains = RectTransformUtility.RectangleContainsScreenPoint(transform as RectTransform, cursorPos);
 
-	        _turnMeON_ifEditingMode.SetActive(_isEditingMode);
+	        if (_turnMeON_ifEditingMode != null)
+	            _turnMeON_ifEditingMode.SetActive(_isEditingMode);
 
 	        if (_isEditingMode){
 	            bool isToggleShown(int ix) =>
@@ -192,13 +202,17 @@ namespace spz {
 	            if(Input.GetKeyDown(KeyCode.F5) && isToggleShown(4)){ _editPOV_toggles[4].isOn = true; }
 	            if(Input.GetKeyDown(KeyCode.F6) && isToggleShown(5)){ _editPOV_toggles[5].isOn = true; }
             
-	            _BlendCams_button.gameObject.SetActive(false);
-	            _blendCams_space.gameObject.SetActive(false);
+	            if (_BlendCams_button != null)
+	                _BlendCams_button.gameObject.SetActive(false);
+	            if (_blendCams_space != null)
+	                _blendCams_space.gameObject.SetActive(false);
 	        }
 	        else{//not editing mode:
 	            bool isOn =  currIcon_numPovs() > 1;
-	            _BlendCams_button.gameObject.SetActive(isOn);
-	            _blendCams_space.gameObject.SetActive(isOn);
+	            if (_BlendCams_button != null)
+	                _BlendCams_button.gameObject.SetActive(isOn);
+	            if (_blendCams_space != null)
+	                _blendCams_space.gameObject.SetActive(isOn);
 	        }
 	    }
 
@@ -223,7 +237,8 @@ namespace spz {
 		        UserCameras_MGR.OrbitCaptureHidesExtraViews = false;
 		        CamerasMGR_PinsZone_UI.instance?.SetOrbitPinsHidden(false);
 	        }
-	        _numCameras_slider.SetSliderValue( _wantedNumCams, invokeCallback:false);
+	        if (_numCameras_slider != null)
+	            _numCameras_slider.SetSliderValue( _wantedNumCams, invokeCallback:false);
 	        UserCameras_MGR.instance?.EnableExactly_N_ViewCameras( _wantedNumCams );
 	        if (restoreScreenCameras) {
 		        UserCameras_MGR.instance.SyncOrbitCaptureCameraEnabled();
@@ -333,8 +348,10 @@ namespace spz {
 
 
 	    void On_SD_willGenerateArt(GenData2D newGenData){
+	        if (newGenData == null || newGenData.povInfos == null) return;
 	        if(newGenData.povInfos.numEnabled <= 1){ return; }
-	        _BlendCams_button_anim.Play();//else, is multiview, so play attention-animation.
+	        if (_BlendCams_button_anim != null)
+	            _BlendCams_button_anim.Play();//else, is multiview, so play attention-animation.
 	    }
 
 
@@ -345,18 +362,20 @@ namespace spz {
 	        UserCameras_MGR._Act_OnRestoreCameraPlacements += OnCameraPlacements_Restored;
 	        UserCameras_MGR._Act_OnTogledViewCamera += OnViewCamera_Toggled;
 
-	        EarlyUpdate_callbacks_MGR.instance.onEarlyUpdate3 += EarlyUpdate;
+	        if (EarlyUpdate_callbacks_MGR.instance != null)
+	            EarlyUpdate_callbacks_MGR.instance.onEarlyUpdate3 += EarlyUpdate;
 	        Init_NumCams_Slider();
 
 	        if (_sortPins_Button != null){ 
 	            _sortPins_Button.onClick += OnOrderPins_Button;
 	        }
-	        _numCameras_slider.onValueChanged.AddListener(OnSlider_NumCameras );
-	        _BlendCams_button.onClick.AddListener( OnToggleButton_EditMode );
+	        if (_BlendCams_button != null)
+	            _BlendCams_button.onClick.AddListener( OnToggleButton_EditMode );
 
 	        GenData2D_Archive.OnWillDispose_GenerationData += OnWillDispose_GenerationData;
 
-	        _turnMeON_ifEditingMode.SetActive(false);
+	        if (_turnMeON_ifEditingMode != null)
+	            _turnMeON_ifEditingMode.SetActive(false);
 
 	        SpzUiThemeOps.ThemeChanged += ApplyMultiviewChromeThemeTokens;
 	        WirePovChromeSelectionRefresh();
@@ -566,6 +585,7 @@ namespace spz {
 
 
 	    void Init_NumCams_Slider(){
+	        if (_numCameras_slider == null) return;
 	        _numCameras_slider.onValueChanged.AddListener( OnSlider_NumCameras );
 	    }
 
