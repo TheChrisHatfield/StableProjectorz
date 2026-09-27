@@ -369,6 +369,8 @@ namespace spz {
 			public string[] ManifestHexes;
 			public bool PixelsDecoded;
 			public bool HasCombined;
+			public int Width;
+			public int Height;
 			public LayerRead[] Layers;
 		}
 
@@ -486,6 +488,8 @@ namespace spz {
 				ManifestHexes = manifestHexes,
 				PixelsDecoded = decoded.Decoded,
 				HasCombined = hasCombined,
+				Width = decoded.Width,
+				Height = decoded.Height,
 				Layers = layers.ToArray(),
 			};
 		}

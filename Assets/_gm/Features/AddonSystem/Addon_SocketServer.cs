@@ -1850,9 +1850,28 @@ namespace spz {
 			if (cameras.Count == 0) {
 				string[] onDisk = CryptomatteCapture.WrittenExrFilesStillOnDisk();
 				for (int i = 0; i < onDisk.Length; i++) {
+					var keys = new JArray();
+					int width = 0, height = 0, nameCount = 0;
+					try {
+						CryptomatteExrWriter.ManifestRead disk = CryptomatteExrWriter.ReadObjectManifest(onDisk[i], false);
+						width = disk.Width;
+						height = disk.Height;
+						string[] names = CryptomatteExrWriter.ObjectManifestNames(disk);
+						nameCount = names != null ? names.Length : disk.NameCount;
+						if (names != null) {
+							for (int n = 0; n < names.Length; n++) {
+								if (!string.IsNullOrEmpty(names[n])) keys.Add(names[n]);
+							}
+						}
+					} catch { }
 					cameras.Add(new JObject {
 						["view_camera_index"] = CryptomatteCapture.ViewCameraIndexFromExrPath(onDisk[i]),
 						["exr_file"] = onDisk[i],
+						["width"] = width,
+						["height"] = height,
+						["mesh_count"] = nameCount,
+						["drawn_count"] = nameCount,
+						["manifest_keys"] = keys,
 					});
 				}
 				if (cameras.Count > 0) {
@@ -1899,6 +1918,18 @@ namespace spz {
 				if (c6Shape == null)
 					Warn("EXR was written but Strategy A C=6 pack failed");
 				CryptomatteCapture.Discard();
+				var names = new JArray();
+				var hexes = new JArray();
+				string[] listed = CryptomatteExrWriter.ObjectManifestNames(first);
+				string[] listedHex = CryptomatteExrWriter.ObjectManifestHexes(first);
+				if (listed != null) {
+					for (int n = 0; n < listed.Length; n++) {
+						if (string.IsNullOrEmpty(listed[n])) continue;
+						names.Add(listed[n]);
+						if (listedHex != null && n < listedHex.Length)
+							hexes.Add(listedHex[n]);
+					}
+				}
 				var written = new JObject {
 					["success"] = true,
 					["files"] = arr,
@@ -1908,6 +1939,8 @@ namespace spz {
 					["view_camera_indices"] = camIx,
 					["npy_paths"] = npyPaths,
 					["object_name"] = first.FirstName ?? "",
+					["object_names"] = names,
+					["object_hexes"] = hexes,
 					["id_hex"] = first.FirstHex ?? "",
 					["manifest_count"] = first.NameCount,
 					["layer_count"] = first.Layers == null ? 0 : first.Layers.Length,

@@ -252,7 +252,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("_meshRenderer"));
 		Assert.That(addon, Does.Contain("if not exr_file:"));
 		Assert.That(capture, Does.Contain("No 3D model is loaded"));
-		Assert.That(capture, Does.Contain("GetComponent<SD_3D_Mesh>()"));
+		Assert.That(capture, Does.Contain("GetComponentInParent<SD_3D_Mesh>(true)"));
 		Assert.That(capture, Does.Contain("UniqueObjectKey"));
 		Assert.That(capture, Does.Contain("while (keys.Contains(key))"));
 		Assert.That(capture, Does.Contain("Directory.Exists(full)"));
@@ -348,6 +348,12 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("_beauties"));
 		Assert.That(capture, Does.Contain("DrawBeauty"));
 		Assert.That(socket, Does.Contain("[\"object_names\"]"));
+		Assert.That(socket, Does.Contain("[\"object_hexes\"]"));
+		Assert.That(socket, Does.Contain("ReadObjectManifest(onDisk[i], false)"));
+		Assert.That(writer, Does.Contain("Width = decoded.Width"));
+		Assert.That(addon, Does.Contain("result.get(\"object_names\")"));
+		Assert.That(addon, Does.Contain("first EXR names"));
+		Assert.That(addon, Does.Contain("result.get(\"warning\")"));
 		Assert.That(capture, Does.Contain("ResolveDirectory"));
 		Assert.That(capture, Does.Contain("!Path.IsPathRooted(directory)"));
 		Assert.That(capture, Does.Contain("TemporaryPreventWireframe_onSelected"));

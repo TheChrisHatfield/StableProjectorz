@@ -184,11 +184,12 @@ def _capture_status_worker() -> None:
             if c.get("view_camera_index") is not None
         ]
         slots = ",".join(cam_ids) if cam_ids else str(first.get("view_camera_index"))
-        summary = (
-            f"{len(cameras)} matte(s), cam {slots} "
-            f"{first.get('width')}x{first.get('height')} "
-            f"{first.get('drawn_count')}/{first.get('mesh_count')} drawn"
-        )
+        w, h = first.get("width"), first.get("height")
+        size = f"{w}x{h}" if w and h else (str(first.get("exr_file") or "").strip() or "EXR")
+        drawn = first.get("drawn_count")
+        meshes = first.get("mesh_count")
+        drawn_s = f"{drawn}/{meshes} names" if first.get("exr_file") else f"{drawn}/{meshes} drawn"
+        summary = f"{len(cameras)} matte(s), cam {slots} {size} {drawn_s}"
         if keys:
             summary = f"{keys[0]}  {summary}"
         err = result.get("error")
@@ -250,16 +251,27 @@ def _write_exr_worker() -> None:
         leftover = result.get("leftover_id_count")
         leftover_s = f"  leftover {leftover}" if leftover is not None else ""
         extra = _apply_preview(result.get("preview_path"))
+        warning = str(result.get("warning") or "").strip()
         c6 = result.get("c6_shape") or []
         npy = result.get("npy_path") or ""
         c6_s = f"  C=6 {c6}" if c6 else ""
         npy_s = f"  {npy}" if npy else ""
+        listed = [str(n) for n in (result.get("object_names") or []) if str(n).strip()]
+        hexes = result.get("object_hexes") or []
+        if listed:
+            lines = [f"Blender objects in this matte — {len(listed)}"]
+            if cam_n > 1:
+                lines[0] = f"Blender objects in {cam_n} camera EXRs — {len(listed)} (first EXR names)"
+            for i, obj in enumerate(listed, start=1):
+                hx = str(hexes[i - 1]).strip() if i - 1 < len(hexes) else ""
+                lines.append(f"{i}. {obj}  {hx}".rstrip())
+            _set_id_list("\n".join(lines))
         written = (
             f"{name} {hex_id}  layers {result.get('layer_count')}  "
             f"ranks {result.get('rank_count')}  names {result.get('manifest_count')}  "
             f"ids {result.get('ids_in_pixels')}{leftover_s}{c6_s}  {path}{more}{npy_s}".strip()
         )
-        parts = [p for p in (extra, written) if p]
+        parts = [p for p in (extra, warning, written) if p]
         _show("  ".join(parts), duration=8.0)
     except Exception as exc:
         _show(f"EXR write failed: {exc}", duration=8.0)
