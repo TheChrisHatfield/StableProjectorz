@@ -408,6 +408,16 @@ namespace spz {
 	    // We can use what's already in 'intermediates' arg, or actually add stuff to it.
 	    // NOTICE: some unit might refuse to participate (if some conditions are not met). 
 	    // If so, the array inside the args will be shorter.
+	    public bool HasActivatedCryptomatteTap(){
+	        if (_controlNet_units == null) return false;
+	        for (int i = 0; i < _controlNet_units.Count; i++){
+	            var u = _controlNet_units[i];
+	            if (u != null && u.isActivated && u.IsCryptomatteWhatToSend())
+	                return true;
+	        }
+	        return false;
+	    }
+
 	    public ControlNet_NetworkArgs GetArgs_forGenerationRequest( SD_GenRequestArgs_byproducts intermediates ){
 
 	        // Once per generate, not from the per-frame Gen Art gate (that snapped the dropdown).
@@ -415,6 +425,7 @@ namespace spz {
 
 	        var args_ofValid_units = new List<ControlNetUnit_NetworkArgs>();
 	        if (_controlNet_units == null){
+	            AppendCryptomatteSlotRoutes(intermediates);
 	            return new ControlNet_NetworkArgs{ args = args_ofValid_units.ToArray() };
 	        }
 

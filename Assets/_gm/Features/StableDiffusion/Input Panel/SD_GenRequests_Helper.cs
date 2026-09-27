@@ -38,8 +38,10 @@ namespace spz {
 	    public float _generationCooldownUntil { get; private set; } = -9999; //to prevent relaunching generation too quickly (for example after Interrupting).
 
 	    /// <summary>Active txt2img/img2img/upscale prep+send coroutine — cancel must stop this or it can still POST after interrupt.</summary>
-	    Coroutine _activeRequestCrtn = null;
-	    bool _cancelRequested = false;
+    Coroutine _activeRequestCrtn = null;
+    bool _cancelRequested = false;
+    bool _comfyCryptomatteApplyInFlight = false;
+    bool _applyTxt2imgFromCryptomatteComfy = false;
 
 
 	#if UNITY_EDITOR
@@ -161,7 +163,12 @@ namespace spz {
 	                yield break;
 	            }
 
-	            if (intermediates != null && intermediates.kleinStructureAttachFailed){
+	            if (AbortIfCryptomatteExrMissing(intermediates)){
+	                _activeRequestCrtn = null;
+	                yield break;
+	            }
+	            if (intermediates != null && intermediates.kleinStructureAttachFailed
+	                && !CryptomatteComfyApply.ShouldApply(intermediates)){
 	                intermediates.Dispose();
 	                _finalPreparations_beforeGen = false;
 	                _isGeneratingWhat = Generate_RequestingWhat.nothing;
@@ -169,16 +176,17 @@ namespace spz {
 	                yield break;
 	            }
 
-	            _generate_sender.Send_GenerateRequest(payload, OnProgressResponse, OnGeneratedResult);
-
 	            _latestGenData = GenData2D_Maker.make_txt2img(payload, intermediates, genData_kind);
 
 	            Finalize_GenerationRequest( payload.width,  payload.height,  payload.n_iter,  
 	                                        payload.batch_size, "txt2img" );
             
+	            if (CryptomatteComfyApply.ShouldApply(intermediates))
+	                CryptomatteComfyApply.EnsureDepthTex(intermediates);
 	        RememberSentVals_forDebug(intermediates,  isImg2Img:false );
-	        _activeRequestCrtn = null;
 	        onRequested?.Invoke();
+	            yield return CoSendForgeOrComfyCryptomatte(payload, null, intermediates);
+	            _activeRequestCrtn = null;
 	        } finally {
 	            UserCameras_Permissions.Force_KeepRenderingCameras(false);
 	        }
@@ -224,13 +232,20 @@ namespace spz {
 	                yield break;
 	            }
 
+	            if (AbortIfCryptomatteExrMissing(intermediates)){
+	                if (SceneResolution_MGR.LastImg2imgWillAppliedPrep)
+		                SceneResolution_MGR.RevertImg2ImgAccumBoostIfPreRequestFailed();
+	                _activeRequestCrtn = null;
+	                yield break;
+	            }
+	            bool cryptoApply = CryptomatteComfyApply.ShouldApply(intermediates);
 	            // Empty init_images crashes / no-ops Neo img2img (e.g. ContentCam capture failed after Klein force).
-	            bool structureFailed = intermediates != null && intermediates.kleinStructureAttachFailed;
+	            bool structureFailed = intermediates != null && intermediates.kleinStructureAttachFailed && !cryptoApply;
 	            if (payload == null
-	                || payload.init_images == null
+	                || (!cryptoApply && (payload.init_images == null
 	                || payload.init_images.Length == 0
 	                || string.IsNullOrEmpty(payload.init_images[0])
-	                || structureFailed){
+	                || structureFailed))){
 	                intermediates?.Dispose();
 	                _finalPreparations_beforeGen = false;
 	                _isGeneratingWhat = Generate_RequestingWhat.nothing;
@@ -244,16 +259,17 @@ namespace spz {
 	                yield break;
 	            }
 
-	            _generate_sender.Send_GenerateRequest(payload, OnProgressResponse, OnGeneratedResult);
-
 	            _latestGenData = GenData2D_Maker.make_img2img(payload, intermediates, genData_kind);
 
 	            Finalize_GenerationRequest( payload.width,  payload.height,  payload.n_iter,  
 	                                        payload.batch_size, "img2img" );
 
+	            if (CryptomatteComfyApply.ShouldApply(intermediates))
+	                CryptomatteComfyApply.EnsureDepthTex(intermediates);
 	        RememberSentVals_forDebug(intermediates,  isImg2Img:true,  (InpaintingFill)payload.inpainting_fill );
-	        _activeRequestCrtn = null;
 	        onRequested?.Invoke();
+	            yield return CoSendForgeOrComfyCryptomatte(null, payload, intermediates);
+	            _activeRequestCrtn = null;
 	        } finally {
 	            UserCameras_Permissions.Force_KeepRenderingCameras(false);
 	        }
@@ -537,6 +553,59 @@ namespace spz {
 
 
 
+	    bool AbortIfCryptomatteExrMissing(SD_GenRequestArgs_byproducts intermediates){
+	        if (!CryptomatteComfyApply.HasSlotIntent(intermediates)) return false;
+	        if (CryptomatteComfyApply.ShouldApply(intermediates)) return false;
+	        intermediates?.Dispose();
+	        _finalPreparations_beforeGen = false;
+	        _isGeneratingWhat = Generate_RequestingWhat.nothing;
+	        Viewport_StatusText.instance?.ShowStatusText(
+	            CryptomatteComfyApply.MissingExrMessage(intermediates)
+	            ?? "Cryptomatte ControlNet is on, but no EXR is on disk. Arm Capture and Write EXR first.",
+	            false, 8f, false);
+	        return true;
+	    }
+
+	    IEnumerator CoSendForgeOrComfyCryptomatte(
+	        SD_txt2img_payload t2i, SD_img2img_payload i2i, SD_GenRequestArgs_byproducts intermediates){
+	        if (!CryptomatteComfyApply.ShouldApply(intermediates)){
+	            _comfyCryptomatteApplyInFlight = false;
+	            if (t2i != null)
+	                _generate_sender.Send_GenerateRequest(t2i, OnProgressResponse, OnGeneratedResult);
+	            else if (i2i != null)
+	                _generate_sender.Send_GenerateRequest(i2i, OnProgressResponse, OnGeneratedResult);
+	            yield break;
+	        }
+	        _comfyCryptomatteApplyInFlight = true;
+	        Viewport_StatusText.instance?.ShowStatusText(
+	            "Comfy Cryptomatte + Union (depth)...", false, 999999, true);
+	        bool fail = false;
+	        string failMsg = null;
+	        yield return CryptomatteComfyApply.CoGenerate(
+	            t2i, i2i, intermediates,
+	            r => {
+	                _comfyCryptomatteApplyInFlight = false;
+	                if (!_cancelRequested) {
+	                    _applyTxt2imgFromCryptomatteComfy = true;
+	                    ApplyTxt2imgResponse(r);
+	                    _applyTxt2imgFromCryptomatteComfy = false;
+	                }
+	            },
+	            e => { fail = true; failMsg = e; });
+	        _comfyCryptomatteApplyInFlight = false;
+	        if (_cancelRequested) yield break;
+	        if (fail) FailComfyCryptomatte(failMsg);
+	    }
+
+	    void FailComfyCryptomatte(string msg){
+	        GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
+	        _latestGenData?.Complete_PendingImages(null);
+	        _isGeneratingWhat = Generate_RequestingWhat.nothing;
+	        Viewport_StatusText.instance?.ShowStatusText(
+	            string.IsNullOrEmpty(msg) ? "Comfy Cryptomatte apply failed." : msg,
+	            false, 10f, false);
+	    }
+
 	    void OnGeneratedResult( UnityWebRequest result){
 
 	        // Late HTTP after cancel must not bake Gen Art or report a successful finish.
@@ -555,6 +624,15 @@ namespace spz {
 	        string json = result.downloadHandler.text;
 	        var settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto, };
 	        SD_txt2imgResponse response = JsonConvert.DeserializeObject<SD_txt2imgResponse>(json, settings);
+	        ApplyTxt2imgResponse(response);
+	    }
+
+	    void ApplyTxt2imgResponse(SD_txt2imgResponse response){
+	        if (_cancelRequested){
+	            _latestGenData?.Complete_PendingImages(null);
+	            OnFinishTheInterrupt();
+	            return;
+	        }
 	        if (response == null){
 	            GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
 	            _latestGenData?.Complete_PendingImages(null);
@@ -565,8 +643,9 @@ namespace spz {
 	        }
 
 	        // Klein: reject depth-plate false success before projection bake / success finish.
+	        // Comfy Cryptomatte+Union is not Neo ImageStitch — do not treat it as a depth plate.
 	        // Complete_PendingImages(null) is a no-op — dispose pending GenData like interrupt.
-	        if (RejectKleinDepthLikeResult(response)){
+	        if (!_applyTxt2imgFromCryptomatteComfy && RejectKleinDepthLikeResult(response)){
 	            GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
 	            if (GenData2D_Archive.instance != null)
 	                GenData2D_Archive.instance.OnTerminatedGeneration(_latestGenData);
@@ -720,6 +799,12 @@ namespace spz {
 	            Viewport_StatusText.instance.ShowStatusText("Cancelled before request was sent.", false, 3, progressVisibility: false);
 	            return;
 	        }
+	        if (_comfyCryptomatteApplyInFlight) {
+	            _comfyCryptomatteApplyInFlight = false;
+	            StartCoroutine(CoInterruptComfyCryptomatteThenFinish());
+	            Viewport_StatusText.instance.ShowStatusText("Cancelling Comfy Cryptomatte...", false, 8, progressVisibility: false);
+	            return;
+	        }
 	        _generate_sender.Send_StopGenerateRequest(() => {
 	            // Interrupt settled (or failed) — finish UI now so Gen Art stays blocked until then.
 	            if (_cancelRequested)
@@ -730,6 +815,12 @@ namespace spz {
 	        // Do not call OnConfirmed_FinishedGenerate here: that re-enabled Gen Art while the old
 	        // job could still be finishing. UI stays busy until OnFinishTheInterrupt.
 	        Viewport_StatusText.instance.ShowStatusText("Cancelling the generation...", false, gracePeriod, progressVisibility: false);
+	    }
+
+	    IEnumerator CoInterruptComfyCryptomatteThenFinish(){
+	        yield return CryptomatteComfyApply.CoInterrupt();
+	        if (_cancelRequested)
+	            OnFinishTheInterrupt();
 	    }
 
 

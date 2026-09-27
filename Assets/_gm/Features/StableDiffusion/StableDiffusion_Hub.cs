@@ -66,8 +66,10 @@ namespace spz {
 	            return true;
 	        }
 	        bool klein = IsActiveCheckpointKlein();
+	        bool cryptoTap = SD_ControlNetsList_UI.instance != null
+	            && SD_ControlNetsList_UI.instance.HasActivatedCryptomatteTap();
 	        if(allow_without_controlnets==false && !klein && !Connection_MGR.is_cloud_inference
-	           && ControlNetUnit_UI.hasAtLeastSomeModel == false){
+	           && ControlNetUnit_UI.hasAtLeastSomeModel == false && !cryptoTap){
 	            bool flux2DevEmpty = false;
 	            try {
 	                string sd = SD_InputPanel_UI.instance != null
@@ -179,7 +181,8 @@ namespace spz {
 	            onlyActive: true, only_if_validModel: true);
 
 	        bool hasReferenceOnly = cnList.Num_Active_Reference_CTRLUnit() > 0;
-	        return hasDepth || hasNormals || hasReferenceOnly;
+	        bool hasCryptomatteTap = cnList.HasActivatedCryptomatteTap();
+	        return hasDepth || hasNormals || hasReferenceOnly || hasCryptomatteTap;
 	    }
 
 

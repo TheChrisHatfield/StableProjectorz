@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using NUnit.Framework;
+using Newtonsoft.Json.Linq;
+using spz;
+
+/// <summary>
+/// Spec spz-cryptomatte R11/R12: GEN ART apply is Comfy converter + CryptoFluxControlNet packs
+/// + Union on merged depth — not Forge RGB, not clown canny.
+/// </summary>
+public sealed class CryptomatteComfyApplyContractTests {
+
+	static string Read(params string[] parts) =>
+		File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), Path.Combine(parts)));
+
+	[Test]
+	public void Helper_RoutesCryptomatteToComfyNotForgeWhenExrPresent() {
+		string helper = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_GenRequests_Helper.cs");
+		Assert.That(helper, Does.Contain("CoSendForgeOrComfyCryptomatte"));
+		Assert.That(helper, Does.Contain("CryptomatteComfyApply.CoGenerate"));
+		Assert.That(helper, Does.Contain("AbortIfCryptomatteExrMissing"));
+		Assert.That(helper, Does.Contain("ApplyTxt2imgResponse"));
+		Assert.That(helper, Does.Contain("Comfy Cryptomatte + Union (depth)"));
+		Assert.That(helper, Does.Contain("!CryptomatteComfyApply.ShouldApply(intermediates)"));
+		Assert.That(helper, Does.Contain("bool cryptoApply = CryptomatteComfyApply.ShouldApply(intermediates)"));
+		Assert.That(helper, Does.Contain("CoInterruptComfyCryptomatteThenFinish"));
+		Assert.That(helper, Does.Contain("CryptomatteComfyApply.CoInterrupt"));
+		Assert.That(helper, Does.Contain("!_applyTxt2imgFromCryptomatteComfy && RejectKleinDepthLikeResult"));
+		Assert.That(helper, Does.Contain("CryptomatteComfyApply.EnsureDepthTex"));
+		string list = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "SD_ControlNetsList_UI.cs");
+		int nullUnits = list.IndexOf("if (_controlNet_units == null){", StringComparison.Ordinal);
+		Assert.That(nullUnits, Is.GreaterThan(0));
+		string early = list.Substring(nullUnits, 280);
+		Assert.That(early, Does.Contain("AppendCryptomatteSlotRoutes(intermediates)"));
+		string hub = Read("Assets", "_gm", "Features", "StableDiffusion", "StableDiffusion_Hub.cs");
+		Assert.That(hub, Does.Contain("HasActivatedCryptomatteTap"));
+		Assert.That(hub, Does.Contain("hasCryptomatteTap"));
+		Assert.That(hub, Does.Contain("&& !cryptoTap"));
+	}
+
+	[Test]
+	public void BuildApiPrompt_ConverterPacksAndUnionDepth_NoCannyClown() {
+		var exrs = new List<string> { @"C:\tmp\cam0.exr", @"C:\tmp\cam1.exr" };
+		JObject g = CryptomatteComfyApply.BuildApiPrompt(
+			exrs, "a cat", "bad", "flux.safetensors", @"models\crypto.safetensors",
+			1024, 1024, 20, 42, 0.8f, 0f, 1f, "spz_union_depth.png");
+		Assert.That(g["2"]?["class_type"]?.ToString(), Is.EqualTo("CryptomatteConverter"));
+		Assert.That(g["101"]?["class_type"]?.ToString(), Is.EqualTo("CryptomatteConverter"));
+		Assert.That(g["1"]?["class_type"]?.ToString(), Is.EqualTo("CryptoFluxControlNet"));
+		Assert.That(g["1"]["inputs"]["crypto_c6"]?[1]?.Value<int>(), Is.EqualTo(2));
+		Assert.That(g["1"]["inputs"]["crypto_c6_2"]?[0]?.ToString(), Is.EqualTo("101"));
+		Assert.That(g["19"]?["class_type"]?.ToString(), Is.EqualTo("FluxUnionControlNetApply"));
+		Assert.That(g["19"]["inputs"]["union_controlnet_type"]?.ToString(), Is.EqualTo("depth"));
+		Assert.That(g["19"]["inputs"]["image"]?[0]?.ToString(), Is.EqualTo("30"));
+		Assert.That(g["30"]?["class_type"]?.ToString(), Is.EqualTo("LoadImage"));
+		Assert.That(g.ToString(), Does.Not.Contain("Canny"));
+		Assert.That(g.ToString(), Does.Not.Contain("\"canny\""));
+		Assert.That(g["1"]["inputs"]["preflight_only"]?.Value<bool>(), Is.False);
+		Assert.That(g["20"]["inputs"]["width"]?.Value<int>(), Is.EqualTo(1024));
+		Assert.That(CryptomatteComfyApply.AlignLatent(1000), Is.EqualTo(992));
+		Assert.That(CryptomatteComfyApply.AlignLatent(8), Is.EqualTo(64));
+		Assert.That(CryptomatteComfyApply.ComfyCheckpointName(@"C:\models\flux1-dev.safetensors"),
+			Is.EqualTo("flux1-dev.safetensors"));
+		Assert.That(CryptomatteComfyApply.DescribePromptFailure(JObject.Parse(
+			@"{""node_errors"":{""1"":{""errors"":[{""message"":""missing""}]}}}")), Does.Contain("node_errors"));
+		Assert.That(CryptomatteComfyApply.DescribePromptFailure(JObject.Parse(@"{""prompt_id"":""abc""}")), Is.Null);
+		Assert.That(CryptomatteComfyApply.DefaultOrigin, Does.Contain("8188"));
+		Assert.That(CryptomatteComfyApply.OriginLooksLikeForgeWebui("http://127.0.0.1:7860"), Is.True);
+		Assert.That(CryptomatteComfyApply.OriginLooksLikeForgeWebui("http://127.0.0.1:8188"), Is.False);
+	}
+
+	[Test]
+	public void ShouldApply_RequiresExrOnDisk() {
+		var empty = new SD_GenRequestArgs_byproducts();
+		empty.AddCryptomatteSlot(new CryptomatteSlotRoute { exrFiles = new[] { "nope.exr" } });
+		Assert.That(CryptomatteComfyApply.HasSlotIntent(empty), Is.True);
+		Assert.That(CryptomatteComfyApply.ShouldApply(empty), Is.False);
+		Assert.That(CryptomatteComfyApply.MissingExrMessage(empty), Does.Contain("no EXR"));
+
+		string path = Path.Combine(Path.GetTempPath(), "spz_crypto_apply_test.exr");
+		File.WriteAllBytes(path, new byte[] { 1, 2, 3 });
+		try {
+			var ready = new SD_GenRequestArgs_byproducts();
+			ready.AddCryptomatteSlot(new CryptomatteSlotRoute { exrFiles = new[] { path } });
+			Assert.That(CryptomatteComfyApply.ShouldApply(ready), Is.True);
+			Assert.That(CryptomatteComfyApply.CollectExrs(ready), Does.Contain(path));
+		} finally {
+			if (File.Exists(path)) File.Delete(path);
+		}
+	}
+}
