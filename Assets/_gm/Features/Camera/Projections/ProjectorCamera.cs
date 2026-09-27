@@ -128,16 +128,20 @@ namespace spz {
 	    // This makes it ready to render from all 6 custom sides (POVs) at once, via single camera.Render() invocation.
 	    void Set_POV_vars_into_material_maybe( RenderProj_arg a ){
 	        Material mat = a.materialOnGeometry;
-	        if(mat == null || _myGenData == null){ return; }
+	        if(mat == null || _myGenData == null || _myGenData.povInfos == null || _projectionCamera == null){ return; }
 
-	        if(numPOV==1){  
+	        if(numPOV==1){
 	            CameraPovInfo pov = _myGenData.povInfos.get_Nth_active_pov(0);
+	            if (pov == null) return;
 	            CameraTools.Set_POV_properties_into_mat( mat, _projectionCamera, pov, ixInShader:0, alterTheCamera:true );
 	            return;
 	        }
 	        //if a multi-view (multi-pov) projection. Its masks are additive, not overlay. Ensure sums to 100%:
+	        if (_myGenData.povInfos.povs == null) return;
 	        if(a.onlySpecificPov != -1){
+	            if (a.onlySpecificPov < 0 || a.onlySpecificPov >= _myGenData.povInfos.povs.Count) return;
 	            CameraPovInfo pov = _myGenData.povInfos.povs[a.onlySpecificPov];
+	            if (pov == null) return;
 	            CameraTools.Set_POV_properties_into_mat(mat, _projectionCamera, pov, ixInShader:0, alterTheCamera:true);
 	        }else { 
 	            CameraTools.Set_POVs_properties_into_mat(mat, _projectionCamera, _myGenData.povInfos.povs, alterTheCamera:true);

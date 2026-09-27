@@ -178,13 +178,14 @@ namespace spz {
 
 	    public CameraPovInfos(List<CameraPovInfo> povs){ 
 	        this.povs = povs;
-	        this.numEnabled = povs.Count(p=>p.wasEnabled);
-	        this.numAll = povs.Count();
+	        this.numEnabled = povs == null ? 0 : povs.Count(p => p != null && p.wasEnabled);
+	        this.numAll = povs == null ? 0 : povs.Count;
 	    }
 	    public CameraPovInfo get_Nth_active_pov(int n){
+	        if (povs == null) return null;
 	        int ix = 0;
-	        for(int i=0; i<povs.Count; ++i){ 
-	            if(povs[i].wasEnabled==false){ continue; }
+	        for(int i=0; i<povs.Count; ++i){
+	            if (povs[i] == null || povs[i].wasEnabled==false){ continue; }
 	            if(ix==n){ return povs[i]; }
 	            ix++;
 	        }
