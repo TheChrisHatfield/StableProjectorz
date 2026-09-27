@@ -529,6 +529,8 @@ public sealed class ForgeNeoSwapPayloadPhaseCTests {
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_Dropdowns.cs"));
 		Assert.That(src, Does.Not.Contain("prevChoice.ToLower()==\"none\")"));
 		Assert.That(src, Does.Contain("pickDepth_ifWasNone &= string.IsNullOrEmpty(prevChoice)"));
+		Assert.That(src, Does.Contain("dropdown.IsExpanded) return"));
+		Assert.That(src, Does.Contain("dropdown.SetValueWithoutNotify(recovered >= 0 ? recovered : 0)"));
 		Assert.That(src, Does.Contain("CheckpointNeedsKleinModules(sd)"));
 		Assert.That(src, Does.Contain("chosen.Equals(\"none\""));
 		Assert.That(src, Does.Not.Contain("Contains(\"none\") ? \"None\""));

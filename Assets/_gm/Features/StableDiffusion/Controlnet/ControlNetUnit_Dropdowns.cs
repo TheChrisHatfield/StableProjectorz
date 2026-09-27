@@ -177,6 +177,10 @@ namespace spz {
 
 
 	    void UpdateDropdown( TMP_Dropdown dropdown,  string[] choices,  bool pickDepth_ifWasNone,  ref string prefferedVal_via_Load_ ){
+	        // Host refresh runs every few seconds. Rebuilding while the list is open destroys the
+	        // popup under the pointer, so the click never lands and the caption snaps back.
+	        if (dropdown != null && dropdown.IsExpanded) return;
+
 	        string prevChoice =  dropdown.options.Count==0 ? "" : dropdown.options[dropdown.value].text;
 	        int prevIx = dropdown.value;
         
@@ -194,8 +198,9 @@ namespace spz {
 	            if(changed){
 	                // Hash suffix in Forge names (e.g. "name [abcd1234]") can change across refresh;
 	                // recover by basename so we do not silently fall back to None / wrong family.
+	                // WithoutNotify: a refresh must not re-run the pick handler (Flux2 forces preprocessor None).
 	                int recovered = FindIndex_matchingBaseName(dropdown.options, prevChoice);
-	                dropdown.value = recovered >= 0 ? recovered : 0;
+	                dropdown.SetValueWithoutNotify(recovered >= 0 ? recovered : 0);
 	            }
 	            else{ dropdown.SetValueWithoutNotify(prevIx); }
 
