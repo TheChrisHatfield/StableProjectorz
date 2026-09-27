@@ -2091,8 +2091,8 @@ namespace spz {
 		}
 
 		/// <summary>
-		/// Point a ControlNet unit at Depth, ContentCam, Normals, and so on.
-		/// ContentCam is the current projector view, which is the finalized UV on the mesh.
+		/// Point a ControlNet unit at Depth, ContentCam, Cryptomatte, and so on.
+		/// Cryptomatte is a Comfy C=6/EXR tap on any slot. CustomFile does not open a picker.
 		/// </summary>
 		public bool SetControlNetWhatToSend(int unitIndex, string what) {
 			var unit = GetControlNetUnit(unitIndex);

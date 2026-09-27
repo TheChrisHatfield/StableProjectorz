@@ -117,6 +117,7 @@ namespace spz {
 	            if (u == null || u.dropdowns == null) continue;
 	            if (u.dropdowns.TrySelectModelNone()) n++;
 	            // Model None + leftover ContentCam/CustomFile would still force Klein img2img pixel init.
+	            // Cryptomatte is a Comfy C=6 tap — keep it on any slot.
 	            if (u._whatImageToSend == WhatImageToSend_CTRLNET.Depth
 	                || u._whatImageToSend == WhatImageToSend_CTRLNET.ContentCam
 	                || u._whatImageToSend == WhatImageToSend_CTRLNET.CustomFile){
@@ -138,13 +139,7 @@ namespace spz {
 
 	        ClearAllUnitModelsToNone();
 
-	        var u0 = GetUnit(0);
-	        if (u0 != null){
-	            u0.dropdowns?.TrySelectModelNone();
-	            // Structure intent preview on thumb — not pixel init (Depth excluded from Klein init peek).
-	            if (u0.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false))
-	                u0.TrySetActivated(true);
-	        }
+	        ArmKleinStructureIntentWithoutWipingCryptomatte();
 
 	        ControlNetUnit_UI customUnit = null;
 	        for (int i = 0; i < _controlNet_units.Count; i++){
@@ -153,18 +148,15 @@ namespace spz {
 	        }
 	        if (customUnit != null){
 	            var styleUnit = GetUnit(1);
-	            if (styleUnit != null && styleUnit != u0){
+	            var u0 = GetUnit(0);
+	            if (styleUnit != null && styleUnit != u0 && !styleUnit.IsCryptomatteWhatToSend()){
 	                if (!styleUnit.HasLoadedCustomFileBitmap())
 	                    styleUnit.CopyFromAnother(customUnit);
 	                styleUnit.dropdowns?.TrySelectModelNone();
 	                styleUnit.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.CustomFile, allowOpenFileDialog: false);
 	                styleUnit.TrySetActivated(false);
 	            }
-	            if (u0 != null){
-	                u0.dropdowns?.TrySelectModelNone();
-	                u0.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false);
-	                u0.TrySetActivated(true);
-	            }
+	            ArmKleinStructureIntentWithoutWipingCryptomatte();
 	        }
 
 	        bool structureReady = SD_KleinStructureChannel.CanCaptureMeshDepth();
@@ -174,6 +166,25 @@ namespace spz {
 	                ? pixelLabel
 	                : initSourceLabel + "+" + pixelLabel;
 	        return structureReady;
+	    }
+
+	    /// <summary>
+	    /// ImageStitch structure preview uses Depth what-to-send. Skip units already tapped as Cryptomatte
+	    /// so Klein prepare cannot steal that slot.
+	    /// </summary>
+	    void ArmKleinStructureIntentWithoutWipingCryptomatte() {
+	        ControlNetUnit_UI target = null;
+	        for (int i = 0; i < _controlNet_units.Count; i++) {
+	            var u = _controlNet_units[i];
+	            if (u == null || u.IsCryptomatteWhatToSend()) continue;
+	            target = u;
+	            break;
+	        }
+	        if (target == null) return;
+	        target.dropdowns?.TrySelectModelNone();
+	        var u0 = target;
+	        if (u0.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false))
+	            u0.TrySetActivated(true);
 	    }
 
 	    /// <summary>
@@ -414,10 +425,33 @@ namespace spz {
 	            ControlNetUnit_NetworkArgs arg = unit.GetArgs_forGenerationRequest(intermediates);
 	            if(arg!=null){ args_ofValid_units.Add(arg); }
 	        }
+	        AppendCryptomatteSlotRoutes(intermediates);
 	        ControlNet_NetworkArgs cnArgs = new ControlNet_NetworkArgs{
 	            args = args_ofValid_units.ToArray(),
 	        };
 	        return cnArgs;
+	    }
+
+	    /// <summary>
+	    /// When Forge alwayson ControlNet is skipped (Klein / cloud), still record Cryptomatte slot routes.
+	    /// One Cryptomatte tap (any of the 5 slots) fans N camera EXRs into packs 1..6.
+	    /// </summary>
+	    public void AppendCryptomatteSlotRoutes(SD_GenRequestArgs_byproducts intermediates) {
+	        if (intermediates == null || _controlNet_units == null) return;
+	        var donors = new List<CryptomatteSlotRoute>();
+	        for (int i = 0; i < _controlNet_units.Count; ++i) {
+	            var unit = _controlNet_units[i];
+	            if (unit == null || !unit.isActivated || !unit.IsCryptomatteWhatToSend()) continue;
+	            donors.Add(unit.CollectCryptomatteSlotDonor());
+	        }
+	        if (donors.Count == 0) return;
+	        string[] exrs = CryptomatteCapture.WrittenExrFilesStillOnDisk() ?? Array.Empty<string>();
+	        var packs = CryptomatteSlotRoute.FanOutCameraPacks(donors, exrs);
+	        for (int i = 0; i < packs.Count; i++) {
+	            if (packs[i].exrFiles != null && packs[i].exrFiles.Length == 1)
+	                packs[i].cameraIndex = CryptomatteCapture.ViewCameraIndexFromExrPath(packs[i].exrFiles[0]);
+	            intermediates.AddCryptomatteSlot(packs[i]);
+	        }
 	    }
 
 

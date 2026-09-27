@@ -196,6 +196,11 @@ namespace spz {
 	    public ControlNetUnit_NetworkArgs GetArgs_forGenerationRequest( SD_GenRequestArgs_byproducts intermediates ){
 	        if (!isActivated){ return null; }//show that we are not participating
 
+	        // Spec spz-cryptomatte: C=6 / EXR onto CryptoFluxControlNet, not Forge RGB image.
+	        // Packs are fanned once on the unit list (N cameras → crypto_c6 … crypto_c6_6).
+	        if (_imgsDisplay != null && _imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.Cryptomatte)
+	            return null;
+
 	        // No CN weights selected — never send alwayson ControlNet (preprocessor alone is not enough).
 	        if (is_currModel_none){ return null; }
 
@@ -291,6 +296,38 @@ namespace spz {
 	        };
 	    }
 
+	    /// <summary>
+	    /// Any of the 5+ ControlNet slots can tap Cryptomatte. Records EXR/C=6 routing
+	    /// on <paramref name="intermediates"/>; caller must not pack RGB <c>image</c>.
+	    /// </summary>
+	    public bool IsCryptomatteWhatToSend() =>
+	        _imgsDisplay != null && _imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.Cryptomatte;
+
+	    public CryptomatteSlotRoute CollectCryptomatteSlotDonor() {
+	        int ix = -1;
+	        var list = SD_ControlNetsList_UI.instance;
+	        if (list != null) {
+	            int n = list.numTotalUnitsExisting();
+	            for (int i = 0; i < n; ++i) {
+	                if (list.GetUnit(i) == this) {
+	                    ix = i;
+	                    break;
+	                }
+	            }
+	        }
+	        return new CryptomatteSlotRoute {
+	            unitIndex = ix,
+	            packIndex = 1,
+	            cameraIndex = -1,
+	            strength = _controlWeight_slider != null ? _controlWeight_slider.value : 0.85f,
+	            startPercent = _startingControl_step != null ? _startingControl_step.value : 0f,
+	            endPercent = _endingControl_step != null ? _endingControl_step.value : 1f,
+	            exrFiles = null,
+	            previewPath = CryptomatteCapture.LastPreviewPath ?? "",
+	            modelPath = currModelName(),
+	        };
+	    }
+
 
 	    Texture2D getDisposableTexture_toSend(SD_GenRequestArgs_byproducts intermediates){
 	        var cams = UserCameras_MGR.instance != null ? UserCameras_MGR.instance.camTextures : null;
@@ -345,6 +382,9 @@ namespace spz {
 	            case WhatImageToSend_CTRLNET.CustomFile:
 	                //NOTICE: not storing to intermediates, because each CTRLNet might have its own custom img.
 	                return _imgsDisplay.GetCustomImg_sysFile_disposableCpy();
+
+	            case WhatImageToSend_CTRLNET.Cryptomatte:
+	                return null;
 
 	            default:
 	                Debug.LogError("unknown WhatImageToSend type");

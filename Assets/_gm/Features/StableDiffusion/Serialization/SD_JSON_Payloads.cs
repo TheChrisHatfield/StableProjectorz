@@ -287,6 +287,67 @@ namespace spz {
 	// Textures that were created during collection of various arguments for the generate-request.
 	// We keep them here, because it's pitty to destroy them right away while collecting arguments.
 	// They can be reused, displayed, etc.
+	[Serializable]
+	public class CryptomatteSlotRoute {
+	    public const int MaxPacksOnOneNode = 6;
+	    public int unitIndex;
+	    /// <summary>1-based crypto_c6 / crypto_c6_2 … crypto_c6_6 (spec R12).</summary>
+	    public int packIndex = 1;
+	    public int cameraIndex = -1;
+	    public float strength = 0.85f;
+	    public float startPercent;
+	    public float endPercent = 1f;
+	    public string[] exrFiles;
+	    public string previewPath;
+	    public string modelPath;
+
+	    public CryptomatteSlotRoute Clone() {
+	        return new CryptomatteSlotRoute {
+	            unitIndex = unitIndex,
+	            packIndex = packIndex,
+	            cameraIndex = cameraIndex,
+	            strength = strength,
+	            startPercent = startPercent,
+	            endPercent = endPercent,
+	            exrFiles = exrFiles != null ? (string[])exrFiles.Clone() : null,
+	            previewPath = previewPath,
+	            modelPath = modelPath,
+	        };
+	    }
+
+	    /// <summary>
+	    /// Any ControlNet slot can tap Cryptomatte. N camera EXRs become N packs (cap 6)
+	    /// on one crypto node — not a full EXR list copied onto every slot.
+	    /// Extra Cryptomatte slots claim later cameras, then the last slot keeps leftovers.
+	    /// </summary>
+	    public static List<CryptomatteSlotRoute> FanOutCameraPacks(
+	        IReadOnlyList<CryptomatteSlotRoute> donors, string[] exrs, int maxPacks = MaxPacksOnOneNode) {
+	        var packs = new List<CryptomatteSlotRoute>();
+	        if (donors == null || donors.Count == 0) return packs;
+	        if (maxPacks < 1) maxPacks = MaxPacksOnOneNode;
+	        if (exrs == null) exrs = Array.Empty<string>();
+	        if (exrs.Length == 0) {
+	            int nEmpty = Math.Min(maxPacks, donors.Count);
+	            for (int d = 0; d < nEmpty; d++) {
+	                var p = donors[d].Clone();
+	                p.packIndex = d + 1;
+	                p.exrFiles = Array.Empty<string>();
+	                packs.Add(p);
+	            }
+	            return packs;
+	        }
+	        int n = Math.Min(maxPacks, exrs.Length);
+	        for (int i = 0; i < n; i++) {
+	            var donor = donors[Math.Min(i, donors.Count - 1)];
+	            var p = donor.Clone();
+	            p.packIndex = i + 1;
+	            p.exrFiles = new[] { exrs[i] ?? "" };
+	            packs.Add(p);
+	        }
+	        return packs;
+	    }
+	}
+
 	public class SD_GenRequestArgs_byproducts{
 	    public Texture2D usualView_disposableTexture = null;//optional. Whatever was visible to the Content camera (in color).
 	    public Texture2D depth_disposableTex = null;//optional, can be useful for control nets
@@ -308,6 +369,17 @@ namespace spz {
 	    public bool kleinSoftInpaintBlend = false;
 	    /// <summary>Client redo stand-in (0..1). Original fill uses workflow denoise; LatentNothing forces 1.</summary>
 	    public float kleinInpaintBlendStrength = 1f;
+	    /// <summary>
+	    /// ControlNet slots with what-to-send Cryptomatte: C=6/EXR route for Comfy CryptoFluxControlNet.
+	    /// Not packed as Forge RGB <c>image</c>.
+	    /// </summary>
+	    public List<CryptomatteSlotRoute> cryptomatteSlots;
+
+	    public void AddCryptomatteSlot(CryptomatteSlotRoute route) {
+	        if (route == null) return;
+	        cryptomatteSlots ??= new List<CryptomatteSlotRoute>();
+	        cryptomatteSlots.Add(route);
+	    }
 
 	    public void Dispose(){
 	        DisposeTexture_maybe(usualView_disposableTexture);
@@ -333,6 +405,11 @@ namespace spz {
 	        TextureTools_SPZ.Clone_Tex2D(vertexColors_disposableTex, ref clone.vertexColors_disposableTex);
 	        TextureTools_SPZ.Clone_Tex2D(screenSpaceMask_NE_disposableTex, ref clone.screenSpaceMask_NE_disposableTex);
 	        TextureTools_SPZ.Clone_Tex2D(screenSpaceMask_WE_disposableTex, ref clone.screenSpaceMask_WE_disposableTex);
+	        if (cryptomatteSlots != null) {
+	            clone.cryptomatteSlots = new List<CryptomatteSlotRoute>(cryptomatteSlots.Count);
+	            for (int i = 0; i < cryptomatteSlots.Count; i++)
+	                clone.cryptomatteSlots.Add(cryptomatteSlots[i]?.Clone());
+	        }
 	        return clone;
 	    }
     

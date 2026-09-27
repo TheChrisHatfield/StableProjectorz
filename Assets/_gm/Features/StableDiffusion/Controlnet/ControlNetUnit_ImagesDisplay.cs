@@ -3,6 +3,7 @@ using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 using SimpleFileBrowser; // CHANGED: Replaced Crosstales.FB
 using System.IO;
 using UnityEngine.Experimental.Rendering;
@@ -37,7 +38,7 @@ namespace spz {
 	}
 
 
-	public enum WhatImageToSend_CTRLNET { None, Depth, Normals, VertexColors, ContentCam, CustomFile, };
+	public enum WhatImageToSend_CTRLNET { None, Depth, Normals, VertexColors, ContentCam, CustomFile, Cryptomatte, };
 	public enum HowToResizeImg_CTRLNET { Stretch, ScaleToFit_InnerFit, Envelope_OutterFit, };//https://github.com/Mikubill/sd-webui-controlnet/wiki/API#controlnetunitrequest-json-object
 
 
@@ -56,7 +57,10 @@ namespace spz {
 	    [SerializeField] Toggle _imgToSend_vertexColors_toggle;
 	    [SerializeField] Toggle _imgToSend_contentCam_toggle;
 	    [SerializeField] Toggle _imgToSend_customFile_toggle;
+	    [SerializeField] Toggle _imgToSend_cryptomatte_toggle;
 	    [SerializeField] Texture2D _withoutImage_texture; //placeholder, shown if we won't send any texture.
+	    string _cryptoPreviewPath;
+	    Texture2D _cryptoPreviewTex;
 	    [Space(10)]
 	    [SerializeField] Toggle _customImg_scale_toggle; //how to resize when custom image is used.
 	    [SerializeField] Toggle _customImg_innerFit_toggle;
@@ -71,6 +75,8 @@ namespace spz {
 
 
 	    public void CopyFromAnother(ControlNetUnit_ImagesDisplay other){
+	        EnsureCryptomatteSendToggle();
+	        if (other != null) other.EnsureCryptomatteSendToggle();
 
 	        OnWhatToSendToggle(true, other._whatImageToSend, allowOpenFileNow:false);
 	        _imgToSend_none_toggle.SetIsOnWithoutNotify(other._imgToSend_none_toggle.isOn);
@@ -79,6 +85,9 @@ namespace spz {
 	        _imgToSend_vertexColors_toggle.SetIsOnWithoutNotify(other._imgToSend_vertexColors_toggle.isOn);
 	        _imgToSend_contentCam_toggle.SetIsOnWithoutNotify(other._imgToSend_contentCam_toggle.isOn);
 	        _imgToSend_customFile_toggle.SetIsOnWithoutNotify(other._imgToSend_customFile_toggle.isOn);
+	        EnsureCryptomatteSendToggle();
+	        if (_imgToSend_cryptomatte_toggle != null && other._imgToSend_cryptomatte_toggle != null)
+	            _imgToSend_cryptomatte_toggle.SetIsOnWithoutNotify(other._imgToSend_cryptomatte_toggle.isOn);
 
 	        OnCustomImage_HowResize(true, _customImg_howResize);
 	        _customImg_scale_toggle.SetIsOnWithoutNotify(other._customImg_scale_toggle.isOn);
@@ -187,6 +196,7 @@ namespace spz {
 	            case WhatImageToSend_CTRLNET.VertexColors: return cams._vertexColorsCam_RT_ref;
 	            case WhatImageToSend_CTRLNET.ContentCam:  return cams._contentCam_RT_ref;
 	            case WhatImageToSend_CTRLNET.CustomFile: return _myCustomImg_from_sysFile?.tex;
+	            case WhatImageToSend_CTRLNET.Cryptomatte: return CryptoPreviewTexOrPlaceholder(returnPlaceholder_ifNone);
 	            default:  Debug.LogError("unknown WhatImageToSend");  break;
 	        }
 	        return null;
@@ -206,7 +216,11 @@ namespace spz {
 	        if(_wholeGraphic_button!=null){ _wholeGraphic_button._onMouseClick -= OnMyGraphicClick; }
 	        ControlNetUnit_ImagesDisplay.OnSome_CTRLNet_graphicClicked -= this.OnSomeCtrlNet_GraphicClicked;
 	        _myCustomImg_from_sysFile?.RmvOwner(this);
-	        _myCustomImg_from_sysFile = null; //don't Dispose() - there might be other objects still pointing to it.
+	        _myCustomImg_from_sysFile = null; //don't Dispose() - there might be other objects still pointing to this.
+	        if (_cryptoPreviewTex != null) {
+	            UnityEngine.Object.DestroyImmediate(_cryptoPreviewTex);
+	            _cryptoPreviewTex = null;
+	        }
 	    }
 
 	    void Awake(){
@@ -228,12 +242,15 @@ namespace spz {
 
     
 	    void Init_GraphicContextMenu(){
+	        EnsureCryptomatteSendToggle();
 	        _imgToSend_none_toggle.onValueChanged.AddListener( (isOn)=>OnWhatToSendToggle(isOn, WhatImageToSend_CTRLNET.None) );
 	        _imgToSend_depth_toggle.onValueChanged.AddListener( (isOn)=>OnWhatToSendToggle(isOn, WhatImageToSend_CTRLNET.Depth) );
 	        _imgToSend_normals_toggle.onValueChanged.AddListener( (isOn)=>OnWhatToSendToggle(isOn, WhatImageToSend_CTRLNET.Normals) );
 	        _imgToSend_vertexColors_toggle.onValueChanged.AddListener( (isOn)=>OnWhatToSendToggle(isOn, WhatImageToSend_CTRLNET.VertexColors) );
 	        _imgToSend_contentCam_toggle.onValueChanged.AddListener( (isOn)=>OnWhatToSendToggle(isOn, WhatImageToSend_CTRLNET.ContentCam) );
 	        _imgToSend_customFile_toggle.onValueChanged.AddListener( (isOn)=>OnWhatToSendToggle(isOn, WhatImageToSend_CTRLNET.CustomFile) );
+	        if (_imgToSend_cryptomatte_toggle != null)
+	            _imgToSend_cryptomatte_toggle.onValueChanged.AddListener( (isOn)=>OnWhatToSendToggle(isOn, WhatImageToSend_CTRLNET.Cryptomatte) );
 
 	        _customImg_scale_toggle.onValueChanged.AddListener( (isOn)=>OnCustomImage_HowResize(isOn, HowToResizeImg_CTRLNET.Stretch) );
 	        _customImg_innerFit_toggle.onValueChanged.AddListener( (isOn)=>OnCustomImage_HowResize(isOn, HowToResizeImg_CTRLNET.ScaleToFit_InnerFit) );
@@ -244,6 +261,60 @@ namespace spz {
 	            _customImg_innerFit_toggle.isOn = true;
 	        _contextMenu_gameObj.SetActive(false);
 	        _contextMenu_resize_ifCustom_go.SetActive(false);
+	    }
+
+	    /// <summary>
+	    /// Extra tap on every ControlNet slot (same menu as Depth/CustomFile). Cloned at runtime
+	    /// so all 5 units get Cryptomatte without a prefab reserialize.
+	    /// </summary>
+	    void EnsureCryptomatteSendToggle() {
+	        if (_imgToSend_cryptomatte_toggle != null) return;
+	        if (_imgToSend_customFile_toggle == null) return;
+	        Transform parent = _imgToSend_customFile_toggle.transform.parent;
+	        var go = UnityEngine.Object.Instantiate(_imgToSend_customFile_toggle.gameObject, parent);
+	        go.name = "Cryptomatte";
+	        go.transform.SetSiblingIndex(_imgToSend_customFile_toggle.transform.GetSiblingIndex() + 1);
+	        _imgToSend_cryptomatte_toggle = go.GetComponent<Toggle>();
+	        if (_imgToSend_cryptomatte_toggle == null) {
+	            UnityEngine.Object.Destroy(go);
+	            return;
+	        }
+	        _imgToSend_cryptomatte_toggle.group = _imgToSend_customFile_toggle.group;
+	        _imgToSend_cryptomatte_toggle.SetIsOnWithoutNotify(false);
+	        _imgToSend_cryptomatte_toggle.onValueChanged.RemoveAllListeners();
+	        foreach (var tmp in go.GetComponentsInChildren<TextMeshProUGUI>(true))
+	            tmp.text = "Cryptomatte";
+	        if (_contextMenu_gameObj != null && _contextMenu_gameObj.activeSelf)
+	            ApplyThemeTokens();
+	    }
+
+	    Texture CryptoPreviewTexOrPlaceholder(bool returnPlaceholderIfNone) {
+	        string path = CryptomatteCapture.LastPreviewPath;
+	        if (string.IsNullOrEmpty(path) || !File.Exists(path)) {
+	            if (!string.IsNullOrEmpty(CryptomatteCapture.LastWrittenExr)) {
+	                string dir = Path.GetDirectoryName(CryptomatteCapture.LastWrittenExr);
+	                string beside = string.IsNullOrEmpty(dir) ? "" : Path.Combine(dir, "cryptomatte_preview.png");
+	                if (!string.IsNullOrEmpty(beside) && File.Exists(beside))
+	                    path = beside;
+	            }
+	        }
+	        if (string.IsNullOrEmpty(path) || !File.Exists(path))
+	            return returnPlaceholderIfNone ? null : _withoutImage_texture;
+	        if (_cryptoPreviewTex != null && path == _cryptoPreviewPath)
+	            return _cryptoPreviewTex;
+	        if (_cryptoPreviewTex != null)
+	            UnityEngine.Object.DestroyImmediate(_cryptoPreviewTex);
+	        _cryptoPreviewTex = null;
+	        _cryptoPreviewPath = path;
+	        byte[] data = File.ReadAllBytes(path);
+	        var tex = new Texture2D(2, 2, TextureFormat.RGB24, false);
+	        if (!tex.LoadImage(data)) {
+	            UnityEngine.Object.DestroyImmediate(tex);
+	            return returnPlaceholderIfNone ? null : _withoutImage_texture;
+	        }
+	        tex.filterMode = FilterMode.Point;
+	        _cryptoPreviewTex = tex;
+	        return _cryptoPreviewTex;
 	    }
 
 
@@ -363,6 +434,10 @@ namespace spz {
 	            case WhatImageToSend_CTRLNET.VertexColors: target = _imgToSend_vertexColors_toggle; break;
 	            case WhatImageToSend_CTRLNET.ContentCam: target = _imgToSend_contentCam_toggle; break;
 	            case WhatImageToSend_CTRLNET.CustomFile: target = _imgToSend_customFile_toggle; break;
+	            case WhatImageToSend_CTRLNET.Cryptomatte:
+	                EnsureCryptomatteSendToggle();
+	                target = _imgToSend_cryptomatte_toggle;
+	                break;
 	            default: return false;
 	        }
 	        if (target == null) return false;
@@ -397,6 +472,11 @@ namespace spz {
 	            case WhatImageToSend_CTRLNET.VertexColors: _imgToSend_vertexColors_toggle.isOn = true; break;
 	            case WhatImageToSend_CTRLNET.ContentCam: _imgToSend_contentCam_toggle.isOn = true;  break;
 	            case WhatImageToSend_CTRLNET.CustomFile: _imgToSend_customFile_toggle.SetIsOnWithoutNotify(true);  break;
+	            case WhatImageToSend_CTRLNET.Cryptomatte:
+	                EnsureCryptomatteSendToggle();
+	                if (_imgToSend_cryptomatte_toggle != null)
+	                    _imgToSend_cryptomatte_toggle.isOn = true;
+	                break;
 	            default:  Debug.LogError("unknown WhatImageToSend during Load()");  break;
 	        }
 	        object howResize;

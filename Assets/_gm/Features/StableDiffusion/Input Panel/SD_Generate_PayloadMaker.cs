@@ -94,6 +94,7 @@ namespace spz {
 	                payload_.alwayson_scripts.Add("controlnet", ctrlNets_args);//https://github.com/Mikubill/sd-webui-controlnet/wiki/API#examples-1
 	            }
 	        } else {
+	            SD_ControlNetsList_UI.instance?.AppendCryptomatteSlotRoutes(intermediates_);
 	            // Still heal Fun-Union / family mismatch to None so UI matches skipped CN alwayson.
 	            SD_ControlNetsList_UI.instance?.TryHealFamilyMismatchedModels();
 	            if (!SD_KleinStructureChannel.TryAttachMeshDepthStructure(
@@ -324,7 +325,10 @@ namespace spz {
 	            if(ctrlNets_args != null && ctrlNets_args.args != null && ctrlNets_args.args.Length > 0){
 	                payload_.alwayson_scripts.Add("controlnet", ctrlNets_args);//https://github.com/Mikubill/sd-webui-controlnet/wiki/API#examples-1
 	            }
-	        } else if (kleinGenArt) {
+	        } else {
+	            SD_ControlNetsList_UI.instance?.AppendCryptomatteSlotRoutes(intermediates_);
+	        }
+	        if (kleinGenArt) {
 	            // Still heal Fun-Union / family mismatch to None so UI matches skipped CN alwayson.
 	            SD_ControlNetsList_UI.instance?.TryHealFamilyMismatchedModels();
 	            string pixelKind = "none";

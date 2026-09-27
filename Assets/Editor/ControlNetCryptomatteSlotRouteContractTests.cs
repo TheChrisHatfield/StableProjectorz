@@ -1,0 +1,130 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using NUnit.Framework;
+using spz;
+
+/// <summary>
+/// Spec spz-cryptomatte: any ControlNet slot can tap Cryptomatte as what-to-send.
+/// Route C=6/EXR packs on byproducts; never Forge alwayson RGB image.
+/// </summary>
+public sealed class ControlNetCryptomatteSlotRouteContractTests {
+
+	static string Read(params string[] parts) =>
+		File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), Path.Combine(parts)));
+
+	[Test]
+	public void Enum_AndMenu_ExposeCryptomatteOnEverySlot() {
+		string display = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_ImagesDisplay.cs");
+		Assert.That(display, Does.Contain("CustomFile, Cryptomatte"));
+		Assert.That(display, Does.Contain("EnsureCryptomatteSendToggle"));
+		Assert.That(display, Does.Contain("WhatImageToSend_CTRLNET.Cryptomatte"));
+		Assert.That(display, Does.Contain("tmp.text = \"Cryptomatte\""));
+		Assert.That(display, Does.Contain("EnsureCryptomatteSendToggle()"));
+		string perms = Read("Assets", "_gm", "Features", "Camera", "Logic", "UserCameras_Permissions.cs");
+		Assert.That(perms, Does.Contain("WhatImageToSend_CTRLNET.Cryptomatte"));
+	}
+
+	[Test]
+	public void GetArgs_SkipsForgeImage_ListFansPacks() {
+		string unit = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_UI.cs");
+		int cryptoReturn = unit.IndexOf(
+			"if (_imgsDisplay != null && _imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.Cryptomatte)",
+			StringComparison.Ordinal);
+		int forgeImage = unit.IndexOf("image = inputImgStr", StringComparison.Ordinal);
+		Assert.That(cryptoReturn, Is.GreaterThan(0));
+		Assert.That(forgeImage, Is.GreaterThan(cryptoReturn));
+		Assert.That(unit, Does.Contain("case WhatImageToSend_CTRLNET.Cryptomatte:"));
+		Assert.That(unit, Does.Contain("IsCryptomatteWhatToSend"));
+		string list = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "SD_ControlNetsList_UI.cs");
+		Assert.That(list, Does.Contain("AppendCryptomatteSlotRoutes"));
+		Assert.That(list, Does.Contain("FanOutCameraPacks"));
+		Assert.That(list, Does.Contain("WrittenExrFilesStillOnDisk"));
+		Assert.That(list, Does.Contain("ArmKleinStructureIntentWithoutWipingCryptomatte"));
+		string payloads = Read("Assets", "_gm", "Features", "StableDiffusion", "Serialization", "SD_JSON_Payloads.cs");
+		Assert.That(payloads, Does.Contain("class CryptomatteSlotRoute"));
+		Assert.That(payloads, Does.Contain("MaxPacksOnOneNode = 6"));
+		Assert.That(payloads, Does.Contain("FanOutCameraPacks"));
+		string maker = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Generate_PayloadMaker.cs");
+		Assert.That(maker, Does.Contain("AppendCryptomatteSlotRoutes(intermediates_)"));
+		string agent = Read("Assets", "_gm", "Features", "AgentBridge", "SPZ_Agent_Tools.cs");
+		Assert.That(agent, Does.Contain("CustomFile|Cryptomatte. CustomFile does not open a file picker"));
+	}
+
+	[Test]
+	public void AgentAndSocket_AcceptCryptomatteWhatToSend() {
+		const string expected =
+			"what_to_send must be None|Depth|Normals|VertexColors|ContentCam|CustomFile|Cryptomatte";
+		Assert.That(Read("Assets", "_gm", "Features", "AgentBridge", "SPZ_Agent_Tools.cs"), Does.Contain(expected));
+		Assert.That(Read("Assets", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs"), Does.Contain(expected));
+	}
+
+	[Test]
+	public void Byproducts_Clone_DeepCopiesRoutes() {
+		var intermediates = new SD_GenRequestArgs_byproducts();
+		intermediates.AddCryptomatteSlot(new CryptomatteSlotRoute {
+			unitIndex = 3,
+			packIndex = 2,
+			strength = 0.7f,
+			startPercent = 0.1f,
+			endPercent = 0.9f,
+			exrFiles = new[] { "a.exr", "b.exr" },
+			previewPath = "preview.png",
+			modelPath = "none",
+		});
+		var clone = intermediates.Clone();
+		clone.cryptomatteSlots[0].unitIndex = 9;
+		clone.cryptomatteSlots[0].exrFiles[0] = "mutated.exr";
+		Assert.That(intermediates.cryptomatteSlots[0].unitIndex, Is.EqualTo(3));
+		Assert.That(intermediates.cryptomatteSlots[0].exrFiles[0], Is.EqualTo("a.exr"));
+		clone.cryptomatteSlots.Add(new CryptomatteSlotRoute { unitIndex = 0 });
+		Assert.That(intermediates.cryptomatteSlots.Count, Is.EqualTo(1));
+	}
+
+	[Test]
+	public void FanOut_OneSlot_ManyCameras_IsOnePackPerExr() {
+		var donors = new List<CryptomatteSlotRoute> {
+			new CryptomatteSlotRoute { unitIndex = 2, strength = 0.4f },
+		};
+		string[] exrs = { "cryptomatte_cam0.exr", "cryptomatte_cam1.exr", "cryptomatte_cam2.exr" };
+		var packs = CryptomatteSlotRoute.FanOutCameraPacks(donors, exrs);
+		Assert.That(packs.Count, Is.EqualTo(3));
+		Assert.That(packs[0].packIndex, Is.EqualTo(1));
+		Assert.That(packs[1].packIndex, Is.EqualTo(2));
+		Assert.That(packs[2].packIndex, Is.EqualTo(3));
+		Assert.That(packs[0].unitIndex, Is.EqualTo(2));
+		Assert.That(packs[2].unitIndex, Is.EqualTo(2));
+		Assert.That(packs[1].exrFiles, Is.EqualTo(new[] { "cryptomatte_cam1.exr" }));
+		Assert.That(packs[0].strength, Is.EqualTo(0.4f));
+	}
+
+	[Test]
+	public void FanOut_CapsAtSix_AndSplitsAcrossSlots() {
+		var donors = new List<CryptomatteSlotRoute> {
+			new CryptomatteSlotRoute { unitIndex = 0 },
+			new CryptomatteSlotRoute { unitIndex = 4 },
+		};
+		var exrs = new string[7];
+		for (int i = 0; i < exrs.Length; i++)
+			exrs[i] = "cam" + i + ".exr";
+		var packs = CryptomatteSlotRoute.FanOutCameraPacks(donors, exrs);
+		Assert.That(packs.Count, Is.EqualTo(CryptomatteSlotRoute.MaxPacksOnOneNode));
+		Assert.That(packs[0].unitIndex, Is.EqualTo(0));
+		Assert.That(packs[1].unitIndex, Is.EqualTo(4));
+		Assert.That(packs[5].unitIndex, Is.EqualTo(4));
+		Assert.That(packs[5].packIndex, Is.EqualTo(6));
+	}
+
+	[Test]
+	public void FanOut_NoExrs_StillRecordsArmedSlots() {
+		var donors = new List<CryptomatteSlotRoute> {
+			new CryptomatteSlotRoute { unitIndex = 1 },
+			new CryptomatteSlotRoute { unitIndex = 3 },
+		};
+		var packs = CryptomatteSlotRoute.FanOutCameraPacks(donors, Array.Empty<string>());
+		Assert.That(packs.Count, Is.EqualTo(2));
+		Assert.That(packs[0].packIndex, Is.EqualTo(1));
+		Assert.That(packs[1].unitIndex, Is.EqualTo(3));
+		Assert.That(packs[0].exrFiles, Is.Empty);
+	}
+}

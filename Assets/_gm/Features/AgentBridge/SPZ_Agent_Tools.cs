@@ -112,7 +112,7 @@ namespace spz {
 	                new AgentParamDesc("unit", "number", true, "ControlNet unit index (0-based)."),
 	                new AgentParamDesc("model", "string", false, "ControlNet model name, or None to clear."),
 	                new AgentParamDesc("weight", "number", false, "Control weight."),
-	                new AgentParamDesc("what_to_send", "string", false, "None|Depth|Normals|VertexColors|ContentCam|CustomFile. CustomFile does not open a file picker."),
+	                new AgentParamDesc("what_to_send", "string", false, "None|Depth|Normals|VertexColors|ContentCam|CustomFile|Cryptomatte. CustomFile does not open a file picker. Cryptomatte routes EXR/C=6 packs, not Forge RGB."),
 	                new AgentParamDesc("activated", "boolean", false, "Expand (true) or collapse (false) the unit."),
 	            },
 	            Tool_SetControlNetUnit,
@@ -529,7 +529,7 @@ namespace spz {
 	        if (!string.IsNullOrEmpty(whatToSend)){
 	            if (!Enum.TryParse(typeof(WhatImageToSend_CTRLNET), whatToSend, ignoreCase: true, out object parsed)
 	                || parsed == null){
-	                fail("what_to_send must be None|Depth|Normals|VertexColors|ContentCam|CustomFile");
+	                fail("what_to_send must be None|Depth|Normals|VertexColors|ContentCam|CustomFile|Cryptomatte");
 	                return;
 	            }
 	            var want = (WhatImageToSend_CTRLNET)parsed;
