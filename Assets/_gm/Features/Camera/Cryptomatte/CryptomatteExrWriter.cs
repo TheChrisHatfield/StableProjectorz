@@ -80,6 +80,8 @@ namespace spz {
 					bw.Flush();
 					var raw = new byte[chunkLines * scanBytes];
 					var one = new float[1];
+					var roles = new int[channels.Count];
+					for (int c = 0; c < channels.Count; c++) roles[c] = ChannelRole(channels[c]);
 					for (int chunk = 0; chunk < chunks; chunk++) {
 						int y0 = chunk * chunkLines;
 						int lines = Math.Min(chunkLines, height - y0);
@@ -89,9 +91,10 @@ namespace spz {
 							int y = y0 + line;
 							int srcY = height - 1 - y;
 							for (int c = 0; c < channels.Count; c++) {
+								int role = roles[c];
 								for (int x = 0; x < width; x++) {
 									int p = srcY * width + x;
-									one[0] = Sample(channels[c], p, idBottomUp, coverageBottomUp, materialBottomUp, assetBottomUp);
+									one[0] = SampleRole(role, p, idBottomUp, coverageBottomUp, materialBottomUp, assetBottomUp);
 									Buffer.BlockCopy(one, 0, raw, filled, 4);
 									filled += 4;
 								}
@@ -126,20 +129,32 @@ namespace spz {
 			}
 		}
 
-		static float Sample(string channel, int p, float[] id, float[] coverage, float[] material, float[] asset) {
+		static int ChannelRole(string channel) {
 			bool coverageChannel = channel.EndsWith("00.g", StringComparison.Ordinal);
 			bool idChannel = channel.EndsWith("00.r", StringComparison.Ordinal);
 			if (channel.IndexOf("CryptoObject", StringComparison.Ordinal) >= 0) {
-				if (idChannel) return id[p];
-				if (coverageChannel) return coverage[p];
-			} else if (channel.IndexOf("CryptoMaterial", StringComparison.Ordinal) >= 0 && material != null) {
-				if (idChannel) return material[p];
-				if (coverageChannel) return coverage[p];
-			} else if (channel.IndexOf("CryptoAsset", StringComparison.Ordinal) >= 0 && asset != null) {
-				if (idChannel) return asset[p];
-				if (coverageChannel) return coverage[p];
+				if (idChannel) return 1;
+				if (coverageChannel) return 2;
+			} else if (channel.IndexOf("CryptoMaterial", StringComparison.Ordinal) >= 0) {
+				if (idChannel) return 3;
+				if (coverageChannel) return 2;
+			} else if (channel.IndexOf("CryptoAsset", StringComparison.Ordinal) >= 0) {
+				if (idChannel) return 4;
+				if (coverageChannel) return 2;
 			}
+			return 0;
+		}
+
+		static float SampleRole(int role, int p, float[] id, float[] coverage, float[] material, float[] asset) {
+			if (role == 1) return id[p];
+			if (role == 2) return coverage[p];
+			if (role == 3 && material != null) return material[p];
+			if (role == 4 && asset != null) return asset[p];
 			return 0f;
+		}
+
+		static float Sample(string channel, int p, float[] id, float[] coverage, float[] material, float[] asset) {
+			return SampleRole(ChannelRole(channel), p, id, coverage, material, asset);
 		}
 
 		static byte[] ExrZipReorder(byte[] input, int count) {

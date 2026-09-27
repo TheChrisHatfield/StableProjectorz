@@ -102,37 +102,8 @@ namespace spz {
 				GL.LoadProjectionMatrix(depthCamera.projectionMatrix);
 				GL.modelview = depthCamera.worldToCameraMatrix;
 				int mask = depthCamera.cullingMask;
-				var renderers = UnityEngine.Object.FindObjectsOfType<Renderer>();
-				for (int i = 0; i < renderers.Length; i++) {
-					Renderer renderer = renderers[i];
-					if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy) continue;
-					if ((mask & (1 << renderer.gameObject.layer)) == 0) continue;
-					Mesh mesh;
-					Matrix4x4 matrix;
-					if (!TryMesh(renderer, out mesh, out matrix)) continue;
-					string meshName = MeshName(renderer, mesh);
-					if (string.IsNullOrEmpty(meshName)) {
-						if (renderer is SkinnedMeshRenderer) UnityEngine.Object.DestroyImmediate(mesh);
-						continue;
-					}
-					string key = CryptomatteHash.ManifestKey(meshName, viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
-					string materialKey = CryptomatteHash.ManifestKey(MaterialName(renderer), viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
-					string assetKey = CryptomatteHash.ManifestKey(AssetName(renderer), viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
-					mat.SetFloat("_CryptoId", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(key)));
-					mat.SetFloat("_CryptoMat", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(materialKey)));
-					mat.SetFloat("_CryptoAsset", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(assetKey)));
-					bool baked = renderer is SkinnedMeshRenderer;
-					try {
-						if (!mat.SetPass(0)) continue;
-						for (int s = 0; s < mesh.subMeshCount; s++)
-							Graphics.DrawMeshNow(mesh, matrix, s);
-					} finally {
-						if (baked) UnityEngine.Object.DestroyImmediate(mesh);
-					}
-					if (!keys.Contains(key)) keys.Add(key);
-					if (!materialKeys.Contains(materialKey)) materialKeys.Add(materialKey);
-					if (!assetKeys.Contains(assetKey)) assetKeys.Add(assetKey);
-				}
+				DrawRenderers(mat, mask, viewCameraIndex, keys, materialKeys, assetKeys, UnityEngine.Object.FindObjectsOfType<MeshRenderer>());
+				DrawRenderers(mat, mask, viewCameraIndex, keys, materialKeys, assetKeys, UnityEngine.Object.FindObjectsOfType<SkinnedMeshRenderer>());
 				_mattes.Add(matte);
 				_notes.Add(new CameraNote {
 					viewCameraIndex = viewCameraIndex,
@@ -175,7 +146,8 @@ namespace spz {
 			byte[] raw = ReadMatteBytes(_mattes[0], note.width, note.height);
 			int srcW = note.width;
 			int srcH = note.height;
-			int dstW = Mathf.Min(256, srcW);
+			int stride = PixelStride(raw, srcW, srcH);
+			int dstW = Mathf.Min(512, srcW);
 			int dstH = Mathf.Max(1, srcH * dstW / srcW);
 			var preview = new Texture2D(dstW, dstH, TextureFormat.RGB24, false);
 			var colors = new Color32[dstW * dstH];
@@ -183,7 +155,7 @@ namespace spz {
 					int srcY = y * srcH / dstH;
 				for (int x = 0; x < dstW; x++) {
 					int srcX = x * srcW / dstW;
-					int o = (srcY * srcW + srcX) * 16;
+					int o = (srcY * srcW + srcX) * stride;
 					uint bits = BitConverter.ToUInt32(raw, o);
 					float cov = BitConverter.ToSingle(raw, o + 12);
 					byte r = (byte)(bits & 255u);
@@ -215,12 +187,13 @@ namespace spz {
 				CameraNote note = _notes[i];
 				byte[] raw = ReadMatteBytes(_mattes[i], note.width, note.height);
 				int count = note.width * note.height;
+				int stride = PixelStride(raw, note.width, note.height);
 				var id = new float[count];
 				var matId = new float[count];
 				var assetId = new float[count];
 				var cov = new float[count];
 				for (int p = 0; p < count; p++) {
-					int o = p * 16;
+					int o = p * stride;
 					id[p] = BitConverter.ToSingle(raw, o);
 					matId[p] = BitConverter.ToSingle(raw, o + 4);
 					assetId[p] = BitConverter.ToSingle(raw, o + 8);
@@ -233,6 +206,48 @@ namespace spz {
 			ReleaseMattes();
 			_notes.Clear();
 			return paths;
+		}
+
+		static int PixelStride(byte[] raw, int width, int height) {
+			int count = width * height;
+			int stride = raw.Length / count;
+			if (stride < 16)
+				throw new InvalidOperationException("cryptomatte readback was not float RGBA");
+			return stride;
+		}
+
+		static void DrawRenderers(Material mat, int mask, int viewCameraIndex, List<string> keys, List<string> materialKeys, List<string> assetKeys, Renderer[] renderers) {
+			if (renderers == null) return;
+			for (int i = 0; i < renderers.Length; i++) {
+				Renderer renderer = renderers[i];
+				if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy) continue;
+				if ((mask & (1 << renderer.gameObject.layer)) == 0) continue;
+				Mesh mesh;
+				Matrix4x4 matrix;
+				if (!TryMesh(renderer, out mesh, out matrix)) continue;
+				string meshName = MeshName(renderer, mesh);
+				if (string.IsNullOrEmpty(meshName)) {
+					if (renderer is SkinnedMeshRenderer) UnityEngine.Object.DestroyImmediate(mesh);
+					continue;
+				}
+				string key = CryptomatteHash.ManifestKey(meshName, viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
+				string materialKey = CryptomatteHash.ManifestKey(MaterialName(renderer), viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
+				string assetKey = CryptomatteHash.ManifestKey(AssetName(renderer), viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
+				mat.SetFloat("_CryptoId", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(key)));
+				mat.SetFloat("_CryptoMat", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(materialKey)));
+				mat.SetFloat("_CryptoAsset", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(assetKey)));
+				bool baked = renderer is SkinnedMeshRenderer;
+				try {
+					if (!mat.SetPass(0)) continue;
+					for (int s = 0; s < mesh.subMeshCount; s++)
+						Graphics.DrawMeshNow(mesh, matrix, s);
+				} finally {
+					if (baked) UnityEngine.Object.DestroyImmediate(mesh);
+				}
+				if (!keys.Contains(key)) keys.Add(key);
+				if (!materialKeys.Contains(materialKey)) materialKeys.Add(materialKey);
+				if (!assetKeys.Contains(assetKey)) assetKeys.Add(assetKey);
+			}
 		}
 
 		static byte[] ReadMatteBytes(RenderTexture matte, int width, int height) {

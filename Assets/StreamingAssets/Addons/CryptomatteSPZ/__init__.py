@@ -62,13 +62,20 @@ def _rpc(method: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]
 
 
 def _show_preview(path: Any) -> None:
+    if not path:
+        _show("Capture has no preview image")
+        return
     preview = _el.get("preview")
-    if not preview or not path:
+    if not preview:
+        _show(f"Preview saved {path}. Reload the Cryptomatte add-on to show it.")
         return
     try:
-        _panel.set_art_icon_image(preview, str(path))
-    except Exception:
-        pass
+        ok = _panel.set_art_icon_image(preview, str(path))
+    except Exception as exc:
+        _show(f"Preview failed: {exc}")
+        return
+    if not ok:
+        _show(f"Preview failed to load {path}")
 
 
 def arm_capture() -> None:
