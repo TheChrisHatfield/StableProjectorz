@@ -4,26 +4,40 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Editor menu to clone stable-diffusion-webui-forge into project root. The build also auto-clones if the folder is missing; this menu is for doing it manually before building (e.g. to avoid waiting during the build).
+/// Editor menus to clone WebUI into project root (forge-neo-swap R6 D1: true Forge Neo preferred).
 /// </summary>
 public static class SetupWebuiForge_Editor
 {
-	const string WebuiForgeFolderName = "stable-diffusion-webui-forge";
-	const string CloneUrl = "https://github.com/lllyasviel/stable-diffusion-webui-forge.git";
+	const string WebuiNeoFolderName = "sd-webui-forge-neo";
+	const string WebuiClassicFolderName = "stable-diffusion-webui-forge";
+	const string NeoCloneUrl = "https://github.com/Haoming02/sd-webui-forge-classic.git";
+	const string NeoCloneBranch = "neo";
+	const string ClassicCloneUrl = "https://github.com/lllyasviel/stable-diffusion-webui-forge.git";
 
-	[MenuItem("Build/Setup WebUI Forge (clone to project root)")]
+	[MenuItem("Build/Setup WebUI Forge Neo (clone to project root)")]
+	public static void CloneWebuiNeoToProjectRoot()
+	{
+		CloneIntoProjectRoot(WebuiNeoFolderName, NeoCloneUrl, "WebUI Forge Neo", NeoCloneBranch);
+	}
+
+	[MenuItem("Build/Setup WebUI Forge classic (clone to project root)")]
 	public static void CloneWebuiForgeToProjectRoot()
 	{
+		CloneIntoProjectRoot(WebuiClassicFolderName, ClassicCloneUrl, "WebUI Forge (classic)", null);
+	}
+
+	static void CloneIntoProjectRoot(string folderName, string cloneUrl, string label, string branch)
+	{
 		string projectRoot = Path.GetDirectoryName(Application.dataPath);
-		string destFolder = Path.Combine(projectRoot, WebuiForgeFolderName);
+		string destFolder = Path.Combine(projectRoot, folderName);
 		if (Directory.Exists(destFolder))
 		{
 			var files = Directory.GetFiles(destFolder);
 			var dirs = Directory.GetDirectories(destFolder);
 			if (files.Length > 0 || dirs.Length > 0)
 			{
-				bool overwrite = EditorUtility.DisplayDialog("WebUI Forge folder exists",
-					$"'{WebuiForgeFolderName}' already exists in project root. Clone will skip or you can delete it first. Open folder?",
+				bool overwrite = EditorUtility.DisplayDialog(label + " folder exists",
+					$"'{folderName}' already exists in project root. Open folder?",
 					"Open folder", "Cancel");
 				if (overwrite)
 					EditorUtility.RevealInFinder(destFolder);
@@ -31,30 +45,26 @@ public static class SetupWebuiForge_Editor
 			}
 		}
 
-		// Ensure git is available
 		string gitPath = FindGitExe();
 		if (string.IsNullOrEmpty(gitPath))
 		{
 			EditorUtility.DisplayDialog("Git not found",
-				"Git was not found in PATH or common locations. Install Git for Windows or clone manually:\n" +
-				"git clone " + CloneUrl + " " + WebuiForgeFolderName,
+				"Git was not found. Clone manually:\n" +
+				"git clone " + (string.IsNullOrEmpty(branch) ? "" : ("--branch " + branch + " ")) + cloneUrl + " " + folderName,
 				"OK");
 			return;
 		}
 
-		bool run = EditorUtility.DisplayDialog("Clone WebUI Forge",
-			"Clone stable-diffusion-webui-forge into project root?\n\n" +
-			"Path: " + destFolder + "\n\n" +
-			"This may take a few minutes. The build will then copy this folder into Build_IL2CPP.",
+		string branchNote = string.IsNullOrEmpty(branch) ? "" : ("\nBranch: " + branch);
+		bool run = EditorUtility.DisplayDialog("Clone " + label,
+			"Clone into project root?\n\nPath: " + destFolder + "\nURL: " + cloneUrl + branchNote +
+			"\n\nIf a checkout already exists elsewhere, point SPZ_WEBUI_RUN_PATH at its webui-user.bat instead of cloning again.",
 			"Clone", "Cancel");
 		if (!run) return;
 
 		if (Directory.Exists(destFolder))
 		{
-			try
-			{
-				Directory.Delete(destFolder, true);
-			}
+			try { Directory.Delete(destFolder, true); }
 			catch (System.Exception e)
 			{
 				EditorUtility.DisplayDialog("Error", "Could not remove existing folder: " + e.Message, "OK");
@@ -62,10 +72,13 @@ public static class SetupWebuiForge_Editor
 			}
 		}
 
+		string args = string.IsNullOrEmpty(branch)
+			? "clone --depth 1 \"" + cloneUrl + "\" \"" + destFolder + "\""
+			: "clone --depth 1 --branch " + branch + " \"" + cloneUrl + "\" \"" + destFolder + "\"";
 		ProcessStartInfo psi = new ProcessStartInfo
 		{
 			FileName = gitPath,
-			Arguments = "clone --depth 1 \"" + CloneUrl + "\" \"" + destFolder + "\"",
+			Arguments = args,
 			WorkingDirectory = projectRoot,
 			UseShellExecute = false,
 			RedirectStandardOutput = true,
@@ -79,28 +92,36 @@ public static class SetupWebuiForge_Editor
 			{
 				if (p == null)
 				{
-					EditorUtility.DisplayDialog("Error", "Failed to start git process.", "OK");
+					EditorUtility.DisplayDialog("Error", "Failed to start git.", "OK");
 					return;
 				}
-				string stdout = p.StandardOutput.ReadToEnd();
-				string stderr = p.StandardError.ReadToEnd();
-				p.WaitForExit(120000); // 2 min
+				// Read both streams as they arrive. ReadToEnd on one side first deadlocks
+				// once git fills the other pipe.
+				var stderr = new System.Text.StringBuilder();
+				var stdout = new System.Text.StringBuilder();
+				p.OutputDataReceived += (_, e) => { if (e.Data != null) stdout.AppendLine(e.Data); };
+				p.ErrorDataReceived += (_, e) => { if (e.Data != null) stderr.AppendLine(e.Data); };
+				p.BeginOutputReadLine();
+				p.BeginErrorReadLine();
+				if (!p.WaitForExit(600000))
+				{
+					try { p.Kill(); } catch { /* already gone */ }
+					EditorUtility.DisplayDialog("Clone failed", "git clone timed out after 10 minutes.", "OK");
+					return;
+				}
+				p.WaitForExit();
 				if (p.ExitCode != 0)
 				{
-					UnityEngine.Debug.LogError("[SetupWebuiForge] git clone failed: " + stderr + "\n" + stdout);
-					EditorUtility.DisplayDialog("Clone failed", "git clone failed (exit " + p.ExitCode + "). Check Console. " + (stderr.Length > 0 ? "\n\n" + stderr : ""), "OK");
+					EditorUtility.DisplayDialog("Clone failed", stderr.ToString(), "OK");
 					return;
 				}
 			}
-			bool hasBat = File.Exists(Path.Combine(destFolder, "run_noQuickEdit.bat")) || File.Exists(Path.Combine(destFolder, "run.bat"));
-			UnityEngine.Debug.Log("[SetupWebuiForge] Clone completed. run_noQuickEdit.bat present: " + hasBat);
-			EditorUtility.DisplayDialog("Done", "WebUI Forge cloned to project root.\n\nNext: run Build → Build Win64 for testing. The build will copy this folder into Build_IL2CPP.", "OK");
+			EditorUtility.DisplayDialog("Done", label + " cloned to:\n" + destFolder, "OK");
 			EditorUtility.RevealInFinder(destFolder);
 		}
 		catch (System.Exception e)
 		{
-			UnityEngine.Debug.LogException(e);
-			EditorUtility.DisplayDialog("Error", "Clone failed: " + e.Message, "OK");
+			EditorUtility.DisplayDialog("Clone failed", e.Message, "OK");
 		}
 	}
 
@@ -111,21 +132,12 @@ public static class SetupWebuiForge_Editor
 		{
 			foreach (string part in path.Split(';'))
 			{
-				string trimmed = part.Trim();
-				if (string.IsNullOrEmpty(trimmed)) continue;
-				string exe = Path.Combine(trimmed, "git.exe");
+				string exe = Path.Combine(part.Trim(), "git.exe");
 				if (File.Exists(exe)) return exe;
 			}
 		}
-		string[] common = new[]
-		{
-			@"C:\Program Files\Git\bin\git.exe",
-			@"C:\Program Files (x86)\Git\bin\git.exe"
-		};
-		foreach (string exe in common)
-		{
+		foreach (string exe in new[] { @"C:\Program Files\Git\bin\git.exe", @"C:\Program Files (x86)\Git\bin\git.exe" })
 			if (File.Exists(exe)) return exe;
-		}
 		return null;
 	}
 }

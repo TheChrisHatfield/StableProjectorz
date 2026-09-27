@@ -10,24 +10,29 @@ using Debug = UnityEngine.Debug;
 /// Builds Win64 player to Build_IL2CPP/StableProjectorz.exe for batch mode.
 /// Invoked by build_for_testing.bat with -executeMethod BuildForTesting.BuildWin64
 ///
-/// WebUI Forge / Neo: After a successful build, if stable-diffusion-webui-forge is missing in project root we
-/// automatically clone classic Forge (git clone), then copy it into Build_IL2CPP so a launch bat is present.
-/// Requires Git installed. Launch discovery also accepts stable-diffusion-webui-reForge (forge-neo-swap Phase A).
-/// Clean step: When cleaning before build, Build_IL2CPP contents are removed EXCEPT WebUI candidate folders
-/// (classic forge + reForge Neo) so venv/models/user data are never overwritten or deleted.
+/// WebUI (forge-neo-swap R6 D1): Prefer true Forge Neo (Haoming02 neo branch) as the SD brain.
+/// Official folder name: sd-webui-forge-neo. An existing checkout can be selected with SPZ_WEBUI_RUN_PATH.
+/// Clean step preserves Neo + classic + legacy reForge folders under Build_IL2CPP.
 /// </summary>
 public static class BuildForTesting
 {
 	public const string RelativeOutputExe = "Build_IL2CPP/StableProjectorz.exe";
-	/// <summary>Folder name in project root; cloned automatically during build if missing, then copied into the build.</summary>
+	/// <summary>Legacy classic Forge folder (discoverable fallback).</summary>
 	public const string WebuiForgeFolderName = "stable-diffusion-webui-forge";
-	/// <summary>reForge Neo folder — preserved on clean; not auto-cloned in Phase A.</summary>
-	public const string WebuiForgeNeoFolderName = "stable-diffusion-webui-reForge";
+	/// <summary>True Forge Neo — preferred product WebUI (R6 D1).</summary>
+	public const string WebuiForgeNeoFolderName = "sd-webui-forge-neo";
+	/// <summary>Legacy reForge (not true Neo) — preserved on clean only.</summary>
+	public const string WebuiReForgeLegacyFolderName = "stable-diffusion-webui-reForge";
+	/// <summary>Preferred folder for clone/copy (true Neo first).</summary>
+	public const string WebuiPreferredFolderName = WebuiForgeNeoFolderName;
 	static readonly string[] WebuiPreserveFolderNames = {
 		WebuiForgeNeoFolderName,
 		WebuiForgeFolderName,
+		WebuiReForgeLegacyFolderName,
 	};
-	const string WebuiForgeCloneUrl = "https://github.com/lllyasviel/stable-diffusion-webui-forge.git";
+	const string WebuiNeoCloneUrl = "https://github.com/Haoming02/sd-webui-forge-classic.git";
+	const string WebuiNeoCloneBranch = "neo";
+	const string WebuiClassicCloneUrl = "https://github.com/lllyasviel/stable-diffusion-webui-forge.git";
 	static readonly string[] BeeStateFilesRelative =
 	{
 		"Library/Bee/TundraBuildState.state",
@@ -76,7 +81,7 @@ public static class BuildForTesting
 			try
 			{
 				DeleteBuildOutputExceptForgeFolder(outputDir);
-				Debug.Log("[BuildForTesting] Cleaned " + outputDir + " (preserved " + WebuiForgeFolderName + ").");
+				Debug.Log("[BuildForTesting] Cleaned " + outputDir + " (preserved WebUI folders: " + string.Join(", ", WebuiPreserveFolderNames) + ").");
 			}
 			catch (System.Exception e)
 			{
@@ -191,34 +196,62 @@ public static class BuildForTesting
 		}
 	}
 
-	/// <summary>If Forge folder is missing in project root, clone it automatically (git). Then copy into build output so run_noQuickEdit.bat is present.</summary>
+	static bool FolderHasLaunchBat(string folder) {
+		if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return false;
+		return File.Exists(Path.Combine(folder, "run_noQuickEdit.bat"))
+			|| File.Exists(Path.Combine(folder, "webui-user.bat"))
+			|| File.Exists(Path.Combine(folder, "run.bat"))
+			|| File.Exists(Path.Combine(folder, "webui.bat"));
+	}
+
+	/// <summary>Preferred install folder in project root: Neo if present with bat, else classic, else Neo path for clone target.</summary>
+	static string ResolvePreferredWebuiSource(string projectRoot, out string folderName) {
+		string neo = Path.Combine(projectRoot, WebuiForgeNeoFolderName);
+		if (FolderHasLaunchBat(neo)) {
+			folderName = WebuiForgeNeoFolderName;
+			return neo;
+		}
+		string classic = Path.Combine(projectRoot, WebuiForgeFolderName);
+		if (FolderHasLaunchBat(classic)) {
+			folderName = WebuiForgeFolderName;
+			return classic;
+		}
+		folderName = WebuiPreferredFolderName;
+		return Path.Combine(projectRoot, WebuiPreferredFolderName);
+	}
+
+	/// <summary>If preferred Neo (or classic fallback) is missing a launch bat, clone Neo (R6 D1).</summary>
 	static void EnsureWebuiForgeInProjectRoot(string projectRoot)
 	{
-		string sourceForge = Path.Combine(projectRoot, WebuiForgeFolderName);
-		if (Directory.Exists(sourceForge))
-		{
-			string bat = Path.Combine(sourceForge, "run_noQuickEdit.bat");
-			if (File.Exists(bat) || File.Exists(Path.Combine(sourceForge, "run.bat")))
-				return;
-		}
+		string preferred;
+		string name;
+		preferred = ResolvePreferredWebuiSource(projectRoot, out name);
+		if (FolderHasLaunchBat(preferred))
+			return;
+
 		string gitPath = FindGitExe();
 		if (string.IsNullOrEmpty(gitPath))
 		{
-			Debug.LogWarning("[BuildForTesting] Git not found. Install Git or run Build → Setup WebUI Forge to clone " + WebuiForgeFolderName + " into project root.");
+			Debug.LogWarning("[BuildForTesting] Git not found. Install Git or run Build → Setup WebUI Forge Neo to clone " + WebuiPreferredFolderName + " into project root.");
 			return;
 		}
-		if (Directory.Exists(sourceForge))
+
+		string destFolder = Path.Combine(projectRoot, WebuiPreferredFolderName);
+		if (Directory.Exists(destFolder) && !FolderHasLaunchBat(destFolder))
 		{
-			try { Directory.Delete(sourceForge, true); }
-			catch (System.Exception e) { Debug.LogWarning("[BuildForTesting] Could not remove incomplete folder: " + e.Message); return; }
+			try { Directory.Delete(destFolder, true); }
+			catch (System.Exception e) { Debug.LogWarning("[BuildForTesting] Could not remove incomplete Neo folder: " + e.Message); return; }
 		}
-		Debug.Log("[BuildForTesting] Cloning " + WebuiForgeFolderName + " into project root (this may take a few minutes)...");
+		if (Directory.Exists(destFolder) && FolderHasLaunchBat(destFolder))
+			return;
+
+		Debug.Log("[BuildForTesting] Cloning " + WebuiPreferredFolderName + " (true Forge Neo R6 D1, branch neo) into project root...");
 		try
 		{
 			var psi = new ProcessStartInfo
 			{
 				FileName = gitPath,
-				Arguments = "clone --depth 1 \"" + WebuiForgeCloneUrl + "\" \"" + sourceForge + "\"",
+				Arguments = "clone --depth 1 --branch " + WebuiNeoCloneBranch + " \"" + WebuiNeoCloneUrl + "\" \"" + destFolder + "\"",
 				WorkingDirectory = projectRoot,
 				UseShellExecute = false,
 				RedirectStandardOutput = true,
@@ -228,16 +261,25 @@ public static class BuildForTesting
 			using (var p = Process.Start(psi))
 			{
 				if (p == null) { Debug.LogWarning("[BuildForTesting] Failed to start git."); return; }
-				string stderr = p.StandardError.ReadToEnd();
-				p.StandardOutput.ReadToEnd();
-				p.WaitForExit(300000); // 5 min
+				var stderr = new System.Text.StringBuilder();
+				p.OutputDataReceived += (_, e) => { };
+				p.ErrorDataReceived += (_, e) => { if (e.Data != null) stderr.AppendLine(e.Data); };
+				p.BeginOutputReadLine();
+				p.BeginErrorReadLine();
+				if (!p.WaitForExit(300000))
+				{
+					try { p.Kill(); } catch { /* already gone */ }
+					Debug.LogWarning("[BuildForTesting] git clone Neo timed out after 5 minutes.");
+					return;
+				}
+				p.WaitForExit();
 				if (p.ExitCode != 0)
 				{
-					Debug.LogWarning("[BuildForTesting] git clone failed (exit " + p.ExitCode + "): " + stderr);
+					Debug.LogWarning("[BuildForTesting] git clone Neo failed (exit " + p.ExitCode + "): " + stderr + " — classic URL " + WebuiClassicCloneUrl);
 					return;
 				}
 			}
-			Debug.Log("[BuildForTesting] Clone completed: " + sourceForge);
+			Debug.Log("[BuildForTesting] Clone completed: " + destFolder);
 		}
 		catch (System.Exception e)
 		{
@@ -263,7 +305,6 @@ public static class BuildForTesting
 			}
 			if (preserve)
 			{
-				// Preserve this folder; do not delete or write into it during clean.
 				continue;
 			}
 			try
@@ -296,42 +337,46 @@ public static class BuildForTesting
 		return null;
 	}
 
-	/// <summary>Ensure stable-diffusion-webui-forge in build output so run_noQuickEdit.bat is present. We never overwrite or write into Build_IL2CPP/stable-diffusion-webui-forge when it already exists—only update the launcher bat so venv/models/user data are preserved. Full copy from project root only when the folder does not exist.</summary>
+	/// <summary>Copy preferred WebUI (Neo first, else classic) into build output. Never overwrite existing dest venv/models — only refresh launcher bat.</summary>
 	static void CopyWebuiForgeFolderIntoBuild(string projectRoot, string buildOutputDir)
 	{
-		string sourceForge = Path.Combine(projectRoot, WebuiForgeFolderName);
-		string destForge = Path.Combine(buildOutputDir, WebuiForgeFolderName);
-		if (!Directory.Exists(sourceForge))
+		string folderName;
+		string sourceForge = ResolvePreferredWebuiSource(projectRoot, out folderName);
+		string destForge = Path.Combine(buildOutputDir, folderName);
+		if (!Directory.Exists(sourceForge) || !FolderHasLaunchBat(sourceForge))
 		{
-			Debug.LogWarning($"[BuildForTesting] {WebuiForgeFolderName} not found in project root ({sourceForge}). Clone may have failed (check Git is installed).");
+			Debug.LogWarning($"[BuildForTesting] Preferred WebUI '{folderName}' not found with launch bat in project root ({sourceForge}). Clone may have failed.");
 			return;
 		}
 		string sourceBat = Path.Combine(sourceForge, "run_noQuickEdit.bat");
 		if (!File.Exists(sourceBat))
+			sourceBat = Path.Combine(sourceForge, "webui-user.bat");
+		if (!File.Exists(sourceBat))
 			sourceBat = Path.Combine(sourceForge, "run.bat");
 		if (!File.Exists(sourceBat))
-			Debug.LogWarning($"[BuildForTesting] {WebuiForgeFolderName} exists but run_noQuickEdit.bat and run.bat not found. Clone may be incomplete.");
+			sourceBat = Path.Combine(sourceForge, "webui.bat");
+		if (!File.Exists(sourceBat))
+			Debug.LogWarning($"[BuildForTesting] {folderName} exists but no run_noQuickEdit.bat / webui-user.bat / run.bat / webui.bat found.");
 		try
 		{
 			if (Directory.Exists(destForge))
 			{
-				// Dest already exists (e.g. from previous build with venv/models). Do not overwrite; only ensure bat file is present.
 				if (File.Exists(sourceBat))
 				{
 					string destBat = Path.Combine(destForge, Path.GetFileName(sourceBat));
 					File.Copy(sourceBat, destBat, overwrite: true);
-					Debug.Log($"[BuildForTesting] Build Forge folder already exists at {destForge}; updated launcher bat only (data/venv preserved).");
+					Debug.Log($"[BuildForTesting] Build WebUI folder already exists at {destForge}; updated launcher bat only (data/venv preserved).");
 				}
 				else
-					Debug.Log($"[BuildForTesting] Build Forge folder already exists at {destForge}; no bat to copy (data preserved).");
+					Debug.Log($"[BuildForTesting] Build WebUI folder already exists at {destForge}; no bat to copy (data preserved).");
 				return;
 			}
 			FileUtil.CopyFileOrDirectory(sourceForge, destForge);
-			Debug.Log($"[BuildForTesting] Copied {WebuiForgeFolderName} into build at {destForge}. run_noQuickEdit.bat will be found on exe start.");
+			Debug.Log($"[BuildForTesting] Copied {folderName} → {destForge}");
 		}
 		catch (System.Exception e)
 		{
-			Debug.LogWarning($"[BuildForTesting] Could not copy/update {WebuiForgeFolderName} in build: {e.Message}");
+			Debug.LogWarning("[BuildForTesting] Copy WebUI into build failed: " + e.Message);
 		}
 	}
 }

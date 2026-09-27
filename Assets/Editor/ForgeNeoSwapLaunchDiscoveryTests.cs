@@ -3,18 +3,20 @@ using NUnit.Framework;
 using spz;
 
 /// <summary>
-/// forge-neo-swap Phase A: launch discovery accepts reForge Neo + classic Forge (Neo preferred).
+/// forge-neo-swap Phase A: launch discovery — true Forge Neo + classic + legacy reForge.
 /// </summary>
 public sealed class ForgeNeoSwapLaunchDiscoveryTests {
 
 	[Test]
-	public void CandidateFolderNames_NeoPreferredThenClassic() {
-		Assert.That(LaunchWebUIBatFile.WebuiCandidateFolderNames.Length, Is.GreaterThanOrEqualTo(2));
+	public void CandidateFolderNames_TrueNeoPreferredThenClassicThenLegacyReForge() {
+		Assert.That(LaunchWebUIBatFile.WebuiCandidateFolderNames.Length, Is.GreaterThanOrEqualTo(3));
 		Assert.That(LaunchWebUIBatFile.WebuiCandidateFolderNames[0],
 			Is.EqualTo(LaunchWebUIBatFile.WebuiFolderNameNeo));
 		Assert.That(LaunchWebUIBatFile.WebuiCandidateFolderNames[1],
 			Is.EqualTo(LaunchWebUIBatFile.WebuiFolderName));
-		Assert.That(LaunchWebUIBatFile.WebuiFolderNameNeo, Is.EqualTo("stable-diffusion-webui-reForge"));
+		Assert.That(LaunchWebUIBatFile.WebuiCandidateFolderNames[2],
+			Is.EqualTo(LaunchWebUIBatFile.WebuiFolderNameReForgeLegacy));
+		Assert.That(LaunchWebUIBatFile.WebuiFolderNameNeo, Is.EqualTo("sd-webui-forge-neo"));
 		Assert.That(LaunchWebUIBatFile.WebuiFolderName, Is.EqualTo("stable-diffusion-webui-forge"));
 	}
 
@@ -33,7 +35,7 @@ public sealed class ForgeNeoSwapLaunchDiscoveryTests {
 		string classic = Path.Combine(root, LaunchWebUIBatFile.WebuiFolderName);
 		Directory.CreateDirectory(neo);
 		Directory.CreateDirectory(classic);
-		string neoBat = Path.Combine(neo, "run_noQuickEdit.bat");
+		string neoBat = Path.Combine(neo, "webui-user.bat");
 		string classicBat = Path.Combine(classic, "run_noQuickEdit.bat");
 		File.WriteAllText(neoBat, "@echo off\r\n");
 		File.WriteAllText(classicBat, "@echo off\r\n");
@@ -70,7 +72,8 @@ public sealed class ForgeNeoSwapLaunchDiscoveryTests {
 		Assert.That(File.Exists(path), Is.True);
 		string src = File.ReadAllText(path);
 		Assert.That(src, Does.Contain("WebuiForgeNeoFolderName"));
-		Assert.That(src, Does.Contain("stable-diffusion-webui-reForge"));
+		Assert.That(src, Does.Contain("sd-webui-forge-neo"));
+		Assert.That(src, Does.Contain("Haoming02/sd-webui-forge-classic"));
 		Assert.That(src, Does.Contain("WebuiPreserveFolderNames"));
 	}
 
@@ -84,5 +87,6 @@ public sealed class ForgeNeoSwapLaunchDiscoveryTests {
 		Assert.That(src, Does.Contain("WebuiCandidateFolderNames"));
 		Assert.That(src, Does.Contain("TryPickLaunchAmongCandidateFolders"));
 		Assert.That(src, Does.Contain("TryResolveLaunchFileUnderParent"));
+		Assert.That(src, Does.Contain("webui-user.bat"));
 	}
 }
