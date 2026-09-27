@@ -51,6 +51,11 @@ namespace spz {
 	        _progressTotal_targ = total01;
 	    }
 
+	    /// <summary>Show/hide just the progress bar without touching the status text (used by the export pipeline).</summary>
+	    public void SetProgressVisible(bool visible){
+	        if (_progressTotal != null){ _progressTotal.gameObject.SetActive(visible); }
+	    }
+
 	    //textIsETA_number: appends eta to existing text, or updates previous substring with new ETA.
 	    public void ShowStatusText(string text, bool textIsETA_number, float textVisibleDur, bool progressVisibility){
 	        // Recover from accidental hidden state when no lock requests hiding.
