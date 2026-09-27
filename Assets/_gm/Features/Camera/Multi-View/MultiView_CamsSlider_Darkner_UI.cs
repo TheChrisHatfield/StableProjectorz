@@ -31,5 +31,10 @@ namespace spz {
 	        _knobStartHSV = new Vector3(h, s, v);
 	    }
 
+	    void OnDestroy(){
+	        MultiView_Ribbon_UI.OnStartEditMode -= OnStartEditMode;
+	        MultiView_Ribbon_UI.OnStop1_EditMode -= OnStopEditMode;
+	    }
+
 	}
 }//end namespace

@@ -50,8 +50,9 @@ namespace spz {
 
 	    protected override void Start()
 	    {
-	        base.Start(); 
-	        Cursor_UI.instance.SetCursorColor(_brushAdd_Toggle.isOn? Color.white : Color.black );
+	        base.Start();
+	        if (Cursor_UI.instance != null)
+	            Cursor_UI.instance.SetCursorColor(_brushAdd_Toggle.isOn? Color.white : Color.black );
 	    }
 
 	    void OnDestroy(){

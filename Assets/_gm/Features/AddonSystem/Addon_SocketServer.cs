@@ -2002,7 +2002,18 @@ namespace spz {
 						break;
 
 					case "spz.cmd.set_orbit_auto_blend":
-						UserCameras_MGR.OrbitAutoBlendAfterGenerate = @params["enabled"]?.ToObject<bool>() ?? true;
+						if (!@params.TryGetValue("enabled", out JToken blendTok) || blendTok == null || blendTok.Type == JTokenType.Null) {
+							result["error"] = "enabled bool required (omitting it used to fail-open as true)";
+							break;
+						}
+						bool blendOn;
+						try {
+							blendOn = blendTok.ToObject<bool>();
+						} catch {
+							result["error"] = "invalid enabled (boolean)";
+							break;
+						}
+						UserCameras_MGR.OrbitAutoBlendAfterGenerate = blendOn;
 						result["success"] = true;
 						break;
 

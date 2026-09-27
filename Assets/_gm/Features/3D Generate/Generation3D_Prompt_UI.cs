@@ -60,7 +60,8 @@ namespace spz {
 
 	    void Start(){
 	        Settings_MGR._Act_onTextSize += OnChanged_textSize;
-	        OnChanged_textSize( Settings_MGR.instance.get_getPromptTextSize() );
+	        if (Settings_MGR.instance != null)
+	            OnChanged_textSize( Settings_MGR.instance.get_getPromptTextSize() );
 	    }
 
 	    void OnDestroy() {

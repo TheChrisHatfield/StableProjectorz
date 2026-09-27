@@ -36,6 +36,8 @@ namespace spz {
 	    }
 
 	    void OnDestroy(){
+	        MultiView_Ribbon_UI.OnStartEditMode -= OnStartEditMode;
+	        MultiView_Ribbon_UI.OnStop1_EditMode -= OnStopEditMode;
 	        _button?.onClick?.RemoveAllListeners();
 	    }
 	}

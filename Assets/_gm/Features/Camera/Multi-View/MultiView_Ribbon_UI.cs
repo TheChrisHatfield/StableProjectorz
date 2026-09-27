@@ -360,7 +360,8 @@ namespace spz {
 	        GenData2D_Archive.OnWillGenerate += On_SD_willGenerateArt;
         
 	        Settings_MGR._Act_verticalRibbonsSwapped += OnSettings_ToolRibbonSwapped;
-	        OnSettings_ToolRibbonSwapped( Settings_MGR.instance.get_viewport_isSwapVerticalRibbons() );
+	        if (Settings_MGR.instance != null)
+	            OnSettings_ToolRibbonSwapped( Settings_MGR.instance.get_viewport_isSwapVerticalRibbons() );
 	    }
 
 	    /// <summary>

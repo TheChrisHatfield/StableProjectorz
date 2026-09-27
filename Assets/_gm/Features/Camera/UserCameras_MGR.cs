@@ -876,6 +876,9 @@ namespace spz {
 	    }
 
 	    void OnDestroy(){
+	        MultiView_Ribbon_UI.OnStartEditMode -= OnStartEditMode;
+	        MultiView_Ribbon_UI.OnStop1_EditMode -= OnStopEditMode;
+	        if (instance == this) instance = null;
 	        Update_callbacks_MGR.cameraParams        -= OnUpdate_CameraParams;
 	        Update_callbacks_MGR.viewCam_depthRender -= OnUpdate_ViewCams_depth_ids_Render;
 	        Update_callbacks_MGR.content_depthRender -= OnUpdate_SD_DepthCams_render;
