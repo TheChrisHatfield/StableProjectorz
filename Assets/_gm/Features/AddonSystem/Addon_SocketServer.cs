@@ -1266,8 +1266,8 @@ namespace spz {
 				return CryptomatteArmFail(ex.Message);
 			}
 			for (int i = 0; i < CryptomatteCapture.Notes.Count; i++) {
-				if (CryptomatteCapture.Notes[i].meshCount <= 0)
-					return CryptomatteArmFail("camera " + CryptomatteCapture.Notes[i].viewCameraIndex + " captured no meshes");
+				if (CryptomatteCapture.Notes[i].drawnCount <= 0)
+					return CryptomatteArmFail("camera " + CryptomatteCapture.Notes[i].viewCameraIndex + " captured no visible meshes");
 			}
 			if (!string.IsNullOrEmpty(CryptomatteCapture.LastError))
 				return CryptomatteArmFail(CryptomatteCapture.LastError);
@@ -1330,6 +1330,7 @@ namespace spz {
 					["width"] = note.width,
 					["height"] = note.height,
 					["mesh_count"] = note.meshCount,
+					["drawn_count"] = note.drawnCount,
 					["manifest_keys"] = keys,
 				});
 			}
@@ -1355,7 +1356,10 @@ namespace spz {
 				var arr = new JArray();
 				for (int i = 0; i < files.Length; i++) arr.Add(files[i]);
 				CryptomatteExrWriter.ManifestRead first = default(CryptomatteExrWriter.ManifestRead);
+				bool verified = false;
 				for (int i = 0; i < files.Length; i++) {
+					if (files[i] == null || !files[i].EndsWith(".exr", StringComparison.OrdinalIgnoreCase))
+						continue;
 					CryptomatteExrWriter.ManifestRead read = CryptomatteExrWriter.ReadObjectManifest(files[i], true);
 					if (read.NameCount <= 0)
 						return new JObject { ["success"] = false, ["error"] = "EXR was written but its object manifest did not read back", ["files"] = arr };
@@ -1363,8 +1367,13 @@ namespace spz {
 						return new JObject { ["success"] = false, ["error"] = "EXR was written but CoCo-style pixel decode failed", ["files"] = arr };
 					if (read.IdsFoundInPixels <= 0)
 						return new JObject { ["success"] = false, ["error"] = "EXR was written but no object ids were in the pixels", ["files"] = arr };
-					if (i == 0) first = read;
+					if (!read.HasCombined)
+						return new JObject { ["success"] = false, ["error"] = "EXR was written without ViewLayer.Combined", ["files"] = arr };
+					if (!verified) first = read;
+					verified = true;
 				}
+				if (!verified)
+					return new JObject { ["success"] = false, ["error"] = "EXR write produced no .exr files", ["files"] = arr };
 				CryptomatteCapture.Discard();
 				return new JObject {
 					["success"] = true,

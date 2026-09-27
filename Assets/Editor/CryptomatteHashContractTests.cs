@@ -55,6 +55,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(text, Does.Contain("ViewLayer.CryptoObject00.r"));
 		Assert.That(text, Does.Contain("ViewLayer.CryptoMaterial00.r"));
 		Assert.That(text, Does.Contain("ViewLayer.CryptoAsset00.r"));
+		Assert.That(text, Does.Contain("ViewLayer.Combined.R"));
 		Assert.That(text, Does.Contain("f8dd0af3"));
 		string paint = CryptomatteHash.IdToHex(CryptomatteHash.Mm3HashFloatBits("Paint"));
 		Assert.That(text, Does.Contain(paint));
@@ -113,6 +114,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(addon, Does.Contain("CryptomatteSPZ-write"));
 		Assert.That(addon, Does.Contain("CryptomatteSPZ-arm"));
 		Assert.That(socket, Does.Contain("ReadObjectManifest(files[i], true)"));
+		Assert.That(socket, Does.Contain("EndsWith(\".exr\""));
 		Assert.That(socket, Does.Contain("CryptomatteCapture.AbortArm()"));
 		string capture = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
@@ -121,6 +123,14 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("FindObjectsInactive.Include"));
 		Assert.That(capture, Does.Contain("UniqueObjectKey"));
 		Assert.That(capture, Does.Contain("if (!drew) continue"));
+		Assert.That(capture, Does.Contain("CameraToken"));
+		Assert.That(capture, Does.Contain("drawnCount"));
+		Assert.That(capture, Does.Contain("_beauties"));
+		Assert.That(capture, Does.Contain("DrawBeauty"));
+		string writer = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "CryptomatteExrWriter.cs"));
+		Assert.That(writer, Does.Contain("ViewLayer.Combined.R"));
 	}
 
 	[Test]
@@ -142,6 +152,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(read.FirstName, Is.EqualTo("EYE_R"));
 		Assert.That(read.FirstHex, Is.EqualTo("f8dd0af3"));
 		Assert.That(read.IdsFoundInPixels, Is.EqualTo(1));
+		Assert.That(read.HasCombined, Is.True);
 		Assert.That(read.RankCount, Is.EqualTo(3));
 		Assert.That(read.Layers.Length, Is.EqualTo(3));
 	}

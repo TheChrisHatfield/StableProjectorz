@@ -17,6 +17,7 @@ namespace spz {
 			public int width;
 			public int height;
 			public int meshCount;
+			public int drawnCount;
 			public string[] manifestKeys;
 			public string[] materialKeys;
 			public string[] assetKeys;
@@ -29,6 +30,7 @@ namespace spz {
 		static Material _mat;
 		static readonly List<CameraNote> _notes = new List<CameraNote>();
 		static readonly List<RenderTexture> _mattes = new List<RenderTexture>();
+		static readonly List<RenderTexture> _beauties = new List<RenderTexture>();
 		static string _lastError;
 
 		public static bool IsArmed => _arm;
@@ -105,6 +107,7 @@ namespace spz {
 			var assetKeys = new List<string>();
 			bool pushed = false;
 			bool stored = false;
+			RenderTexture beauty = null;
 			try {
 				depthCamera.allowHDR = true;
 				depthCamera.targetTexture = matte;
@@ -119,14 +122,33 @@ namespace spz {
 				GL.LoadProjectionMatrix(depthCamera.projectionMatrix);
 				GL.modelview = depthCamera.worldToCameraMatrix;
 				int mask = depthCamera.cullingMask;
-				DrawRenderers(mat, mask, viewCameraIndex, keys, materialKeys, assetKeys, UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None));
-				DrawRenderers(mat, mask, viewCameraIndex, keys, materialKeys, assetKeys, UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None));
+				int? cam = CameraToken(viewCameraIndex);
+				int drawn = 0;
+				drawn += DrawRenderers(mat, mask, cam, keys, materialKeys, assetKeys, UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None));
+				drawn += DrawRenderers(mat, mask, cam, keys, materialKeys, assetKeys, UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None));
+				beauty = new RenderTexture(width, height, 24, RenderTextureFormat.ARGBFloat) {
+					name = "CryptomatteBeauty_" + viewCameraIndex,
+					hideFlags = HideFlags.HideAndDontSave,
+					antiAliasing = 1,
+					filterMode = FilterMode.Point,
+					useMipMap = false,
+				};
+				if (!beauty.Create() || !beauty.IsCreated())
+					throw new InvalidOperationException("Cryptomatte beauty target failed");
+				depthCamera.targetTexture = beauty;
+				RenderTexture.active = beauty;
+				GL.sRGBWrite = false;
+				GL.Clear(true, true, Color.clear);
+				DrawBeauty(mask, UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None));
+				DrawBeauty(mask, UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None));
 				_mattes.Add(matte);
+				_beauties.Add(beauty);
 				_notes.Add(new CameraNote {
 					viewCameraIndex = viewCameraIndex,
 					width = width,
 					height = height,
 					meshCount = keys.Count,
+					drawnCount = drawn,
 					manifestKeys = keys.ToArray(),
 					materialKeys = materialKeys.ToArray(),
 					assetKeys = assetKeys.ToArray(),
@@ -136,6 +158,8 @@ namespace spz {
 				_lastError = ex.Message;
 				if (_mattes.Count > 0 && _mattes[_mattes.Count - 1] == matte)
 					_mattes.RemoveAt(_mattes.Count - 1);
+				if (beauty != null && _beauties.Count > 0 && _beauties[_beauties.Count - 1] == beauty)
+					_beauties.RemoveAt(_beauties.Count - 1);
 			} finally {
 				if (pushed) GL.PopMatrix();
 				Camera.SetupCurrent(prevCurrent);
@@ -149,6 +173,10 @@ namespace spz {
 			if (!stored) {
 				matte.Release();
 				UnityEngine.Object.DestroyImmediate(matte);
+				if (beauty != null) {
+					beauty.Release();
+					UnityEngine.Object.DestroyImmediate(beauty);
+				}
 			}
 		}
 
@@ -194,12 +222,13 @@ namespace spz {
 		public static string[] WriteExrs(string directory) {
 			if (_mattes.Count == 0) throw new InvalidOperationException("No cryptomatte capture to write");
 			if (_notes.Count != _mattes.Count) throw new InvalidOperationException("cryptomatte capture notes do not match the mattes");
+			if (_beauties.Count != _mattes.Count) throw new InvalidOperationException("cryptomatte beauty does not match the mattes");
 			for (int i = 0; i < _notes.Count; i++) {
-				if (_notes[i].meshCount <= 0)
-					throw new InvalidOperationException("camera " + _notes[i].viewCameraIndex + " captured no meshes");
+				if (_notes[i].drawnCount <= 0)
+					throw new InvalidOperationException("camera " + _notes[i].viewCameraIndex + " captured no visible meshes");
 			}
 			Directory.CreateDirectory(directory);
-			var paths = new string[_mattes.Count];
+			var paths = new List<string>();
 			for (int i = 0; i < _mattes.Count; i++) {
 				CameraNote note = _notes[i];
 				byte[] raw = ReadMatteBytes(_mattes[i], note.width, note.height);
@@ -216,11 +245,13 @@ namespace spz {
 					assetId[p] = BitConverter.ToSingle(raw, o + 8);
 					cov[p] = BitConverter.ToSingle(raw, o + 12);
 				}
+				float[] combined = ReadCombined(ReadMatteBytes(_beauties[i], note.width, note.height), note.width, note.height);
 				string file = Path.Combine(directory, "cryptomatte_cam" + note.viewCameraIndex.ToString() + ".exr");
-				CryptomatteExrWriter.WriteObjectMatte(file, note.width, note.height, id, cov, note.manifestKeys, matId, assetId, note.materialKeys, note.assetKeys);
-				paths[i] = file;
+				CryptomatteExrWriter.WriteObjectMatte(file, note.width, note.height, id, cov, note.manifestKeys, matId, assetId, note.materialKeys, note.assetKeys, combined);
+				paths.Add(file);
+				paths.Add(WriteBeautyPng(directory, note, combined));
 			}
-			return paths;
+			return paths.ToArray();
 		}
 
 		static int PixelStride(byte[] raw, int width, int height) {
@@ -231,9 +262,9 @@ namespace spz {
 			return stride;
 		}
 
-		static void DrawRenderers(Material mat, int mask, int viewCameraIndex, List<string> keys, List<string> materialKeys, List<string> assetKeys, Renderer[] renderers) {
-			if (renderers == null) return;
-			int? cam = viewCameraIndex < 0 ? (int?)null : viewCameraIndex;
+		static int DrawRenderers(Material mat, int mask, int? cam, List<string> keys, List<string> materialKeys, List<string> assetKeys, Renderer[] renderers) {
+			if (renderers == null) return 0;
+			int drawn = 0;
 			for (int i = 0; i < renderers.Length; i++) {
 				Renderer renderer = renderers[i];
 				if (renderer == null) continue;
@@ -275,9 +306,31 @@ namespace spz {
 					if (baked) UnityEngine.Object.DestroyImmediate(mesh);
 				}
 				if (!drew) continue;
+				drawn++;
 				if (!keys.Contains(key)) keys.Add(key);
 				if (!materialKeys.Contains(materialKey)) materialKeys.Add(materialKey);
 				if (!assetKeys.Contains(assetKey)) assetKeys.Add(assetKey);
+			}
+			return drawn;
+		}
+
+		static void DrawBeauty(int mask, Renderer[] renderers) {
+			if (renderers == null) return;
+			for (int i = 0; i < renderers.Length; i++) {
+				Renderer renderer = renderers[i];
+				if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy) continue;
+				if ((mask & (1 << renderer.gameObject.layer)) == 0) continue;
+				if (renderer.GetComponentInParent<Canvas>() != null) continue;
+				if (!TryMesh(renderer, out Mesh mesh, out Matrix4x4 matrix)) continue;
+				bool baked = renderer is SkinnedMeshRenderer;
+				Material source = renderer.sharedMaterial;
+				try {
+					if (source == null || !source.SetPass(0)) continue;
+					for (int s = 0; s < mesh.subMeshCount; s++)
+						Graphics.DrawMeshNow(mesh, matrix, s);
+				} finally {
+					if (baked) UnityEngine.Object.DestroyImmediate(mesh);
+				}
 			}
 		}
 
@@ -345,6 +398,66 @@ namespace spz {
 				if (_mattes[i] != null) UnityEngine.Object.DestroyImmediate(_mattes[i]);
 			}
 			_mattes.Clear();
+			for (int i = 0; i < _beauties.Count; i++) {
+				if (_beauties[i] != null) UnityEngine.Object.DestroyImmediate(_beauties[i]);
+			}
+			_beauties.Clear();
+		}
+
+		static int? CameraToken(int viewCameraIndex) {
+			if (viewCameraIndex < 0) return null;
+			if (CountActiveViewCameras() <= 1) return null;
+			return viewCameraIndex;
+		}
+
+		static int CountActiveViewCameras() {
+			if (UserCameras_MGR.instance == null) return 1;
+			int n = 0;
+			int count = UserCameras_MGR.instance.GetViewCameraCount();
+			for (int i = 0; i < count; i++) {
+				View_UserCamera view = UserCameras_MGR.instance.GetViewCamera(i);
+				if (view != null && view.gameObject.activeInHierarchy) n++;
+			}
+			return n;
+		}
+
+		static float[] ReadCombined(byte[] raw, int width, int height) {
+			int stride = PixelStride(raw, width, height);
+			int count = width * height;
+			var combined = new float[count * 4];
+			for (int p = 0; p < count; p++) {
+				int o = p * stride;
+				combined[p * 4] = BitConverter.ToSingle(raw, o);
+				combined[p * 4 + 1] = BitConverter.ToSingle(raw, o + 4);
+				combined[p * 4 + 2] = BitConverter.ToSingle(raw, o + 8);
+				combined[p * 4 + 3] = BitConverter.ToSingle(raw, o + 12);
+			}
+			return combined;
+		}
+
+		static string WriteBeautyPng(string directory, CameraNote note, float[] combined) {
+			int srcW = note.width;
+			int srcH = note.height;
+			int dstW = srcW;
+			int dstH = srcH;
+			var preview = new Texture2D(dstW, dstH, TextureFormat.RGB24, false);
+			var colors = new Color32[dstW * dstH];
+			for (int y = 0; y < dstH; y++) {
+				int srcY = srcH - 1 - y;
+				for (int x = 0; x < dstW; x++) {
+					int p = (srcY * srcW + x) * 4;
+					byte r = (byte)Mathf.Clamp(combined[p] * 255f, 0f, 255f);
+					byte g = (byte)Mathf.Clamp(combined[p + 1] * 255f, 0f, 255f);
+					byte b = (byte)Mathf.Clamp(combined[p + 2] * 255f, 0f, 255f);
+					colors[y * dstW + x] = new Color32(r, g, b, 255);
+				}
+			}
+			preview.SetPixels32(colors);
+			preview.Apply(false, false);
+			string path = Path.Combine(directory, "cryptomatte_cam" + note.viewCameraIndex.ToString() + ".png");
+			File.WriteAllBytes(path, preview.EncodeToPNG());
+			UnityEngine.Object.DestroyImmediate(preview);
+			return path;
 		}
 
 		static Vector2 ProjectionCenter(int viewCameraIndex) {

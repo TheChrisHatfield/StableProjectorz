@@ -152,7 +152,8 @@ def _write_exr_worker() -> None:
         files = result.get("files") or []
         name = result.get("object_name") or ""
         hex_id = result.get("id_hex") or ""
-        path = files[0] if files else "EXR written"
+        exrs = [f for f in files if str(f).lower().endswith(".exr")]
+        path = exrs[0] if exrs else (files[0] if files else "EXR written")
         _show(
             f"{name} {hex_id}  layers {result.get('layer_count')}  "
             f"ranks {result.get('rank_count')}  names {result.get('manifest_count')}  "

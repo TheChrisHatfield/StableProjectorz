@@ -27,7 +27,7 @@ namespace spz {
 			"ViewLayer.CryptoObject02.a",
 		};
 
-		public static void WriteObjectMatte(string path, int width, int height, float[] idBottomUp, float[] coverageBottomUp, IList<string> manifestKeys, float[] materialBottomUp = null, float[] assetBottomUp = null, IList<string> materialKeys = null, IList<string> assetKeys = null) {
+		public static void WriteObjectMatte(string path, int width, int height, float[] idBottomUp, float[] coverageBottomUp, IList<string> manifestKeys, float[] materialBottomUp = null, float[] assetBottomUp = null, IList<string> materialKeys = null, IList<string> assetKeys = null, float[] combinedBottomUp = null) {
 			if (width <= 0 || height <= 0) throw new ArgumentException("EXR size is empty");
 			if (idBottomUp == null || idBottomUp.Length != width * height) throw new ArgumentException("id buffer size");
 			if (coverageBottomUp == null || coverageBottomUp.Length != width * height) throw new ArgumentException("coverage buffer size");
@@ -43,10 +43,18 @@ namespace spz {
 				throw new ArgumentException("material buffer size");
 			if (assetBottomUp != null && assetBottomUp.Length != width * height)
 				throw new ArgumentException("asset buffer size");
+			if (combinedBottomUp == null)
+				combinedBottomUp = new float[width * height * 4];
+			else if (combinedBottomUp.Length != width * height * 4)
+				throw new ArgumentException("combined buffer size");
 
 			var channels = new List<string>(ObjectChannels);
 			AddZeroRankSet(channels, "ViewLayer.CryptoMaterial");
 			AddZeroRankSet(channels, "ViewLayer.CryptoAsset");
+			channels.Add("ViewLayer.Combined.A");
+			channels.Add("ViewLayer.Combined.B");
+			channels.Add("ViewLayer.Combined.G");
+			channels.Add("ViewLayer.Combined.R");
 			channels.Sort(StringComparer.Ordinal);
 
 			using (var header = new MemoryStream())
@@ -94,7 +102,7 @@ namespace spz {
 								int role = roles[c];
 								for (int x = 0; x < width; x++) {
 									int p = srcY * width + x;
-									one[0] = SampleRole(role, p, idBottomUp, coverageBottomUp, materialBottomUp, assetBottomUp);
+									one[0] = SampleRole(role, p, idBottomUp, coverageBottomUp, materialBottomUp, assetBottomUp, combinedBottomUp);
 									Buffer.BlockCopy(one, 0, raw, filled, 4);
 									filled += 4;
 								}
@@ -130,6 +138,12 @@ namespace spz {
 		}
 
 		static int ChannelRole(string channel) {
+			if (channel.StartsWith("ViewLayer.Combined.", StringComparison.Ordinal)) {
+				if (channel.EndsWith(".R", StringComparison.Ordinal)) return 5;
+				if (channel.EndsWith(".G", StringComparison.Ordinal)) return 6;
+				if (channel.EndsWith(".B", StringComparison.Ordinal)) return 7;
+				if (channel.EndsWith(".A", StringComparison.Ordinal)) return 8;
+			}
 			bool coverageChannel = channel.EndsWith("00.g", StringComparison.Ordinal);
 			bool idChannel = channel.EndsWith("00.r", StringComparison.Ordinal);
 			if (channel.IndexOf("CryptoObject", StringComparison.Ordinal) >= 0) {
@@ -145,16 +159,17 @@ namespace spz {
 			return 0;
 		}
 
-		static float SampleRole(int role, int p, float[] id, float[] coverage, float[] material, float[] asset) {
+		static float SampleRole(int role, int p, float[] id, float[] coverage, float[] material, float[] asset, float[] combined) {
 			if (role == 1) return id[p];
 			if (role == 2) return coverage[p];
 			if (role == 3 && material != null) return material[p];
 			if (role == 4 && asset != null) return asset[p];
+			if (role >= 5 && role <= 8 && combined != null) return combined[p * 4 + (role - 5)];
 			return 0f;
 		}
 
-		static float Sample(string channel, int p, float[] id, float[] coverage, float[] material, float[] asset) {
-			return SampleRole(ChannelRole(channel), p, id, coverage, material, asset);
+		static float Sample(string channel, int p, float[] id, float[] coverage, float[] material, float[] asset, float[] combined) {
+			return SampleRole(ChannelRole(channel), p, id, coverage, material, asset, combined);
 		}
 
 		static byte[] ExrZipReorder(byte[] input, int count) {
@@ -337,6 +352,7 @@ namespace spz {
 			public int RankCount;
 			public int IdsFoundInPixels;
 			public bool PixelsDecoded;
+			public bool HasCombined;
 			public LayerRead[] Layers;
 		}
 
@@ -385,6 +401,10 @@ namespace spz {
 				if (!attrs.TryGetValue("channels", out byte[] chlist))
 					throw new InvalidDataException("channel list is missing");
 				List<string> fileChannels = ReadChlist(chlist);
+				bool hasCombined = false;
+				for (int c = 0; c < fileChannels.Count; c++) {
+					if (fileChannels[c] == "ViewLayer.Combined.R") { hasCombined = true; break; }
+				}
 				int width = BitConverter.ToInt32(box, 8) - BitConverter.ToInt32(box, 0) + 1;
 				int height = BitConverter.ToInt32(box, 12) - BitConverter.ToInt32(box, 4) + 1;
 				byte[] pixels = null;
@@ -410,6 +430,7 @@ namespace spz {
 					RankCount = objectLayer.RankCount,
 					IdsFoundInPixels = objectLayer.IdsFoundInPixels,
 					PixelsDecoded = scanPixels ? decoded : true,
+					HasCombined = hasCombined,
 					Layers = layers.ToArray(),
 				};
 			}
