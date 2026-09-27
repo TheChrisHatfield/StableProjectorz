@@ -67,6 +67,24 @@ public sealed class MultiViewRibbonPlacementContractTests {
 		}
 	}
 
+	[Test]
+	public void EnsurePovToggles_SkipsAMissingSlot() {
+		var root = new GameObject("MultiViewNullPov");
+		root.SetActive(false);
+		try {
+			var ribbon = root.AddComponent<MultiView_Ribbon_UI>();
+			typeof(MultiView_Ribbon_UI).GetField(
+				"_editPOV_toggles", BindingFlags.Instance | BindingFlags.NonPublic)
+				.SetValue(ribbon, new List<Toggle> { null, null });
+			var method = typeof(MultiView_Ribbon_UI).GetMethod(
+				"LateUpdate_EnsureEditPOV_Toggles", BindingFlags.Instance | BindingFlags.NonPublic);
+			Assert.DoesNotThrow(() => method.Invoke(ribbon, null));
+		}
+		finally {
+			Object.DestroyImmediate(root);
+		}
+	}
+
 	static void SetWanted(MultiView_Ribbon_UI ribbon, int n) {
 		typeof(MultiView_Ribbon_UI).GetField(
 			"_wantedNumCams", BindingFlags.Instance | BindingFlags.NonPublic)

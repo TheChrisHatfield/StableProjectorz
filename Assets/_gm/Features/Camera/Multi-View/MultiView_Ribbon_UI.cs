@@ -275,20 +275,24 @@ namespace spz {
 	        if (_editPOV_toggles == null || _editPOV_toggles.Count == 0) return;
 	        int iconPovs = currIcon_numPovs();
 	        for (int i=0; i<_editPOV_toggles.Count; i++){
+	            var tog = _editPOV_toggles[i];
+	            if (tog == null) continue;
 	            bool need_gameObj_on  = i < iconPovs;
-	            bool toggleWasEnabled = _editPOV_toggles[i].isOn;
+	            bool toggleWasEnabled = tog.isOn;
 
-	            _editPOV_toggles[i].gameObject.SetActive(need_gameObj_on);
+	            tog.gameObject.SetActive(need_gameObj_on);
 	            // Only activate entire gameObject of 0th toggle if more than 1 camera.
 	            // Otherwise the single toggle looks weird:
-	            _editPOV_toggles[0].gameObject.SetActive(iconPovs>1); 
+	            if (_editPOV_toggles[0] != null)
+	                _editPOV_toggles[0].gameObject.SetActive(iconPovs>1);
 
-	            if(toggleWasEnabled && _editPOV_toggles[i].gameObject.activeSelf==false){
+	            if(toggleWasEnabled && tog.gameObject.activeSelf==false){
 	                // Prefer a still-visible POV; never force hidden toggle[0] when iconPovs<=1.
 	                bool reassigned = false;
 	                for (int j = 0; j < _editPOV_toggles.Count; j++){
-	                    if (_editPOV_toggles[j].gameObject.activeSelf){
-	                        _editPOV_toggles[j].isOn = true;
+	                    var other = _editPOV_toggles[j];
+	                    if (other != null && other.gameObject.activeSelf){
+	                        other.isOn = true;
 	                        reassigned = true;
 	                        break;
 	                    }
