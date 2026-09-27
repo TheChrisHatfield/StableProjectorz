@@ -452,17 +452,21 @@ def register() -> None:
     sign_host = type(_panel)(_panel._client, sign_row, ADDON_ID) if sign_row else _panel
     sign_host.add_button("+", "add_catalog_module", compact=True, tooltip="Add angle")
     sign_host.add_button("−", "remove_catalog_module", compact=True, tooltip="Remove angle")
-    _panel.add_button("Cardinal", "use_cardinal")
-    _panel.add_button("Orbit", "use_orbit")
-    _panel.add_button("Trio", "use_trio")
-    _panel.add_button("Re-fit", "refit_orbit")
+    preset_fold = _panel.add_foldout("Presets", start_open=True)
+    preset_host = type(_panel)(_panel._client, preset_fold, ADDON_ID) if preset_fold else _panel
+    preset_host.add_button("Cardinal", "use_cardinal")
+    preset_host.add_button("Orbit", "use_orbit")
+    preset_host.add_button("Trio", "use_trio")
+    preset_host.add_button("Re-fit", "refit_orbit")
+    preset_host.add_button("Reset", "reset_modules", tooltip="Clear the current set and write the default Orbit")
+    if preset_fold:
+        _panel.collapse_foldout(preset_fold)
     _el["auto_blend"] = _panel.add_toggle(
         "Blend after Generate",
         default_on=True,
         callback="set_auto_blend",
         tooltip="Turn off to keep the single view after Generate. The 1–4 paint numbers stay hidden.",
     )
-    _panel.add_button("Reset", "reset_modules", tooltip="Clear the current set and write the default Orbit")
     dial_row = _panel.add_art_icon_row()
     dial_host = type(_panel)(_panel._client, dial_row, ADDON_ID) if dial_row else _panel
     _el["dial"] = [
