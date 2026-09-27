@@ -215,6 +215,8 @@ namespace spz {
 		}
 
 		static byte[] ZlibInflate(byte[] zlib) {
+			if (zlib == null || zlib.Length < 8)
+				throw new InvalidDataException("EXR ZIP block is truncated");
 			using (var input = new MemoryStream(zlib, 2, zlib.Length - 6))
 			using (var deflate = new DeflateStream(input, CompressionMode.Decompress))
 			using (var output = new MemoryStream()) {
@@ -830,7 +832,14 @@ namespace spz {
 				file.Position = chunkPos;
 				int y0 = br.ReadInt32();
 				int packedLen = br.ReadInt32();
-				byte[] raw = ExrZipUndo(ZlibInflate(br.ReadBytes(packedLen)));
+				if (packedLen < 8 || packedLen > 64 * 1024 * 1024)
+					return null;
+				byte[] raw;
+				try {
+					raw = ExrZipUndo(ZlibInflate(br.ReadBytes(packedLen)));
+				} catch {
+					return null;
+				}
 				int lines = Math.Min(16, height - y0);
 				int need = lines * scanBytes;
 				if (raw.Length < need)

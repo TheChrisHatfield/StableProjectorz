@@ -612,11 +612,10 @@ namespace spz {
 				if (!string.IsNullOrEmpty(last) && File.Exists(last)) {
 					string dir = Path.GetDirectoryName(last);
 					if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir)) {
-						string[] glob = Directory.GetFiles(dir, "cryptomatte_cam*.exr");
-						if (glob != null) {
-							for (int g = 0; g < glob.Length; g++) {
-								if (!string.IsNullOrEmpty(glob[g])) found.Add(glob[g]);
-							}
+						string[] glob = GlobCamExrs(dir);
+						if (glob.Length > 0) {
+							found.Clear();
+							found.AddRange(glob);
 						}
 						if (found.Count == 0) found.Add(last);
 					} else {
@@ -637,19 +636,36 @@ namespace spz {
 				if (Directory.Exists(full)) {
 					if (!Path.IsPathRooted(requested))
 						EnsureInsideCryptomatteRoot(full, ResolveDirectory(null));
-					string[] glob = Directory.GetFiles(full, "cryptomatte_cam*.exr");
-					var found = new List<string>();
-					if (glob != null) {
-						for (int g = 0; g < glob.Length; g++) {
-							if (!string.IsNullOrEmpty(glob[g])) found.Add(glob[g]);
-						}
-					}
-					found.Sort((a, b) => ViewCameraIndexFromExrPath(a).CompareTo(ViewCameraIndexFromExrPath(b)));
-					return found.ToArray();
+					return GlobCamExrs(full);
+				}
+				if (File.Exists(full)) {
+					string[] siblings = SiblingCamExrs(full);
+					if (siblings.Length > 0) return siblings;
+					return new[] { full };
 				}
 				return new[] { ResolveExrFile(requested) };
 			}
 			return WrittenExrFilesStillOnDisk();
+		}
+
+		static string[] SiblingCamExrs(string file) {
+			if (ViewCameraIndexFromExrPath(file) < 0) return new string[0];
+			string dir = Path.GetDirectoryName(file);
+			if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return new string[0];
+			return GlobCamExrs(dir);
+		}
+
+		static string[] GlobCamExrs(string directory) {
+			string[] glob = Directory.GetFiles(directory, "cryptomatte_cam*.exr");
+			var found = new List<string>();
+			if (glob != null) {
+				for (int g = 0; g < glob.Length; g++) {
+					if (!string.IsNullOrEmpty(glob[g]) && ViewCameraIndexFromExrPath(glob[g]) >= 0)
+						found.Add(glob[g]);
+				}
+			}
+			found.Sort((a, b) => ViewCameraIndexFromExrPath(a).CompareTo(ViewCameraIndexFromExrPath(b)));
+			return found.ToArray();
 		}
 
 		public static int[] KnownCaptureCameraIndices() {

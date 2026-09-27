@@ -304,7 +304,8 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("TryPushCaptureViewCameras"));
 		Assert.That(capture, Does.Contain("LastWrittenExrs"));
 		Assert.That(capture, Does.Contain("WrittenExrFilesStillOnDisk"));
-		Assert.That(capture, Does.Contain("ResolveExrFiles"));
+		Assert.That(capture, Does.Contain("SiblingCamExrs"));
+		Assert.That(capture, Does.Contain("GlobCamExrs"));
 		Assert.That(capture, Does.Contain("ManifestCameraCount"));
 		Assert.That(socket, Does.Contain("exr_files"));
 		Assert.That(socket, Does.Contain("npy_paths"));
@@ -524,6 +525,20 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(CryptomatteCapture.ResolveDirectory("\"shots\""), Does.Contain("shots"));
 		Assert.That(() => CryptomatteCapture.ResolveDirectory(".."), Throws.TypeOf<System.InvalidOperationException>());
 		Assert.That(() => CryptomatteCapture.ResolveExrFile("..\\out.exr"), Throws.TypeOf<System.InvalidOperationException>());
+	}
+
+	[Test]
+	public void ResolveExrFiles_GlobsSiblingCamExrsFromOneCamPath() {
+		string dir = Path.Combine(Path.GetTempPath(), "spz_crypto_glob_cams");
+		Directory.CreateDirectory(dir);
+		string cam0 = Path.Combine(dir, "cryptomatte_cam0.exr");
+		string cam2 = Path.Combine(dir, "cryptomatte_cam2.exr");
+		File.WriteAllText(cam0, "x");
+		File.WriteAllText(cam2, "x");
+		string[] files = CryptomatteCapture.ResolveExrFiles(cam0);
+		Assert.That(files.Length, Is.EqualTo(2));
+		Assert.That(CryptomatteCapture.ViewCameraIndexFromExrPath(files[0]), Is.EqualTo(0));
+		Assert.That(CryptomatteCapture.ViewCameraIndexFromExrPath(files[1]), Is.EqualTo(2));
 	}
 
 	[Test]
