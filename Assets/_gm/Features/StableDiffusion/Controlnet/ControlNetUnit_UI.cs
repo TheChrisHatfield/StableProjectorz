@@ -50,6 +50,14 @@ namespace spz {
 	    public bool isActivated => _collapsableSection._isExpanded;
 
 	    /// <summary>Agent / MCP: expand or collapse this unit (activation gates Klein co-opt).</summary>
+	    /// <summary>
+	    /// List index label. Sibling index drifts once an add-slot button shares the content parent.
+	    /// </summary>
+	    public void SetListedSlotIndex(int index) {
+	        if (_isForPreviewOnly || _mainHeader == null || index < 0) return;
+	        _mainHeader.text = "ControlNet " + index;
+	    }
+
 	    public bool TrySetActivated(bool wantOpen){
 	        if (_collapsableSection == null) return false;
 	        if (isActivated == wantOpen) return true;
@@ -595,8 +603,18 @@ namespace spz {
 	        //check if wasn't spawned by loading a project-save file:
 	        if(isFromAwake){
 	            //only first unit is opened. Rest start collapsed.
-	            //Set self as closed if we are zero, so that OnOpenCloseSelf flips it to opened:
-	            bool isFirst =  transform.GetSiblingIndex()==0;
+	            //The add-slot button can sit in front of a newly spawned unit, so "first" means
+	            //no earlier ControlNet unit, not sibling index 0.
+	            bool isFirst = true;
+	            if (transform.parent != null) {
+	                int mine = transform.GetSiblingIndex();
+	                for (int s = 0; s < mine; s++) {
+	                    if (transform.parent.GetChild(s).GetComponent<ControlNetUnit_UI>() != null) {
+	                        isFirst = false;
+	                        break;
+	                    }
+	                }
+	            }
 	            _collapsableSection.OpenOrCloseSelf( isFirst, dur:0 );
 	        }else{
 	            _collapsableSection.OpenOrCloseSelf( isPreferOpen, dur:0 );

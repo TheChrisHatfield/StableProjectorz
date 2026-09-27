@@ -44,6 +44,45 @@ public sealed class ForgeNeoSwapCtrlNetUnitCountTests {
 	}
 
 	[Test]
+	public void ResolveWanted_FollowsHostWhenUserHasNoFloor() {
+		Assert.That(SD_ControlNetsList_UI.ResolveWantedUnitCount(hostCount: 3, userMinimum: 0), Is.EqualTo(3));
+	}
+
+	[Test]
+	public void ResolveWanted_KeepsUserSlotsWhenHostIsSmaller() {
+		Assert.That(SD_ControlNetsList_UI.ResolveWantedUnitCount(hostCount: 3, userMinimum: 5), Is.EqualTo(5));
+	}
+
+	[Test]
+	public void ResolveWanted_GrowsWhenHostExceedsUserFloor() {
+		Assert.That(SD_ControlNetsList_UI.ResolveWantedUnitCount(hostCount: 8, userMinimum: 5), Is.EqualTo(8));
+	}
+
+	[Test]
+	public void ResolveWanted_TreatsNegativesAsZero() {
+		Assert.That(SD_ControlNetsList_UI.ResolveWantedUnitCount(hostCount: -1, userMinimum: -4), Is.EqualTo(0));
+	}
+
+	[Test]
+	public void Source_AddSlotSurvivesHostFetch() {
+		string path = System.IO.Path.Combine(
+			System.IO.Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "SD_ControlNetsList_UI.cs");
+		string src = System.IO.File.ReadAllText(path);
+		Assert.That(src, Does.Contain("AddUserControlNetSlot"));
+		Assert.That(src, Does.Contain("ResolveWantedUnitCount(num_ctrlnetUnits, _userMinimumUnitCount)"));
+		Assert.That(src, Does.Contain("_userMinimumUnitCount = unitsSL.Count"));
+		Assert.That(src, Does.Contain("AddControlNetSlotButtonName"));
+
+		string thumbs = System.IO.Path.Combine(
+			System.IO.Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnits_ThumbsList_UI.cs");
+		string thumbsSrc = System.IO.File.ReadAllText(thumbs);
+		Assert.That(thumbsSrc, Does.Contain("EnsureAddControlNetSlotButton"));
+		Assert.That(thumbsSrc, Does.Contain("ApplyAddControlNetSlotButtonChrome"));
+	}
+
+	[Test]
 	public void Source_DocumentsNeoSettingsExpectedMiss() {
 		string path = System.IO.Path.Combine(
 			System.IO.Directory.GetCurrentDirectory(),
@@ -52,6 +91,6 @@ public sealed class ForgeNeoSwapCtrlNetUnitCountTests {
 		string src = System.IO.File.ReadAllText(path);
 		Assert.That(src, Does.Contain("ResolveCtrlNetUnitCount"));
 		Assert.That(src, Does.Contain("DefaultCtrlNetUnitCountWhenUnknown"));
-		Assert.That(src, Does.Contain("expected on Neo"));
+		Assert.That(src, Does.Contain("expected on Forge Neo").Or.Contain("expected on Neo"));
 	}
 }

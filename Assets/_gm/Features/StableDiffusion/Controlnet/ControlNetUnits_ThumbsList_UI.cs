@@ -27,10 +27,28 @@ namespace spz {
 	        // Ensure thumbs match the ControlNet units
 	        RemoveThumb_withDeadUnits();
 	        SD_ControlNetsList_UI.instance?.DoForEvery_CtrlUnit( Match_Thumbs_to_Units );
+	        EnsureThumbAddSlotButton();
 	        //Refresh BEFORE the hide, in case if we need
 	        //to urgently apply info (custom image picked, etc)
 	        Refresh_the_real_ControlUnit(); 
 	        HidePanel_maybe();              
+	    }
+
+	    /// <summary>
+	    /// Same + slot action as the CTRL NETS list, sitting after the thumb slots.
+	    /// </summary>
+	    void EnsureThumbAddSlotButton() {
+	        if (_thumbs_parent == null) return;
+	        var list = SD_ControlNetsList_UI.instance;
+	        if (list == null) return;
+	        var button = list.EnsureAddControlNetSlotButton(
+	            _thumbs_parent,
+	            "+",
+	            preferredWidth: 56f,
+	            preferredHeight: -1f,
+	            expandWidth: false);
+	        if (button != null)
+	            button.transform.SetAsLastSibling();
 	    }
     
 	    void RemoveThumb_withDeadUnits(){
@@ -143,6 +161,11 @@ namespace spz {
 	            }
 	        }
 	        // Outer panelBg owned by CommandRibbon_UI — skip dual root tint (Art/mesh list litmus).
+	        if (_thumbs_parent != null) {
+	            var add = _thumbs_parent.Find(SD_ControlNetsList_UI.AddControlNetSlotButtonName);
+	            if (add != null)
+	                SD_ControlNetsList_UI.ApplyAddControlNetSlotButtonChrome(add.GetComponent<Button>());
+	        }
 	    }
 	}
 }//end namespace

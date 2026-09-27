@@ -3,8 +3,10 @@ using System.Linq;
 using Newtonsoft.Json;
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Networking;
+using UnityEngine.UI;
 
 namespace spz {
 
@@ -14,6 +16,14 @@ namespace spz {
 	    [SerializeField] Transform _controlUnits_parent;
 	    [SerializeField] ControlNetUnit_UI _controlNet_PREFAB;
 	    [SerializeField] List<ControlNetUnit_UI> _controlNet_units;
+
+	    /// <summary>
+	    /// Floor set by + slot (and by project load). Host <c>control_net_unit_count</c> may still grow
+	    /// the list; it must not delete slots the user added. 0 means "follow the host exactly."
+	    /// </summary>
+	    int _userMinimumUnitCount;
+
+	    public const string AddControlNetSlotButtonName = "AddControlNetSlotBtn";
 
 	    Coroutines_MGR crtnMgr => Coroutines_MGR.instance;
 
@@ -421,10 +431,140 @@ namespace spz {
 	        //load new units:
 	        List<ControlNetUnit_SL> unitsSL = spz.controlNetUnits_panel.ctrl_units;
 	        EnsureExact_num_CTRLnets( unitsSL.Count, instantDestroy_excess:true );
+	        // Saved slot count is the user's floor so the next host fetch cannot drop added units.
+	        _userMinimumUnitCount = unitsSL.Count;
 
 	        for (int i=0; i<unitsSL.Count; ++i){
 	             _controlNet_units[i].Load(unitsSL[i], spz.filepath_dataDir);
 	        }
+	    }
+
+	    void Start() {
+	        EnsureAddControlNetSlotButton(
+	            _controlUnits_parent,
+	            "+ Control slot",
+	            preferredWidth: -1f,
+	            preferredHeight: 32f,
+	            expandWidth: true);
+	        ApplyAddSlotButtonsChrome();
+	        SpzUiThemeOps.ThemeChanged += OnAddSlotThemeChanged;
+	    }
+
+	    void OnDestroy() {
+	        SpzUiThemeOps.ThemeChanged -= OnAddSlotThemeChanged;
+	    }
+
+	    void OnAddSlotThemeChanged() {
+	        ApplyAddSlotButtonsChrome();
+	    }
+
+	    /// <summary>
+	    /// Append one ControlNet unit using the same prefab as the host-spawned slots.
+	    /// The new unit starts collapsed (same as every slot after the first).
+	    /// </summary>
+	    public ControlNetUnit_UI AddUserControlNetSlot() {
+	        if (_controlNet_PREFAB == null || _controlUnits_parent == null) return null;
+	        if (_controlNet_units == null)
+	            _controlNet_units = new List<ControlNetUnit_UI>();
+
+	        int wanted = _controlNet_units.Count + 1;
+	        _userMinimumUnitCount = Mathf.Max(_userMinimumUnitCount, wanted);
+	        EnsureExact_num_CTRLnets(wanted, instantDestroy_excess: false);
+	        if (_controlNet_units.Count == 0) return null;
+
+	        ControlNetUnit_UI unit = _controlNet_units[_controlNet_units.Count - 1];
+	        if (unit != null
+	            && _models != null && _models.model_list != null
+	            && _preprocessors_list != null && _preprocessors_list.module_list != null) {
+	            unit.OnRefresh_WebuiInfo_Complete();
+	        }
+	        return unit;
+	    }
+
+	    /// <summary>
+	    /// Host count is the webui/default size. User minimum keeps added slots when the host reports fewer.
+	    /// </summary>
+	    public static int ResolveWantedUnitCount(int hostCount, int userMinimum) {
+	        if (hostCount < 0) hostCount = 0;
+	        if (userMinimum < 0) userMinimum = 0;
+	        return Mathf.Max(hostCount, userMinimum);
+	    }
+
+	    /// <summary>
+	    /// Idempotent + slot control parented under the unit list or the thumbs strip.
+	    /// </summary>
+	    public Button EnsureAddControlNetSlotButton(
+	        Transform parent,
+	        string label,
+	        float preferredWidth,
+	        float preferredHeight,
+	        bool expandWidth) {
+
+	        if (parent == null) return null;
+	        Transform existing = parent.Find(AddControlNetSlotButtonName);
+	        if (existing != null) {
+	            existing.SetAsLastSibling();
+	            return existing.GetComponent<Button>();
+	        }
+
+	        var go = new GameObject(AddControlNetSlotButtonName, typeof(RectTransform));
+	        go.transform.SetParent(parent, false);
+	        go.transform.SetAsLastSibling();
+
+	        var le = go.AddComponent<LayoutElement>();
+	        le.preferredWidth = preferredWidth;
+	        le.preferredHeight = preferredHeight;
+	        le.minWidth = expandWidth ? -1f : 56f;
+	        le.minHeight = preferredHeight > 0f ? preferredHeight : 48f;
+	        le.flexibleWidth = expandWidth ? 1f : 0f;
+	        le.flexibleHeight = expandWidth ? 0f : 1f;
+
+	        var face = go.AddComponent<Image>();
+	        face.color = new Color(0.18f, 0.18f, 0.18f, 0.95f);
+	        face.raycastTarget = true;
+
+	        var button = go.AddComponent<Button>();
+	        button.targetGraphic = face;
+	        button.onClick.AddListener(() => AddUserControlNetSlot());
+
+	        var textGo = new GameObject("Text", typeof(RectTransform));
+	        textGo.transform.SetParent(go.transform, false);
+	        var textRect = textGo.GetComponent<RectTransform>();
+	        textRect.anchorMin = Vector2.zero;
+	        textRect.anchorMax = Vector2.one;
+	        textRect.offsetMin = Vector2.zero;
+	        textRect.offsetMax = Vector2.zero;
+	        var tmp = textGo.AddComponent<TextMeshProUGUI>();
+	        tmp.text = label;
+	        tmp.fontSize = expandWidth ? 14f : 22f;
+	        tmp.color = Color.white;
+	        tmp.alignment = TextAlignmentOptions.Center;
+	        tmp.raycastTarget = false;
+	        if (TMP_Settings.defaultFontAsset != null)
+	            tmp.font = TMP_Settings.defaultFontAsset;
+
+	        ApplyAddControlNetSlotButtonChrome(button);
+	        return button;
+	    }
+
+	    public static void ApplyAddControlNetSlotButtonChrome(Button button) {
+	        if (button == null) return;
+	        if (!SpzUiThemeOps.ShouldRecolorBoundChrome) {
+	            SpzUiThemeOps.RestoreBoundChromeUnder(button.transform);
+	            return;
+	        }
+	        var t = SpzUiThemeOps.Active;
+	        SpzUiThemeOps.ApplyBoundChromeSelectable(button, t.controlBg, t.accent);
+	        foreach (var tmp in button.GetComponentsInChildren<TMP_Text>(true)) {
+	            if (tmp == null) continue;
+	            SpzUiThemeOps.ApplyBoundChromeReadableBodyTmp(tmp, SpzUiThemeOps.InkOnControlFace(t), 14f);
+	        }
+	    }
+
+	    void ApplyAddSlotButtonsChrome() {
+	        if (_controlUnits_parent == null) return;
+	        var button = _controlUnits_parent.Find(AddControlNetSlotButtonName)?.GetComponent<Button>();
+	        ApplyAddControlNetSlotButtonChrome(button);
 	    }
 
 
@@ -501,7 +641,8 @@ namespace spz {
 	            yield break;
 	        }
 
-	        EnsureExact_num_CTRLnets( num_ctrlnetUnits, instantDestroy_excess:true );
+	        int wantedUnits = ResolveWantedUnitCount(num_ctrlnetUnits, _userMinimumUnitCount);
+	        EnsureExact_num_CTRLnets( wantedUnits, instantDestroy_excess:true );
 
 	        DEBUG_FetchInfo(8, _controlNet_units.Count.ToString());
 	        _controlNet_units.ForEach(u => u.OnRefresh_WebuiInfo_Complete());
@@ -511,7 +652,7 @@ namespace spz {
 	    // Coroutine to handle the web request
 	    IEnumerator FetchData_crtn( string url,  Action<bool,string> onResult ){
 	        //Don't send network request to webui if rendering, else it seems to stuck it sometimes.
-	        if(StableDiffusion_Hub.instance._generating){ yield break; }
+	        if(StableDiffusion_Hub.instance != null && StableDiffusion_Hub.instance._generating){ yield break; }
 
 	        DEBUG_FetchData(0);
 	        UnityWebRequest request = UnityWebRequest.Get(url);
@@ -598,15 +739,21 @@ namespace spz {
 
 	    void EnsureExact_num_CTRLnets(int wantedNum, bool instantDestroy_excess){
 	        DEBUG_EnsureCount(0);
+	        if (_controlNet_units == null)
+	            _controlNet_units = new List<ControlNetUnit_UI>();
 	        int count = _controlNet_units.Count;
 	        int excess = count - wantedNum;
 	        if(excess==0){
 	            DEBUG_EnsureCount(1);
+	            PlaceUnitsBeforeAddButton();
 	            return; //all good.
 	        }
 
 	        bool hadExcess = destroyExcess(count, excess, instantDestroy_excess);
-	        if(hadExcess){ return; }
+	        if(hadExcess){
+	            PlaceUnitsBeforeAddButton();
+	            return;
+	        }
 
 	        DEBUG_EnsureCount(3, Mathf.Abs(excess).ToString() + " adding new ones" );
 
@@ -614,6 +761,24 @@ namespace spz {
 	            var unit = Instantiate(_controlNet_PREFAB, _controlUnits_parent);
 	            _controlNet_units.Add(unit);
 	        }
+	        PlaceUnitsBeforeAddButton();
+	    }
+
+	    /// <summary>
+	    /// Units stay in list order; the add button stays the last sibling so it is not counted as a unit.
+	    /// </summary>
+	    void PlaceUnitsBeforeAddButton() {
+	        if (_controlNet_units == null) return;
+	        for (int i = 0; i < _controlNet_units.Count; i++) {
+	            var unit = _controlNet_units[i];
+	            if (unit == null) continue;
+	            unit.transform.SetSiblingIndex(i);
+	            unit.SetListedSlotIndex(i);
+	        }
+	        if (_controlUnits_parent == null) return;
+	        Transform add = _controlUnits_parent.Find(AddControlNetSlotButtonName);
+	        if (add != null)
+	            add.SetAsLastSibling();
 	    }
 
 
