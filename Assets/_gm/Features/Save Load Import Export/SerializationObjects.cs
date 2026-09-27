@@ -314,6 +314,14 @@ namespace spz {
 	public class ModelsHandler_3D_SL{
 	    public float currModelRoot_scaleAfterImport;//<--for example, 0.001
 	    public string currModelRootGO=null;//filepath with extension.
+	    /// <summary>
+	    /// Model root local rotation (Euler XYZ degrees) at save time. The mesh file carries no Unity
+	    /// orientation, so without this the on-load facing depends on the import convention.
+	    /// <b>null = legacy project</b> saved before orientation was persisted; those were authored while
+	    /// import applied a 180° yaw, so load restores that yaw for them (see
+	    /// <see cref="spz.Objs3D_Container.ApplyLoadedRootRotation"/>). New saves always write a value.
+	    /// </summary>
+	    public float[] currModelRoot_rotationEuler = null;
 	    public List<SD_3D_Mesh_SL> meshes = new List<SD_3D_Mesh_SL>();
 	    public List<ushort> selectedMeshes = new List<ushort>();//collection of 'SD_3D_Mesh.unique_id' numbers.
 	}
