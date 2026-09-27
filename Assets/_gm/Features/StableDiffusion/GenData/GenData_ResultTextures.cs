@@ -171,8 +171,11 @@ namespace spz {
 	                    maskTex, outTex.width, outTex.height);
 	                if (disposeMask != null && !ReferenceEquals(disposeMask, maskTex))
 	                    maskFit = disposeMask;
-	                else if (maskFit.width != outTex.width || maskFit.height != outTex.height)
+	                else if (maskFit.width != outTex.width || maskFit.height != outTex.height){
+	                    if (disposeInit != null && !ReferenceEquals(disposeInit, initTex))
+	                        UnityEngine.Object.Destroy(disposeInit);
 	                    continue;
+	                }
 	            }
 
 	            Color32[] outPx = outTex.GetPixels32();
