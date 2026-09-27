@@ -423,9 +423,9 @@ namespace spz {
 				return;
 			}
 			// Copy composite to a new layer only. No layer removal.
-			bool didAdd = _layerStack.CollapseVisibleLayersIntoOne();
-			if (didAdd)
-				RebuildList();
+			// AddLayer already raises OnLayersChanged, which defers the row rebuild. Rebuilding
+			// here DestroyImmediate's the list while this click is still in the EventSystem.
+			_layerStack.CollapseVisibleLayersIntoOne();
 			RequestReRender();
 		}
 
