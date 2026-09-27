@@ -131,6 +131,7 @@ namespace spz {
 	    }
 
 	    void OnRemoveButton(){
+	        if (ConfirmPopup_UI.instance == null) return;
 	        ConfirmPopup_UI.instance.Show("Remove this mesh? There is no CTRL+Z yet.", onYes, null);
 	        void onYes(){
 	            DestroySelf();
@@ -139,6 +140,7 @@ namespace spz {
 
 
 	    void OnWholeIcon_button(){
+	        if (myMesh == null) return;
 	        bool ctrlOrShift =  KeyMousePenInput.isKey_CtrlOrCommand_pressed() || KeyMousePenInput.isKey_Shift_pressed();
 	        bool isSelect = true;
 	        if(!myMesh._isSelected){  isSelect=true;  }

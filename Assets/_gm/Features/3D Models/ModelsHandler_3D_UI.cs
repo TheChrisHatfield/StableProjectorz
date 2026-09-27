@@ -35,12 +35,14 @@ namespace spz {
     
 	    public bool _useWireframe_onSelected => LeftRibbon_UI.instance != null
 	        && LeftRibbon_UI.instance.isShowWireframe_onSelected;
-	    public bool _showVertexColors_on3d => _showVertexColors_toggle.isPressed;
+	    public bool _showVertexColors_on3d => _showVertexColors_toggle != null && _showVertexColors_toggle.isPressed;
 
 	    bool _is_importAndKeepIcons = false;//can be manually temporarily set to true while importing a model.
 
 
 	    public void OnDragAndDrop_3D_File(string file){
+	        if (string.IsNullOrEmpty(file)) return;
+	        if (ConfirmPopup_UI.instance == null || ModelsHandler_3D.instance == null) return;
 	        ConfirmPopup_UI.instance.Show("Import the 3D object?  Make sure to save\nyour work, there is no <b>ctrl+z</b>.", onYes, onNo:null);
 	        void onYes() => ModelsHandler_3D.instance.ImportModel_via_Filepath(file);
 	    }
@@ -78,7 +80,8 @@ namespace spz {
 	        invokeOnMainThread();
 
 	        void invokeOnMainThread(){
-	            if(files == null || files.Length == 0){ return; }
+	            if(files == null || files.Length == 0 || string.IsNullOrEmpty(files[0])){ return; }
+	            if (ModelsHandler_3D.instance == null) return;
 	            // files[0] gives the path string directly
 	            ModelsHandler_3D.instance.ImportModel_via_Filepath( files[0],  keep_art_icons:_is_importAndKeepIcons);
 	        }
@@ -87,10 +90,17 @@ namespace spz {
 
 	    void OnModelsHandler_ImportDone(GameObject go){
 	        _invoke_resizeGroupEvent = false;
-	            IReadOnlyList<SD_3D_Mesh> meshes = ModelsHandler_3D.instance.meshes;
-	            meshes.ForEach(m => AddMeshesIcon(m));
+	            var handler = ModelsHandler_3D.instance;
+	            IReadOnlyList<SD_3D_Mesh> meshes = handler != null ? handler.meshes : null;
+	            if (meshes != null) {
+	                for (int i = 0; i < meshes.Count; i++) {
+	                    if (meshes[i] != null)
+	                        AddMeshesIcon(meshes[i]);
+	                }
+	            }
 	        _invoke_resizeGroupEvent = true;
-	        LayoutRebuilder.ForceRebuildLayoutImmediate(_contentParent);
+	        if (_contentParent != null)
+	            LayoutRebuilder.ForceRebuildLayoutImmediate(_contentParent);
 
 	        _is_importAndKeepIcons = false;
 	    }
@@ -110,19 +120,25 @@ namespace spz {
 
 
 	    void OnSelectAll_button(){
-	        //select meshes, which will send events, making our icons light up as well:
-	        bool isSuccess;
-	        IReadOnlyList<SD_3D_Mesh> meshes = ModelsHandler_3D.instance.meshes; 
-	        meshes.ForEach(m=>m.TryChange_SelectionStatus(isSELECT:true, out isSuccess, isDeselectOthers:false));
+	        var handler = ModelsHandler_3D.instance;
+	        IReadOnlyList<SD_3D_Mesh> meshes = handler != null ? handler.meshes : null;
+	        if (meshes == null) return;
+	        for (int i = 0; i < meshes.Count; i++) {
+	            var mesh = meshes[i];
+	            if (mesh == null) continue;
+	            mesh.TryChange_SelectionStatus(isSELECT:true, out _, isDeselectOthers:false);
+	        }
 	    }
 
 
 	    void OnDeleteAllNonSelected_button(){
-
+	        if (ConfirmPopup_UI.instance == null) return;
 	        ConfirmPopup_UI.instance.Show("Remove <b>All Non-Selected</b>?\nThere is no CTRL+Z yet.", onYes, null);
 	        void onYes(){
-	            if (ModelsHandler_3D.instance._isImportingModel){
-	                Viewport_StatusText.instance.ShowStatusText("Can't delete the 3D mesh - we are still importing another 3d model from file.", false, 4, false);
+	            var handler = ModelsHandler_3D.instance;
+	            if (handler == null) return;
+	            if (handler._isImportingModel){
+	                Viewport_StatusText.instance?.ShowStatusText("Can't delete the 3D mesh - we are still importing another 3d model from file.", false, 4, false);
 	                return;
 	            }
 
@@ -131,13 +147,14 @@ namespace spz {
 	                //in reverse order, to avoid list mem reallocations:
 	                for(int i=_icons.Count-1; i>=0; --i){
 	                    SD_subMesh_IconUI icon = _icons[i];
-	                    if (icon.myMesh._isSelected){ continue; }
+	                    if (icon == null || icon.myMesh == null || icon.myMesh._isSelected){ continue; }
 	                    iconsToRemove.Add(icon);
 	                    //_icons.RemoveAt(i);
 	                    icon.DestroySelf();
 	                }
 	            _invoke_resizeGroupEvent = true;
-	            LayoutRebuilder.ForceRebuildLayoutImmediate(_contentParent);
+	            if (_contentParent != null)
+	                LayoutRebuilder.ForceRebuildLayoutImmediate(_contentParent);
 	        }
 	    }
 
