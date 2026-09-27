@@ -25,6 +25,7 @@ namespace spz {
 		}
 
 		public const int MaxCameras = 6;
+		public const int PreviewEdgePx = 354;
 		public const string ArmStickyMsg = "Capturing cryptomatte...";
 		public const string WriteStickyMsg = "Writing cryptomatte EXR...";
 		public const string ListStickyMsg = "Listing cryptomatte object IDs...";
@@ -160,9 +161,9 @@ namespace spz {
 			_arm = false;
 			_loopOpen = false;
 			_lastArmedSlotCount = 0;
-			_pushedSlots = null;
 			ClearSlicedArm();
 			Discard();
+			PopCaptureViewCameras();
 		}
 
 		public static void NoteUnreachableSlot(int viewCameraIndex) {
@@ -217,18 +218,18 @@ namespace spz {
 			bool stored = false;
 			RenderTexture beauty = null;
 			try {
+				AlignDepthCameraToViewSlot(depthCamera, viewCameraIndex);
 				depthCamera.allowHDR = true;
 				depthCamera.allowMSAA = false;
 				depthCamera.targetTexture = matte;
 				depthCamera.cullingMatrix = Matrix4x4.Ortho(-100000f, 100000f, -100000f, 100000f, -100000f, 100000f);
-				CameraTools.ShiftViewportCenter_ofProjMat(depthCamera, ProjectionCenter(viewCameraIndex));
 				RenderTexture.active = matte;
 				GL.sRGBWrite = false;
 				GL.Clear(true, true, Color.clear);
 				GL.PushMatrix();
 				pushed = true;
 				Camera.SetupCurrent(depthCamera);
-				GL.LoadProjectionMatrix(depthCamera.projectionMatrix);
+				GL.LoadProjectionMatrix(GL.GetGPUProjectionMatrix(depthCamera.projectionMatrix, true));
 				GL.modelview = depthCamera.worldToCameraMatrix;
 				int mask = depthCamera.cullingMask;
 				int? cam = ManifestCameraToken(viewCameraIndex);
@@ -320,13 +321,13 @@ namespace spz {
 			int srcW = note.width;
 			int srcH = note.height;
 			int stride = PixelStride(raw, srcW, srcH);
-			int dstW = Mathf.Min(512, srcW);
+			int dstW = Mathf.Min(PreviewEdgePx, srcW);
 			int dstH = Mathf.Max(1, srcH * dstW / srcW);
 			var preview = new Texture2D(dstW, dstH, TextureFormat.RGB24, false);
 			try {
 			var colors = new Color32[dstW * dstH];
 			for (int y = 0; y < dstH; y++) {
-				int srcY = srcH - 1 - (y * srcH / dstH);
+				int srcY = y * srcH / dstH;
 				for (int x = 0; x < dstW; x++) {
 					int srcX = x * srcW / dstW;
 					int o = (srcY * srcW + srcX) * stride;
@@ -808,7 +809,7 @@ namespace spz {
 		static int _lastArmedSlotCount;
 
 		public static int LastArmedSlotCount => _lastArmedSlotCount;
-		public static bool IsHoldingViewCameras => _viewCaptureRestore != null;
+		public static bool IsHoldingViewCameras => _viewCaptureRestore != null || _pushedSlots != null;
 
 		public static int[] ArmedViewCameraSlots() {
 			if (_armSliced && _pushedSlots != null && _pushedSlots.Length > 0) {
@@ -866,9 +867,19 @@ namespace spz {
 			int[] slots = CaptureViewCameraSlots();
 			_pushedSlots = slots;
 			_lastArmedSlotCount = slots != null ? slots.Length : 0;
-			if (slots == null || slots.Length == 0) return false;
+			if (slots == null || slots.Length == 0) {
+				_pushedSlots = null;
+				_lastArmedSlotCount = 0;
+				return false;
+			}
 			if (UserCameras_MGR.instance == null) return true;
-			return UserCameras_MGR.instance.TryBeginCryptomatteViewCapture(slots, out _viewCaptureRestore);
+			if (!UserCameras_MGR.instance.TryBeginCryptomatteViewCapture(slots, out _viewCaptureRestore)) {
+				_pushedSlots = null;
+				_lastArmedSlotCount = 0;
+				_viewCaptureRestore = null;
+				return false;
+			}
+			return true;
 		}
 
 		public static void PopCaptureViewCameras() {
@@ -961,6 +972,24 @@ namespace spz {
 			} finally {
 				UnityEngine.Object.DestroyImmediate(preview);
 			}
+		}
+
+		static void AlignDepthCameraToViewSlot(Camera depthCamera, int viewCameraIndex) {
+			if (depthCamera == null) return;
+			depthCamera.ResetWorldToCameraMatrix();
+			depthCamera.ResetProjectionMatrix();
+			View_UserCamera view = UserCameras_MGR.instance != null
+				? UserCameras_MGR.instance.GetViewCamera(viewCameraIndex)
+				: null;
+			Camera src = view != null ? view.myCamera : null;
+			if (src != null) {
+				depthCamera.fieldOfView = src.fieldOfView;
+				depthCamera.aspect = src.aspect;
+				depthCamera.orthographic = src.orthographic;
+				depthCamera.orthographicSize = src.orthographicSize;
+				depthCamera.worldToCameraMatrix = src.worldToCameraMatrix;
+			}
+			CameraTools.ShiftViewportCenter_ofProjMat(depthCamera, ProjectionCenter(viewCameraIndex));
 		}
 
 		static Vector2 ProjectionCenter(int viewCameraIndex) {
