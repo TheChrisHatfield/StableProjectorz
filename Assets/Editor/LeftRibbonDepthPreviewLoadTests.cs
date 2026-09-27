@@ -88,6 +88,30 @@ public sealed class LeftRibbonDepthPreviewLoadTests {
 			"end-of-apply must re-assert DEP off after other UI Load paths");
 	}
 
+	[Test]
+	public void SaveAndLoad_SkipMissingDepthWidgetsAndStillClearPreview() {
+		var root = new GameObject("LeftRibbonSave");
+		root.SetActive(false);
+		try {
+			var ui = root.AddComponent<LeftRibbon_UI>();
+			var togGo = new GameObject("DEP", typeof(RectTransform), typeof(Image), typeof(Toggle));
+			togGo.transform.SetParent(root.transform, false);
+			var toggle = togGo.GetComponent<Toggle>();
+			toggle.isOn = true;
+			SetPrivate(ui, "_toggleDepthMode_button", toggle);
+
+			var spz = new StableProjectorz_SL();
+			Assert.DoesNotThrow(() => ui.Save(spz));
+			Assert.That(spz.mainViewWindow_ToolsRibbon, Is.Not.Null);
+
+			ui.Load(null);
+			Assert.That(toggle.isOn, Is.False, "missing save data must still clear DEP");
+		}
+		finally {
+			Object.DestroyImmediate(root);
+		}
+	}
+
 	static void SetPrivate(object target, string fieldName, object value) {
 		var f = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
 		Assert.That(f, Is.Not.Null, fieldName);

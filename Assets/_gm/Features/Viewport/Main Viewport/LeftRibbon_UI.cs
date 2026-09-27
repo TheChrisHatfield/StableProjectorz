@@ -61,19 +61,23 @@ namespace spz {
 	        //    if(MainViewport_UI.instance.isCursorHoveringMe() == false){ return; }
 	        if (KeyMousePenInput.isSomeInputFieldActive()){ return; }//maybe typing text, etc
 
-	        if (Input.GetKey(KeyCode.LeftShift) && Input.GetKeyDown(KeyCode.W)){
+	        if (_toggleWireframe != null && Input.GetKey(KeyCode.LeftShift) && Input.GetKeyDown(KeyCode.W)){
 	            _toggleWireframe.ForceSameValueAs(!_toggleWireframe.isPressed);
 	        }
 	    }
 
 
 	    void UdpateDepthSliderText(){
-	        _depthContrast_text.text       = Mathf.RoundToInt(_depthContrast_slider.value*100).ToString();
-	        _depthBrightness_text.text     = Mathf.RoundToInt(_depthBrightness_slider.value*100).ToString();
-	        _depthBlur_stepSize_text.text  =  _depthBlur_StepSize_slider.value.ToString("0.0");
-	        _depthBlurFinal_stepSize_text.text  = _depthBlurFinal_StepSize_slider.value.ToString("0.0");
-        
-	        _depthSmartBlur_text.text = _depthSharpBlur_slider.value.ToString("0.0");
+	        if (_depthContrast_text != null && _depthContrast_slider != null)
+	            _depthContrast_text.text = Mathf.RoundToInt(_depthContrast_slider.value * 100).ToString();
+	        if (_depthBrightness_text != null && _depthBrightness_slider != null)
+	            _depthBrightness_text.text = Mathf.RoundToInt(_depthBrightness_slider.value * 100).ToString();
+	        if (_depthBlur_stepSize_text != null && _depthBlur_StepSize_slider != null)
+	            _depthBlur_stepSize_text.text = _depthBlur_StepSize_slider.value.ToString("0.0");
+	        if (_depthBlurFinal_stepSize_text != null && _depthBlurFinal_StepSize_slider != null)
+	            _depthBlurFinal_stepSize_text.text = _depthBlurFinal_StepSize_slider.value.ToString("0.0");
+	        if (_depthSmartBlur_text != null && _depthSharpBlur_slider != null)
+	            _depthSmartBlur_text.text = _depthSharpBlur_slider.value.ToString("0.0");
 	    }
 
 
@@ -102,7 +106,8 @@ namespace spz {
 	        if (instance != null){ DestroyImmediate(this); return; }
 	        instance = this;
 
-	        EarlyUpdate_callbacks_MGR.instance.onEarlyUpdate3 += EarlyUpdate;
+	        if (EarlyUpdate_callbacks_MGR.instance != null)
+	            EarlyUpdate_callbacks_MGR.instance.onEarlyUpdate3 += EarlyUpdate;
 	        SpzUiThemeOps.ThemeChanged += ApplyThemeTokens;
 	    }
 
@@ -110,10 +115,13 @@ namespace spz {
 	        // Axis-aligned sliders only. The FOV and camera-count tracks are rotated 90
 	        // degrees; masking those hides the knob and the track.
 	        UiRectBoardClip.EnsureSliders(transform);
-	        _toggleDepthMode_button.onValueChanged.AddListener( OnToggleDepthMode_button );
-	        _depthBlur_StepSize_slider.onValueChanged.AddListener( OnDepthStepSlider );
+	        if (_toggleDepthMode_button != null)
+	            _toggleDepthMode_button.onValueChanged.AddListener( OnToggleDepthMode_button );
+	        if (_depthBlur_StepSize_slider != null)
+	            _depthBlur_StepSize_slider.onValueChanged.AddListener( OnDepthStepSlider );
 	        Settings_MGR._Act_verticalRibbonsSwapped += OnSettings_ToolRibbonSwapped;
-	        OnSettings_ToolRibbonSwapped( Settings_MGR.instance.get_viewport_isSwapVerticalRibbons() );
+	        if (Settings_MGR.instance != null)
+	            OnSettings_ToolRibbonSwapped( Settings_MGR.instance.get_viewport_isSwapVerticalRibbons() );
 	        ApplyThemeTokens();
 	    }
 
@@ -418,6 +426,7 @@ namespace spz {
 
 	    void EarlyUpdate(){
 	        if (_toggleDepthMode_button == null || _depth_slideOut_panel == null) return;
+	        if (MainViewport_UI.instance == null) return;
 	        Vector2 cursorPos = KeyMousePenInput.cursorScreenPos();
 	        RectTransform depthRect = _toggleDepthMode_button.transform as RectTransform;
 
@@ -437,35 +446,51 @@ namespace spz {
 
 
 	    void OnToggleDepthMode_button(bool isOn){
-	        MainViewport_UI.instance.ToggleShowDepth(isOn);
+	        if (MainViewport_UI.instance != null)
+	            MainViewport_UI.instance.ToggleShowDepth(isOn);
 	    }
 
     
 	    public void Save( StableProjectorz_SL spz ){
+	        if (spz == null) return;
 	        var trSL = new MainViewWindow_ToolsRibbon_SL();
 	         spz.mainViewWindow_ToolsRibbon = trSL;
-	        trSL.isShowWireframe  = isShowWireframe_onSelected;
-	        trSL.depthContrast = _depthContrast_slider.value;
-	        trSL.depthBrightness = _depthBrightness_slider.value;
-	        trSL.depthBlur_stepSize = depthBlur_StepSize;
-	        trSL.depthBlurFinal_stepSize = depthBlurFinal_StepSize;
-	        trSL.depth_sharpBlur  = depthSharpBlur;
-	        trSL.depth_finalBlur_inside = depthFinalBlur_Inside;
+	        if (_toggleWireframe != null)
+	            trSL.isShowWireframe = _toggleWireframe.isPressed;
+	        if (_depthContrast_slider != null)
+	            trSL.depthContrast = _depthContrast_slider.value;
+	        if (_depthBrightness_slider != null)
+	            trSL.depthBrightness = _depthBrightness_slider.value;
+	        if (_depthBlur_StepSize_slider != null)
+	            trSL.depthBlur_stepSize = _depthBlur_StepSize_slider.value;
+	        if (_depthBlurFinal_StepSize_slider != null)
+	            trSL.depthBlurFinal_stepSize = _depthBlurFinal_StepSize_slider.value;
+	        if (_depthSharpBlur_slider != null)
+	            trSL.depth_sharpBlur = _depthSharpBlur_slider.value;
+	        if (_depthFinalBlur_Inside_toggle != null)
+	            trSL.depth_finalBlur_inside = _depthFinalBlur_Inside_toggle.isOn;
 	    }
 
 	    public void Load( StableProjectorz_SL spz ){
-	        MainViewWindow_ToolsRibbon_SL trSL = spz.mainViewWindow_ToolsRibbon;
+	        MainViewWindow_ToolsRibbon_SL trSL = spz != null ? spz.mainViewWindow_ToolsRibbon : null;
 	        if (trSL != null) {
-	            _toggleWireframe.ForceSameValueAs( trSL.isShowWireframe );
+	            if (_toggleWireframe != null)
+	                _toggleWireframe.ForceSameValueAs( trSL.isShowWireframe );
 
-	            _depthContrast_slider.SetSliderValue( trSL.depthContrast, true);
-	            _depthBrightness_slider.SetSliderValue( trSL.depthBrightness, true);
+	            if (_depthContrast_slider != null)
+	                _depthContrast_slider.SetSliderValue( trSL.depthContrast, true);
+	            if (_depthBrightness_slider != null)
+	                _depthBrightness_slider.SetSliderValue( trSL.depthBrightness, true);
 
-	            _depthBlur_StepSize_slider.SetSliderValue(trSL.depthBlur_stepSize, true);
-	            _depthSharpBlur_slider.SetSliderValue( trSL.depth_sharpBlur, true );
+	            if (_depthBlur_StepSize_slider != null)
+	                _depthBlur_StepSize_slider.SetSliderValue(trSL.depthBlur_stepSize, true);
+	            if (_depthSharpBlur_slider != null)
+	                _depthSharpBlur_slider.SetSliderValue( trSL.depth_sharpBlur, true );
 
-	            _depthBlurFinal_StepSize_slider.SetSliderValue(trSL.depthBlurFinal_stepSize, true);
-	            _depthFinalBlur_Inside_toggle.isOn = trSL.depth_finalBlur_inside;
+	            if (_depthBlurFinal_StepSize_slider != null)
+	                _depthBlurFinal_StepSize_slider.SetSliderValue(trSL.depthBlurFinal_stepSize, true);
+	            if (_depthFinalBlur_Inside_toggle != null)
+	                _depthFinalBlur_Inside_toggle.isOn = trSL.depth_finalBlur_inside;
 	        }
 
 	        // Project load must return to textured viewport. Nomad DEP chrome + FileBrowser click-through
