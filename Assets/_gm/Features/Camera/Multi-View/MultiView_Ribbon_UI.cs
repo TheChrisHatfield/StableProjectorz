@@ -373,8 +373,12 @@ namespace spz {
 	        OnToggleButton_EditMode();
 
 	        if (_editPOV_toggles != null && _editPOV_toggles.Count > 0) {
-	            _editPOV_toggles.ForEach(t=>t.SetIsOnWithoutNotify(false));
-	            _editPOV_toggles[0].isOn = true;//to invoke the OnEditPov_Toggle() callback.
+	            for (int i = 0; i < _editPOV_toggles.Count; i++) {
+	                if (_editPOV_toggles[i] != null)
+	                    _editPOV_toggles[i].SetIsOnWithoutNotify(false);
+	            }
+	            if (_editPOV_toggles[0] != null)
+	                _editPOV_toggles[0].isOn = true;//to invoke the OnEditPov_Toggle() callback.
 	        }
 	        RefreshPovAndGridChromeSelection();
 

@@ -71,7 +71,9 @@ namespace spz {
 	            this.numPOV = 1;
 	            return;
 	        }
-	        for (int i=0; i<myGenData.povInfos.povs.Count; ++i){
+	        var povList = myGenData.povInfos?.povs;
+	        int povCount = povList != null ? povList.Count : 1;
+	        for (int i=0; i<povCount; ++i){
 	            // For masks, gray color (masks are packed into [0, 0.5] range, whith 0.5 reserved for overcoming invisibilities, etc.
 	            // For visibility, zero alpha (important for delation later on, it undersds zero as empty space):
 	            CreateUdims_maybe(i, _ObjectUV_brushedMaskR8, Color.gray, masksFormat, masksFilter, resolution);

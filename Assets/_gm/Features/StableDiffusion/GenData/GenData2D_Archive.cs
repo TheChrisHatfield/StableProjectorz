@@ -177,7 +177,7 @@ namespace spz {
 	    public readonly List<CameraPovInfo> povs; //this same generation might capture several view directions at once.
 
 	    public CameraPovInfos(List<CameraPovInfo> povs){ 
-	        this.povs = povs;
+	        this.povs = povs ?? new List<CameraPovInfo>();
 	        this.numEnabled = povs == null ? 0 : povs.Count(p => p != null && p.wasEnabled);
 	        this.numAll = povs == null ? 0 : povs.Count;
 	    }
@@ -530,7 +530,9 @@ namespace spz {
 	        genData.internal_GUID = total_GUID.ToString();
 	        genData.kind = kind.ToString();
 	        genData.selected3dModel_pos = _selected3dModel_pos;
-	        genData.camerasPOVs = povInfos.povs.ToList();
+	        genData.camerasPOVs = povInfos != null && povInfos.povs != null
+	            ? povInfos.povs.ToList()
+	            : new List<CameraPovInfo>();
 	        genData._projCamera_ix = ProjectorCameras_MGR.instance != null
 	            ? ProjectorCameras_MGR.instance.projCameraIx(_projCamera)
 	            : -1;

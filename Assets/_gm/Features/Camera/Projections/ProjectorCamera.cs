@@ -154,7 +154,13 @@ namespace spz {
 	        if (_myGenData == null || projCamSL == null) return;
 	        projCamSL.genGUID = _myGenData.total_GUID.ToString();
 	        projCamSL.myMeshes_uniqueIds = new List<ushort>();
-	        _myMeshes.ForEach( m => projCamSL.myMeshes_uniqueIds.Add(m.unique_id) );
+	        if (_myMeshes != null) {
+	            for (int i = 0; i < _myMeshes.Count; i++) {
+	                var m = _myMeshes[i];
+	                if (m != null)
+	                    projCamSL.myMeshes_uniqueIds.Add(m.unique_id);
+	            }
+	        }
 	        // no need to save _myRenderers, those will be recalculated, and are just for convenience.
 	    }
 
@@ -182,7 +188,12 @@ namespace spz {
 	            _remembered_meshIds.Clear();//only clear if NOT keeping the icons. 
 	            return;                     //SEE THE COMMENT AT THE END OF OnImported_3dModel()
 	        }
-	        _myMeshes.ForEach(m => _remembered_meshIds.Add(m.unique_id));
+	        if (_myMeshes == null) return;
+	        for (int i = 0; i < _myMeshes.Count; i++) {
+	            var m = _myMeshes[i];
+	            if (m != null)
+	                _remembered_meshIds.Add(m.unique_id);
+	        }
 	        _remembered_meshIds = _remembered_meshIds.Distinct().ToList();
 	    }
 
@@ -194,11 +205,22 @@ namespace spz {
         
 	        List<ushort> mesh_ids = _loadedSL?.myMeshes_uniqueIds?? _remembered_meshIds;
 
-	        _myMeshes  = ModelsHandler_3D.instance.getMeshes_by_uniqueIDs( mesh_ids);
-	        _myRenderers = _myMeshes.Select( m=>m._meshRenderer ).ToList();
+	        if (ModelsHandler_3D.instance == null || mesh_ids == null) return;
 
-	        _projectionCamera.enabled = false;//Important. Keep disabled.  Render() will work + avoids automatic renders.
-	        _projectionCamera.depthTextureMode = DepthTextureMode.Depth;
+	        _myMeshes  = ModelsHandler_3D.instance.getMeshes_by_uniqueIDs( mesh_ids);
+	        _myRenderers = new List<Renderer>();
+	        if (_myMeshes != null) {
+	            for (int i = 0; i < _myMeshes.Count; i++) {
+	                var m = _myMeshes[i];
+	                if (m != null && m._meshRenderer != null)
+	                    _myRenderers.Add(m._meshRenderer);
+	            }
+	        }
+
+	        if (_projectionCamera != null) {
+	            _projectionCamera.enabled = false;//Important. Keep disabled.  Render() will work + avoids automatic renders.
+	            _projectionCamera.depthTextureMode = DepthTextureMode.Depth;
+	        }
 	        //Commented out, kept for precation. 
 	        //Alignments currently alter the brush masks, so don't do them after the project-file loading:
 	        //   Init_AlignmentsTexture();
