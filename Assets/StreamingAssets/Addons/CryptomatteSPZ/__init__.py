@@ -79,6 +79,9 @@ def capture_status() -> None:
     except Exception as exc:
         _show(f"Status failed: {exc}")
         return
+    if not result or not result.get("success"):
+        _show(str((result or {}).get("error") or "No cryptomatte captured yet"))
+        return
     cameras = result.get("cameras") or []
     if not cameras:
         _show("No cryptomatte captured yet")

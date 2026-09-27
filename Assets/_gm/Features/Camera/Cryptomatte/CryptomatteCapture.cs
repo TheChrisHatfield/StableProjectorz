@@ -78,13 +78,16 @@ namespace spz {
 			CameraTools.ShiftViewportCenter_ofProjMat(depthCamera, ProjectionCenter(viewCameraIndex));
 			RenderTexture.active = matte;
 			GL.Clear(true, true, Color.clear);
-			GL.PushMatrix();
-			GL.LoadProjectionMatrix(depthCamera.projectionMatrix);
-			GL.modelview = depthCamera.worldToCameraMatrix;
 			var keys = new List<string>();
 			var materialKeys = new List<string>();
 			var assetKeys = new List<string>();
+			bool pushed = false;
+			bool stored = false;
 			try {
+				GL.PushMatrix();
+				pushed = true;
+				GL.LoadProjectionMatrix(depthCamera.projectionMatrix);
+				GL.modelview = depthCamera.worldToCameraMatrix;
 				int mask = depthCamera.cullingMask;
 				var renderers = Object.FindObjectsOfType<MeshRenderer>();
 				for (int i = 0; i < renderers.Length; i++) {
@@ -93,7 +96,8 @@ namespace spz {
 					if ((mask & (1 << renderer.gameObject.layer)) == 0) continue;
 					MeshFilter filter = renderer.GetComponent<MeshFilter>();
 					if (filter == null || filter.sharedMesh == null) continue;
-					string meshName = string.IsNullOrEmpty(filter.sharedMesh.name) ? renderer.gameObject.name : filter.sharedMesh.name;
+					Mesh mesh = filter.sharedMesh;
+					string meshName = string.IsNullOrEmpty(mesh.name) ? renderer.gameObject.name : mesh.name;
 					if (string.IsNullOrEmpty(meshName)) continue;
 					string key = CryptomatteHash.ManifestKey(meshName, viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
 					string materialKey = CryptomatteHash.ManifestKey(MaterialName(renderer), viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
@@ -102,30 +106,36 @@ namespace spz {
 					mat.SetFloat("_CryptoMat", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(materialKey)));
 					mat.SetFloat("_CryptoAsset", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(assetKey)));
 					if (!mat.SetPass(0)) continue;
-					Mesh mesh = filter.sharedMesh;
 					for (int s = 0; s < mesh.subMeshCount; s++)
 						Graphics.DrawMeshNow(mesh, renderer.localToWorldMatrix, s);
 					if (!keys.Contains(key)) keys.Add(key);
 					if (!materialKeys.Contains(materialKey)) materialKeys.Add(materialKey);
 					if (!assetKeys.Contains(assetKey)) assetKeys.Add(assetKey);
 				}
+				_mattes.Add(matte);
+				_notes.Add(new CameraNote {
+					viewCameraIndex = viewCameraIndex,
+					width = width,
+					height = height,
+					meshCount = keys.Count,
+					manifestKeys = keys.ToArray(),
+					materialKeys = materialKeys.ToArray(),
+					assetKeys = assetKeys.ToArray(),
+				});
+				stored = true;
+			} catch (Exception ex) {
+				_lastError = ex.Message;
 			} finally {
-				GL.PopMatrix();
+				if (pushed) GL.PopMatrix();
 				depthCamera.ResetCullingMatrix();
 				depthCamera.ResetProjectionMatrix();
 				depthCamera.targetTexture = prevTarget;
 				RenderTexture.active = prev;
 			}
-			_mattes.Add(matte);
-			_notes.Add(new CameraNote {
-				viewCameraIndex = viewCameraIndex,
-				width = width,
-				height = height,
-				meshCount = keys.Count,
-				manifestKeys = keys.ToArray(),
-				materialKeys = materialKeys.ToArray(),
-				assetKeys = assetKeys.ToArray(),
-			});
+			if (!stored) {
+				matte.Release();
+				UnityEngine.Object.DestroyImmediate(matte);
+			}
 		}
 
 		public static string[] WriteExrs(string directory) {
