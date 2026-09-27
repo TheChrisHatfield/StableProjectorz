@@ -178,6 +178,8 @@ public sealed class CryptomatteHashContractTests {
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "Resources", "CryptomatteId.shader"));
 		Assert.That(shader, Does.Contain("_CryptoVP"));
+		Assert.That(shader, Does.Contain("Cull Off"));
+		Assert.That(shader, Does.Not.Contain("Cull Back"));
 		Assert.That(shader, Does.Not.Contain("UNITY_MATRIX_MVP"));
 		Assert.That(shader, Does.Not.Contain("UNITY_MATRIX_VP"));
 		Assert.That(shader, Does.Not.Contain("Upgrade NOTE"));
@@ -266,6 +268,8 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("NoteUnreachableSlot"));
 		Assert.That(capture, Does.Contain("_mattes.Count >= MaxCameras"));
 		Assert.That(capture, Does.Contain("LastArmedSlotCount"));
+		Assert.That(capture, Does.Contain("ArmedPushCount"));
+		Assert.That(socket, Does.Contain("ArmedPushCount"));
 		Assert.That(socket, Does.Contain("only reached"));
 		Assert.That(socket, Does.Not.Contain("return CryptomatteArmFail(\"Cryptomatte only reached"));
 		Assert.That(socket, Does.Contain("static JObject CryptomatteArmResult"));

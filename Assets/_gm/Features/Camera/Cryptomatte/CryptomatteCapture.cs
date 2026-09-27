@@ -882,6 +882,8 @@ namespace spz {
 		static int _lastArmedSlotCount;
 
 		public static int LastArmedSlotCount => _lastArmedSlotCount;
+		public static int ArmedPushCount =>
+			_pushedSlots != null && _pushedSlots.Length > 0 ? _pushedSlots.Length : 0;
 		public static bool IsHoldingViewCameras => _viewCaptureRestore != null || _pushedSlots != null;
 
 		public static int[] ArmedViewCameraSlots() {

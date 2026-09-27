@@ -9,7 +9,7 @@ Shader "Hidden/SPZ/CryptomatteId" {
 		Pass {
 			ZWrite On
 			ZTest LEqual
-			Cull Back
+			Cull Off
 			Blend Off
 			Fog { Mode Off }
 			Lighting Off

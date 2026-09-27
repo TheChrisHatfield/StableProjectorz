@@ -573,7 +573,7 @@ namespace spz {
 					done(prepErr);
 					yield break;
 				}
-				int n = Mathf.Max(1, CryptomatteCapture.LastArmedSlotCount);
+				int n = Mathf.Max(1, CryptomatteCapture.ArmedPushCount);
 				CryptomatteCapture.BeginSlicedArm(n);
 				PaintUndo_Scheduler sched = CryptomatteCapture.SchedulerForPack();
 				sched.BeginCollapseCompositeSession(
@@ -1662,7 +1662,7 @@ namespace spz {
 				? UserCameras_MGR.instance.CurrentViewCameraIndex
 				: -1;
 			try {
-				int n = Mathf.Max(1, CryptomatteCapture.LastArmedSlotCount);
+				int n = Mathf.Max(1, CryptomatteCapture.ArmedPushCount);
 				CryptomatteCapture.BeginSlicedArm(n);
 				for (int s = 0; s < n; s++) {
 					CryptomatteCapture.SetArmSlice(s);
