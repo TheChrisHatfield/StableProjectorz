@@ -1,0 +1,138 @@
+"""
+SPZ Cryptomatte
+
+Add-on surface for object cryptomattes. The Psyop hash lives in
+CryptomatteHash and is reached through spz.cmd.cryptomatte_id.
+This add-on does not replace the depth blit.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from typing import Any, Dict, Optional
+
+_root = os.path.dirname(os.path.abspath(__file__))
+if _root not in sys.path:
+    sys.path.insert(0, _root)
+
+addon_system_dir = os.path.join(_root, "..", "..", "AddonSystem")
+if os.path.exists(addon_system_dir):
+    sys.path.insert(0, addon_system_dir)
+
+try:
+    import spz
+except ImportError:
+    print("[CryptomatteSPZ] Error: Could not import spz module")
+    raise
+
+ADDON_ID = "CryptomatteSPZ"
+ADDON_TITLE = "SPZ Cryptomatte"
+
+_panel = None
+_el: Dict[str, Any] = {}
+
+
+def _api():
+    return spz.get_api()
+
+
+def _show(msg: str, duration: float = 3.0) -> None:
+    try:
+        _api().ui_chrome.show_status_text(msg, duration=duration)
+    except Exception:
+        print(f"[{ADDON_ID}] {msg}")
+
+
+def _panel_value(key: str, default: Any = None) -> Any:
+    if _panel is None:
+        return default
+    element = _el.get(key)
+    if not element:
+        return default
+    try:
+        val = _panel.get_value(element)
+        return default if val is None else val
+    except Exception:
+        return default
+
+
+def _rpc(method: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    return _api()._client._send_request(method, params or {})
+
+
+def arm_capture() -> None:
+    try:
+        result = _rpc("spz.cmd.cryptomatte_arm")
+    except Exception as exc:
+        _show(f"Arm failed: {exc}")
+        return
+    if not result or not result.get("success"):
+        _show(str((result or {}).get("error") or "Arm failed"))
+        return
+    _show("Cryptomatte armed for the next depth pass")
+
+
+def capture_status() -> None:
+    try:
+        result = _rpc("spz.cmd.cryptomatte_status")
+    except Exception as exc:
+        _show(f"Status failed: {exc}")
+        return
+    cameras = result.get("cameras") or []
+    if not cameras:
+        _show("No cryptomatte captured yet")
+        return
+    first = cameras[0]
+    _show(
+        f"{len(cameras)} matte(s), cam {first.get('view_camera_index')} "
+        f"{first.get('width')}x{first.get('height')} {first.get('mesh_count')} meshes"
+    )
+
+
+def preview_id() -> None:
+    name = str(_panel_value("name", "") or "").strip()
+    if not name:
+        _show("Type an object name")
+        return
+    raw_cam = str(_panel_value("camera", "") or "").strip()
+    params: Dict[str, Any] = {"name": name}
+    if raw_cam != "":
+        try:
+            params["camera_index"] = int(raw_cam)
+        except ValueError:
+            _show("Camera slot must be a number, or empty for one camera")
+            return
+    try:
+        result = _rpc("spz.cmd.cryptomatte_id", params)
+    except Exception as exc:
+        _show(f"Cryptomatte id failed: {exc}")
+        return
+    if not result or not result.get("success"):
+        _show(str((result or {}).get("error") or "Cryptomatte id failed"))
+        return
+    _show(f"{result.get('manifest_key')}  {result.get('id_hex')}")
+
+
+def register() -> None:
+    global _panel, _el
+    api = _api()
+    _panel = api.ui.create_panel(ADDON_ID, ADDON_TITLE)
+    if not _panel:
+        raise RuntimeError(
+            f"{ADDON_ID}: create_panel failed — refusing load so Unity tears down the ribbon shell"
+        )
+    _el = {}
+    _el["name"] = _panel.add_text_input("Object", "EYE_R")
+    _el["camera"] = _panel.add_text_input("Camera slot", "")
+    _panel.add_button("Preview Id", "preview_id")
+    _panel.add_button("Arm Capture", "arm_capture")
+    _panel.add_button("Capture Status", "capture_status")
+    print(f"[{ADDON_ID}] registered")
+
+
+def unregister() -> None:
+    global _panel, _el
+    _panel = None
+    _el = {}
+    print(f"[{ADDON_ID}] unregistered")

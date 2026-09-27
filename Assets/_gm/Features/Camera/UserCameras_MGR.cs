@@ -559,6 +559,7 @@ namespace spz {
 	        RenderTexture r32_linear   = _camTextures._SD_depthCam_RT_R32_linear; 
 	        RenderTexture r32_contrast = _camTextures._SD_depthCam_RT_R32_contrast;
 
+	        CryptomatteCapture.BeginDepthLoop();
 	        bool clear = true;//Using this bool because 'i==0' might actually be inactive cam.
 
 	        for (int i=0; i<_viewCameras.Count; ++i){
@@ -567,9 +568,10 @@ namespace spz {
 
 	            //the camera will only render "Geometry" layer.
 	            var flags =  clear? CameraClearFlags.Depth : CameraClearFlags.Nothing;
-	            vcam.depthCam.RenderDepth_of_Objects(r32_linear, r32_contrast, flags);
+	            vcam.depthCam.RenderDepth_of_Objects(r32_linear, r32_contrast, flags, i);
 	            clear = false;
 	        }
+	        CryptomatteCapture.EndDepthLoop();
 	        _camTextures.OnDepthUpdate_End();
 	    }
 

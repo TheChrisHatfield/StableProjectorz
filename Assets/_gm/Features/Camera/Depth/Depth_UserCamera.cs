@@ -22,7 +22,7 @@ namespace spz {
 
 
 	    public void RenderDepth_of_Objects( RenderTexture depthCam_RT_R32_linear,  RenderTexture depthCam_RT_R32_forContrast,  
-	                                        CameraClearFlags clearFlags ){
+	                                        CameraClearFlags clearFlags, int viewCameraIndex = -1){
 
 	        if(UserCameras_Permissions.depthCam_keepRendering.isLocked() == false){ return; }
 
@@ -45,12 +45,12 @@ namespace spz {
 	            // Notice, it should be NON-LINEAR, edge-detection algorithms will work better with it.
 	            //
 	            // ONLY DOING IT FOR NEAR PLANE. Keep far plane at 1000, to keep all bad float imprecision away:
-	            renderCam(depthCam_RT_R32_forContrast, vcam.tightNearPlane, 1000, ensureLinearDepth:false);
+	            renderCam(depthCam_RT_R32_forContrast, vcam.tightNearPlane, 1000, ensureLinearDepth:false, viewCameraIndex);
 
 	        prevParams.RestoreCam(_camera);
 	    }
 
-	    void renderCam(RenderTexture rt, float nearPlane, float farPlane,  bool ensureLinearDepth){
+	    void renderCam(RenderTexture rt, float nearPlane, float farPlane,  bool ensureLinearDepth, int viewCameraIndex = -1){
 	        _camera.nearClipPlane = nearPlane;
 	        _camera.farClipPlane  = farPlane;
 	        CameraTools.Set_POVs_properties_into_mat(null, _camera,  UserCameras_MGR.instance.get_viewCams_PovInfos() );
@@ -62,6 +62,8 @@ namespace spz {
 
 	        TextureTools_SPZ.SetKeyword_Material(_blitDepthLatestCamera_add_mat, "ENSURE_LINEAR_01_DEPTH", ensureLinearDepth);
 	        Graphics.Blit(null, rt, _blitDepthLatestCamera_add_mat);
+	        if (!ensureLinearDepth)
+	            CryptomatteCapture.DrawContrastMatte(_camera, viewCameraIndex, rt.width, rt.height);
 	    }
 
 

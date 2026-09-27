@@ -701,6 +701,9 @@ namespace spz {
 				"spz.cmd.get_all_camera_positions", "spz.cmd.get_all_camera_rotations", "spz.cmd.get_all_mesh_ids",
 				"spz.cmd.get_api_capabilities", "spz.cmd.get_brush_settings", "spz.cmd.get_camera_pos",
 				"spz.cmd.get_camera_fov", "spz.cmd.get_camera_rot",
+				"spz.cmd.cryptomatte_id",
+				"spz.cmd.cryptomatte_arm",
+				"spz.cmd.cryptomatte_status",
 				"spz.cmd.get_controlnet_unit_count", "spz.cmd.get_controlnet_unit_enabled",
 				"spz.cmd.get_controlnet_unit_model", "spz.cmd.get_controlnet_unit_weight",
 				"spz.cmd.get_controlnet_unit_what_to_send", "spz.cmd.set_controlnet_unit_what_to_send",
@@ -1245,8 +1248,56 @@ namespace spz {
 			return null;
 		}
 
+		static JObject CryptomatteIdResult(JObject @params) {
+			string cryptoName = @params?["name"]?.ToString() ?? "";
+			int? cryptoCam = null;
+			JToken camToken = @params?["camera_index"];
+			if (camToken != null && camToken.Type != JTokenType.Null)
+				cryptoCam = camToken.ToObject<int>();
+			try {
+				string manifestKey = CryptomatteHash.ManifestKey(cryptoName, cryptoCam);
+				uint bits = CryptomatteHash.Mm3HashFloatBits(manifestKey);
+				return new JObject {
+					["success"] = true,
+					["manifest_key"] = manifestKey,
+					["id_hex"] = CryptomatteHash.IdToHex(bits),
+					["layer_object"] = CryptomatteHash.LayerHash("ViewLayer.CryptoObject"),
+				};
+			} catch (Exception cryptoEx) {
+				return new JObject { ["success"] = false, ["error"] = cryptoEx.Message };
+			}
+		}
+
+		static JObject CryptomatteStatusResult() {
+			var cameras = new JArray();
+			var notes = CryptomatteCapture.Notes;
+			for (int i = 0; i < notes.Count; i++) {
+				var note = notes[i];
+				var keys = new JArray();
+				if (note.manifestKeys != null) {
+					for (int k = 0; k < note.manifestKeys.Length; k++)
+						keys.Add(note.manifestKeys[k]);
+				}
+				cameras.Add(new JObject {
+					["view_camera_index"] = note.viewCameraIndex,
+					["width"] = note.width,
+					["height"] = note.height,
+					["mesh_count"] = note.meshCount,
+					["manifest_keys"] = keys,
+				});
+			}
+			var result = new JObject {
+				["success"] = true,
+				["armed"] = CryptomatteCapture.IsArmed,
+				["cameras"] = cameras,
+			};
+			if (!string.IsNullOrEmpty(CryptomatteCapture.LastError))
+				result["error"] = CryptomatteCapture.LastError;
+			return result;
+		}
+
 		/// <summary>
-		/// Executes fast-path commands
+		/// Executes fast-path commands.
 		/// </summary>
 		JObject ExecuteFastPathCommand(string method, JObject @params) {
 			if (method == "spz.cmd.get_api_capabilities") {
@@ -1272,6 +1323,15 @@ namespace spz {
 			if (agentBridgeResult != null) {
 				return agentBridgeResult;
 			}
+
+			if (method == "spz.cmd.cryptomatte_id")
+				return CryptomatteIdResult(@params);
+			if (method == "spz.cmd.cryptomatte_arm") {
+				CryptomatteCapture.Arm();
+				return new JObject { ["success"] = true, ["armed"] = true };
+			}
+			if (method == "spz.cmd.cryptomatte_status")
+				return CryptomatteStatusResult();
 
 			if (FastPath_API.instance == null || !FastPath_API.instance.IsReady()) {
 				return new JObject { ["success"] = false, ["error"] = "FastPath_API not ready" };
