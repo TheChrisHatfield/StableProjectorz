@@ -137,7 +137,9 @@ public sealed class CryptomatteHashContractTests {
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "CryptomatteCapture.cs"));
 		Assert.That(capture, Does.Contain("AbortArm"));
-		Assert.That(capture, Does.Contain("FindObjectsInactive.Include"));
+		Assert.That(capture, Does.Contain("ModelRenderers"));
+		Assert.That(capture, Does.Contain("No 3D model is loaded"));
+		Assert.That(capture, Does.Contain("GetComponent<SD_3D_Mesh>()"));
 		Assert.That(capture, Does.Contain("UniqueObjectKey"));
 		Assert.That(capture, Does.Contain("while (keys.Contains(key))"));
 		Assert.That(capture, Does.Contain("if (!drew) continue"));
@@ -159,12 +161,16 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("drawnCount"));
 		Assert.That(capture, Does.Contain("_beauties"));
 		Assert.That(capture, Does.Contain("DrawBeauty"));
-		Assert.That(capture, Does.Contain("sharedMaterials"));
-		Assert.That(capture, Does.Contain("_lastPreviewPath = null"));
+		Assert.That(capture, Does.Contain("CameraOrbit_ClickPivot"));
 		string depthLoop = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "UserCameras_MGR.cs"));
-		Assert.That(depthLoop, Does.Contain("r32_linear == null || r32_contrast == null"));
+		int sdDepth = depthLoop.IndexOf("void OnUpdate_SD_DepthCams_render", System.StringComparison.Ordinal);
+		Assert.That(sdDepth, Is.GreaterThanOrEqualTo(0));
+		string sdBody = depthLoop.Substring(sdDepth, System.Math.Min(1800, depthLoop.Length - sdDepth));
+		Assert.That(sdBody, Does.Contain("_Act_WillRender_viewCamDepth_ids?.Invoke(true)"));
+		Assert.That(sdBody, Does.Contain("_Act_WillRender_viewCamDepth_ids?.Invoke(false)"));
+		Assert.That(sdBody, Does.Contain("r32_linear == null || r32_contrast == null"));
 	}
 
 	[Test]

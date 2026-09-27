@@ -75,6 +75,10 @@ namespace spz {
 		public static void DrawContrastMatte(Camera depthCamera, int viewCameraIndex, int width, int height) {
 			if (!_loopOpen || depthCamera == null || width <= 0 || height <= 0) return;
 			if (_replacedThisLoop && _mattes.Count >= MaxCameras) return;
+			if (ModelsHandler_3D.instance == null) {
+				_lastError = "No 3D model is loaded";
+				return;
+			}
 			Material mat = Mat();
 			if (mat == null) {
 				_lastError = "CryptomatteId shader missing";
@@ -124,11 +128,9 @@ namespace spz {
 				GL.modelview = depthCamera.worldToCameraMatrix;
 				int mask = depthCamera.cullingMask;
 				int? cam = ManifestCameraToken(viewCameraIndex);
-				var meshRenderers = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-				var skinnedRenderers = UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+				Renderer[] renderers = ModelRenderers();
 				int drawn = 0;
-				drawn += DrawRenderers(mat, mask, cam, keys, materialKeys, assetKeys, meshRenderers);
-				drawn += DrawRenderers(mat, mask, cam, keys, materialKeys, assetKeys, skinnedRenderers);
+				drawn += DrawRenderers(mat, mask, cam, keys, materialKeys, assetKeys, renderers);
 				beauty = new RenderTexture(width, height, 24, RenderTextureFormat.ARGBFloat) {
 					name = "CryptomatteBeauty_" + viewCameraIndex,
 					hideFlags = HideFlags.HideAndDontSave,
@@ -142,8 +144,7 @@ namespace spz {
 				RenderTexture.active = beauty;
 				GL.sRGBWrite = false;
 				GL.Clear(true, true, Color.clear);
-				DrawBeauty(mask, meshRenderers);
-				DrawBeauty(mask, skinnedRenderers);
+				DrawBeauty(mask, renderers);
 				_mattes.Add(matte);
 				_beauties.Add(beauty);
 				_notes.Add(new CameraNote {
@@ -265,6 +266,22 @@ namespace spz {
 			return stride;
 		}
 
+		static Renderer[] ModelRenderers() {
+			if (ModelsHandler_3D.instance == null) return Array.Empty<Renderer>();
+			var list = ModelsHandler_3D.instance.renderers;
+			if (list == null || list.Count == 0) return Array.Empty<Renderer>();
+			var copy = new Renderer[list.Count];
+			int n = 0;
+			for (int i = 0; i < list.Count; i++) {
+				if (list[i] != null)
+					copy[n++] = list[i];
+			}
+			if (n == copy.Length) return copy;
+			var trimmed = new Renderer[n];
+			Array.Copy(copy, trimmed, n);
+			return trimmed;
+		}
+
 		static int DrawRenderers(Material mat, int mask, int? cam, List<string> keys, List<string> materialKeys, List<string> assetKeys, Renderer[] renderers) {
 			if (renderers == null) return 0;
 			int viewLayer = LayerMask.GetMask("Geometry", "Default", "Geometry Hidden");
@@ -274,7 +291,9 @@ namespace spz {
 				Renderer renderer = renderers[i];
 				if (renderer == null) continue;
 				if ((viewLayer & (1 << renderer.gameObject.layer)) == 0) continue;
+				if (renderer.GetComponent<SD_3D_Mesh>() == null) continue;
 				if (renderer.GetComponentInParent<Canvas>() != null) continue;
+				if (renderer.GetComponentInParent<CameraOrbit_ClickPivot>() != null) continue;
 				bool inDepth = (mask & (1 << renderer.gameObject.layer)) != 0;
 				bool visible = inDepth && renderer.enabled && renderer.gameObject.activeInHierarchy;
 				Mesh mesh = null;
@@ -324,7 +343,9 @@ namespace spz {
 				Renderer renderer = renderers[i];
 				if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy) continue;
 				if ((mask & (1 << renderer.gameObject.layer)) == 0) continue;
+				if (renderer.GetComponent<SD_3D_Mesh>() == null) continue;
 				if (renderer.GetComponentInParent<Canvas>() != null) continue;
+				if (renderer.GetComponentInParent<CameraOrbit_ClickPivot>() != null) continue;
 				if (!TryMesh(renderer, out Mesh mesh, out Matrix4x4 matrix)) continue;
 				bool baked = renderer is SkinnedMeshRenderer;
 				Material[] sources = renderer.sharedMaterials;
@@ -413,6 +434,10 @@ namespace spz {
 		}
 
 		static string AssetName(Renderer renderer) {
+			if (ModelsHandler_3D.instance != null) {
+				string model = ModelsHandler_3D.instance.currModelRootGO_name();
+				if (!string.IsNullOrEmpty(model)) return model;
+			}
 			Transform root = renderer.transform.root;
 			if (root == null || string.IsNullOrEmpty(root.name)) return "(null)";
 			return root.name;

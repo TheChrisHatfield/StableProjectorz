@@ -85,7 +85,7 @@ def _apply_preview(path: Any) -> str:
 
 def _start_job(worker, name: str, busy: str) -> bool:
     if not _job_lock.acquire(blocking=False):
-        _show(busy)
+        _show(busy, duration=8.0)
         return False
     try:
         threading.Thread(target=worker, name=name, daemon=True).start()
