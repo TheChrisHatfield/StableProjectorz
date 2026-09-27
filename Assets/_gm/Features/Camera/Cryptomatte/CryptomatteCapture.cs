@@ -32,8 +32,12 @@ namespace spz {
 		static readonly List<RenderTexture> _mattes = new List<RenderTexture>();
 		static readonly List<RenderTexture> _beauties = new List<RenderTexture>();
 		static string _lastError;
+		static string _lastPreviewPath;
+		static string _lastWrittenExr;
 
 		public static bool IsArmed => _arm;
+		public static string LastPreviewPath => _lastPreviewPath;
+		public static string LastWrittenExr => _lastWrittenExr;
 		public static IReadOnlyList<CameraNote> Notes => _notes;
 		public static string LastError => _lastError;
 
@@ -71,7 +75,6 @@ namespace spz {
 		public static void Discard() {
 			ReleaseMattes();
 			_notes.Clear();
-			_lastPreviewPath = null;
 		}
 
 		public static void AbortArm() {
@@ -206,9 +209,6 @@ namespace spz {
 			}
 		}
 
-		static string _lastPreviewPath;
-		public static string LastPreviewPath => _lastPreviewPath;
-
 		public static string WritePreviewPng(string directory) {
 			if (_mattes.Count == 0 || _notes.Count != _mattes.Count)
 				throw new InvalidOperationException("No cryptomatte capture to preview");
@@ -225,7 +225,7 @@ namespace spz {
 			try {
 			var colors = new Color32[dstW * dstH];
 			for (int y = 0; y < dstH; y++) {
-				int srcY = y * srcH / dstH;
+				int srcY = srcH - 1 - (y * srcH / dstH);
 				for (int x = 0; x < dstW; x++) {
 					int srcX = x * srcW / dstW;
 					int o = (srcY * srcW + srcX) * stride;
@@ -280,6 +280,8 @@ namespace spz {
 				string file = Path.Combine(directory, "cryptomatte_cam" + note.viewCameraIndex.ToString() + ".exr");
 				CryptomatteExrWriter.WriteObjectMatte(file, note.width, note.height, id, cov, note.manifestKeys, matId, assetId, note.materialKeys, note.assetKeys, combined);
 				paths.Add(file);
+				if (i == 0)
+					_lastWrittenExr = file;
 				string sidecar = Path.ChangeExtension(file, ".json");
 				if (File.Exists(sidecar))
 					paths.Add(sidecar);
@@ -303,6 +305,15 @@ namespace spz {
 				return full;
 			}
 			return Path.GetFullPath(directory);
+		}
+
+		public static string ResolveExrFile(string path) {
+			path = (path ?? "").Trim().Trim('"');
+			if (string.IsNullOrEmpty(path))
+				return _lastWrittenExr ?? "";
+			if (!Path.IsPathRooted(path))
+				path = Path.Combine(ResolveDirectory(null), path);
+			return Path.GetFullPath(path);
 		}
 
 		static int PixelStride(byte[] raw, int width, int height) {

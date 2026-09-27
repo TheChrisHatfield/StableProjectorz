@@ -147,9 +147,14 @@ def _arm_capture_worker() -> None:
 
 
 def capture_status() -> None:
-    if not _job_lock.acquire(blocking=False):
-        _show("Cryptomatte is already running", duration=8.0)
-        return
+    _start_job(
+        _capture_status_worker,
+        "CryptomatteSPZ-status",
+        "Cryptomatte is already running",
+    )
+
+
+def _capture_status_worker() -> None:
     try:
         result = _rpc("spz.cmd.cryptomatte_status")
         if not result or not result.get("success"):
@@ -193,14 +198,25 @@ def _write_exr_worker() -> None:
         name = result.get("object_name") or ""
         hex_id = result.get("id_hex") or ""
         exrs = [f for f in files if str(f).lower().endswith(".exr")]
-        path = exrs[0] if exrs else (files[0] if files else "EXR written")
+        path = result.get("exr_file") or (exrs[0] if exrs else (files[0] if files else "EXR written"))
+        if path and _panel is not None:
+            exr_el = _el.get("exr_file")
+            if exr_el:
+                try:
+                    _panel.set_value(exr_el, str(path))
+                except Exception:
+                    pass
         more = f"  {len(exrs)} EXRs" if len(exrs) > 1 else ""
-        _show(
+        leftover = result.get("leftover_id_count")
+        leftover_s = f"  leftover {leftover}" if leftover else ""
+        extra = _apply_preview(result.get("preview_path"))
+        written = (
             f"{name} {hex_id}  layers {result.get('layer_count')}  "
             f"ranks {result.get('rank_count')}  names {result.get('manifest_count')}  "
-            f"ids {result.get('ids_in_pixels')}  {path}{more}".strip(),
-            duration=8.0,
+            f"ids {result.get('ids_in_pixels')}{leftover_s}  {path}{more}".strip()
         )
+        parts = [p for p in (extra, written) if p]
+        _show("  ".join(parts), duration=8.0)
     except Exception as exc:
         _show(f"EXR write failed: {exc}", duration=8.0)
     finally:
@@ -208,9 +224,14 @@ def _write_exr_worker() -> None:
 
 
 def preview_id() -> None:
-    if not _job_lock.acquire(blocking=False):
-        _show("Cryptomatte is already running", duration=8.0)
-        return
+    _start_job(
+        _preview_id_worker,
+        "CryptomatteSPZ-id",
+        "Cryptomatte is already running",
+    )
+
+
+def _preview_id_worker() -> None:
     try:
         name = str(_panel_value("name", "") or "").strip()
         if not name:
@@ -231,6 +252,116 @@ def preview_id() -> None:
         _show(f"{result.get('manifest_key')}  {result.get('id_hex')}", duration=8.0)
     except Exception as exc:
         _show(f"Cryptomatte id failed: {exc}", duration=8.0)
+    finally:
+        _job_lock.release()
+
+
+_LAYER_MODE = ["object"]
+_ID_NORMALIZE = ["uint32_to_unit", "raw_float"]
+
+
+def _choice(key: str, options: list, default: str) -> str:
+    val = _panel_value(key, None)
+    if isinstance(val, str) and val in options:
+        return val
+    try:
+        ix = int(val)
+        if 0 <= ix < len(options):
+            return options[ix]
+    except (TypeError, ValueError):
+        pass
+    return default
+
+
+def _toggle_on(key: str, default: bool) -> bool:
+    val = _panel_value(key, default)
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, (int, float)):
+        return bool(val)
+    if isinstance(val, str):
+        return val.strip().lower() in ("1", "true", "on", "yes")
+    return default
+
+
+def _slider_int(key: str, default: int) -> int:
+    val = _panel_value(key, default)
+    try:
+        return int(round(float(val)))
+    except (TypeError, ValueError):
+        return default
+
+
+def _set_id_list(text: str) -> None:
+    if _panel is None:
+        return
+    box = _el.get("id_list")
+    if not box:
+        return
+    try:
+        _panel.set_value(box, text)
+    except Exception:
+        pass
+
+
+def list_object_ids() -> None:
+    _start_job(
+        _list_object_ids_worker,
+        "CryptomatteSPZ-list-ids",
+        "Cryptomatte is already running",
+        "Listing object IDs…",
+    )
+
+
+def _list_object_ids_worker() -> None:
+    try:
+        layer_mode = _choice("layer_mode", _LAYER_MODE, "object")
+        ranks = _slider_int("L", 3)
+        id_normalize = _choice("id_normalize", _ID_NORMALIZE, "uint32_to_unit")
+        debug_preview = _toggle_on("debug_preview", True)
+        save_npy = _toggle_on("save_npy", False)
+        npy_prefix = str(_panel_value("npy_prefix", "crypto_pack_c6") or "crypto_pack_c6").strip()
+        exr_file = str(_panel_value("exr_file", "") or "").strip().strip('"')
+        params: Dict[str, Any] = {
+            "layer_mode": layer_mode,
+            "L": ranks,
+            "id_normalize": id_normalize,
+            "debug_preview": debug_preview,
+            "save_npy": save_npy,
+            "npy_prefix": npy_prefix,
+        }
+        if exr_file:
+            params["exr_file"] = exr_file
+        result = _rpc("spz.cmd.cryptomatte_list_ids", params)
+        if not result or not result.get("success"):
+            err = str((result or {}).get("error") or "List object IDs failed")
+            _set_id_list(err)
+            _show(err, duration=8.0)
+            return
+        names = [str(n) for n in (result.get("names") or []) if str(n).strip()]
+        leftover = int(result.get("leftover_id_count") or 0)
+        lines = [f"Blender objects in this matte — {len(names)}"]
+        lines.append("Type a name in Object to isolate that part.")
+        if leftover:
+            lines.append(f"{leftover} leftover region(s) have no Blender name — skip those.")
+        for i, name in enumerate(names, start=1):
+            lines.append(f"{i}. {name}")
+        if save_npy and result.get("npy_path"):
+            lines.append(f"ID list saved {result.get('npy_path')} (C=6 npy pack stays in Comfy)")
+        text = "\n".join(lines)
+        _set_id_list(text)
+        extra = ""
+        if debug_preview:
+            extra = _apply_preview(result.get("preview_path"))
+        warning = str(result.get("warning") or "").strip()
+        toast = lines[0]
+        if leftover:
+            toast = f"{toast}  {leftover} leftover region(s)"
+        parts = [p for p in (extra, warning, toast) if p]
+        _show("  ".join(parts), duration=8.0)
+    except Exception as exc:
+        _set_id_list(str(exc))
+        _show(f"List object IDs failed: {exc}", duration=8.0)
     finally:
         _job_lock.release()
 
@@ -259,6 +390,48 @@ def register() -> None:
     _panel.add_button("Arm Capture", "arm_capture")
     _panel.add_button("Capture Status", "capture_status")
     _panel.add_button("Write EXR", "write_exr")
+    conv = _panel.add_foldout("Converter", start_open=True)
+    host = type(_panel)(_panel._client, conv, ADDON_ID) if conv else _panel
+    _el["layer_mode"] = host.add_dropdown(
+        "layer_mode",
+        _LAYER_MODE,
+        0,
+        tooltip="Object-level cryptomatte (one ID per mesh). Material mode is later.",
+    )
+    _el["L"] = host.add_slider("L", 3, 3, 3, tooltip="Top ranks per pixel (locked to 3).")
+    _el["id_normalize"] = host.add_dropdown(
+        "id_normalize",
+        _ID_NORMALIZE,
+        0,
+        tooltip="How object IDs are scaled. Must match training (leave on uint32_to_unit).",
+    )
+    _el["debug_preview"] = host.add_toggle(
+        "debug_preview",
+        True,
+        tooltip="Show clown-color preview after List object IDs.",
+    )
+    _el["save_npy"] = host.add_toggle(
+        "save_npy",
+        False,
+        tooltip="Save the object ID list next to the EXR. C=6 .npy pack stays in Comfy.",
+    )
+    _el["npy_prefix"] = host.add_text_input(
+        "npy_prefix",
+        "crypto_pack_c6",
+        tooltip="Filename prefix for the saved ID list.",
+    )
+    _el["exr_file"] = host.add_text_input(
+        "exr_file",
+        "",
+        tooltip="EXR to list. Filled after Write EXR, or paste a path.",
+    )
+    host.add_button("List object IDs", "list_object_ids")
+    _el["id_list"] = host.add_text_input(
+        "Object IDs",
+        "Write an EXR, then List object IDs.",
+        grow=True,
+        read_only=True,
+    )
     print(f"[{ADDON_ID}] registered")
 
 

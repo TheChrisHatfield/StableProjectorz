@@ -431,6 +431,7 @@ namespace spz {
 				case "spz.cmd.export_view_textures":
 				case "spz.cmd.cryptomatte_arm":
 				case "spz.cmd.cryptomatte_write":
+				case "spz.cmd.cryptomatte_list_ids":
 					return true;
 				default:
 					return false;
@@ -707,6 +708,7 @@ namespace spz {
 				"spz.cmd.cryptomatte_arm",
 				"spz.cmd.cryptomatte_status",
 				"spz.cmd.cryptomatte_write",
+				"spz.cmd.cryptomatte_list_ids",
 				"spz.cmd.get_controlnet_unit_count", "spz.cmd.get_controlnet_unit_enabled",
 				"spz.cmd.get_controlnet_unit_model", "spz.cmd.get_controlnet_unit_weight",
 				"spz.cmd.get_controlnet_unit_what_to_send", "spz.cmd.set_controlnet_unit_what_to_send",
@@ -1329,10 +1331,14 @@ namespace spz {
 
 		static JObject CryptomatteIdResult(JObject @params) {
 			string cryptoName = (@params?["name"]?.ToString() ?? "").Trim();
+			if (string.IsNullOrEmpty(cryptoName))
+				return new JObject { ["success"] = false, ["error"] = "Type an object name" };
 			int? requestedCam = null;
 			JToken camToken = @params?["camera_index"];
-			if (camToken != null && camToken.Type != JTokenType.Null)
-				requestedCam = camToken.ToObject<int>();
+			if (camToken != null && camToken.Type != JTokenType.Null) {
+				try { requestedCam = Convert.ToInt32(camToken.ToObject<double>()); }
+				catch { return new JObject { ["success"] = false, ["error"] = "camera_index must be a number" }; }
+			}
 			try {
 				int? cryptoCam = CryptomatteCapture.ManifestCameraToken(requestedCam);
 				string manifestKey = CryptomatteHash.ManifestKey(cryptoName, cryptoCam);
@@ -1422,13 +1428,148 @@ namespace spz {
 				return new JObject {
 					["success"] = true,
 					["files"] = arr,
+					["exr_file"] = CryptomatteCapture.LastWrittenExr ?? "",
 					["object_name"] = first.FirstName,
 					["id_hex"] = first.FirstHex,
 					["manifest_count"] = first.NameCount,
 					["layer_count"] = first.Layers == null ? 0 : first.Layers.Length,
 					["rank_count"] = first.RankCount,
 					["ids_in_pixels"] = first.IdsFoundInPixels,
+					["unique_id_count"] = first.UniqueIdCount,
+					["preview_path"] = CryptomatteCapture.LastPreviewPath ?? "",
+					["leftover_id_count"] = first.LeftoverIdCount,
 				};
+			} catch (Exception ex) {
+				return new JObject { ["success"] = false, ["error"] = ex.Message };
+			}
+		}
+
+		static string CryptomatteStringParam(JObject @params, string key) {
+			JToken tok = @params?[key];
+			if (tok == null || tok.Type != JTokenType.String) return "";
+			return tok.Value<string>() ?? "";
+		}
+
+		static string CryptomatteChoice(JObject @params, string key, string[] options, string fallback) {
+			JToken tok = @params?[key];
+			if (tok == null || tok.Type == JTokenType.Null) return fallback;
+			if (tok.Type == JTokenType.String) {
+				string text = tok.Value<string>() ?? "";
+				if (string.IsNullOrEmpty(text)) return fallback;
+				for (int i = 0; i < options.Length; i++) {
+					if (string.Equals(text, options[i], StringComparison.OrdinalIgnoreCase))
+						return options[i];
+				}
+				return fallback;
+			}
+			try {
+				int ix = Convert.ToInt32(tok.ToObject<double>());
+				if (ix >= 0 && ix < options.Length) return options[ix];
+			} catch { }
+			return fallback;
+		}
+
+		static int CryptomatteIntParam(JObject @params, string key, int fallback) {
+			JToken tok = @params?[key];
+			if (tok == null || tok.Type == JTokenType.Null) return fallback;
+			try { return Convert.ToInt32(tok.ToObject<double>()); }
+			catch { return fallback; }
+		}
+
+		static bool CryptomatteBoolParam(JObject @params, string key, bool fallback) {
+			JToken tok = @params?[key];
+			if (tok == null || tok.Type == JTokenType.Null) return fallback;
+			if (tok.Type == JTokenType.Boolean) return tok.Value<bool>();
+			if (tok.Type == JTokenType.Integer) return tok.Value<int>() != 0;
+			if (tok.Type == JTokenType.Float) return tok.Value<double>() != 0;
+			if (tok.Type == JTokenType.String) {
+				string s = (tok.Value<string>() ?? "").Trim();
+				if (string.Equals(s, "true", StringComparison.OrdinalIgnoreCase) || s == "1") return true;
+				if (string.Equals(s, "false", StringComparison.OrdinalIgnoreCase) || s == "0") return false;
+			}
+			return fallback;
+		}
+
+		static JObject CryptomatteListIdsResult(JObject @params) {
+			string layerMode = CryptomatteChoice(@params, "layer_mode", new[] { "object" }, "object");
+			if (!string.Equals(layerMode, "object", StringComparison.OrdinalIgnoreCase))
+				return new JObject { ["success"] = false, ["error"] = "v1 only supports layer_mode=object" };
+			int ranks = CryptomatteIntParam(@params, "L", 3);
+			if (ranks != 3)
+				return new JObject { ["success"] = false, ["error"] = "L is locked to 3" };
+			string idNormalize = CryptomatteChoice(@params, "id_normalize", new[] { "uint32_to_unit", "raw_float" }, "uint32_to_unit");
+			string path = CryptomatteCapture.ResolveExrFile(CryptomatteStringParam(@params, "exr_file"));
+			if (string.IsNullOrEmpty(path) || !File.Exists(path))
+				return new JObject { ["success"] = false, ["error"] = "Write an EXR first, or set exr_file to an existing cryptomatte EXR" };
+			bool debugPreview = CryptomatteBoolParam(@params, "debug_preview", true);
+			bool saveNpy = CryptomatteBoolParam(@params, "save_npy", false);
+			string npyPrefix = CryptomatteStringParam(@params, "npy_prefix").Trim();
+			if (string.IsNullOrEmpty(npyPrefix)) npyPrefix = "crypto_pack_c6";
+			try {
+				CryptomatteExrWriter.ManifestRead read = CryptomatteExrWriter.ReadObjectManifest(path, true);
+				if (!read.PixelsDecoded)
+					return new JObject { ["success"] = false, ["error"] = "CoCo-style pixel decode failed", ["exr_file"] = path };
+				var names = new JArray();
+				string[] inPixels = read.NamesInPixels;
+				if (inPixels == null || inPixels.Length == 0) {
+					inPixels = new string[0];
+					if (read.Layers != null) {
+						for (int i = 0; i < read.Layers.Length; i++) {
+							if (read.Layers[i].Name != null && read.Layers[i].Name.IndexOf("CryptoObject", StringComparison.Ordinal) >= 0) {
+								inPixels = read.Layers[i].NamesInPixels ?? new string[0];
+								break;
+							}
+						}
+					}
+				}
+				for (int n = 0; n < inPixels.Length; n++) {
+					if (!string.IsNullOrEmpty(inPixels[n]))
+						names.Add(inPixels[n]);
+				}
+				string npyPath = "";
+				if (saveNpy) {
+					string dir = Path.GetDirectoryName(path);
+					if (string.IsNullOrEmpty(dir)) dir = ".";
+					npyPath = Path.Combine(dir, Path.GetFileName(npyPrefix) + "_ids.json");
+					var sb = new StringBuilder();
+					sb.Append("{\"layer_mode\":\"object\",\"L\":3,\"id_normalize\":");
+					sb.Append(JsonConvert.SerializeObject(idNormalize));
+					sb.Append(",\"exr_file\":");
+					sb.Append(JsonConvert.SerializeObject(path));
+					sb.Append(",\"names\":");
+					sb.Append(names.ToString(Formatting.None));
+					sb.Append(",\"unique_id_count\":").Append(read.UniqueIdCount);
+					sb.Append(",\"leftover_id_count\":").Append(read.LeftoverIdCount);
+					sb.Append(",\"note\":\"C=6 npy pack stays in Comfy; this is the object ID list.\"}");
+					File.WriteAllText(npyPath, sb.ToString());
+				}
+				string previewPath = "";
+				if (debugPreview) {
+					previewPath = CryptomatteCapture.LastPreviewPath ?? "";
+					if (string.IsNullOrEmpty(previewPath) || !File.Exists(previewPath)) {
+						string dir = Path.GetDirectoryName(path);
+						string beside = string.IsNullOrEmpty(dir) ? "" : Path.Combine(dir, "cryptomatte_preview.png");
+						if (!string.IsNullOrEmpty(beside) && File.Exists(beside))
+							previewPath = beside;
+					}
+				}
+				var result = new JObject {
+					["success"] = true,
+					["layer_mode"] = "object",
+					["L"] = 3,
+					["id_normalize"] = idNormalize,
+					["exr_file"] = path,
+					["names"] = names,
+					["unique_id_count"] = read.UniqueIdCount,
+					["leftover_id_count"] = read.LeftoverIdCount,
+					["ids_in_pixels"] = read.IdsFoundInPixels,
+					["debug_preview"] = debugPreview,
+					["preview_path"] = previewPath,
+					["npy_path"] = npyPath,
+				};
+				if (read.RankCount != 3)
+					AppendCryptomatteWarning(result, "EXR rank count is " + read.RankCount + " (converter L is 3)");
+				return result;
 			} catch (Exception ex) {
 				return new JObject { ["success"] = false, ["error"] = ex.Message };
 			}
@@ -1470,6 +1611,8 @@ namespace spz {
 				return CryptomatteStatusResult();
 			if (method == "spz.cmd.cryptomatte_write")
 				return CryptomatteWriteResult(@params);
+			if (method == "spz.cmd.cryptomatte_list_ids")
+				return CryptomatteListIdsResult(@params);
 
 			if (FastPath_API.instance == null || !FastPath_API.instance.IsReady()) {
 				return new JObject { ["success"] = false, ["error"] = "FastPath_API not ready" };

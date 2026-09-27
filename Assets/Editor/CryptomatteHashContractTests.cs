@@ -80,6 +80,8 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("spz.cmd.cryptomatte_id"));
 		Assert.That(socket, Does.Contain("spz.cmd.cryptomatte_arm"));
 		Assert.That(socket, Does.Contain("spz.cmd.cryptomatte_write"));
+		Assert.That(socket, Does.Contain("spz.cmd.cryptomatte_list_ids"));
+		Assert.That(socket, Does.Contain("CryptomatteListIdsResult"));
 		Assert.That(socket, Does.Contain("CryptomatteHash.ManifestKey"));
 		string addon = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
@@ -87,6 +89,18 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(addon, Does.Contain("spz.cmd.cryptomatte_id"));
 		Assert.That(addon, Does.Contain("spz.cmd.cryptomatte_arm"));
 		Assert.That(addon, Does.Contain("spz.cmd.cryptomatte_write"));
+		Assert.That(addon, Does.Contain("spz.cmd.cryptomatte_list_ids"));
+		Assert.That(addon, Does.Contain("def list_object_ids"));
+		Assert.That(addon, Does.Contain("add_dropdown("));
+		Assert.That(addon, Does.Contain("\"layer_mode\""));
+		Assert.That(addon, Does.Contain("\"id_normalize\""));
+		Assert.That(addon, Does.Contain("add_toggle("));
+		Assert.That(addon, Does.Contain("\"debug_preview\""));
+		Assert.That(addon, Does.Contain("\"save_npy\""));
+		Assert.That(addon, Does.Contain("npy_prefix"));
+		Assert.That(addon, Does.Contain("exr_file"));
+		Assert.That(addon, Does.Contain("List object IDs"));
+		Assert.That(addon, Does.Contain("Blender objects in this matte"));
 		Assert.That(addon, Does.Contain("def register"));
 		Assert.That(addon, Does.Contain("def preview_id"));
 		Assert.That(addon, Does.Contain("add_art_icon"));
@@ -127,6 +141,7 @@ public sealed class CryptomatteHashContractTests {
 		string longBody = socket.Substring(longOp, System.Math.Min(900, socket.Length - longOp));
 		Assert.That(longBody, Does.Contain("spz.cmd.cryptomatte_arm"));
 		Assert.That(longBody, Does.Contain("spz.cmd.cryptomatte_write"));
+		Assert.That(longBody, Does.Contain("spz.cmd.cryptomatte_list_ids"));
 		string spz = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "StreamingAssets", "AddonSystem", "spz.py"));
@@ -134,6 +149,7 @@ public sealed class CryptomatteHashContractTests {
 		string pyBody = spz.Substring(pyLong, System.Math.Min(900, spz.Length - pyLong));
 		Assert.That(pyBody, Does.Contain("spz.cmd.cryptomatte_arm"));
 		Assert.That(pyBody, Does.Contain("spz.cmd.cryptomatte_write"));
+		Assert.That(pyBody, Does.Contain("spz.cmd.cryptomatte_list_ids"));
 		string addon = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "StreamingAssets", "Addons", "CryptomatteSPZ", "__init__.py"));
@@ -162,7 +178,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(addon, Does.Contain("if _panel is None"));
 		Assert.That(socket, Does.Contain("No cryptomatte captured yet"));
 		Assert.That(capture, Does.Contain("shader.isSupported"));
-		Assert.That(capture, Does.Contain("int srcY = y * srcH / dstH"));
+		Assert.That(capture, Does.Contain("srcH - 1 - (y * srcH / dstH)"));
 		string writer = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "CryptomatteExrWriter.cs"));
@@ -180,9 +196,16 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("mesh3d._sharedMesh"));
 		Assert.That(socket, Does.Contain("[\"warning\"]"));
 		Assert.That(socket, Does.Contain("MaybeSetPackedCameraWarning"));
-		Assert.That(capture, Does.Contain("WritePreviewPng"));
+		Assert.That(capture, Does.Contain("LastWrittenExr"));
 		Assert.That(capture, Does.Contain("directory = ResolveDirectory(directory)"));
-		Assert.That(addon, Does.Contain("pending"));
+		Assert.That(addon, Does.Contain("CryptomatteSPZ-status"));
+		Assert.That(addon, Does.Contain("CryptomatteSPZ-id"));
+		Assert.That(socket, Does.Contain("Type an object name"));
+		Assert.That(socket, Does.Contain("CryptomatteChoice"));
+		Assert.That(capture, Does.Contain("ResolveExrFile"));
+		Assert.That(capture, Does.Contain("srcH - 1 - (y * srcH / dstH)"));
+		Assert.That(capture, Does.Not.Contain("_lastPreviewPath = null"));
+		Assert.That(writer, Does.Contain("NamesInPixels"));
 		Assert.That(addon, Does.Contain("result.get(\"warning\")"));
 		Assert.That(capture, Does.Contain("EXR folder must stay under Cryptomatte"));
 		Assert.That(capture, Does.Contain("RenderTexture.active = prev"));
@@ -230,6 +253,9 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(read.FirstName, Is.EqualTo("EYE_R"));
 		Assert.That(read.FirstHex, Is.EqualTo("f8dd0af3"));
 		Assert.That(read.IdsFoundInPixels, Is.EqualTo(1));
+		Assert.That(read.UniqueIdCount, Is.EqualTo(1));
+		Assert.That(read.LeftoverIdCount, Is.EqualTo(0));
+		Assert.That(read.NamesInPixels, Is.EquivalentTo(new[] { "EYE_R" }));
 		Assert.That(read.HasCombined, Is.True);
 		Assert.That(read.RankCount, Is.EqualTo(3));
 		string side = File.ReadAllText(Path.ChangeExtension(path, ".json"));

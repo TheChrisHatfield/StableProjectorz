@@ -49,6 +49,7 @@ class SPZClient:
         "spz.cmd.export_view_textures",
         "spz.cmd.cryptomatte_arm",
         "spz.cmd.cryptomatte_write",
+        "spz.cmd.cryptomatte_list_ids",
     }
     
     def __init__(self, host='127.0.0.1', port=5555):

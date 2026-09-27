@@ -347,7 +347,10 @@ namespace spz {
 			public int RankCount;
 			public string[] Names;
 			public string[] Hexes;
+			public string[] NamesInPixels;
 			public int IdsFoundInPixels;
+			public int UniqueIdCount;
+			public int LeftoverIdCount;
 		}
 
 		public struct ManifestRead {
@@ -357,6 +360,9 @@ namespace spz {
 			public int NameCount;
 			public int RankCount;
 			public int IdsFoundInPixels;
+			public int UniqueIdCount;
+			public int LeftoverIdCount;
+			public string[] NamesInPixels;
 			public bool PixelsDecoded;
 			public bool HasCombined;
 			public LayerRead[] Layers;
@@ -423,18 +429,26 @@ namespace spz {
 					LayerRead layer = layers[i];
 					List<int> rankChannels = RankChannels(fileChannels, layer.Name);
 					layer.RankCount = rankChannels.Count / 4;
-					if (decoded)
+					if (decoded) {
 						layer.IdsFoundInPixels = CountIdsInPixels(pixels, width, height, fileChannels, rankChannels, layer.Hexes);
+						HashSet<uint> seen;
+						CountPixelIdStats(pixels, width, height, fileChannels, rankChannels, layer.Hexes, out layer.UniqueIdCount, out layer.LeftoverIdCount, out seen);
+						layer.NamesInPixels = NamesSeenInPixels(layer.Names, layer.Hexes, seen);
+					}
 					layers[i] = layer;
 					if (layer.Name == objectLayer.Name) objectLayer = layer;
 				}
+				string[] inPixels = objectLayer.NamesInPixels ?? new string[0];
 				return new ManifestRead {
 					LayerName = objectLayer.Name,
-					FirstName = objectLayer.Names.Length > 0 ? objectLayer.Names[0] : "",
+					FirstName = inPixels.Length > 0 ? inPixels[0] : (objectLayer.Names.Length > 0 ? objectLayer.Names[0] : ""),
 					FirstHex = objectLayer.Hexes.Length > 0 ? objectLayer.Hexes[0] : "",
 					NameCount = objectLayer.Names.Length,
 					RankCount = objectLayer.RankCount,
 					IdsFoundInPixels = objectLayer.IdsFoundInPixels,
+					UniqueIdCount = objectLayer.UniqueIdCount,
+					LeftoverIdCount = objectLayer.LeftoverIdCount,
+					NamesInPixels = inPixels,
 					PixelsDecoded = scanPixels ? decoded : true,
 					HasCombined = hasCombined,
 					Layers = layers.ToArray(),
@@ -595,6 +609,50 @@ namespace spz {
 				if (hit) found++;
 			}
 			return found;
+		}
+
+		static void CountPixelIdStats(byte[] pixels, int width, int height, List<string> fileChannels, List<int> rankChannels, string[] hexes, out int unique, out int leftover, out HashSet<uint> seen) {
+			unique = 0;
+			leftover = 0;
+			seen = new HashSet<uint>();
+			if (pixels == null || rankChannels == null || fileChannels == null) return;
+			var known = new HashSet<uint>();
+			if (hexes != null) {
+				for (int h = 0; h < hexes.Length; h++) {
+					if (uint.TryParse(hexes[h], System.Globalization.NumberStyles.HexNumber, null, out uint bits) && bits != 0)
+						known.Add(bits);
+				}
+			}
+			int channelCount = fileChannels.Count;
+			int scanFloats = width * channelCount;
+			for (int c = 0; c < rankChannels.Count; c++) {
+				if (!IsIdChannel(fileChannels[rankChannels[c]])) continue;
+				int channel = rankChannels[c];
+				for (int y = 0; y < height; y++) {
+					int row = y * scanFloats + channel * width;
+					for (int x = 0; x < width; x++) {
+						uint bits = BitConverter.ToUInt32(pixels, (row + x) * 4);
+						if (bits != 0) seen.Add(bits);
+					}
+				}
+			}
+			unique = seen.Count;
+			foreach (uint id in seen) {
+				if (!known.Contains(id)) leftover++;
+			}
+		}
+
+		static string[] NamesSeenInPixels(string[] names, string[] hexes, HashSet<uint> seen) {
+			if (names == null || hexes == null || seen == null) return new string[0];
+			var hit = new List<string>();
+			int n = Math.Min(names.Length, hexes.Length);
+			for (int i = 0; i < n; i++) {
+				if (string.IsNullOrEmpty(names[i])) continue;
+				if (!uint.TryParse(hexes[i], System.Globalization.NumberStyles.HexNumber, null, out uint bits) || bits == 0)
+					continue;
+				if (seen.Contains(bits)) hit.Add(names[i]);
+			}
+			return hit.ToArray();
 		}
 
 		static bool IsIdChannel(string channel) {
