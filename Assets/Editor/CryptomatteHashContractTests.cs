@@ -278,6 +278,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("yield return null"));
 		Assert.That(capture, Does.Contain("FocusArmSliceCamera"));
 		Assert.That(capture, Does.Contain("EnsureCaptureViewCamerasEnabled"));
+		Assert.That(capture, Does.Contain("CaptureSlotCount"));
 		Assert.That(capture, Does.Contain("EnableExactly_N_ViewCameras(want)"));
 		Assert.That(capture, Does.Contain("new Vector2(0.5f, 0.5f)"));
 		Assert.That(capture, Does.Not.Contain("return view._projectionMat_center"));

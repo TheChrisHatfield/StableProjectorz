@@ -903,8 +903,18 @@ namespace spz {
 		public static int[] CaptureViewCameraSlots() {
 			var mgr = UserCameras_MGR.instance;
 			if (mgr == null) return new[] { 0 };
+			int n = CaptureSlotCount(mgr);
+			var slots = new List<int>();
+			for (int i = 0; i < n; i++) {
+				if (mgr.GetViewCamera(i) != null) slots.Add(i);
+			}
+			if (slots.Count == 0) slots.Add(0);
+			return slots.ToArray();
+		}
+
+		static int CaptureSlotCount(UserCameras_MGR mgr) {
 			int cap = Mathf.Min(mgr.GetViewCameraCount(), MaxCameras);
-			if (cap <= 0) return new[] { 0 };
+			if (cap <= 0) return 1;
 			int n = 1;
 			var ribbon = MultiView_Ribbon_UI.instance;
 			int wanted = ribbon != null
@@ -929,13 +939,7 @@ namespace spz {
 				int parked = CountEnabledPovs(before);
 				if (parked > n) n = parked;
 			}
-			n = Mathf.Clamp(n, 1, cap);
-			var slots = new List<int>();
-			for (int i = 0; i < n; i++) {
-				if (mgr.GetViewCamera(i) != null) slots.Add(i);
-			}
-			if (slots.Count == 0) slots.Add(0);
-			return slots.ToArray();
+			return Mathf.Clamp(n, 1, cap);
 		}
 
 		static int[] LiveCaptureSlots(UserCameras_MGR mgr, int[] slots) {
@@ -953,13 +957,7 @@ namespace spz {
 		static void EnsureCaptureViewCamerasEnabled() {
 			var mgr = UserCameras_MGR.instance;
 			if (mgr == null) return;
-			int cap = Mathf.Min(mgr.GetViewCameraCount(), MaxCameras);
-			if (cap <= 0) return;
-			var ribbon = MultiView_Ribbon_UI.instance;
-			int want = ribbon != null
-				? Mathf.Max(ribbon.WantedNumViewCameras, ribbon.CaptureNumViewCameras())
-				: 1;
-			want = Mathf.Clamp(want, 1, cap);
+			int want = CaptureSlotCount(mgr);
 			mgr.EnableExactly_N_ViewCameras(want);
 			mgr.EnsureEnabledViewCamerasInLiveHierarchy();
 		}
