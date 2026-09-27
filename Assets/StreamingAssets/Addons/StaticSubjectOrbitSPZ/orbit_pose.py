@@ -391,8 +391,9 @@ def build_povs(
         raise ValueError("module count must be 1..6")
     slots = max(count, min(MAX_SLOTS, int(installed_slots)))
     angles = [orbit_yaw_pitch(modules[i], front_heading_deg) for i in range(count)]
-    # Fit the mesh to the whole capture frame (width and height), not one column.
-    dist = orbit_distance(size, fov, 1, aspect, padding, angles=angles)
+    # Fit the body inside this preset's column. A full-frame distance crops the thumbnail
+    # and looks scaled up as soon as the column count changes.
+    dist = orbit_distance(size, fov, count, aspect, padding, angles=angles)
     fov_v = clamp_fov(fov)
     disabled = list(disabled_poses or [])
     povs = []
