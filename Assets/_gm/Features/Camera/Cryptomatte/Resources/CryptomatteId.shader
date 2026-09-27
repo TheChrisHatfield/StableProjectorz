@@ -1,4 +1,9 @@
 Shader "Hidden/SPZ/CryptomatteId" {
+	Properties {
+		_CryptoId ("Id", Float) = 0
+		_CryptoMat ("Material", Float) = 0
+		_CryptoAsset ("Asset", Float) = 0
+	}
 	SubShader {
 		Tags { "RenderType"="Opaque" }
 		Pass {
