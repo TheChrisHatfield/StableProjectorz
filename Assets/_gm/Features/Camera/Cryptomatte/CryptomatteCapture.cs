@@ -326,11 +326,15 @@ namespace spz {
 				if (renderer.GetComponentInParent<Canvas>() != null) continue;
 				if (!TryMesh(renderer, out Mesh mesh, out Matrix4x4 matrix)) continue;
 				bool baked = renderer is SkinnedMeshRenderer;
-				Material source = renderer.sharedMaterial;
+				Material[] sources = renderer.sharedMaterials;
 				try {
-					if (source == null || !source.SetPass(0)) continue;
-					for (int s = 0; s < mesh.subMeshCount; s++)
+					for (int s = 0; s < mesh.subMeshCount; s++) {
+						Material source = sources != null && s < sources.Length && sources[s] != null
+							? sources[s]
+							: renderer.sharedMaterial;
+						if (source == null || !source.SetPass(0)) continue;
 						Graphics.DrawMeshNow(mesh, matrix, s);
+					}
 				} finally {
 					if (baked) UnityEngine.Object.DestroyImmediate(mesh);
 				}

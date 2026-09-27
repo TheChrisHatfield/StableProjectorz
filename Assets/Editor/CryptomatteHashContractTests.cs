@@ -155,6 +155,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("drawnCount"));
 		Assert.That(capture, Does.Contain("_beauties"));
 		Assert.That(capture, Does.Contain("DrawBeauty"));
+		Assert.That(capture, Does.Contain("sharedMaterials"));
 	}
 
 	[Test]
