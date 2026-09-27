@@ -41,6 +41,7 @@ public sealed class ControlNetCryptomatteSlotRouteContractTests {
 		Assert.That(list, Does.Contain("FanOutCameraPacks"));
 		Assert.That(list, Does.Contain("WrittenExrFilesStillOnDisk"));
 		Assert.That(list, Does.Contain("ArmKleinStructureIntentWithoutWipingCryptomatte"));
+		Assert.That(list, Does.Contain("only the first"));
 		string payloads = Read("Assets", "_gm", "Features", "StableDiffusion", "Serialization", "SD_JSON_Payloads.cs");
 		Assert.That(payloads, Does.Contain("class CryptomatteSlotRoute"));
 		Assert.That(payloads, Does.Contain("MaxPacksOnOneNode = 6"));
@@ -101,8 +102,8 @@ public sealed class ControlNetCryptomatteSlotRouteContractTests {
 	[Test]
 	public void FanOut_CapsAtSix_AndSplitsAcrossSlots() {
 		var donors = new List<CryptomatteSlotRoute> {
-			new CryptomatteSlotRoute { unitIndex = 0 },
-			new CryptomatteSlotRoute { unitIndex = 4 },
+			new CryptomatteSlotRoute { unitIndex = 0, strength = 0.3f },
+			new CryptomatteSlotRoute { unitIndex = 4, strength = 0.9f },
 		};
 		var exrs = new string[7];
 		for (int i = 0; i < exrs.Length; i++)
@@ -113,6 +114,7 @@ public sealed class ControlNetCryptomatteSlotRouteContractTests {
 		Assert.That(packs[1].unitIndex, Is.EqualTo(4));
 		Assert.That(packs[5].unitIndex, Is.EqualTo(4));
 		Assert.That(packs[5].packIndex, Is.EqualTo(6));
+		Assert.That(packs[1].strength, Is.EqualTo(donors[0].strength));
 	}
 
 	[Test]

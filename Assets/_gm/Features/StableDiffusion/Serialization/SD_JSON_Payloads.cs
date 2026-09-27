@@ -337,11 +337,15 @@ namespace spz {
 	            return packs;
 	        }
 	        int n = Math.Min(maxPacks, exrs.Length);
+	        var timing = donors[0];
 	        for (int i = 0; i < n; i++) {
 	            var donor = donors[Math.Min(i, donors.Count - 1)];
 	            var p = donor.Clone();
 	            p.packIndex = i + 1;
 	            p.exrFiles = new[] { exrs[i] ?? "" };
+	            p.strength = timing.strength;
+	            p.startPercent = timing.startPercent;
+	            p.endPercent = timing.endPercent;
 	            packs.Add(p);
 	        }
 	        return packs;
