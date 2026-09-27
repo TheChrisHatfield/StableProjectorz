@@ -175,10 +175,23 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("UniqueObjectKey"));
 		Assert.That(capture, Does.Contain("while (keys.Contains(key))"));
 		Assert.That(capture, Does.Contain("if (!drew) continue"));
-		Assert.That(capture, Does.Contain("ManifestCameraToken"));
+		Assert.That(capture, Does.Contain("CaptureViewCameraSlots"));
+		Assert.That(capture, Does.Contain("OrbitCaptureHidesExtraViews"));
+		Assert.That(capture, Does.Contain("povInfos"));
+		Assert.That(capture, Does.Contain("ArmedViewCameraSlots"));
+		Assert.That(capture, Does.Contain("HasParkedViewCameras"));
+		Assert.That(capture, Does.Contain("NoteUnreachableSlot"));
+		Assert.That(capture, Does.Contain("LastArmedSlotCount"));
+		Assert.That(socket, Does.Contain("only reached"));
+		Assert.That(socket, Does.Contain("cameraParams?.Invoke()"));
+		Assert.That(capture, Does.Not.Contain("FindObjectsOfType<Camera>"));
+		Assert.That(socket, Does.Contain("TryPushCaptureViewCameras"));
+		Assert.That(socket, Does.Contain("view_camera_indices"));
 		Assert.That(capture, Does.Contain("Geometry Hidden"));
 		Assert.That(capture, Does.Contain(" (Instance)"));
 		Assert.That(socket, Does.Contain("CryptomatteCapture.ManifestCameraToken"));
+		Assert.That(addon, Does.Contain("Cryptomatte captured"));
+		Assert.That(addon, Does.Contain("view_camera_indices"));
 		Assert.That(addon, Does.Contain("Cryptomatte is already running"));
 		Assert.That(addon, Does.Contain("duration=120.0"));
 		Assert.That(addon, Does.Contain("if _panel is None"));
@@ -231,9 +244,11 @@ public sealed class CryptomatteHashContractTests {
 			"Assets", "_gm", "Features", "Camera", "UserCameras_MGR.cs"));
 		int sdDepth = depthLoop.IndexOf("void OnUpdate_SD_DepthCams_render", System.StringComparison.Ordinal);
 		Assert.That(sdDepth, Is.GreaterThanOrEqualTo(0));
-		string sdBody = depthLoop.Substring(sdDepth, System.Math.Min(1800, depthLoop.Length - sdDepth));
+		string sdBody = depthLoop.Substring(sdDepth, System.Math.Min(3200, depthLoop.Length - sdDepth));
 		Assert.That(sdBody, Does.Contain("_Act_WillRender_viewCamDepth_ids?.Invoke(true)"));
 		Assert.That(sdBody, Does.Contain("_Act_WillRender_viewCamDepth_ids?.Invoke(false)"));
+		Assert.That(sdBody, Does.Contain("ArmedViewCameraSlots"));
+		Assert.That(sdBody, Does.Contain("NoteUnreachableSlot"));
 		Assert.That(sdBody, Does.Contain("r32_linear == null || r32_contrast == null"));
 		Assert.That(sdBody, Does.Contain("vcam.depthCam == null"));
 		Assert.That(sdBody.IndexOf("r32_linear == null", System.StringComparison.Ordinal), Is.LessThan(

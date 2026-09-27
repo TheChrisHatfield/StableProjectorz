@@ -467,6 +467,92 @@ namespace spz {
 		    }
 	    }
 
+	    /// <summary>POVs frozen when Blend Cams parked extras. Not scene Camera components.</summary>
+	    public IReadOnlyList<CameraPovInfo> PovInfosBeforeEditMode => _camPovInfos_beforeEditingMode;
+
+	    public bool HasParkedViewCameras() {
+		    if (_viewCameras == null) return false;
+		    for (int i = 0; i < _viewCameras.Count; i++) {
+			    var vc = _viewCameras[i];
+			    if (vc != null && vc.gameObject.activeSelf && !vc.gameObject.activeInHierarchy)
+				    return true;
+		    }
+		    return false;
+	    }
+
+	    public sealed class CryptomatteViewCaptureRestore {
+		    internal bool orbitHide;
+		    internal bool[] activeSelf;
+		    internal Transform[] parent;
+	    }
+
+	    /// <summary>
+	    /// Turn on the view-camera slots used for multi-view / Multi View Z capture.
+	    /// Parked Blend Cams extras are reparented live; extras stay off-screen when the orbit hide flag is on.
+	    /// </summary>
+	    public bool TryBeginCryptomatteViewCapture(int[] slots, out CryptomatteViewCaptureRestore restore) {
+		    restore = null;
+		    if (slots == null || slots.Length == 0 || _viewCameras == null || _viewCameras.Count == 0)
+			    return false;
+		    restore = new CryptomatteViewCaptureRestore {
+			    orbitHide = OrbitCaptureHidesExtraViews,
+			    activeSelf = new bool[_viewCameras.Count],
+			    parent = new Transform[_viewCameras.Count],
+		    };
+		    var want = new bool[_viewCameras.Count];
+		    for (int s = 0; s < slots.Length; s++) {
+			    int ix = slots[s];
+			    if (ix < 0 || ix >= want.Length) continue;
+			    want[ix] = true;
+		    }
+		    bool anyWanted = false;
+		    bool anyWasParked = false;
+		    for (int i = 0; i < _viewCameras.Count; i++) {
+			    var vc = _viewCameras[i];
+			    if (vc == null) continue;
+			    restore.activeSelf[i] = vc.gameObject.activeSelf;
+			    restore.parent[i] = vc.transform.parent;
+			    if (!want[i]) continue;
+			    anyWanted = true;
+			    if (!vc.gameObject.activeInHierarchy) anyWasParked = true;
+		    }
+		    if (!anyWanted) return false;
+		    for (int i = 0; i < _viewCameras.Count; i++) {
+			    if (_viewCameras[i] == null) continue;
+			    ToggleViewCamera(i, want[i], doCallback: false);
+		    }
+		    EnsureEnabledViewCamerasInLiveHierarchy();
+		    if (slots.Length > 1 && (restore.orbitHide || anyWasParked)) {
+			    OrbitCaptureHidesExtraViews = true;
+			    SyncOrbitCaptureCameraEnabled();
+		    }
+		    for (int s = 0; s < slots.Length; s++) {
+			    int ix = slots[s];
+			    if (ix < 0 || ix >= _viewCameras.Count) continue;
+			    var live = _viewCameras[ix];
+			    if (live == null || !live.gameObject.activeInHierarchy) {
+				    EndCryptomatteViewCapture(restore);
+				    restore = null;
+				    return false;
+			    }
+		    }
+		    return true;
+	    }
+
+	    public void EndCryptomatteViewCapture(CryptomatteViewCaptureRestore restore) {
+		    if (restore == null || _viewCameras == null) return;
+		    OrbitCaptureHidesExtraViews = restore.orbitHide;
+		    int n = Mathf.Min(_viewCameras.Count, restore.activeSelf != null ? restore.activeSelf.Length : 0);
+		    for (int i = 0; i < n; i++) {
+			    var vc = _viewCameras[i];
+			    if (vc == null) continue;
+			    if (restore.parent != null && i < restore.parent.Length && restore.parent[i] != null)
+				    vc.transform.SetParent(restore.parent[i], worldPositionStays: true);
+			    ToggleViewCamera(i, restore.activeSelf[i], doCallback: false);
+		    }
+		    SyncOrbitCaptureCameraEnabled();
+	    }
+
 	    void ReparentAllViewCamerasToLiveRoot() {
 		    if (_noEditMode_enabledGO == null) { return; }
 		    for (int i = 0; i < _viewCameras.Count; ++i) {
@@ -565,7 +651,24 @@ namespace spz {
 	        _Act_WillRender_viewCamDepth_ids?.Invoke(true);
 	        try {
 	        bool clear = true;//Using this bool because 'i==0' might actually be inactive cam.
-
+	        int[] cryptoSlots = CryptomatteCapture.IsArmed ? CryptomatteCapture.ArmedViewCameraSlots() : null;
+	        if (cryptoSlots != null && cryptoSlots.Length > 0) {
+		        for (int s = 0; s < cryptoSlots.Length; s++) {
+			        int i = cryptoSlots[s];
+			        if (i < 0 || i >= _viewCameras.Count) {
+				        CryptomatteCapture.NoteUnreachableSlot(i);
+				        continue;
+			        }
+			        View_UserCamera vcam = _viewCameras[i];
+			        if (vcam == null || vcam.gameObject.activeInHierarchy == false || vcam.depthCam == null) {
+				        CryptomatteCapture.NoteUnreachableSlot(i);
+				        continue;
+			        }
+			        var flags = clear ? CameraClearFlags.Depth : CameraClearFlags.Nothing;
+			        vcam.depthCam.RenderDepth_of_Objects(r32_linear, r32_contrast, flags, i);
+			        clear = false;
+		        }
+	        } else {
 	        for (int i=0; i<_viewCameras.Count; ++i){
 	            View_UserCamera vcam = _viewCameras[i];
 	            if (vcam == null || vcam.gameObject.activeInHierarchy==false){ continue; }
@@ -575,6 +678,7 @@ namespace spz {
 	            var flags =  clear? CameraClearFlags.Depth : CameraClearFlags.Nothing;
 	            vcam.depthCam.RenderDepth_of_Objects(r32_linear, r32_contrast, flags, i);
 	            clear = false;
+	        }
 	        }
 	        } finally {
 	            _Act_WillRender_viewCamDepth_ids?.Invoke(false);

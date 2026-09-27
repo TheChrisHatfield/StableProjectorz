@@ -132,6 +132,9 @@ def _arm_capture_worker() -> None:
                     pass
         names = result.get("object_names") or []
         captured = f"Cryptomatte captured {result.get('camera_count')} camera(s)"
+        idxs = result.get("view_camera_indices") or []
+        if idxs:
+            captured = f"{captured}  slots {list(idxs)}"
         if first:
             captured = f"{captured}  {first}"
         if len(names) > 1:

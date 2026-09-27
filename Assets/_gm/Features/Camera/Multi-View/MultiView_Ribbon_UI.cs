@@ -40,6 +40,8 @@ namespace spz {
 	    MultiView_StopEdit_Args _stopEdit_args;
 	    int _prevSliderValue = 0;
 	    int _wantedNumCams   = 0;//we'll ensure everything respects this number, during LateUpdate.
+	    /// <summary>Slider / orbit intent. May be greater than cameras currently drawn as columns.</summary>
+	    public int WantedNumViewCameras => _wantedNumCams;
 
 	    // Helps to figure out which brush-mask to tweak (what we will be painting)
 	    // Even if we have 4 pov inside a generation, current camera might be #2,  but currentPovIx might be #3, etc

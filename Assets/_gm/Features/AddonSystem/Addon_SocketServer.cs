@@ -1279,6 +1279,9 @@ namespace spz {
 			try {
 				CryptomatteCapture.Arm();
 				Update_callbacks_MGR.cameraParams?.Invoke();
+				if (!CryptomatteCapture.TryPushCaptureViewCameras())
+					return CryptomatteArmFail("No view cameras for cryptomatte");
+				Update_callbacks_MGR.cameraParams?.Invoke();
 				var cams = UserCameras_MGR.instance != null ? UserCameras_MGR.instance.camTextures : null;
 				if (cams == null || cams._SD_depthCam_RT_R32_linear == null || cams._SD_depthCam_RT_R32_contrast == null)
 					return CryptomatteArmFail("Depth render target is missing");
@@ -1286,8 +1289,15 @@ namespace spz {
 			} catch (Exception ex) {
 				return CryptomatteArmFail(ex.Message);
 			} finally {
+				CryptomatteCapture.PopCaptureViewCameras();
 				UserCameras_Permissions.LockOrUnlock_ByType(CameraTexType.DepthUserCamera, lockOwner, isLock: false);
 			}
+			int slotHint = CryptomatteCapture.LastArmedSlotCount;
+			int reached = CryptomatteCapture.Notes.Count
+				+ CryptomatteCapture.SkippedEmptyCameras
+				+ CryptomatteCapture.UnreachableViewCameras;
+			if (slotHint > 1 && reached < slotHint)
+				return CryptomatteArmFail("Cryptomatte only reached " + reached + " of " + slotHint + " view cameras");
 			if (CryptomatteCapture.Notes.Count == 0) {
 				string err = string.IsNullOrEmpty(CryptomatteCapture.LastError)
 					? (CryptomatteCapture.SkippedEmptyCameras > 0
@@ -1309,10 +1319,15 @@ namespace spz {
 				for (int k = 0; k < firstKeys.Length; k++)
 					names.Add(firstKeys[k]);
 			}
+			var slotArr = new JArray();
+			var notes = CryptomatteCapture.Notes;
+			for (int i = 0; i < notes.Count; i++)
+				slotArr.Add(notes[i].viewCameraIndex);
 			var result = new JObject {
 				["success"] = true,
 				["armed"] = false,
 				["camera_count"] = CryptomatteCapture.Notes.Count,
+				["view_camera_indices"] = slotArr,
 				["preview_path"] = previewPath,
 				["object_name"] = names.Count > 0 ? names[0].ToString() : "",
 				["object_names"] = names,
