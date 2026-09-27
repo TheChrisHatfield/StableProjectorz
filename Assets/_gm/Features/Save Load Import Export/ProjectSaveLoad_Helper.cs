@@ -122,7 +122,10 @@ namespace spz {
 	        // Wait for the dialog to close
 	        yield return FileBrowser.WaitForSaveDialog(FileBrowser.PickMode.Files, false, null, defaultName, "Save Project", "Save");
 
-	        if (!FileBrowser.Success){
+	        if (!FileBrowser.Success
+	            || FileBrowser.Result == null
+	            || FileBrowser.Result.Length == 0
+	            || string.IsNullOrWhiteSpace(FileBrowser.Result[0])){
 	            onResultMessage?.Invoke("Didn't save - no file selected.");
 	            saveFinalTexs?.Invoke(null);
 	            yield break;
@@ -201,7 +204,7 @@ namespace spz {
 
 	        // Now, save the final composite-texture, combinging all projections.
 	        // This is important, in case the spz file gets corrupted. At least the user will have the png:
-	        Action onSaveFinalTex =  ()=>saveFinalTexs( spz.filepath_dataDir + "/FINAL_COMPOSITE_4K.png" );
+	        Action onSaveFinalTex = () => saveFinalTexs?.Invoke(spz.filepath_dataDir + "/FINAL_COMPOSITE_4K.png");
         
 	        bool compositeSkippedBusy = false;
 	        if(_finalComposite_crtn != null){
@@ -241,7 +244,7 @@ namespace spz {
 		            yield return null;//allows any temporary resolution adjustments to occur and be noticed by cameras.
 		            yield return null;
 
-		            saveFinalTex();
+		            saveFinalTex?.Invoke();
         
 		            while (Save_MGR.instance != null && Save_MGR.instance._isSaving){ yield return null; }
 
