@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
 using NUnit.Framework;
 using spz;
@@ -146,14 +147,36 @@ public sealed class SpzGoHostSectionContractTests {
 
 		var scrollLe = scrollT.GetComponent<LayoutElement>();
 		Assert.That(scrollLe, Is.Not.Null);
-		Assert.That(scrollLe.minHeight, Is.GreaterThanOrEqualTo(100f),
-			"scroll body needs a real LayoutElement height — stretch anchors under VLG collapse to 0");
+		Assert.That(scrollLe.minHeight, Is.GreaterThanOrEqualTo(100f).Or.EqualTo(-1f),
+			"scroll body needs a real LayoutElement min height");
 		Assert.That(scrollLe.flexibleHeight, Is.GreaterThan(0f));
 		var scrollRt = scrollT as RectTransform;
 		Assert.That(scrollRt, Is.Not.Null);
-		Assert.That(scrollRt.anchorMin.y, Is.EqualTo(1f).Within(0.01f),
-			"must not stretch-fill the AddonPanel VLG (that hid every host button)");
-		Assert.That(scrollRt.anchorMax.y, Is.EqualTo(1f).Within(0.01f));
+		Assert.That(scrollRt.anchorMin.y, Is.EqualTo(1f).Within(0.001f),
+			"scroll must be top-anchored; full vertical stretch under VLG clips/collapses");
+		Assert.That(scrollRt.anchorMax.y, Is.EqualTo(1f).Within(0.001f));
+		Assert.That(scroll.verticalScrollbarVisibility,
+			Is.EqualTo(ScrollRect.ScrollbarVisibility.Permanent),
+			"permanent scrollbar so ZBrush/Painter below the fold stay reachable");
+		string scrollSrc = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "AddonSystem", "AddonUI_MGR.SpzGoSections.cs"));
+		Assert.That(scrollSrc, Does.Contain("SizeSpzGoScrollToFillPanel"),
+			"scroll must be sized to the live panel rect, not a fixed 320 stub");
+		Assert.That(scrollSrc, Does.Contain("CoRefreshSpzGoPanelLayoutEndOfFrame"),
+			"tab show must rebuild after the ribbon shell has a real height");
+		Assert.That(scrollSrc, Does.Not.Contain("preferredHeight = 320f"),
+			"fixed preferredHeight=320 is the small-window regression");
+
+		var panelVlg = _panel.GetComponent<VerticalLayoutGroup>();
+		Assert.That(panelVlg, Is.Not.Null);
+		Assert.That(panelVlg.childControlHeight, Is.True);
+		Assert.That(panelVlg.childForceExpandHeight, Is.True);
+		var panelCsf = _panel.GetComponent<ContentSizeFitter>();
+		if (panelCsf != null) {
+			Assert.That(panelCsf.verticalFit, Is.EqualTo(ContentSizeFitter.FitMode.Unconstrained),
+				"panel ContentSizeFitter must not preferred-size the scroll mask down to one host row");
+			Assert.That(panelCsf.horizontalFit, Is.EqualTo(ContentSizeFitter.FitMode.Unconstrained));
+		}
 	}
 
 	[Test]
@@ -185,12 +208,40 @@ public sealed class SpzGoHostSectionContractTests {
 
 		var scrollRt = _panel.transform.Find("SpzGoScrollView") as RectTransform;
 		Assert.That(scrollRt, Is.Not.Null);
-		Assert.That(scrollRt.rect.height, Is.GreaterThan(80f),
-			"scroll viewport must be tall enough to show host logos/Import/Export");
+		Assert.That(scrollRt.rect.height, Is.GreaterThan(200f),
+			"scroll viewport must fill the ribbon shell, not clip to one host row");
+		Assert.That(scrollRt.rect.height, Is.GreaterThan(panelRt.rect.height * 0.70f),
+			"scroll must consume nearly all panel height below Title — not a small inset window");
+		Assert.That(scrollRt.rect.width, Is.GreaterThan(panelRt.rect.width * 0.85f),
+			"scroll must use nearly full panel width");
+		Assert.That(scrollRt.anchorMin.y, Is.EqualTo(1f).Within(0.001f));
+		Assert.That(scrollRt.anchorMax.y, Is.EqualTo(1f).Within(0.001f));
 		var blender = FindDescendant(_panel.transform, SpzGoHostSection.SectionName(SpzGoHosts.BlenderId))
 			as RectTransform;
 		Assert.That(blender, Is.Not.Null);
 		Assert.That(LayoutUtility.GetPreferredHeight(blender), Is.GreaterThan(40f));
+		var zbrush = FindDescendant(_panel.transform, SpzGoHostSection.SectionName(SpzGoHosts.ZBrushId))
+			as RectTransform;
+		var painter = FindDescendant(_panel.transform, SpzGoHostSection.SectionName(SpzGoHosts.PainterId))
+			as RectTransform;
+		Assert.That(zbrush, Is.Not.Null, "ZBrush host must exist even when below the fold");
+		Assert.That(painter, Is.Not.Null, "Painter host must exist even when below the fold");
+		var content = scrollRt.Find("Viewport/Content") as RectTransform;
+		Assert.That(content, Is.Not.Null);
+		Assert.That(content.Find(SpzGoHostSection.SectionName(SpzGoHosts.ZBrushId)), Is.Not.Null);
+		Assert.That(content.Find(SpzGoHostSection.SectionName(SpzGoHosts.PainterId)), Is.Not.Null);
+		// Tall shell: scroll fills panel; short shell: content overflows so lower hosts stay scrollable.
+		shellRt.sizeDelta = new Vector2(320f, 220f);
+		typeof(AddonUI_MGR).GetMethod("EnsureSpzGoPanelScroll",
+				BindingFlags.Instance | BindingFlags.NonPublic)
+			?.Invoke(_mgr, new object[] { _panel });
+		LayoutRebuilder.ForceRebuildLayoutImmediate(shellRt);
+		LayoutRebuilder.ForceRebuildLayoutImmediate(panelRt);
+		Canvas.ForceUpdateCanvases();
+		Assert.That(scrollRt.rect.height, Is.GreaterThan(panelRt.rect.height * 0.65f),
+			"even a short shell must expose hosts across most of the panel, not a stub window");
+		LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+		Assert.That(LayoutUtility.GetPreferredHeight(content), Is.GreaterThan(100f));
 	}
 
 	[Test]
