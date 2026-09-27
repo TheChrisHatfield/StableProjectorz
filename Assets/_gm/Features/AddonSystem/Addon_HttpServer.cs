@@ -925,6 +925,14 @@ namespace spz {
 			
 			// Queue execution on main thread
 			_mainThreadQueue.Enqueue(() => {
+				if (Addon_SocketServer.DefersResponseUntilCryptomattePackIdle(method)
+				    && Addon_SocketServer.instance != null) {
+					Addon_SocketServer.instance.BeginCryptomattePackPublish(method, @params, r => {
+						result = r;
+						completed = true;
+					});
+					return;
+				}
 				result = ExecuteJsonRpc(method, @params);
 				completed = true;
 			});

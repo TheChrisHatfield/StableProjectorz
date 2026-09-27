@@ -3425,6 +3425,47 @@ namespace spz {
 		}
 		
 		/// <summary>
+		/// Sets a panel text row created as <c>TextInput_{label}</c> (Cryptomatte Object IDs while packing).
+		/// </summary>
+		public bool TrySetTextInputByLabel(string addonId, string label, string text) {
+			if (string.IsNullOrEmpty(addonId) || string.IsNullOrEmpty(label) || text == null) return false;
+			string goName = "TextInput_" + label;
+			TMP_InputField field = null;
+			if (_addonUIElements.TryGetValue(addonId, out var list) && list != null) {
+				for (int i = 0; i < list.Count; i++) {
+					GameObject go = list[i];
+					if (go == null) continue;
+					Transform[] all = go.GetComponentsInChildren<Transform>(true);
+					for (int t = 0; t < all.Length; t++) {
+						if (all[t] == null || all[t].name != goName) continue;
+						field = all[t].GetComponentInChildren<TMP_InputField>(true);
+						if (field != null) break;
+					}
+					if (field != null) break;
+				}
+			}
+			if (field == null) {
+				GameObject panel = FindUIElement(addonId);
+				if (panel != null) {
+					Transform[] all = panel.GetComponentsInChildren<Transform>(true);
+					for (int t = 0; t < all.Length; t++) {
+						if (all[t] == null || all[t].name != goName) continue;
+						field = all[t].GetComponentInChildren<TMP_InputField>(true);
+						if (field != null) break;
+					}
+				}
+			}
+			if (field == null) return false;
+			field.text = text;
+			foreach (var kv in _uiElementComponents) {
+				if (!ReferenceEquals(kv.Value, field)) continue;
+				_uiElementValues[kv.Key] = text;
+				break;
+			}
+			return true;
+		}
+
+		/// <summary>
 		/// Sets the value of a UI element (with type safety)
 		/// </summary>
 		public bool SetUIElementValue(string elementId, object value) {

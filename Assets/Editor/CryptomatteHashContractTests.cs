@@ -87,6 +87,34 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("spz.cmd.cryptomatte_write"));
 		Assert.That(socket, Does.Contain("spz.cmd.cryptomatte_list_ids"));
 		Assert.That(socket, Does.Contain("CryptomatteListIdsResult"));
+		Assert.That(socket, Does.Contain("DefersResponseUntilCryptomattePackIdle"));
+		Assert.That(socket, Does.Contain("BeginCommandAndRespondWhenCryptomattePackIdle"));
+		Assert.That(socket, Does.Contain("CoCryptomatteWrite"));
+		Assert.That(socket, Does.Contain("CoCryptomatteListIds"));
+		Assert.That(socket, Does.Contain("BeginRestoreTick"));
+		Assert.That(socket, Does.Contain("GetFrameBudget"));
+		Assert.That(socket, Does.Contain("RegisterRestoreBanditObservation"));
+		Assert.That(socket, Does.Contain("BeginCollapseCompositeSession"));
+		Assert.That(socket, Does.Contain("inner.MoveNext()"));
+		Assert.That(socket, Does.Contain("files == null"));
+		Assert.That(socket, Does.Contain("maxSlices = 1"));
+		Assert.That(socket, Does.Contain("CryptomattePushObjectIdsListing"));
+		Assert.That(socket, Does.Contain("TrySetTextInputByLabel"));
+		string addonUiSrc = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "AddonSystem", "AddonUI_MGR.cs"));
+		Assert.That(addonUiSrc, Does.Contain("TrySetTextInputByLabel"));
+		Assert.That(addonUiSrc, Does.Contain("_addonUIElements.TryGetValue"));
+		Assert.That(addonUiSrc, Does.Contain("TextInput_"));
+		string sched = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Paint", "Undo", "PaintUndo_Scheduler.cs"));
+		Assert.That(sched, Does.Contain("if (maxSlices < 1) maxSlices = 1"));
+		string http = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "AddonSystem", "Addon_HttpServer.cs"));
+		Assert.That(http, Does.Contain("BeginCryptomattePackPublish"));
+		Assert.That(http, Does.Contain("DefersResponseUntilCryptomattePackIdle"));
 		Assert.That(socket, Does.Contain("CryptomatteHash.ManifestKey"));
 		string addon = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
@@ -112,6 +140,8 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(addon, Does.Contain("def register"));
 		Assert.That(addon, Does.Contain("def preview_id"));
 		Assert.That(addon, Does.Contain("add_art_icon"));
+		Assert.That(addon, Does.Contain("ADDON_ID = \"CryptomatteSPZ\""));
+		Assert.That(addon, Does.Contain("ADDON_TITLE = \"SPZ Cryptomatte\""));
 		Assert.That(addon, Does.Contain("_DEPTH_PREVIEW_PX = 354"));
 		Assert.That(addon, Does.Contain("preview_row"));
 		Assert.That(addon, Does.Contain("preview_host"));
@@ -256,7 +286,16 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("[\"warning\"]"));
 		Assert.That(socket, Does.Contain("MaybeSetPackedCameraWarning"));
 		Assert.That(capture, Does.Contain("WritePreviewPng(directory)"));
-		Assert.That(capture, Does.Contain("directory = ResolveDirectory(directory)"));
+		Assert.That(capture, Does.Contain("dir = ResolveDirectory(directory)"));
+		Assert.That(capture, Does.Contain("maxSlices = 1"));
+		Assert.That(capture, Does.Contain("WriteOneMatteExr"));
+		Assert.That(capture, Does.Contain("PaintUndo_Scheduler"));
+		Assert.That(capture, Does.Contain("RestoreBudgetPolicy.Thompson"));
+		Assert.That(capture, Does.Contain("TryBeginPackJob"));
+		Assert.That(capture, Does.Contain("Writing cryptomatte EXR..."));
+		Assert.That(capture, Does.Contain("Listing cryptomatte object IDs..."));
+		Assert.That(capture, Does.Contain("ShowStickyMsg"));
+		Assert.That(capture, Does.Contain("ReportProgress"));
 		Assert.That(addon, Does.Contain("CryptomatteSPZ-status"));
 		Assert.That(addon, Does.Contain("CryptomatteSPZ-id"));
 		Assert.That(socket, Does.Contain("Type an object name"));

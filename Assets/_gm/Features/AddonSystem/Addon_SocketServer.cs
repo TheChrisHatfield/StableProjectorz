@@ -365,6 +365,10 @@ namespace spz {
 						BeginCommandAndRespondWhenImportIdle(id, method, @params);
 						return;
 					}
+					if (DefersResponseUntilCryptomattePackIdle(method)) {
+						BeginCommandAndRespondWhenCryptomattePackIdle(id, method, @params);
+						return;
+					}
 					JObject response = ExecuteCommand(method, @params);
 					response["id"] = JToken.FromObject(id);
 					TryPublishPendingResponse(id, response);
@@ -460,6 +464,190 @@ namespace spz {
 		/// </summary>
 		public static bool DefersResponseUntilImportIdle(string method) {
 			return string.Equals(method, "spz.cmd.import_3d_model", StringComparison.Ordinal);
+		}
+
+		/// <summary>
+		/// Write EXR / List object IDs pack on the paint undo scheduler (Thompson ticks) so the socket waiter stays off the main thread.
+		/// </summary>
+		public static bool DefersResponseUntilCryptomattePackIdle(string method) {
+			return string.Equals(method, "spz.cmd.cryptomatte_write", StringComparison.Ordinal)
+				|| string.Equals(method, "spz.cmd.cryptomatte_list_ids", StringComparison.Ordinal);
+		}
+
+		void BeginCommandAndRespondWhenCryptomattePackIdle(string id, string method, JObject @params) {
+			StartCoroutine(CoCryptomattePackJob(method, @params, result => {
+				if (result == null)
+					result = new JObject { ["success"] = false, ["error"] = "cryptomatte pack returned null" };
+				TryPublishPendingResponse(id, new JObject {
+					["jsonrpc"] = "2.0",
+					["result"] = result,
+					["id"] = JToken.FromObject(id)
+				});
+			}));
+		}
+
+		public void BeginCryptomattePackPublish(string method, JObject @params, Action<JObject> onDone) {
+			StartCoroutine(CoCryptomattePackJob(method, @params, onDone));
+		}
+
+		IEnumerator CoCryptomattePackJob(string method, JObject @params, Action<JObject> onDone) {
+			JObject boxed = null;
+			IEnumerator inner = string.Equals(method, "spz.cmd.cryptomatte_write", StringComparison.Ordinal)
+				? CoCryptomatteWrite(@params, r => boxed = r)
+				: CoCryptomatteListIds(@params, r => boxed = r);
+			while (true) {
+				bool moved;
+				try {
+					moved = inner.MoveNext();
+				} catch (Exception ex) {
+					onDone?.Invoke(new JObject { ["success"] = false, ["error"] = ex.Message });
+					yield break;
+				}
+				if (!moved) break;
+				yield return inner.Current;
+			}
+			onDone?.Invoke(boxed ?? new JObject { ["success"] = false, ["error"] = "cryptomatte pack returned null" });
+		}
+
+		IEnumerator CoCryptomatteBudgeted(int total, float progress0, float progress1, Func<int, JObject> step, Action<JObject> done) {
+			PaintUndo_Scheduler sched = CryptomatteCapture.SchedulerForPack();
+			int w = CryptomatteCapture.CapturedWidth;
+			int h = CryptomatteCapture.CapturedHeight;
+			if (w <= 0) w = 512;
+			if (h <= 0) h = 512;
+			sched.BeginCollapseCompositeSession(w, h, Mathf.Max(1, total));
+			yield return null;
+			int i = 0;
+			while (i < total) {
+				float dt = Time.unscaledDeltaTime;
+				if (dt <= 1e-4f) dt = 1f / 60f;
+				sched.BeginRestoreTick(dt);
+				sched.GetFrameBudget(total - i, out float budgetMs, out int maxSlices);
+				if (maxSlices < 1) maxSlices = 1;
+				maxSlices = 1;
+				float start = Time.realtimeSinceStartup;
+				int uploaded = 0;
+				while (uploaded < maxSlices && i < total) {
+					if ((Time.realtimeSinceStartup - start) * 1000f >= budgetMs && uploaded > 0) break;
+					JObject err;
+					try {
+						err = step(i);
+					} catch (Exception ex) {
+						done(new JObject { ["success"] = false, ["error"] = ex.Message });
+						yield break;
+					}
+					if (err != null) {
+						done(err);
+						yield break;
+					}
+					i++;
+					uploaded++;
+				}
+				sched.RegisterRestoreBanditObservation((Time.realtimeSinceStartup - start) * 1000f, uploaded);
+				float t = total <= 0 ? progress1 : progress0 + (progress1 - progress0) * i / total;
+				CryptomatteCapture.ReportPackProgress(t);
+				yield return null;
+			}
+			done(null);
+		}
+
+		IEnumerator CoCryptomatteWrite(JObject @params, Action<JObject> done) {
+			if (!CryptomatteCapture.TryBeginPackJob()) {
+				done(new JObject { ["success"] = false, ["error"] = "Cryptomatte pack is already running" });
+				yield break;
+			}
+			string sticky = CryptomatteCapture.WriteStickyMsg;
+			CryptomatteCapture.ShowPackSticky(sticky);
+			try {
+				if (!CryptomatteWriteTryBegin(@params, out string directory, out bool saveNpy, out string npyPrefix, out string idNormalize, out JObject parseErr)) {
+					done(parseErr);
+					yield break;
+				}
+				string[] files = null;
+				string writeFail = null;
+				yield return CryptomatteCapture.CoWriteExrs(directory, f => files = f, e => writeFail = e);
+				if (!string.IsNullOrEmpty(writeFail)) {
+					done(new JObject { ["success"] = false, ["error"] = writeFail });
+					yield break;
+				}
+				if (files == null || files.Length == 0) {
+					done(new JObject { ["success"] = false, ["error"] = "EXR write produced no files" });
+					yield break;
+				}
+				JObject packed = null;
+				yield return CoCryptomattePackWriteFiles(files, saveNpy, npyPrefix, idNormalize, r => packed = r);
+				done(packed);
+			} finally {
+				CryptomatteCapture.StopPackSticky(sticky);
+				CryptomatteCapture.EndPackJob();
+			}
+		}
+
+		IEnumerator CoCryptomatteListIds(JObject @params, Action<JObject> done) {
+			if (!CryptomatteCapture.TryBeginPackJob()) {
+				done(new JObject { ["success"] = false, ["error"] = "Cryptomatte pack is already running" });
+				yield break;
+			}
+			string sticky = CryptomatteCapture.ListStickyMsg;
+			CryptomatteCapture.ShowPackSticky(sticky);
+			try {
+				if (!CryptomatteListTryBegin(@params, out string[] paths, out bool debugPreview, out bool saveNpy, out string npyPrefix, out string idNormalize, out JObject parseErr)) {
+					done(parseErr);
+					yield break;
+				}
+				var accum = new CryptomatteListAccum();
+				JObject stepErr = null;
+				CryptomattePushObjectIdsListing(accum, 0, paths.Length);
+				yield return CoCryptomatteBudgeted(paths.Length, 0f, 1f, p => {
+					JObject packErr = CryptomattePackOneListPath(paths[p], accum, idNormalize == "uint32_to_unit", saveNpy, npyPrefix, debugPreview);
+					if (packErr == null)
+						CryptomattePushObjectIdsListing(accum, p + 1, paths.Length);
+					return packErr;
+				}, r => stepErr = r);
+				if (stepErr != null) {
+					done(stepErr);
+					yield break;
+				}
+				done(accum.Finish(idNormalize, debugPreview));
+			} finally {
+				CryptomatteCapture.StopPackSticky(sticky);
+				CryptomatteCapture.EndPackJob();
+			}
+		}
+
+		static void CryptomattePushObjectIdsListing(CryptomatteListAccum accum, int done, int total) {
+			var ui = AddonUI_MGR.instance;
+			if (ui == null) return;
+			var lines = new System.Text.StringBuilder();
+			lines.Append("Listing object IDs… ").Append(done).Append('/').Append(total);
+			if (accum != null && accum.names != null) {
+				int n = 0;
+				foreach (JToken tok in accum.names) {
+					n++;
+					lines.Append('\n').Append(n).Append(". ").Append(tok);
+					if (n >= 64) break;
+				}
+			}
+			ui.TrySetTextInputByLabel("CryptomatteSPZ", "Object IDs", lines.ToString());
+		}
+
+		IEnumerator CoCryptomattePackWriteFiles(string[] files, bool saveNpy, string npyPrefix, string idNormalize, Action<JObject> done) {
+			var accum = new CryptomatteWriteAccum();
+			for (int i = 0; i < files.Length; i++)
+				accum.arr.Add(files[i]);
+			var exrIx = new List<int>();
+			for (int i = 0; i < files.Length; i++) {
+				if (files[i] != null && files[i].EndsWith(".exr", StringComparison.OrdinalIgnoreCase))
+					exrIx.Add(i);
+			}
+			bool normalizeId = idNormalize == "uint32_to_unit";
+			JObject stepErr = null;
+			yield return CoCryptomatteBudgeted(exrIx.Count, 0.5f, 1f, k => CryptomattePackOneWriteExr(files[exrIx[k]], accum, normalizeId, saveNpy, npyPrefix), r => stepErr = r);
+			if (stepErr != null) {
+				done(stepErr);
+				yield break;
+			}
+			done(accum.Finish(idNormalize));
 		}
 
 		void BeginCommandAndRespondWhenProjectSaveIdle(string id, string method, JObject @params) {
@@ -1527,80 +1715,22 @@ namespace spz {
 			return result;
 		}
 
-		static JObject CryptomatteWriteResult(JObject @params) {
-			JObject lErr = CryptomatteRequireL3(@params);
-			if (lErr != null) return lErr;
-			string directory = null;
-			JToken dirTok = @params?["directory"];
-			if (dirTok != null && dirTok.Type == JTokenType.String)
-				directory = dirTok.Value<string>();
-			try {
-				bool saveNpy = CryptomatteBoolParam(@params, "save_npy", true);
-				string npyPrefix = CryptomatteStringParam(@params, "npy_prefix").Trim();
-				if (string.IsNullOrEmpty(npyPrefix)) npyPrefix = "crypto_pack_c6";
-				string idNormalize = CryptomatteChoice(@params, "id_normalize", new[] { "uint32_to_unit", "raw_float" }, "uint32_to_unit");
-				if (string.IsNullOrEmpty(idNormalize))
-					return new JObject { ["success"] = false, ["error"] = "id_normalize must be uint32_to_unit or raw_float" };
-				bool normalizeId = idNormalize == "uint32_to_unit";
-				string[] files = CryptomatteCapture.WriteExrs(directory);
-				var arr = new JArray();
-				for (int i = 0; i < files.Length; i++) arr.Add(files[i]);
-				CryptomatteExrWriter.ManifestRead first = default(CryptomatteExrWriter.ManifestRead);
-				bool verified = false;
-				string npyPath = "";
-				JArray npyPaths = new JArray();
-				JArray c6Shape = null;
-				JArray exrFiles = new JArray();
-				JArray camIx = new JArray();
-				float cov0 = 0f;
-				int exrCount = 0;
-				int leftoverSum = 0;
-				int uniqueSum = 0;
-				int idsSum = 0;
-				for (int i = 0; i < files.Length; i++) {
-					if (files[i] == null || !files[i].EndsWith(".exr", StringComparison.OrdinalIgnoreCase))
-						continue;
-					exrFiles.Add(files[i]);
-					camIx.Add(CryptomatteCapture.ViewCameraIndexFromExrPath(files[i]));
-					exrCount++;
-					CryptomatteExrWriter.ManifestRead read;
-					CryptomatteExrWriter.CryptoC6 c6;
-					CryptomatteExrWriter.ReadObjectAndPackC6(files[i], normalizeId, out read, out c6);
-					if (read.NameCount <= 0)
-						return new JObject { ["success"] = false, ["error"] = "EXR was written but its object manifest did not read back", ["files"] = arr };
-					if (!read.PixelsDecoded)
-						return new JObject { ["success"] = false, ["error"] = "EXR was written but CoCo-style pixel decode failed", ["files"] = arr };
-					if (read.IdsFoundInPixels <= 0)
-						return new JObject { ["success"] = false, ["error"] = "EXR was written but no object ids were in the pixels", ["files"] = arr };
-					if (!read.HasCombined)
-						return new JObject { ["success"] = false, ["error"] = "EXR was written without ViewLayer.Combined", ["files"] = arr };
-					string sidecar = Path.ChangeExtension(files[i], ".json");
-					if (!File.Exists(sidecar) || !File.ReadAllText(sidecar).Contains("\"coverage\":\"hard\""))
-						return new JObject { ["success"] = false, ["error"] = "EXR was written without a hard-coverage sidecar", ["files"] = arr };
-					if (c6.Channels != 6 || c6.Chw == null || c6.Chw.Length != 6 * c6.Height * c6.Width)
-						return new JObject { ["success"] = false, ["error"] = "EXR was written but Strategy A pack was not C=6", ["files"] = arr };
-					if (!verified) first = read;
-					verified = true;
-					leftoverSum += read.LeftoverIdCount;
-					uniqueSum += read.UniqueIdCount;
-					idsSum += read.IdsFoundInPixels;
-					if (c6Shape == null) {
-						c6Shape = new JArray { c6.Channels, c6.Height, c6.Width };
-						cov0 = c6.Cov0Sum;
-					}
-					if (saveNpy) {
-						string npy = CryptomatteExrWriter.NpyPathBesideExr(files[i], npyPrefix);
-						CryptomatteExrWriter.WriteNpyCHW(npy, c6.Chw, c6.Channels, c6.Height, c6.Width);
-						CryptomatteExrWriter.CryptoC6 round = CryptomatteExrWriter.ReadNpyCHW(npy);
-						if (round.Channels != 6 || round.Chw == null || round.Chw.Length != c6.Chw.Length)
-							return new JObject { ["success"] = false, ["error"] = "C=6 npy did not round-trip", ["files"] = arr };
-						if (Math.Abs(round.Cov0Sum - c6.Cov0Sum) > 0.001f)
-							return new JObject { ["success"] = false, ["error"] = "C=6 npy coverage rank0 does not match the EXR pack", ["files"] = arr };
-						arr.Add(npy);
-						npyPaths.Add(npy);
-						if (string.IsNullOrEmpty(npyPath)) npyPath = npy;
-					}
-				}
+		sealed class CryptomatteWriteAccum {
+			public readonly JArray arr = new JArray();
+			public readonly JArray npyPaths = new JArray();
+			public readonly JArray exrFiles = new JArray();
+			public readonly JArray camIx = new JArray();
+			public CryptomatteExrWriter.ManifestRead first;
+			public bool verified;
+			public string npyPath = "";
+			public JArray c6Shape;
+			public float cov0;
+			public int leftoverSum;
+			public int uniqueSum;
+			public int idsSum;
+			public int exrCount;
+
+			public JObject Finish(string idNormalize) {
 				if (!verified)
 					return new JObject { ["success"] = false, ["error"] = "EXR write produced no .exr files", ["files"] = arr };
 				if (c6Shape == null)
@@ -1633,6 +1763,241 @@ namespace spz {
 					CryptomatteCapture.ClearLastError();
 				}
 				return written;
+			}
+		}
+
+		sealed class CryptomatteListAccum {
+			public readonly JArray cameras = new JArray();
+			public readonly JArray names = new JArray();
+			public readonly HashSet<string> seenNames = new HashSet<string>();
+			public readonly JArray npyPaths = new JArray();
+			public string npyPath = "";
+			public string previewPath = "";
+			public JArray c6Shape;
+			public float cov0;
+			public int leftover;
+			public int unique;
+			public int idsIn;
+			public string firstPath = "";
+
+			public JObject Finish(string idNormalize, bool debugPreview) {
+				return new JObject {
+					["success"] = true,
+					["layer_mode"] = "object",
+					["L"] = 3,
+					["id_normalize"] = idNormalize,
+					["exr_file"] = firstPath,
+					["camera_count"] = cameras.Count,
+					["cameras"] = cameras,
+					["names"] = names,
+					["unique_id_count"] = unique,
+					["leftover_id_count"] = leftover,
+					["ids_in_pixels"] = idsIn,
+					["debug_preview"] = debugPreview,
+					["preview_path"] = previewPath,
+					["npy_path"] = npyPath,
+					["npy_paths"] = npyPaths,
+					["c6_shape"] = c6Shape ?? new JArray(),
+					["cov0_sum"] = cov0,
+				};
+			}
+		}
+
+		static bool CryptomatteWriteTryBegin(JObject @params, out string directory, out bool saveNpy, out string npyPrefix, out string idNormalize, out JObject error) {
+			directory = null;
+			saveNpy = true;
+			npyPrefix = "crypto_pack_c6";
+			idNormalize = "uint32_to_unit";
+			error = CryptomatteRequireL3(@params);
+			if (error != null) return false;
+			JToken dirTok = @params?["directory"];
+			if (dirTok != null && dirTok.Type == JTokenType.String)
+				directory = dirTok.Value<string>();
+			try {
+				saveNpy = CryptomatteBoolParam(@params, "save_npy", true);
+				npyPrefix = CryptomatteStringParam(@params, "npy_prefix").Trim();
+				if (string.IsNullOrEmpty(npyPrefix)) npyPrefix = "crypto_pack_c6";
+				idNormalize = CryptomatteChoice(@params, "id_normalize", new[] { "uint32_to_unit", "raw_float" }, "uint32_to_unit");
+				if (string.IsNullOrEmpty(idNormalize)) {
+					error = new JObject { ["success"] = false, ["error"] = "id_normalize must be uint32_to_unit or raw_float" };
+					return false;
+				}
+				return true;
+			} catch (Exception ex) {
+				error = new JObject { ["success"] = false, ["error"] = ex.Message };
+				return false;
+			}
+		}
+
+		static bool CryptomatteListTryBegin(JObject @params, out string[] paths, out bool debugPreview, out bool saveNpy, out string npyPrefix, out string idNormalize, out JObject error) {
+			paths = null;
+			debugPreview = true;
+			saveNpy = true;
+			npyPrefix = "crypto_pack_c6";
+			idNormalize = "uint32_to_unit";
+			error = null;
+			string layerMode = CryptomatteChoice(@params, "layer_mode", new[] { "object" }, "object");
+			if (!string.Equals(layerMode, "object", StringComparison.OrdinalIgnoreCase)) {
+				error = new JObject { ["success"] = false, ["error"] = "v1 only supports layer_mode=object" };
+				return false;
+			}
+			error = CryptomatteRequireL3(@params);
+			if (error != null) return false;
+			try {
+				idNormalize = CryptomatteChoice(@params, "id_normalize", new[] { "uint32_to_unit", "raw_float" }, "uint32_to_unit");
+				if (string.IsNullOrEmpty(idNormalize)) {
+					error = new JObject { ["success"] = false, ["error"] = "id_normalize must be uint32_to_unit or raw_float" };
+					return false;
+				}
+				paths = CryptomatteCapture.ResolveExrFiles(CryptomatteStringParam(@params, "exr_file"));
+				if (paths == null || paths.Length == 0) {
+					error = new JObject { ["success"] = false, ["error"] = "Write an EXR first, or set exr_file to an existing cryptomatte EXR" };
+					return false;
+				}
+				debugPreview = CryptomatteBoolParam(@params, "debug_preview", true);
+				saveNpy = CryptomatteBoolParam(@params, "save_npy", true);
+				npyPrefix = CryptomatteStringParam(@params, "npy_prefix").Trim();
+				if (string.IsNullOrEmpty(npyPrefix)) npyPrefix = "crypto_pack_c6";
+				return true;
+			} catch (Exception ex) {
+				error = new JObject { ["success"] = false, ["error"] = ex.Message };
+				return false;
+			}
+		}
+
+		static JObject CryptomattePackOneWriteExr(string file, CryptomatteWriteAccum s, bool normalizeId, bool saveNpy, string npyPrefix) {
+			s.exrFiles.Add(file);
+			s.camIx.Add(CryptomatteCapture.ViewCameraIndexFromExrPath(file));
+			s.exrCount++;
+			CryptomatteExrWriter.ManifestRead read;
+			CryptomatteExrWriter.CryptoC6 c6;
+			CryptomatteExrWriter.ReadObjectAndPackC6(file, normalizeId, out read, out c6);
+			if (read.NameCount <= 0)
+				return new JObject { ["success"] = false, ["error"] = "EXR was written but its object manifest did not read back", ["files"] = s.arr };
+			if (!read.PixelsDecoded)
+				return new JObject { ["success"] = false, ["error"] = "EXR was written but CoCo-style pixel decode failed", ["files"] = s.arr };
+			if (read.IdsFoundInPixels <= 0)
+				return new JObject { ["success"] = false, ["error"] = "EXR was written but no object ids were in the pixels", ["files"] = s.arr };
+			if (!read.HasCombined)
+				return new JObject { ["success"] = false, ["error"] = "EXR was written without ViewLayer.Combined", ["files"] = s.arr };
+			string sidecar = Path.ChangeExtension(file, ".json");
+			if (!File.Exists(sidecar) || !File.ReadAllText(sidecar).Contains("\"coverage\":\"hard\""))
+				return new JObject { ["success"] = false, ["error"] = "EXR was written without a hard-coverage sidecar", ["files"] = s.arr };
+			if (c6.Channels != 6 || c6.Chw == null || c6.Chw.Length != 6 * c6.Height * c6.Width)
+				return new JObject { ["success"] = false, ["error"] = "EXR was written but Strategy A pack was not C=6", ["files"] = s.arr };
+			if (!s.verified) s.first = read;
+			s.verified = true;
+			s.leftoverSum += read.LeftoverIdCount;
+			s.uniqueSum += read.UniqueIdCount;
+			s.idsSum += read.IdsFoundInPixels;
+			if (s.c6Shape == null) {
+				s.c6Shape = new JArray { c6.Channels, c6.Height, c6.Width };
+				s.cov0 = c6.Cov0Sum;
+			}
+			if (saveNpy) {
+				string npy = CryptomatteExrWriter.NpyPathBesideExr(file, npyPrefix);
+				CryptomatteExrWriter.WriteNpyCHW(npy, c6.Chw, c6.Channels, c6.Height, c6.Width);
+				CryptomatteExrWriter.CryptoC6 round = CryptomatteExrWriter.ReadNpyCHW(npy);
+				if (round.Channels != 6 || round.Chw == null || round.Chw.Length != c6.Chw.Length)
+					return new JObject { ["success"] = false, ["error"] = "C=6 npy did not round-trip", ["files"] = s.arr };
+				if (Math.Abs(round.Cov0Sum - c6.Cov0Sum) > 0.001f)
+					return new JObject { ["success"] = false, ["error"] = "C=6 npy coverage rank0 does not match the EXR pack", ["files"] = s.arr };
+				s.arr.Add(npy);
+				s.npyPaths.Add(npy);
+				if (string.IsNullOrEmpty(s.npyPath)) s.npyPath = npy;
+			}
+			return null;
+		}
+
+		static JObject CryptomattePackOneListPath(string path, CryptomatteListAccum a, bool normalizeId, bool saveNpy, string npyPrefix, bool debugPreview) {
+			if (string.IsNullOrEmpty(path) || !File.Exists(path))
+				return new JObject { ["success"] = false, ["error"] = Directory.Exists(path) ? "exr_file is a folder" : "Write an EXR first, or set exr_file to an existing cryptomatte EXR" };
+			if (string.IsNullOrEmpty(a.firstPath)) a.firstPath = path;
+			CryptomatteExrWriter.ManifestRead read;
+			CryptomatteExrWriter.CryptoC6 c6;
+			CryptomatteExrWriter.ReadObjectAndPackC6(path, normalizeId, out read, out c6);
+			if (!read.PixelsDecoded)
+				return new JObject { ["success"] = false, ["error"] = "CoCo-style pixel decode failed", ["exr_file"] = path };
+			string[] inPixels = read.NamesInPixels;
+			if (inPixels == null || inPixels.Length == 0) {
+				inPixels = new string[0];
+				if (read.Layers != null) {
+					for (int i = 0; i < read.Layers.Length; i++) {
+						if (read.Layers[i].Name != null && read.Layers[i].Name.IndexOf("CryptoObject", StringComparison.Ordinal) >= 0) {
+							inPixels = read.Layers[i].NamesInPixels ?? new string[0];
+							break;
+						}
+					}
+				}
+			}
+			var camNames = new JArray();
+			for (int n = 0; n < inPixels.Length; n++) {
+				if (string.IsNullOrEmpty(inPixels[n])) continue;
+				camNames.Add(inPixels[n]);
+				if (a.seenNames.Add(inPixels[n]))
+					a.names.Add(inPixels[n]);
+			}
+			if (c6.Channels != 6 || c6.Chw == null || c6.Chw.Length != 6 * c6.Height * c6.Width)
+				return new JObject { ["success"] = false, ["error"] = "Strategy A pack was not C=6", ["exr_file"] = path };
+			string oneNpy = "";
+			if (saveNpy) {
+				oneNpy = CryptomatteExrWriter.NpyPathBesideExr(path, npyPrefix);
+				CryptomatteExrWriter.WriteNpyCHW(oneNpy, c6.Chw, c6.Channels, c6.Height, c6.Width);
+				CryptomatteExrWriter.CryptoC6 round = CryptomatteExrWriter.ReadNpyCHW(oneNpy);
+				if (round.Channels != 6 || round.Chw == null || round.Chw.Length != c6.Chw.Length)
+					return new JObject { ["success"] = false, ["error"] = "C=6 npy did not round-trip", ["exr_file"] = path };
+				if (Math.Abs(round.Cov0Sum - c6.Cov0Sum) > 0.001f)
+					return new JObject { ["success"] = false, ["error"] = "C=6 npy coverage rank0 does not match the EXR pack", ["exr_file"] = path };
+				a.npyPaths.Add(oneNpy);
+				if (string.IsNullOrEmpty(a.npyPath)) a.npyPath = oneNpy;
+			}
+			var oneShape = new JArray { c6.Channels, c6.Height, c6.Width };
+			if (a.c6Shape == null) {
+				a.c6Shape = oneShape;
+				a.cov0 = c6.Cov0Sum;
+			}
+			a.leftover += read.LeftoverIdCount;
+			a.unique += read.UniqueIdCount;
+			a.idsIn += read.IdsFoundInPixels;
+			a.cameras.Add(new JObject {
+				["view_camera_index"] = CryptomatteCapture.ViewCameraIndexFromExrPath(path),
+				["exr_file"] = path,
+				["names"] = camNames,
+				["npy_path"] = oneNpy,
+				["c6_shape"] = oneShape,
+				["cov0_sum"] = c6.Cov0Sum,
+				["unique_id_count"] = read.UniqueIdCount,
+				["leftover_id_count"] = read.LeftoverIdCount,
+				["ids_in_pixels"] = read.IdsFoundInPixels,
+			});
+			if (debugPreview && string.IsNullOrEmpty(a.previewPath)) {
+				a.previewPath = CryptomatteCapture.LastPreviewPath ?? "";
+				if (string.IsNullOrEmpty(a.previewPath) || !File.Exists(a.previewPath)) {
+					string dir = Path.GetDirectoryName(path);
+					string beside = string.IsNullOrEmpty(dir) ? "" : Path.Combine(dir, "cryptomatte_preview.png");
+					if (!string.IsNullOrEmpty(beside) && File.Exists(beside))
+						a.previewPath = beside;
+				}
+			}
+			return null;
+		}
+
+		static JObject CryptomatteWriteResult(JObject @params) {
+			if (!CryptomatteWriteTryBegin(@params, out string directory, out bool saveNpy, out string npyPrefix, out string idNormalize, out JObject error))
+				return error;
+			try {
+				string[] files = CryptomatteCapture.WriteExrs(directory);
+				var accum = new CryptomatteWriteAccum();
+				for (int i = 0; i < files.Length; i++)
+					accum.arr.Add(files[i]);
+				bool normalizeId = idNormalize == "uint32_to_unit";
+				for (int i = 0; i < files.Length; i++) {
+					if (files[i] == null || !files[i].EndsWith(".exr", StringComparison.OrdinalIgnoreCase))
+						continue;
+					JObject packErr = CryptomattePackOneWriteExr(files[i], accum, normalizeId, saveNpy, npyPrefix);
+					if (packErr != null) return packErr;
+				}
+				return accum.Finish(idNormalize);
 			} catch (Exception ex) {
 				return new JObject { ["success"] = false, ["error"] = ex.Message };
 			}
@@ -1699,126 +2064,16 @@ namespace spz {
 		}
 
 		static JObject CryptomatteListIdsResult(JObject @params) {
-			string layerMode = CryptomatteChoice(@params, "layer_mode", new[] { "object" }, "object");
-			if (!string.Equals(layerMode, "object", StringComparison.OrdinalIgnoreCase))
-				return new JObject { ["success"] = false, ["error"] = "v1 only supports layer_mode=object" };
-			JObject lErr = CryptomatteRequireL3(@params);
-			if (lErr != null) return lErr;
-			string idNormalize = CryptomatteChoice(@params, "id_normalize", new[] { "uint32_to_unit", "raw_float" }, "uint32_to_unit");
-			if (string.IsNullOrEmpty(idNormalize))
-				return new JObject { ["success"] = false, ["error"] = "id_normalize must be uint32_to_unit or raw_float" };
+			if (!CryptomatteListTryBegin(@params, out string[] paths, out bool debugPreview, out bool saveNpy, out string npyPrefix, out string idNormalize, out JObject error))
+				return error;
 			try {
-				string[] paths = CryptomatteCapture.ResolveExrFiles(CryptomatteStringParam(@params, "exr_file"));
-				if (paths == null || paths.Length == 0)
-					return new JObject { ["success"] = false, ["error"] = "Write an EXR first, or set exr_file to an existing cryptomatte EXR" };
-				bool debugPreview = CryptomatteBoolParam(@params, "debug_preview", true);
-				bool saveNpy = CryptomatteBoolParam(@params, "save_npy", true);
-				string npyPrefix = CryptomatteStringParam(@params, "npy_prefix").Trim();
-				if (string.IsNullOrEmpty(npyPrefix)) npyPrefix = "crypto_pack_c6";
-				var cameras = new JArray();
-				var names = new JArray();
-				var seenNames = new HashSet<string>();
-				var npyPaths = new JArray();
-				string npyPath = "";
-				string previewPath = "";
-				JArray c6Shape = null;
-				float cov0 = 0f;
-				int leftover = 0;
-				int unique = 0;
-				int idsIn = 0;
-				string firstPath = "";
+				var accum = new CryptomatteListAccum();
+				bool normalizeId = idNormalize == "uint32_to_unit";
 				for (int p = 0; p < paths.Length; p++) {
-					string path = paths[p];
-					if (string.IsNullOrEmpty(path) || !File.Exists(path))
-						return new JObject { ["success"] = false, ["error"] = Directory.Exists(path) ? "exr_file is a folder" : "Write an EXR first, or set exr_file to an existing cryptomatte EXR" };
-					if (string.IsNullOrEmpty(firstPath)) firstPath = path;
-					CryptomatteExrWriter.ManifestRead read;
-					CryptomatteExrWriter.CryptoC6 c6;
-					CryptomatteExrWriter.ReadObjectAndPackC6(path, idNormalize == "uint32_to_unit", out read, out c6);
-					if (!read.PixelsDecoded)
-						return new JObject { ["success"] = false, ["error"] = "CoCo-style pixel decode failed", ["exr_file"] = path };
-					string[] inPixels = read.NamesInPixels;
-					if (inPixels == null || inPixels.Length == 0) {
-						inPixels = new string[0];
-						if (read.Layers != null) {
-							for (int i = 0; i < read.Layers.Length; i++) {
-								if (read.Layers[i].Name != null && read.Layers[i].Name.IndexOf("CryptoObject", StringComparison.Ordinal) >= 0) {
-									inPixels = read.Layers[i].NamesInPixels ?? new string[0];
-									break;
-								}
-							}
-						}
-					}
-					var camNames = new JArray();
-					for (int n = 0; n < inPixels.Length; n++) {
-						if (string.IsNullOrEmpty(inPixels[n])) continue;
-						camNames.Add(inPixels[n]);
-						if (seenNames.Add(inPixels[n]))
-							names.Add(inPixels[n]);
-					}
-					if (c6.Channels != 6 || c6.Chw == null || c6.Chw.Length != 6 * c6.Height * c6.Width)
-						return new JObject { ["success"] = false, ["error"] = "Strategy A pack was not C=6", ["exr_file"] = path };
-					string oneNpy = "";
-					if (saveNpy) {
-						oneNpy = CryptomatteExrWriter.NpyPathBesideExr(path, npyPrefix);
-						CryptomatteExrWriter.WriteNpyCHW(oneNpy, c6.Chw, c6.Channels, c6.Height, c6.Width);
-						CryptomatteExrWriter.CryptoC6 round = CryptomatteExrWriter.ReadNpyCHW(oneNpy);
-						if (round.Channels != 6 || round.Chw == null || round.Chw.Length != c6.Chw.Length)
-							return new JObject { ["success"] = false, ["error"] = "C=6 npy did not round-trip", ["exr_file"] = path };
-						if (Math.Abs(round.Cov0Sum - c6.Cov0Sum) > 0.001f)
-							return new JObject { ["success"] = false, ["error"] = "C=6 npy coverage rank0 does not match the EXR pack", ["exr_file"] = path };
-						npyPaths.Add(oneNpy);
-						if (string.IsNullOrEmpty(npyPath)) npyPath = oneNpy;
-					}
-					var oneShape = new JArray { c6.Channels, c6.Height, c6.Width };
-					if (c6Shape == null) {
-						c6Shape = oneShape;
-						cov0 = c6.Cov0Sum;
-					}
-					leftover += read.LeftoverIdCount;
-					unique += read.UniqueIdCount;
-					idsIn += read.IdsFoundInPixels;
-					cameras.Add(new JObject {
-						["view_camera_index"] = CryptomatteCapture.ViewCameraIndexFromExrPath(path),
-						["exr_file"] = path,
-						["names"] = camNames,
-						["npy_path"] = oneNpy,
-						["c6_shape"] = oneShape,
-						["cov0_sum"] = c6.Cov0Sum,
-						["unique_id_count"] = read.UniqueIdCount,
-						["leftover_id_count"] = read.LeftoverIdCount,
-						["ids_in_pixels"] = read.IdsFoundInPixels,
-					});
-					if (debugPreview && string.IsNullOrEmpty(previewPath)) {
-						previewPath = CryptomatteCapture.LastPreviewPath ?? "";
-						if (string.IsNullOrEmpty(previewPath) || !File.Exists(previewPath)) {
-							string dir = Path.GetDirectoryName(path);
-							string beside = string.IsNullOrEmpty(dir) ? "" : Path.Combine(dir, "cryptomatte_preview.png");
-							if (!string.IsNullOrEmpty(beside) && File.Exists(beside))
-								previewPath = beside;
-						}
-					}
+					JObject packErr = CryptomattePackOneListPath(paths[p], accum, normalizeId, saveNpy, npyPrefix, debugPreview);
+					if (packErr != null) return packErr;
 				}
-				var result = new JObject {
-					["success"] = true,
-					["layer_mode"] = "object",
-					["L"] = 3,
-					["id_normalize"] = idNormalize,
-					["exr_file"] = firstPath,
-					["camera_count"] = cameras.Count,
-					["cameras"] = cameras,
-					["names"] = names,
-					["unique_id_count"] = unique,
-					["leftover_id_count"] = leftover,
-					["ids_in_pixels"] = idsIn,
-					["debug_preview"] = debugPreview,
-					["preview_path"] = previewPath,
-					["npy_path"] = npyPath,
-					["npy_paths"] = npyPaths,
-					["c6_shape"] = c6Shape ?? new JArray(),
-					["cov0_sum"] = cov0,
-				};
-				return result;
+				return accum.Finish(idNormalize, debugPreview);
 			} catch (Exception ex) {
 				return new JObject { ["success"] = false, ["error"] = ex.Message };
 			}

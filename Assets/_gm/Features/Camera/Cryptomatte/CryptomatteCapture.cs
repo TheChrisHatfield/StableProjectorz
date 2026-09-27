@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
@@ -24,6 +25,12 @@ namespace spz {
 		}
 
 		public const int MaxCameras = 6;
+		public const string WriteStickyMsg = "Writing cryptomatte EXR...";
+		public const string ListStickyMsg = "Listing cryptomatte object IDs...";
+
+		static readonly PaintUndo_Scheduler PackScheduler = new PaintUndo_Scheduler();
+		static bool _packJobRunning;
+		static readonly Color PackStickyColor = new Color(1f, 0.92f, 0.55f, 1f);
 
 		static bool _arm;
 		static bool _loopOpen;
@@ -42,6 +49,47 @@ namespace spz {
 		public static IReadOnlyList<string> LastWrittenExrs => _lastWrittenExrs;
 		public static IReadOnlyList<CameraNote> Notes => _notes;
 		public static string LastError => _lastError;
+		public static bool IsPackJobRunning => _packJobRunning;
+		public static int CapturedMatteCount => _mattes.Count;
+		public static int CapturedWidth => _notes.Count > 0 ? _notes[0].width : 0;
+		public static int CapturedHeight => _notes.Count > 0 ? _notes[0].height : 0;
+
+		public static PaintUndo_Scheduler SchedulerForPack() {
+			if (PaintUndo_MGR.instance != null)
+				PaintUndo_MGR.instance.CopyRestoreSchedulerPolicyTo(PackScheduler);
+			PackScheduler.restoreBudgetPolicy = RestoreBudgetPolicy.Thompson;
+			return PackScheduler;
+		}
+
+		public static bool TryBeginPackJob() {
+			if (_packJobRunning) return false;
+			_packJobRunning = true;
+			return true;
+		}
+
+		public static void EndPackJob() {
+			_packJobRunning = false;
+		}
+
+		public static void ShowPackSticky(string msg) {
+			var status = Viewport_StatusText.instance;
+			if (status == null) return;
+			status.SetProgressVisible(true);
+			status.ShowStickyMsg(msg, PackStickyColor);
+			status.ReportProgress(0f);
+		}
+
+		public static void StopPackSticky(string msg) {
+			var status = Viewport_StatusText.instance;
+			if (status == null) return;
+			status.StopStickyMsg(msg);
+			status.ReportProgress(0f);
+			status.SetProgressVisible(false);
+		}
+
+		public static void ReportPackProgress(float total01) {
+			Viewport_StatusText.instance?.ReportProgress(total01);
+		}
 
 		public static void ClearLastError() {
 			_lastError = null;
@@ -275,8 +323,8 @@ namespace spz {
 			}
 		}
 
-		public static string[] WriteExrs(string directory) {
-			directory = ResolveDirectory(directory);
+		static void PrepareWriteExrs(string directory, out string dir, out List<string> paths) {
+			dir = ResolveDirectory(directory);
 			if (_mattes.Count == 0) throw new InvalidOperationException("No cryptomatte capture to write");
 			if (_notes.Count != _mattes.Count) throw new InvalidOperationException("cryptomatte capture notes do not match the mattes");
 			if (_beauties.Count != _mattes.Count) throw new InvalidOperationException("cryptomatte beauty does not match the mattes");
@@ -284,44 +332,100 @@ namespace spz {
 				if (_notes[i].drawnCount <= 0)
 					throw new InvalidOperationException("camera " + _notes[i].viewCameraIndex + " captured no visible meshes");
 			}
-			Directory.CreateDirectory(directory);
-			var paths = new List<string>();
+			Directory.CreateDirectory(dir);
+			paths = new List<string>();
 			_lastWrittenExrs.Clear();
-			for (int i = 0; i < _mattes.Count; i++) {
-				CameraNote note = _notes[i];
-				byte[] raw = ReadMatteBytes(_mattes[i], note.width, note.height);
-				int count = note.width * note.height;
-				int stride = PixelStride(raw, note.width, note.height);
-				var id = new float[count];
-				var matId = new float[count];
-				var assetId = new float[count];
-				var cov = new float[count];
-				for (int p = 0; p < count; p++) {
-					int o = p * stride;
-					id[p] = BitConverter.ToSingle(raw, o);
-					matId[p] = BitConverter.ToSingle(raw, o + 4);
-					assetId[p] = BitConverter.ToSingle(raw, o + 8);
-					cov[p] = BitConverter.ToSingle(raw, o + 12);
-				}
-				float[] combined = ReadCombined(ReadMatteBytes(_beauties[i], note.width, note.height), note.width, note.height);
-				string file = Path.Combine(directory, "cryptomatte_cam" + note.viewCameraIndex.ToString() + ".exr");
-				CryptomatteExrWriter.WriteObjectMatte(file, note.width, note.height, id, cov, note.manifestKeys, matId, assetId, note.materialKeys, note.assetKeys, combined);
-				paths.Add(file);
-				_lastWrittenExrs.Add(file);
-				if (i == 0)
-					_lastWrittenExr = file;
-				string sidecar = Path.ChangeExtension(file, ".json");
-				if (File.Exists(sidecar))
-					paths.Add(sidecar);
-				paths.Add(WriteBeautyPng(directory, note, combined));
+		}
+
+		static void WriteOneMatteExr(string directory, int i, List<string> paths) {
+			CameraNote note = _notes[i];
+			byte[] raw = ReadMatteBytes(_mattes[i], note.width, note.height);
+			int count = note.width * note.height;
+			int stride = PixelStride(raw, note.width, note.height);
+			var id = new float[count];
+			var matId = new float[count];
+			var assetId = new float[count];
+			var cov = new float[count];
+			for (int p = 0; p < count; p++) {
+				int o = p * stride;
+				id[p] = BitConverter.ToSingle(raw, o);
+				matId[p] = BitConverter.ToSingle(raw, o + 4);
+				assetId[p] = BitConverter.ToSingle(raw, o + 8);
+				cov[p] = BitConverter.ToSingle(raw, o + 12);
 			}
+			float[] combined = ReadCombined(ReadMatteBytes(_beauties[i], note.width, note.height), note.width, note.height);
+			string file = Path.Combine(directory, "cryptomatte_cam" + note.viewCameraIndex.ToString() + ".exr");
+			CryptomatteExrWriter.WriteObjectMatte(file, note.width, note.height, id, cov, note.manifestKeys, matId, assetId, note.materialKeys, note.assetKeys, combined);
+			paths.Add(file);
+			_lastWrittenExrs.Add(file);
+			if (i == 0)
+				_lastWrittenExr = file;
+			string sidecar = Path.ChangeExtension(file, ".json");
+			if (File.Exists(sidecar))
+				paths.Add(sidecar);
+			paths.Add(WriteBeautyPng(directory, note, combined));
+		}
+
+		static void TryAppendPreview(string directory, List<string> paths) {
 			try {
 				paths.Add(WritePreviewPng(directory));
 			} catch (Exception previewEx) {
 				if (string.IsNullOrEmpty(_lastError))
 					_lastError = previewEx.Message;
 			}
+		}
+
+		public static string[] WriteExrs(string directory) {
+			PrepareWriteExrs(directory, out string dir, out List<string> paths);
+			for (int i = 0; i < _mattes.Count; i++)
+				WriteOneMatteExr(dir, i, paths);
+			TryAppendPreview(dir, paths);
 			return paths.ToArray();
+		}
+
+		/// <summary>
+		/// One camera EXR per paint-scheduler tick (Thompson arms + hitch budget), then yield so uGUI stays live.
+		/// </summary>
+		public static IEnumerator CoWriteExrs(string directory, Action<string[]> ok, Action<string> fail) {
+			string dir;
+			List<string> paths;
+			try {
+				PrepareWriteExrs(directory, out dir, out paths);
+			} catch (Exception ex) {
+				fail?.Invoke(ex.Message);
+				yield break;
+			}
+			PaintUndo_Scheduler sched = SchedulerForPack();
+			int n = _mattes.Count;
+			sched.BeginCollapseCompositeSession(CapturedWidth, CapturedHeight, n);
+			yield return null;
+			int i = 0;
+			while (i < n) {
+				float dt = Time.unscaledDeltaTime;
+				if (dt <= 1e-4f) dt = 1f / 60f;
+				sched.BeginRestoreTick(dt);
+				sched.GetFrameBudget(n - i, out float budgetMs, out int maxSlices);
+				if (maxSlices < 1) maxSlices = 1;
+				maxSlices = 1;
+				float start = Time.realtimeSinceStartup;
+				int uploaded = 0;
+				while (uploaded < maxSlices && i < n) {
+					if ((Time.realtimeSinceStartup - start) * 1000f >= budgetMs && uploaded > 0) break;
+					try {
+						WriteOneMatteExr(dir, i, paths);
+					} catch (Exception ex) {
+						fail?.Invoke(ex.Message);
+						yield break;
+					}
+					i++;
+					uploaded++;
+				}
+				sched.RegisterRestoreBanditObservation((Time.realtimeSinceStartup - start) * 1000f, uploaded);
+				ReportPackProgress(n <= 0 ? 1f : 0.5f * i / n);
+				yield return null;
+			}
+			TryAppendPreview(dir, paths);
+			ok?.Invoke(paths.ToArray());
 		}
 
 		public static string ResolveDirectory(string directory) {

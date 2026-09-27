@@ -584,7 +584,12 @@ namespace spz {
 			budgetMs = Mathf.Clamp(baseBudgetMs * _sessionBaseBudgetMul * mul * aging - _ewmaHitchMs * 0.25f, minBudgetMs, maxBudgetCap);
 			int capSlices = Mathf.Max(minSlicesPerFrame, Mathf.RoundToInt(maxSlicesPerFrame * _sessionSliceCapMul));
 			maxSlices = Mathf.Clamp(Mathf.RoundToInt(capSlices * aging * mul), minSlicesPerFrame, capSlices);
-			if (slicesRemaining < maxSlices) maxSlices = slicesRemaining;
+			if (slicesRemaining <= 0) {
+				maxSlices = 0;
+				return;
+			}
+			if (maxSlices < 1) maxSlices = 1;
+			if (maxSlices > slicesRemaining) maxSlices = slicesRemaining;
 		}
 
 		/// <summary>Restore upload order: slice indices 0..n-1. Full pixel data per slice already exists in RAM; this is only scheduling order, not placeholder UDIMs. Visibility-based permutation can replace this later.</summary>

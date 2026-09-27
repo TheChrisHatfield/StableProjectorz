@@ -29,6 +29,9 @@ except ImportError:
 
 _DEPTH_PREVIEW_PX = 354  # ControlNet left depth ImagesDisplay preferredWidth
 
+ADDON_ID = "CryptomatteSPZ"
+ADDON_TITLE = "SPZ Cryptomatte"
+
 _panel = None
 _el: Dict[str, Any] = {}
 _job_lock = threading.Lock()
