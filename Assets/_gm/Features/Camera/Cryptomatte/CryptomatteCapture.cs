@@ -271,6 +271,7 @@ namespace spz {
 			bool stored = false;
 			RenderTexture beauty = null;
 			try {
+				depthCamera.aspect = width / (float)height;
 				AlignDepthCameraToViewSlot(depthCamera, viewCameraIndex);
 				depthCamera.allowHDR = true;
 				depthCamera.allowMSAA = false;
@@ -281,9 +282,7 @@ namespace spz {
 				GL.Clear(true, true, Color.clear);
 				GL.PushMatrix();
 				pushed = true;
-				Camera.SetupCurrent(depthCamera);
-				GL.LoadProjectionMatrix(GL.GetGPUProjectionMatrix(depthCamera.projectionMatrix, true));
-				GL.modelview = depthCamera.worldToCameraMatrix;
+				BindImmediateClip(depthCamera);
 				int mask = depthCamera.cullingMask;
 				int? cam = ManifestCameraToken(viewCameraIndex);
 				Renderer[] renderers = ModelRenderers();
@@ -306,6 +305,7 @@ namespace spz {
 				RenderTexture.active = beauty;
 				GL.sRGBWrite = false;
 				GL.Clear(true, true, Color.clear);
+				BindImmediateClip(depthCamera);
 				var objects = Objects_Renderer_MGR.instance;
 				if (objects != null)
 					objects.TemporaryPreventWireframe_onSelected(true);
@@ -731,11 +731,20 @@ namespace spz {
 			return drawn;
 		}
 
+		static void BindImmediateClip(Camera depthCamera) {
+			Camera.SetupCurrent(depthCamera);
+			GL.LoadProjectionMatrix(GL.GetGPUProjectionMatrix(depthCamera.projectionMatrix, true));
+			GL.modelview = depthCamera.worldToCameraMatrix;
+		}
+
 		static void DrawBeauty(int mask, Renderer[] renderers) {
 			if (renderers == null) return;
+			int viewLayer = LayerMask.GetMask("Geometry", "Default", "Geometry Hidden");
+			if (viewLayer == 0) viewLayer = mask;
 			for (int i = 0; i < renderers.Length; i++) {
 				Renderer renderer = renderers[i];
 				if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy) continue;
+				if ((viewLayer & (1 << renderer.gameObject.layer)) == 0) continue;
 				if ((mask & (1 << renderer.gameObject.layer)) == 0) continue;
 				if (renderer.GetComponent<SD_3D_Mesh>() == null) continue;
 				if (renderer.GetComponentInParent<Canvas>() != null) continue;
