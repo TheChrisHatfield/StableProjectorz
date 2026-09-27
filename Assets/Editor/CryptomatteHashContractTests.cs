@@ -494,6 +494,8 @@ public sealed class CryptomatteHashContractTests {
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs"));
 		Assert.That(socket, Does.Contain("Strategy A pack was not C=6"));
+		Assert.That(socket, Does.Contain("ReadObjectAndPackC6(file, normalizeId, false"));
+		Assert.That(socket, Does.Contain("skipped a camera EXR"));
 		Assert.That(socket, Does.Contain("C=6 npy did not round-trip"));
 		Assert.That(socket, Does.Contain("L is locked to 3"));
 		Assert.That(socket, Does.Contain("must be true or false"));

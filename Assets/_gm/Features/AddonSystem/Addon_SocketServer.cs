@@ -682,9 +682,14 @@ namespace spz {
 				CryptomattePushObjectIdsListing(accum, 0, paths.Length);
 				yield return CoCryptomatteBudgeted(paths.Length, 0f, 1f, p => {
 					JObject packErr = CryptomattePackOneListPath(paths[p], accum, idNormalize == "uint32_to_unit", saveNpy, npyPrefix, debugPreview);
-					if (packErr == null)
-						CryptomattePushObjectIdsListing(accum, p + 1, paths.Length);
-					return packErr;
+					if (packErr != null) {
+						if (p == paths.Length - 1 && accum.cameras.Count == 0)
+							return packErr;
+						accum.Warn(packErr["error"]?.ToString() ?? "skipped a camera EXR");
+						return null;
+					}
+					CryptomattePushObjectIdsListing(accum, p + 1, paths.Length);
+					return null;
 				}, r => stepErr = r);
 				if (stepErr != null) {
 					done(stepErr);
@@ -1870,6 +1875,7 @@ namespace spz {
 			public readonly JArray npyPaths = new JArray();
 			public readonly JArray exrFiles = new JArray();
 			public readonly JArray camIx = new JArray();
+			public readonly List<string> warnings = new List<string>();
 			public CryptomatteExrWriter.ManifestRead first;
 			public bool verified;
 			public string npyPath = "";
@@ -1880,11 +1886,18 @@ namespace spz {
 			public int idsSum;
 			public int exrCount;
 
+			public void Warn(string text) {
+				if (string.IsNullOrEmpty(text) || warnings.Contains(text)) return;
+				warnings.Add(text);
+			}
+
 			public JObject Finish(string idNormalize) {
-				if (!verified)
+				if (exrCount <= 0)
 					return new JObject { ["success"] = false, ["error"] = "EXR write produced no .exr files", ["files"] = arr };
+				if (!verified)
+					Warn("EXR was written but its object manifest did not read back");
 				if (c6Shape == null)
-					return new JObject { ["success"] = false, ["error"] = "EXR was written but Strategy A C=6 pack failed", ["files"] = arr };
+					Warn("EXR was written but Strategy A C=6 pack failed");
 				CryptomatteCapture.Discard();
 				var written = new JObject {
 					["success"] = true,
@@ -1894,8 +1907,8 @@ namespace spz {
 					["camera_count"] = exrCount,
 					["view_camera_indices"] = camIx,
 					["npy_paths"] = npyPaths,
-					["object_name"] = first.FirstName,
-					["id_hex"] = first.FirstHex,
+					["object_name"] = first.FirstName ?? "",
+					["id_hex"] = first.FirstHex ?? "",
 					["manifest_count"] = first.NameCount,
 					["layer_count"] = first.Layers == null ? 0 : first.Layers.Length,
 					["rank_count"] = first.RankCount,
@@ -1904,10 +1917,12 @@ namespace spz {
 					["preview_path"] = CryptomatteCapture.LastPreviewPath ?? "",
 					["leftover_id_count"] = leftoverSum,
 					["id_normalize"] = idNormalize,
-					["c6_shape"] = c6Shape,
+					["c6_shape"] = c6Shape ?? new JArray(),
 					["cov0_sum"] = cov0,
 					["npy_path"] = npyPath,
 				};
+				for (int w = 0; w < warnings.Count; w++)
+					AppendCryptomatteWarning(written, warnings[w]);
 				if (!string.IsNullOrEmpty(CryptomatteCapture.LastError)) {
 					AppendCryptomatteWarning(written, CryptomatteCapture.LastError);
 					CryptomatteCapture.ClearLastError();
@@ -1921,6 +1936,7 @@ namespace spz {
 			public readonly JArray names = new JArray();
 			public readonly HashSet<string> seenNames = new HashSet<string>();
 			public readonly JArray npyPaths = new JArray();
+			public readonly List<string> warnings = new List<string>();
 			public string npyPath = "";
 			public string previewPath = "";
 			public JArray c6Shape;
@@ -1930,8 +1946,13 @@ namespace spz {
 			public int idsIn;
 			public string firstPath = "";
 
+			public void Warn(string text) {
+				if (string.IsNullOrEmpty(text) || warnings.Contains(text)) return;
+				warnings.Add(text);
+			}
+
 			public JObject Finish(string idNormalize, bool debugPreview) {
-				return new JObject {
+				var listed = new JObject {
 					["success"] = true,
 					["layer_mode"] = "object",
 					["L"] = 3,
@@ -1950,6 +1971,9 @@ namespace spz {
 					["c6_shape"] = c6Shape ?? new JArray(),
 					["cov0_sum"] = cov0,
 				};
+				for (int w = 0; w < warnings.Count; w++)
+					AppendCryptomatteWarning(listed, warnings[w]);
+				return listed;
 			}
 		}
 
@@ -2021,40 +2045,51 @@ namespace spz {
 			s.exrCount++;
 			CryptomatteExrWriter.ManifestRead read;
 			CryptomatteExrWriter.CryptoC6 c6;
-			CryptomatteExrWriter.ReadObjectAndPackC6(file, normalizeId, out read, out c6);
+			try {
+				CryptomatteExrWriter.ReadObjectAndPackC6(file, normalizeId, false, out read, out c6);
+			} catch (Exception packEx) {
+				s.Warn("EXR was written but its object manifest did not read back");
+				s.Warn(packEx.Message);
+				return null;
+			}
 			if (read.NameCount <= 0)
-				return new JObject { ["success"] = false, ["error"] = "EXR was written but its object manifest did not read back", ["files"] = s.arr };
+				s.Warn("EXR was written but its object manifest did not read back");
+			else {
+				if (!s.verified) s.first = read;
+				s.verified = true;
+			}
 			if (!read.PixelsDecoded)
-				return new JObject { ["success"] = false, ["error"] = "EXR was written but CoCo-style pixel decode failed", ["files"] = s.arr };
+				s.Warn("EXR was written but CoCo-style pixel decode failed");
 			if (read.IdsFoundInPixels <= 0 && read.UniqueIdCount <= 0)
-				return new JObject { ["success"] = false, ["error"] = "EXR was written but no object ids were in the pixels", ["files"] = s.arr };
+				s.Warn("EXR was written but no object ids were in the pixels");
 			if (read.IdsFoundInPixels <= 0)
 				CryptomatteCapture.NoteManifestPixelMismatch();
 			string sidecar = Path.ChangeExtension(file, ".json");
 			if (!File.Exists(sidecar) || !File.ReadAllText(sidecar).Contains("\"coverage\":\"hard\""))
-				return new JObject { ["success"] = false, ["error"] = "EXR was written without a hard-coverage sidecar", ["files"] = s.arr };
-			if (c6.Channels != 6 || c6.Chw == null || c6.Chw.Length != 6 * c6.Height * c6.Width)
-				return new JObject { ["success"] = false, ["error"] = "EXR was written but Strategy A pack was not C=6", ["files"] = s.arr };
-			if (!s.verified) s.first = read;
-			s.verified = true;
+				s.Warn("EXR was written without a hard-coverage sidecar");
+			bool packed = c6.Channels == 6 && c6.Chw != null && c6.Chw.Length == 6 * c6.Height * c6.Width;
+			if (!packed)
+				s.Warn("EXR was written but Strategy A pack was not C=6");
 			s.leftoverSum += read.LeftoverIdCount;
 			s.uniqueSum += read.UniqueIdCount;
 			s.idsSum += read.IdsFoundInPixels;
-			if (s.c6Shape == null) {
+			if (packed && s.c6Shape == null) {
 				s.c6Shape = new JArray { c6.Channels, c6.Height, c6.Width };
 				s.cov0 = c6.Cov0Sum;
 			}
-			if (saveNpy) {
+			if (packed && saveNpy && c6.Cov0Sum > 0f) {
 				string npy = CryptomatteExrWriter.NpyPathBesideExr(file, npyPrefix);
 				CryptomatteExrWriter.WriteNpyCHW(npy, c6.Chw, c6.Channels, c6.Height, c6.Width);
 				CryptomatteExrWriter.CryptoC6 round = CryptomatteExrWriter.ReadNpyCHW(npy);
 				if (round.Channels != 6 || round.Chw == null || round.Chw.Length != c6.Chw.Length)
-					return new JObject { ["success"] = false, ["error"] = "C=6 npy did not round-trip", ["files"] = s.arr };
-				if (Math.Abs(round.Cov0Sum - c6.Cov0Sum) > 0.001f)
-					return new JObject { ["success"] = false, ["error"] = "C=6 npy coverage rank0 does not match the EXR pack", ["files"] = s.arr };
-				s.arr.Add(npy);
-				s.npyPaths.Add(npy);
-				if (string.IsNullOrEmpty(s.npyPath)) s.npyPath = npy;
+					s.Warn("C=6 npy did not round-trip");
+				else if (Math.Abs(round.Cov0Sum - c6.Cov0Sum) > 0.001f)
+					s.Warn("C=6 npy coverage rank0 does not match the EXR pack");
+				else {
+					s.arr.Add(npy);
+					s.npyPaths.Add(npy);
+					if (string.IsNullOrEmpty(s.npyPath)) s.npyPath = npy;
+				}
 			}
 			return null;
 		}
@@ -2238,7 +2273,12 @@ namespace spz {
 				bool normalizeId = idNormalize == "uint32_to_unit";
 				for (int p = 0; p < paths.Length; p++) {
 					JObject packErr = CryptomattePackOneListPath(paths[p], accum, normalizeId, saveNpy, npyPrefix, debugPreview);
-					if (packErr != null) return packErr;
+					if (packErr != null) {
+						if (p == paths.Length - 1 && accum.cameras.Count == 0)
+							return packErr;
+						accum.Warn(packErr["error"]?.ToString() ?? "skipped a camera EXR");
+						continue;
+					}
 				}
 				return accum.Finish(idNormalize, debugPreview);
 			} catch (Exception ex) {

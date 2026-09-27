@@ -601,30 +601,25 @@ namespace spz {
 		}
 
 		public static string[] WrittenExrFilesStillOnDisk() {
-			var found = new List<string>();
+			string seed = null;
 			for (int i = 0; i < _lastWrittenExrs.Count; i++) {
 				string p = _lastWrittenExrs[i];
-				if (!string.IsNullOrEmpty(p) && File.Exists(p) && p.EndsWith(".exr", StringComparison.OrdinalIgnoreCase))
-					found.Add(p);
-			}
-			if (found.Count == 0) {
-				string last = _lastWrittenExr;
-				if (!string.IsNullOrEmpty(last) && File.Exists(last)) {
-					string dir = Path.GetDirectoryName(last);
-					if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir)) {
-						string[] glob = GlobCamExrs(dir);
-						if (glob.Length > 0) {
-							found.Clear();
-							found.AddRange(glob);
-						}
-						if (found.Count == 0) found.Add(last);
-					} else {
-						found.Add(last);
-					}
+				if (!string.IsNullOrEmpty(p) && File.Exists(p) && p.EndsWith(".exr", StringComparison.OrdinalIgnoreCase)) {
+					seed = p;
+					break;
 				}
 			}
-			found.Sort((a, b) => ViewCameraIndexFromExrPath(a).CompareTo(ViewCameraIndexFromExrPath(b)));
-			return found.ToArray();
+			if (string.IsNullOrEmpty(seed) && !string.IsNullOrEmpty(_lastWrittenExr) && File.Exists(_lastWrittenExr))
+				seed = _lastWrittenExr;
+			if (!string.IsNullOrEmpty(seed)) {
+				string dir = Path.GetDirectoryName(seed);
+				if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir)) {
+					string[] glob = GlobCamExrs(dir);
+					if (glob.Length > 0) return glob;
+				}
+				return new[] { seed };
+			}
+			return Array.Empty<string>();
 		}
 
 		public static string[] ResolveExrFiles(string requested) {
