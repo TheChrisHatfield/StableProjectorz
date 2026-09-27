@@ -21,10 +21,11 @@ Shader "Hidden/SPZ/CryptomatteId" {
 			float _CryptoId;
 			float _CryptoMat;
 			float _CryptoAsset;
+			float4x4 _CryptoVP;
 			struct v2f { float4 pos : SV_POSITION; };
 			v2f vert(appdata_base v) {
 				v2f o;
-				o.pos = UnityObjectToClipPos(v.vertex);
+				o.pos = mul(_CryptoVP, mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1.0)));
 				return o;
 			}
 			float4 frag(v2f i) : SV_Target {

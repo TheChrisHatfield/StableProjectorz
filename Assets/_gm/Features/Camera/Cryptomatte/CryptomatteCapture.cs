@@ -172,11 +172,19 @@ namespace spz {
 
 		static void CompactMattesByViewCamera() {
 			int n = _notes.Count;
-			if (n <= 1 || n != _mattes.Count || n != _beauties.Count) return;
+			if (n <= 0 || n != _mattes.Count || n != _beauties.Count) return;
 			var last = new SortedDictionary<int, int>();
 			for (int i = 0; i < n; i++)
 				last[_notes[i].viewCameraIndex] = i;
-			if (last.Count == n) return;
+			bool already = last.Count == n;
+			if (already) {
+				int expect = 0;
+				foreach (var kv in last) {
+					if (kv.Value != expect) { already = false; break; }
+					expect++;
+				}
+			}
+			if (already) return;
 			var keepNotes = new List<CameraNote>();
 			var keepMattes = new List<RenderTexture>();
 			var keepBeauties = new List<RenderTexture>();
@@ -279,8 +287,9 @@ namespace spz {
 				int mask = depthCamera.cullingMask;
 				int? cam = ManifestCameraToken(viewCameraIndex);
 				Renderer[] renderers = ModelRenderers();
+				Matrix4x4 clip = GL.GetGPUProjectionMatrix(depthCamera.projectionMatrix, true) * depthCamera.worldToCameraMatrix;
 				int drawn = 0;
-				drawn += DrawRenderers(mat, mask, cam, keys, materialKeys, assetKeys, renderers);
+				drawn += DrawRenderers(mat, mask, cam, keys, materialKeys, assetKeys, renderers, clip);
 				if (drawn <= 0) {
 					_skippedEmpty++;
 				} else {
@@ -652,8 +661,9 @@ namespace spz {
 			return trimmed;
 		}
 
-		static int DrawRenderers(Material mat, int mask, int? cam, List<string> keys, List<string> materialKeys, List<string> assetKeys, Renderer[] renderers) {
+		static int DrawRenderers(Material mat, int mask, int? cam, List<string> keys, List<string> materialKeys, List<string> assetKeys, Renderer[] renderers, Matrix4x4 clip) {
 			if (renderers == null) return 0;
+			mat.SetMatrix("_CryptoVP", clip);
 			int viewLayer = LayerMask.GetMask("Geometry", "Default", "Geometry Hidden");
 			if (viewLayer == 0) viewLayer = mask;
 			int drawn = 0;

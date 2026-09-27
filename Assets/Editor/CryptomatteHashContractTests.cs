@@ -177,7 +177,7 @@ public sealed class CryptomatteHashContractTests {
 		string shader = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "Resources", "CryptomatteId.shader"));
-		Assert.That(shader, Does.Contain("UnityObjectToClipPos"));
+		Assert.That(shader, Does.Contain("_CryptoVP"));
 		Assert.That(shader, Does.Not.Contain("UNITY_MATRIX_MVP"));
 		Assert.That(shader, Does.Not.Contain("UNITY_MATRIX_VP"));
 		Assert.That(shader, Does.Not.Contain("Upgrade NOTE"));
@@ -232,6 +232,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("GetComponent<SD_3D_Mesh>()"));
 		Assert.That(capture, Does.Contain("UniqueObjectKey"));
 		Assert.That(capture, Does.Contain("while (keys.Contains(key))"));
+		Assert.That(capture, Does.Contain("SetMatrix(\"_CryptoVP\""));
 		Assert.That(capture, Does.Contain("CompactMattesByViewCamera"));
 		Assert.That(capture, Does.Contain("if (!drew) continue"));
 		Assert.That(capture, Does.Contain("CaptureViewCameraSlots"));
