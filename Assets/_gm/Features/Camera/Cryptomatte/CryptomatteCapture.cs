@@ -160,6 +160,7 @@ namespace spz {
 			if (!last) return;
 			_arm = false;
 			ClearSlicedArm();
+			CompactMattesByViewCamera();
 			if (!_replacedThisLoop && string.IsNullOrEmpty(_lastError))
 				_lastError = "Depth cameras did not draw a cryptomatte";
 		}
@@ -167,6 +168,37 @@ namespace spz {
 		public static void Discard() {
 			ReleaseMattes();
 			_notes.Clear();
+		}
+
+		static void CompactMattesByViewCamera() {
+			int n = _notes.Count;
+			if (n <= 1 || n != _mattes.Count || n != _beauties.Count) return;
+			var last = new SortedDictionary<int, int>();
+			for (int i = 0; i < n; i++)
+				last[_notes[i].viewCameraIndex] = i;
+			if (last.Count == n) return;
+			var keepNotes = new List<CameraNote>();
+			var keepMattes = new List<RenderTexture>();
+			var keepBeauties = new List<RenderTexture>();
+			var keepIdx = new HashSet<int>(last.Values);
+			for (int i = 0; i < n; i++) {
+				if (!keepIdx.Contains(i)) {
+					ReleaseRt(_mattes[i]);
+					ReleaseRt(_beauties[i]);
+				}
+			}
+			foreach (var kv in last) {
+				int i = kv.Value;
+				keepNotes.Add(_notes[i]);
+				keepMattes.Add(_mattes[i]);
+				keepBeauties.Add(_beauties[i]);
+			}
+			_notes.Clear();
+			_notes.AddRange(keepNotes);
+			_mattes.Clear();
+			_mattes.AddRange(keepMattes);
+			_beauties.Clear();
+			_beauties.AddRange(keepBeauties);
 		}
 
 		public static void AbortArm() {
@@ -360,6 +392,7 @@ namespace spz {
 		}
 
 		static void PrepareWriteExrs(string directory, out string dir, out List<string> paths) {
+			CompactMattesByViewCamera();
 			dir = ResolveDirectory(directory);
 			if (_mattes.Count == 0) throw new InvalidOperationException("No cryptomatte capture to write");
 			if (_notes.Count != _mattes.Count) throw new InvalidOperationException("cryptomatte capture notes do not match the mattes");
@@ -624,7 +657,6 @@ namespace spz {
 			int viewLayer = LayerMask.GetMask("Geometry", "Default", "Geometry Hidden");
 			if (viewLayer == 0) viewLayer = mask;
 			int drawn = 0;
-			for (int pass = 0; pass < 2; pass++) {
 			for (int i = 0; i < renderers.Length; i++) {
 				Renderer renderer = renderers[i];
 				if (renderer == null) continue;
@@ -633,16 +665,9 @@ namespace spz {
 				if (renderer.GetComponentInParent<Canvas>() != null) continue;
 				if (renderer.GetComponentInParent<CameraOrbit_ClickPivot>() != null) continue;
 				bool inDepth = (mask & (1 << renderer.gameObject.layer)) != 0;
-				bool visible = inDepth && renderer.enabled && renderer.gameObject.activeInHierarchy;
-				if (pass == 0 && !visible) continue;
-				if (pass == 1 && visible) continue;
-				Mesh mesh = null;
-				Matrix4x4 matrix = renderer.localToWorldMatrix;
-				bool baked = false;
-				if (visible) {
-					if (!TryMesh(renderer, out mesh, out matrix)) continue;
-					baked = renderer is SkinnedMeshRenderer;
-				}
+				if (!inDepth || !renderer.enabled || !renderer.gameObject.activeInHierarchy) continue;
+				if (!TryMesh(renderer, out Mesh mesh, out Matrix4x4 matrix)) continue;
+				bool baked = renderer is SkinnedMeshRenderer;
 				string meshName = MeshName(renderer, mesh);
 				if (string.IsNullOrEmpty(meshName)) {
 					if (baked) UnityEngine.Object.DestroyImmediate(mesh);
@@ -651,12 +676,6 @@ namespace spz {
 				string key = UniqueObjectKey(keys, meshName, cam, renderer);
 				string materialKey = CryptomatteHash.ManifestKey(MaterialName(renderer), cam);
 				string assetKey = CryptomatteHash.ManifestKey(AssetName(renderer), cam);
-				if (!visible) {
-					if (!keys.Contains(key)) keys.Add(key);
-					if (!materialKeys.Contains(materialKey)) materialKeys.Add(materialKey);
-					if (!assetKeys.Contains(assetKey)) assetKeys.Add(assetKey);
-					continue;
-				}
 				mat.SetFloat("_CryptoId", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(key)));
 				mat.SetFloat("_CryptoMat", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(materialKey)));
 				mat.SetFloat("_CryptoAsset", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(assetKey)));
@@ -675,7 +694,6 @@ namespace spz {
 				if (!keys.Contains(key)) keys.Add(key);
 				if (!materialKeys.Contains(materialKey)) materialKeys.Add(materialKey);
 				if (!assetKeys.Contains(assetKey)) assetKeys.Add(assetKey);
-			}
 			}
 			return drawn;
 		}

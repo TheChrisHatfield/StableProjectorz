@@ -35,6 +35,10 @@ namespace spz {
 	            _camera.targetTexture = null;//don't render into tex, we'll paste rendered depth in separate blit.
 
 	            View_UserCamera vcam = _view_camera_inParent;
+	            if (vcam == null) {
+		            prevParams.RestoreCam(_camera);
+		            return;
+	            }
 
 	            //For linear depth, all the cameras must have the same near and far planes. Use those during the start:
 	            renderCam( depthCam_RT_R32_linear, _nearPlane_forLinearDepth, _farPlane_forLinearDepth,  ensureLinearDepth:true );
