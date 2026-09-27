@@ -92,6 +92,8 @@ namespace spz {
 	    }
 
 	    public void OnUpdateParams(){
+	        if (_view_camera_inParent == null || _view_camera_inParent.myCamera == null || _camera == null)
+		        return;
 	        Camera vcam = _view_camera_inParent.myCamera;
 	        _camera.fieldOfView = vcam.fieldOfView;
 	        _camera.orthographic = vcam.orthographic;

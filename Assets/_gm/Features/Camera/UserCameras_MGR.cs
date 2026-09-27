@@ -616,9 +616,9 @@ namespace spz {
 	        _viewCameras.ForEach(v => {
 		        if (v == null) { return; }
 		        v.OnUpdateParams();
-		        v.depthCam.OnUpdateParams();
-		        v.contentCam.OnUpdateParams();
-		        v.vertexColorsCam.OnUpdateParams();
+		        if (v.depthCam != null) v.depthCam.OnUpdateParams();
+		        if (v.contentCam != null) v.contentCam.OnUpdateParams();
+		        if (v.vertexColorsCam != null) v.vertexColorsCam.OnUpdateParams();
 	        });
 	    }
 

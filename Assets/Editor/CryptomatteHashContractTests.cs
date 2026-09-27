@@ -248,6 +248,7 @@ public sealed class CryptomatteHashContractTests {
 			"Assets", "_gm", "Features", "Camera", "Depth", "Depth_UserCamera.cs"));
 		Assert.That(depthCam, Does.Contain("OrbitCaptureHidesExtraViews"));
 		Assert.That(depthCam, Does.Contain("_view_camera_inParent != null"));
+		Assert.That(depthCam, Does.Contain("_view_camera_inParent.myCamera == null"));
 		Assert.That(capture, Does.Contain("GetGPUProjectionMatrix"));
 		Assert.That(capture, Does.Contain("PopCaptureViewCameras"));
 		Assert.That(socket, Does.Contain("FocusArmSliceCamera(slice[0])"));
@@ -262,6 +263,10 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("_mattes.Count >= MaxCameras"));
 		Assert.That(capture, Does.Contain("LastArmedSlotCount"));
 		Assert.That(socket, Does.Contain("only reached"));
+		Assert.That(socket, Does.Not.Contain("return CryptomatteArmFail(\"Cryptomatte only reached"));
+		Assert.That(socket, Does.Contain("static JObject CryptomatteArmResult"));
+		Assert.That(socket, Does.Contain("CryptomatteWriteResult"));
+		Assert.That(socket, Does.Contain("CryptomatteListIdsResult"));
 		Assert.That(socket, Does.Contain("cameraParams?.Invoke()"));
 		Assert.That(capture, Does.Not.Contain("FindObjectsOfType<Camera>"));
 		Assert.That(socket, Does.Contain("TryPushCaptureViewCameras"));
@@ -366,6 +371,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(sdBody, Does.Contain("NoteUnreachableSlot"));
 		Assert.That(sdBody, Does.Contain("r32_linear == null || r32_contrast == null"));
 		Assert.That(sdBody, Does.Contain("vcam.depthCam == null"));
+		Assert.That(depthLoop, Does.Contain("if (v.depthCam != null) v.depthCam.OnUpdateParams()"));
 		Assert.That(depthLoop, Does.Contain("int liveOk = 0"));
 		Assert.That(depthLoop, Does.Contain("ToggleViewCamera(ix, false, doCallback: false)"));
 		Assert.That(sdBody.IndexOf("r32_linear == null", System.StringComparison.Ordinal), Is.LessThan(

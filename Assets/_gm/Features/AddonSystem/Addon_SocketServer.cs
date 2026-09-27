@@ -586,6 +586,7 @@ namespace spz {
 					if (slice != null && slice.Length > 0)
 						CryptomatteCapture.FocusArmSliceCamera(slice[0]);
 					yield return null;
+					Update_callbacks_MGR.cameraParams?.Invoke();
 					float dt = Time.unscaledDeltaTime;
 					if (dt <= 1e-4f) dt = 1f / 60f;
 					sched.BeginRestoreTick(dt);
@@ -1641,12 +1642,8 @@ namespace spz {
 
 		static JObject CryptomatteArmValidateNotes() {
 			int slotHint = CryptomatteCapture.LastArmedSlotCount;
-			int reached = CryptomatteCapture.Notes.Count
-				+ CryptomatteCapture.SkippedEmptyCameras;
 			if (CryptomatteCapture.Notes.Count == 0 && CryptomatteCapture.UnreachableViewCameras > 0)
 				return CryptomatteArmFail("Cryptomatte could not reach " + CryptomatteCapture.UnreachableViewCameras + " of " + slotHint + " view cameras");
-			if (slotHint > 1 && reached < slotHint)
-				return CryptomatteArmFail("Cryptomatte only reached " + reached + " of " + slotHint + " view cameras");
 			if (CryptomatteCapture.Notes.Count == 0) {
 				string err = string.IsNullOrEmpty(CryptomatteCapture.LastError)
 					? (CryptomatteCapture.SkippedEmptyCameras > 0
@@ -1672,6 +1669,7 @@ namespace spz {
 					int[] slice = CryptomatteCapture.ArmedViewCameraSlots();
 					if (slice != null && slice.Length > 0)
 						CryptomatteCapture.FocusArmSliceCamera(slice[0]);
+					Update_callbacks_MGR.cameraParams?.Invoke();
 					CryptomatteCapture.InvokeArmedDepth();
 				}
 			} catch (Exception ex) {
@@ -1718,21 +1716,30 @@ namespace spz {
 				AppendCryptomatteWarning(result, "Skipped " + CryptomatteCapture.SkippedEmptyCameras + " view camera(s) with no visible meshes");
 			if (CryptomatteCapture.UnreachableViewCameras > 0)
 				AppendCryptomatteWarning(result, "Cryptomatte could not reach " + CryptomatteCapture.UnreachableViewCameras + " of " + CryptomatteCapture.LastArmedSlotCount + " view cameras");
+			int reached = CryptomatteCapture.Notes.Count + CryptomatteCapture.SkippedEmptyCameras;
+			if (CryptomatteCapture.LastArmedSlotCount > 1 && reached < CryptomatteCapture.LastArmedSlotCount)
+				AppendCryptomatteWarning(result, "Cryptomatte only reached " + reached + " of " + CryptomatteCapture.LastArmedSlotCount + " view cameras");
 			MaybeSetPackedCameraWarning(result, CryptomatteCapture.Notes.Count);
 			return result;
 		}
 
 		static JObject CryptomatteArmResult() {
-			JObject depthErr = CryptomatteArmRunDepth();
-			if (depthErr != null) return depthErr;
-			string previewPath = "";
-			string previewError = "";
+			if (!CryptomatteCapture.TryBeginPackJob())
+				return new JObject { ["success"] = false, ["error"] = "Cryptomatte pack is already running" };
 			try {
-				previewPath = CryptomatteCapture.WritePreviewPng(Path.Combine(Application.persistentDataPath, "Cryptomatte"));
-			} catch (Exception previewEx) {
-				previewError = previewEx.Message;
+				JObject depthErr = CryptomatteArmRunDepth();
+				if (depthErr != null) return depthErr;
+				string previewPath = "";
+				string previewError = "";
+				try {
+					previewPath = CryptomatteCapture.WritePreviewPng(Path.Combine(Application.persistentDataPath, "Cryptomatte"));
+				} catch (Exception previewEx) {
+					previewError = previewEx.Message;
+				}
+				return CryptomatteArmBuildSuccess(previewPath, previewError);
+			} finally {
+				CryptomatteCapture.EndPackJob();
 			}
-			return CryptomatteArmBuildSuccess(previewPath, previewError);
 		}
 
 		static JObject CryptomatteIdResult(JObject @params) {
@@ -2114,6 +2121,9 @@ namespace spz {
 		}
 
 		static JObject CryptomatteWriteResult(JObject @params) {
+			if (!CryptomatteCapture.TryBeginPackJob())
+				return new JObject { ["success"] = false, ["error"] = "Cryptomatte pack is already running" };
+			try {
 			if (!CryptomatteWriteTryBegin(@params, out string directory, out bool saveNpy, out string npyPrefix, out string idNormalize, out JObject error))
 				return error;
 			try {
@@ -2131,6 +2141,9 @@ namespace spz {
 				return accum.Finish(idNormalize);
 			} catch (Exception ex) {
 				return new JObject { ["success"] = false, ["error"] = ex.Message };
+			}
+			} finally {
+				CryptomatteCapture.EndPackJob();
 			}
 		}
 
@@ -2195,6 +2208,9 @@ namespace spz {
 		}
 
 		static JObject CryptomatteListIdsResult(JObject @params) {
+			if (!CryptomatteCapture.TryBeginPackJob())
+				return new JObject { ["success"] = false, ["error"] = "Cryptomatte pack is already running" };
+			try {
 			if (!CryptomatteListTryBegin(@params, out string[] paths, out bool debugPreview, out bool saveNpy, out string npyPrefix, out string idNormalize, out JObject error))
 				return error;
 			try {
@@ -2207,6 +2223,9 @@ namespace spz {
 				return accum.Finish(idNormalize, debugPreview);
 			} catch (Exception ex) {
 				return new JObject { ["success"] = false, ["error"] = ex.Message };
+			}
+			} finally {
+				CryptomatteCapture.EndPackJob();
 			}
 		}
 
