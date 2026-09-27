@@ -25,6 +25,7 @@ namespace spz {
 		}
 
 		public const int MaxCameras = 6;
+		public const string ArmStickyMsg = "Capturing cryptomatte...";
 		public const string WriteStickyMsg = "Writing cryptomatte EXR...";
 		public const string ListStickyMsg = "Listing cryptomatte object IDs...";
 

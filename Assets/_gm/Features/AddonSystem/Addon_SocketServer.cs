@@ -471,7 +471,8 @@ namespace spz {
 		/// </summary>
 		public static bool DefersResponseUntilCryptomattePackIdle(string method) {
 			return string.Equals(method, "spz.cmd.cryptomatte_write", StringComparison.Ordinal)
-				|| string.Equals(method, "spz.cmd.cryptomatte_list_ids", StringComparison.Ordinal);
+				|| string.Equals(method, "spz.cmd.cryptomatte_list_ids", StringComparison.Ordinal)
+				|| string.Equals(method, "spz.cmd.cryptomatte_arm", StringComparison.Ordinal);
 		}
 
 		void BeginCommandAndRespondWhenCryptomattePackIdle(string id, string method, JObject @params) {
@@ -492,9 +493,13 @@ namespace spz {
 
 		IEnumerator CoCryptomattePackJob(string method, JObject @params, Action<JObject> onDone) {
 			JObject boxed = null;
-			IEnumerator inner = string.Equals(method, "spz.cmd.cryptomatte_write", StringComparison.Ordinal)
-				? CoCryptomatteWrite(@params, r => boxed = r)
-				: CoCryptomatteListIds(@params, r => boxed = r);
+			IEnumerator inner;
+			if (string.Equals(method, "spz.cmd.cryptomatte_write", StringComparison.Ordinal))
+				inner = CoCryptomatteWrite(@params, r => boxed = r);
+			else if (string.Equals(method, "spz.cmd.cryptomatte_list_ids", StringComparison.Ordinal))
+				inner = CoCryptomatteListIds(@params, r => boxed = r);
+			else
+				inner = CoCryptomatteArm(r => boxed = r);
 			while (true) {
 				bool moved;
 				try {
@@ -549,6 +554,36 @@ namespace spz {
 				yield return null;
 			}
 			done(null);
+		}
+
+		IEnumerator CoCryptomatteArm(Action<JObject> done) {
+			if (!CryptomatteCapture.TryBeginPackJob()) {
+				done(new JObject { ["success"] = false, ["error"] = "Cryptomatte pack is already running" });
+				yield break;
+			}
+			string sticky = CryptomatteCapture.ArmStickyMsg;
+			CryptomatteCapture.ShowPackSticky(sticky);
+			try {
+				yield return null;
+				JObject depthErr = CryptomatteArmRunDepth();
+				if (depthErr != null) {
+					done(depthErr);
+					yield break;
+				}
+				yield return null;
+				string previewPath = "";
+				string previewError = "";
+				try {
+					previewPath = CryptomatteCapture.WritePreviewPng(Path.Combine(Application.persistentDataPath, "Cryptomatte"));
+				} catch (Exception previewEx) {
+					previewError = previewEx.Message;
+				}
+				yield return null;
+				done(CryptomatteArmBuildSuccess(previewPath, previewError));
+			} finally {
+				CryptomatteCapture.StopPackSticky(sticky);
+				CryptomatteCapture.EndPackJob();
+			}
 		}
 
 		IEnumerator CoCryptomatteWrite(JObject @params, Action<JObject> done) {
@@ -1526,7 +1561,7 @@ namespace spz {
 				AppendCryptomatteWarning(result, "Packed " + packed + " of " + active + " view cameras (max " + CryptomatteCapture.MaxCameras + ")");
 		}
 
-		static JObject CryptomatteArmResult() {
+		static JObject CryptomatteArmRunDepth() {
 			if (Update_callbacks_MGR.content_depthRender == null)
 				return new JObject { ["success"] = false, ["error"] = "Depth cameras are not ready" };
 			object lockOwner = typeof(CryptomatteCapture);
@@ -1562,13 +1597,10 @@ namespace spz {
 					: CryptomatteCapture.LastError;
 				return CryptomatteArmFail(err);
 			}
-			string previewPath = "";
-			string previewError = "";
-			try {
-				previewPath = CryptomatteCapture.WritePreviewPng(Path.Combine(Application.persistentDataPath, "Cryptomatte"));
-			} catch (Exception previewEx) {
-				previewError = previewEx.Message;
-			}
+			return null;
+		}
+
+		static JObject CryptomatteArmBuildSuccess(string previewPath, string previewError) {
 			var names = new JArray();
 			var seenNames = new HashSet<string>();
 			var notes = CryptomatteCapture.Notes;
@@ -1588,7 +1620,7 @@ namespace spz {
 				["armed"] = false,
 				["camera_count"] = CryptomatteCapture.Notes.Count,
 				["view_camera_indices"] = slotArr,
-				["preview_path"] = previewPath,
+				["preview_path"] = previewPath ?? "",
 				["object_name"] = names.Count > 0 ? names[0].ToString() : "",
 				["object_names"] = names,
 			};
@@ -1602,6 +1634,19 @@ namespace spz {
 				AppendCryptomatteWarning(result, "Skipped " + CryptomatteCapture.SkippedEmptyCameras + " view camera(s) with no visible meshes");
 			MaybeSetPackedCameraWarning(result, CryptomatteCapture.Notes.Count);
 			return result;
+		}
+
+		static JObject CryptomatteArmResult() {
+			JObject depthErr = CryptomatteArmRunDepth();
+			if (depthErr != null) return depthErr;
+			string previewPath = "";
+			string previewError = "";
+			try {
+				previewPath = CryptomatteCapture.WritePreviewPng(Path.Combine(Application.persistentDataPath, "Cryptomatte"));
+			} catch (Exception previewEx) {
+				previewError = previewEx.Message;
+			}
+			return CryptomatteArmBuildSuccess(previewPath, previewError);
 		}
 
 		static JObject CryptomatteIdResult(JObject @params) {

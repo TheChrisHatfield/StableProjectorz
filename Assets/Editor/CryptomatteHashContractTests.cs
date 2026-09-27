@@ -98,7 +98,8 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("inner.MoveNext()"));
 		Assert.That(socket, Does.Contain("files == null"));
 		Assert.That(socket, Does.Contain("maxSlices = 1"));
-		Assert.That(socket, Does.Contain("CryptomattePushObjectIdsListing"));
+		Assert.That(socket, Does.Contain("CoCryptomatteArm"));
+		Assert.That(socket, Does.Contain("CryptomatteArmRunDepth"));
 		Assert.That(socket, Does.Contain("TrySetTextInputByLabel"));
 		string addonUiSrc = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
@@ -293,6 +294,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("RestoreBudgetPolicy.Thompson"));
 		Assert.That(capture, Does.Contain("TryBeginPackJob"));
 		Assert.That(capture, Does.Contain("Writing cryptomatte EXR..."));
+		Assert.That(capture, Does.Contain("Capturing cryptomatte..."));
 		Assert.That(capture, Does.Contain("Listing cryptomatte object IDs..."));
 		Assert.That(capture, Does.Contain("ShowStickyMsg"));
 		Assert.That(capture, Does.Contain("ReportProgress"));
