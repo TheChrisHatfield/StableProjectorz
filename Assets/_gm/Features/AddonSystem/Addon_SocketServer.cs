@@ -563,6 +563,9 @@ namespace spz {
 			}
 			string sticky = CryptomatteCapture.ArmStickyMsg;
 			CryptomatteCapture.ShowPackSticky(sticky);
+			int restoreView = UserCameras_MGR.instance != null
+				? UserCameras_MGR.instance.CurrentViewCameraIndex
+				: -1;
 			try {
 				yield return null;
 				JObject prepErr = CryptomatteArmPrepareKeepLock();
@@ -579,6 +582,10 @@ namespace spz {
 					n);
 				for (int s = 0; s < n; s++) {
 					CryptomatteCapture.SetArmSlice(s);
+					int[] slice = CryptomatteCapture.ArmedViewCameraSlots();
+					if (slice != null && slice.Length > 0)
+						CryptomatteCapture.FocusArmSliceCamera(slice[0]);
+					yield return null;
 					float dt = Time.unscaledDeltaTime;
 					if (dt <= 1e-4f) dt = 1f / 60f;
 					sched.BeginRestoreTick(dt);
@@ -611,6 +618,8 @@ namespace spz {
 				done(CryptomatteArmBuildSuccess(previewPath, previewError));
 			} finally {
 				CryptomatteArmReleaseLock();
+				if (restoreView >= 0)
+					UserCameras_MGR.instance?.TrySetCurrentViewCameraIndex(restoreView);
 				CryptomatteCapture.StopPackSticky(sticky);
 				CryptomatteCapture.EndPackJob();
 			}

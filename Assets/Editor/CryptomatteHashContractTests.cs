@@ -101,6 +101,8 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("CryptomatteArmPrepareKeepLock"));
 		Assert.That(socket, Does.Contain("BeginSlicedArm"));
 		Assert.That(socket, Does.Contain("SetArmSlice"));
+		Assert.That(socket, Does.Contain("FocusArmSliceCamera"));
+		Assert.That(socket, Does.Contain("TrySetCurrentViewCameraIndex(restoreView)"));
 		Assert.That(socket, Does.Contain("TrySetTextInputByLabel"));
 		string addonUiSrc = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
@@ -169,8 +171,9 @@ public sealed class CryptomatteHashContractTests {
 		string shader = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "Resources", "CryptomatteId.shader"));
-		Assert.That(shader, Does.Contain("UNITY_MATRIX_VP"));
+		Assert.That(shader, Does.Contain("UnityObjectToClipPos"));
 		Assert.That(shader, Does.Not.Contain("UNITY_MATRIX_MVP"));
+		Assert.That(shader, Does.Not.Contain("UNITY_MATRIX_VP"));
 		Assert.That(shader, Does.Not.Contain("Upgrade NOTE"));
 		string capture = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
@@ -231,7 +234,12 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("WantedNumViewCameras"));
 		Assert.That(capture, Does.Contain("CaptureNumViewCameras"));
 		Assert.That(capture, Does.Contain("IsHoldingViewCameras"));
-		Assert.That(capture, Does.Contain("FocusArmSliceCamera"));
+		Assert.That(capture, Does.Contain("PreviewEdgePx"));
+		Assert.That(capture, Does.Contain("AlignDepthCameraToViewSlot"));
+		Assert.That(capture, Does.Contain("GetGPUProjectionMatrix"));
+		Assert.That(capture, Does.Contain("PopCaptureViewCameras"));
+		Assert.That(socket, Does.Contain("FocusArmSliceCamera(slice[0])"));
+		Assert.That(socket, Does.Contain("yield return null"));
 		Assert.That(capture, Does.Contain("OrbitCaptureHidesExtraViews"));
 		Assert.That(capture, Does.Contain("new Vector2(0.5f, 0.5f)"));
 		Assert.That(capture, Does.Contain("povInfos"));
@@ -274,7 +282,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(addon, Does.Contain("if _panel is None"));
 		Assert.That(socket, Does.Contain("No cryptomatte captured yet"));
 		Assert.That(capture, Does.Contain("shader.isSupported"));
-		Assert.That(capture, Does.Contain("int srcY = srcH - 1 - (y * srcH / dstH)"));
+		Assert.That(capture, Does.Contain("int srcY = y * srcH / dstH"));
 		string writer = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "CryptomatteExrWriter.cs"));
@@ -313,7 +321,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("Type an object name"));
 		Assert.That(socket, Does.Contain("id_normalize must be uint32_to_unit or raw_float"));
 		Assert.That(capture, Does.Contain("ResolveExrFile"));
-		Assert.That(capture, Does.Contain("int srcY = srcH - 1 - (y * srcH / dstH)"));
+		Assert.That(capture, Does.Contain("int srcY = y * srcH / dstH"));
 		Assert.That(capture, Does.Not.Contain("_lastPreviewPath = null"));
 		Assert.That(writer, Does.Contain("NamesInPixels"));
 		Assert.That(addon, Does.Contain("result.get(\"warning\")"));
