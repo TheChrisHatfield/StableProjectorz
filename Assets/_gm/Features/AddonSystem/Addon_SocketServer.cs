@@ -674,6 +674,49 @@ namespace spz {
 			catch { error = "Invalid " + key + " (number)"; return false; }
 		}
 
+		static bool TryReadNamedUShort(JObject @params, string key, out ushort value, out string error) {
+			value = 0;
+			error = null;
+			if (@params == null || !@params.TryGetValue(key, out JToken tok) || tok == null || tok.Type == JTokenType.Null) {
+				error = "Missing " + key + " (number)";
+				return false;
+			}
+			try { value = tok.ToObject<ushort>(); return true; }
+			catch { error = "Invalid " + key + " (number)"; return false; }
+		}
+
+		static bool TryReadNamedString(JObject @params, string key, out string value, out string error) {
+			value = null;
+			error = null;
+			if (@params == null || !@params.TryGetValue(key, out JToken tok) || tok == null || tok.Type == JTokenType.Null) {
+				error = "Missing " + key + " (string)";
+				return false;
+			}
+			value = tok.Type == JTokenType.String ? tok.Value<string>() : tok.ToString();
+			return true;
+		}
+
+		static bool TryReadVec3(JObject obj, out Vector3 value, out string error) {
+			value = default;
+			if (!TryReadNamedFloat(obj, "x", out float vx, out error)
+			    || !TryReadNamedFloat(obj, "y", out float vy, out error)
+			    || !TryReadNamedFloat(obj, "z", out float vz, out error))
+				return false;
+			value = new Vector3(vx, vy, vz);
+			return true;
+		}
+
+		static bool TryReadQuat(JObject obj, out Quaternion value, out string error) {
+			value = default;
+			if (!TryReadNamedFloat(obj, "x", out float qx, out error)
+			    || !TryReadNamedFloat(obj, "y", out float qy, out error)
+			    || !TryReadNamedFloat(obj, "z", out float qz, out error)
+			    || !TryReadNamedFloat(obj, "w", out float qw, out error))
+				return false;
+			value = new Quaternion(qx, qy, qz, qw);
+			return true;
+		}
+
 		/// <summary>
 		/// Executes a command on the main thread
 		/// </summary>
@@ -2116,12 +2159,18 @@ namespace spz {
 					}
 
 					case "spz.cmd.select_mesh":
-						ushort meshId = @params["mesh_id"]?.ToObject<ushort>() ?? 0;
+						if (!TryReadNamedUShort(@params, "mesh_id", out ushort meshId, out string selErr)) {
+							result["error"] = selErr;
+							break;
+						}
 						result["success"] = fastPath.SelectMesh(meshId);
 						break;
 						
 					case "spz.cmd.deselect_mesh":
-						meshId = @params["mesh_id"]?.ToObject<ushort>() ?? 0;
+						if (!TryReadNamedUShort(@params, "mesh_id", out meshId, out string deselErr)) {
+							result["error"] = deselErr;
+							break;
+						}
 						result["success"] = fastPath.DeselectMesh(meshId);
 						break;
 						
@@ -2147,32 +2196,44 @@ namespace spz {
 						break;
 						
 					case "spz.cmd.set_mesh_pos":
-						meshId = @params["mesh_id"]?.ToObject<ushort>() ?? 0;
-						x = @params["x"]?.ToObject<float>() ?? 0f;
-						y = @params["y"]?.ToObject<float>() ?? 0f;
-						z = @params["z"]?.ToObject<float>() ?? 0f;
+						if (!TryReadNamedUShort(@params, "mesh_id", out meshId, out string meshPosErr)
+						    || !TryReadNamedFloat(@params, "x", out x, out meshPosErr)
+						    || !TryReadNamedFloat(@params, "y", out y, out meshPosErr)
+						    || !TryReadNamedFloat(@params, "z", out z, out meshPosErr)) {
+							result["error"] = meshPosErr;
+							break;
+						}
 						result["success"] = fastPath.SetMeshPosition(meshId, x, y, z);
 						break;
 						
 					case "spz.cmd.set_mesh_rot":
-						meshId = @params["mesh_id"]?.ToObject<ushort>() ?? 0;
-						x = @params["x"]?.ToObject<float>() ?? 0f;
-						y = @params["y"]?.ToObject<float>() ?? 0f;
-						z = @params["z"]?.ToObject<float>() ?? 0f;
-						w = @params["w"]?.ToObject<float>() ?? 1f;
+						if (!TryReadNamedUShort(@params, "mesh_id", out meshId, out string meshRotErr)
+						    || !TryReadNamedFloat(@params, "x", out x, out meshRotErr)
+						    || !TryReadNamedFloat(@params, "y", out y, out meshRotErr)
+						    || !TryReadNamedFloat(@params, "z", out z, out meshRotErr)
+						    || !TryReadNamedFloat(@params, "w", out w, out meshRotErr)) {
+							result["error"] = meshRotErr;
+							break;
+						}
 						result["success"] = fastPath.SetMeshRotation(meshId, x, y, z, w);
 						break;
 						
 					case "spz.cmd.set_mesh_scale":
-						meshId = @params["mesh_id"]?.ToObject<ushort>() ?? 0;
-						x = @params["x"]?.ToObject<float>() ?? 1f;
-						y = @params["y"]?.ToObject<float>() ?? 1f;
-						z = @params["z"]?.ToObject<float>() ?? 1f;
+						if (!TryReadNamedUShort(@params, "mesh_id", out meshId, out string meshScaleErr)
+						    || !TryReadNamedFloat(@params, "x", out x, out meshScaleErr)
+						    || !TryReadNamedFloat(@params, "y", out y, out meshScaleErr)
+						    || !TryReadNamedFloat(@params, "z", out z, out meshScaleErr)) {
+							result["error"] = meshScaleErr;
+							break;
+						}
 						result["success"] = fastPath.SetMeshScale(meshId, x, y, z);
 						break;
 						
 					case "spz.cmd.set_mesh_visibility":
-						meshId = @params["mesh_id"]?.ToObject<ushort>() ?? 0;
+						if (!TryReadNamedUShort(@params, "mesh_id", out meshId, out string visIdErr)) {
+							result["error"] = visIdErr;
+							break;
+						}
 						JToken visTok = @params?["visible"];
 						if (visTok == null) {
 							result["success"] = false;
@@ -2307,7 +2368,10 @@ namespace spz {
 						break;
 						
 					case "spz.cmd.set_positive_prompt":
-						string prompt = @params["prompt"]?.ToString() ?? "";
+						if (!TryReadNamedString(@params, "prompt", out string prompt, out string posPromptErr)) {
+							result["error"] = posPromptErr;
+							break;
+						}
 						result["success"] = fastPath.SetPositivePrompt(prompt);
 						break;
 						
@@ -2322,12 +2386,18 @@ namespace spz {
 						break;
 						
 					case "spz.cmd.set_negative_prompt":
-						prompt = @params["prompt"]?.ToString() ?? "";
+						if (!TryReadNamedString(@params, "prompt", out prompt, out string negPromptErr)) {
+							result["error"] = negPromptErr;
+							break;
+						}
 						result["success"] = fastPath.SetNegativePrompt(prompt);
 						break;
 						
 					case "spz.cmd.trigger_texture_generation":
-						bool isBG = @params["is_background"]?.ToObject<bool>() ?? false;
+						if (!TryReadNamedBool(@params, "is_background", out bool isBG, out string bgErr)) {
+							result["error"] = bgErr;
+							break;
+						}
 						result["success"] = fastPath.TriggerTextureGeneration(isBG);
 						break;
 						
@@ -2501,7 +2571,10 @@ namespace spz {
 						break;
 						
 					case "spz.cmd.set_workflow_mode":
-						string modeStr = @params["mode"]?.ToString() ?? "";
+						if (!TryReadNamedString(@params, "mode", out string modeStr, out string modeErr)) {
+							result["error"] = modeErr;
+							break;
+						}
 						result["success"] = fastPath.SetWorkflowMode(modeStr);
 						break;
 						
@@ -2530,10 +2603,13 @@ namespace spz {
 							result["error"] = "invalid is_top (boolean)";
 							break;
 						}
-						float r = @params["r"]?.ToObject<float>() ?? 0f;
-						float g = @params["g"]?.ToObject<float>() ?? 0f;
-						float b = @params["b"]?.ToObject<float>() ?? 0f;
-						float a = @params["a"]?.ToObject<float>() ?? 1f;
+						if (!TryReadNamedFloat(@params, "r", out float r, out string skyErr)
+						    || !TryReadNamedFloat(@params, "g", out float g, out skyErr)
+						    || !TryReadNamedFloat(@params, "b", out float b, out skyErr)
+						    || !TryReadNamedFloat(@params, "a", out float a, out skyErr)) {
+							result["error"] = skyErr;
+							break;
+						}
 						result["success"] = fastPath.SetSkyboxColor(isTop, r, g, b, a);
 						break;
 						
@@ -2650,15 +2726,19 @@ namespace spz {
 							}
 							
 							foreach (var posItem in positionsJson) {
-								var posObj = posItem as JObject;
-								if (posObj != null) {
-									positionsList.Add(new Vector3(
-										posObj["x"]?.ToObject<float>() ?? 0f,
-										posObj["y"]?.ToObject<float>() ?? 0f,
-										posObj["z"]?.ToObject<float>() ?? 0f
-									));
+								if (posItem is not JObject posObj) {
+									result["error"] = "Invalid positions entry";
+									meshIdsList = null;
+									break;
 								}
+								if (!TryReadVec3(posObj, out Vector3 posV, out string batchPosErr)) {
+									result["error"] = batchPosErr;
+									meshIdsList = null;
+									break;
+								}
+								positionsList.Add(posV);
 							}
+							if (meshIdsList == null) break;
 							
 							int successCountPos = fastPath.SetMeshPositions(meshIdsList, positionsList);
 							result["success"] = successCountPos > 0;
@@ -2680,16 +2760,19 @@ namespace spz {
 							}
 							
 							foreach (var rotItem in rotationsJson) {
-								var rotObj = rotItem as JObject;
-								if (rotObj != null) {
-									rotationsList.Add(new Quaternion(
-										rotObj["x"]?.ToObject<float>() ?? 0f,
-										rotObj["y"]?.ToObject<float>() ?? 0f,
-										rotObj["z"]?.ToObject<float>() ?? 0f,
-										rotObj["w"]?.ToObject<float>() ?? 1f
-									));
+								if (rotItem is not JObject rotObj) {
+									result["error"] = "Invalid rotations entry";
+									meshIdsRot = null;
+									break;
 								}
+								if (!TryReadQuat(rotObj, out Quaternion rotQ, out string batchRotErr)) {
+									result["error"] = batchRotErr;
+									meshIdsRot = null;
+									break;
+								}
+								rotationsList.Add(rotQ);
 							}
+							if (meshIdsRot == null) break;
 							
 							int successCountRot = fastPath.SetMeshRotations(meshIdsRot, rotationsList);
 							result["success"] = successCountRot > 0;
@@ -2711,15 +2794,19 @@ namespace spz {
 							}
 							
 							foreach (var scaleItem in scalesJson) {
-								var scaleObj = scaleItem as JObject;
-								if (scaleObj != null) {
-									scalesList.Add(new Vector3(
-										scaleObj["x"]?.ToObject<float>() ?? 1f,
-										scaleObj["y"]?.ToObject<float>() ?? 1f,
-										scaleObj["z"]?.ToObject<float>() ?? 1f
-									));
+								if (scaleItem is not JObject scaleObj) {
+									result["error"] = "Invalid scales entry";
+									meshIdsScale = null;
+									break;
 								}
+								if (!TryReadVec3(scaleObj, out Vector3 scaleV, out string batchScaleErr)) {
+									result["error"] = batchScaleErr;
+									meshIdsScale = null;
+									break;
+								}
+								scalesList.Add(scaleV);
 							}
+							if (meshIdsScale == null) break;
 							
 							int successCountScale = fastPath.SetMeshScales(meshIdsScale, scalesList);
 							result["success"] = successCountScale > 0;
@@ -2775,18 +2862,24 @@ namespace spz {
 						
 					case "spz.cmd.set_projection_camera_pos":
 						camIdx = @params["camera_index"]?.ToObject<int>() ?? 0;
-						x = @params["x"]?.ToObject<float>() ?? 0f;
-						y = @params["y"]?.ToObject<float>() ?? 0f;
-						z = @params["z"]?.ToObject<float>() ?? 0f;
+						if (!TryReadNamedFloat(@params, "x", out x, out string projPosErr)
+						    || !TryReadNamedFloat(@params, "y", out y, out projPosErr)
+						    || !TryReadNamedFloat(@params, "z", out z, out projPosErr)) {
+							result["error"] = projPosErr;
+							break;
+						}
 						result["success"] = fastPath.SetProjectionCameraPosition(camIdx, x, y, z);
 						break;
 						
 					case "spz.cmd.set_projection_camera_rot":
 						camIdx = @params["camera_index"]?.ToObject<int>() ?? 0;
-						x = @params["x"]?.ToObject<float>() ?? 0f;
-						y = @params["y"]?.ToObject<float>() ?? 0f;
-						z = @params["z"]?.ToObject<float>() ?? 0f;
-						w = @params["w"]?.ToObject<float>() ?? 1f;
+						if (!TryReadNamedFloat(@params, "x", out x, out string projRotErr)
+						    || !TryReadNamedFloat(@params, "y", out y, out projRotErr)
+						    || !TryReadNamedFloat(@params, "z", out z, out projRotErr)
+						    || !TryReadNamedFloat(@params, "w", out w, out projRotErr)) {
+							result["error"] = projRotErr;
+							break;
+						}
 						result["success"] = fastPath.SetProjectionCameraRotation(camIdx, x, y, z, w);
 						break;
 						
