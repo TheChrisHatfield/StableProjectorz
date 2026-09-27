@@ -85,7 +85,8 @@ namespace spz {
 
 	        Vector2 center = new Vector2(0.5f, 0.5f);
 	        bool cryptoFullFrame = CryptomatteCapture.IsArmed || CryptomatteCapture.IsHoldingViewCameras;
-	        if (!cryptoFullFrame && !UserCameras_MGR.OrbitCaptureHidesExtraViews && _view_camera_inParent != null)
+	        // Quiet view only hides extra cameras on the viewport. Depth capture still uses each preset column.
+	        if (!cryptoFullFrame && _view_camera_inParent != null)
 		        center = _view_camera_inParent._projectionMat_center;
 	        CameraTools.ShiftViewportCenter_ofProjMat(_camera, center);
 	    }

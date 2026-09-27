@@ -462,12 +462,12 @@ namespace spz {
 			}
 			CamerasMGR_PinsZone_UI.instance?.StopPinLayoutLerp();
 			CamerasMGR_PinsZone_UI.instance?.ReleasePinMeshLocks();
-			// Keep the preset columns on screen. Hiding the extras and forcing one center
-			// stacked every angle on top of the current camera.
+			// Poses and column centers stay on the cameras for capture.
+			// The viewport shows only the current camera, centered, so the user sees one figure.
 			UserCameras_MGR.OrbitPresetArmed = true;
-			UserCameras_MGR.OrbitCaptureHidesExtraViews = false;
+			UserCameras_MGR.OrbitCaptureHidesExtraViews = true;
 			mgr.SyncOrbitCaptureCameraEnabled();
-			CamerasMGR_PinsZone_UI.instance?.SetOrbitPinsHidden(false);
+			CamerasMGR_PinsZone_UI.instance?.SetOrbitPinsHidden(true);
 			UserCameras_MGR._Act_OnFovChanged?.Invoke(sharedFov);
 			for (int i = 0; i < slotCount; i++) {
 				var vc = mgr.GetViewCamera(i);
