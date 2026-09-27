@@ -1328,7 +1328,7 @@ namespace spz {
 		}
 
 		static JObject CryptomatteIdResult(JObject @params) {
-			string cryptoName = @params?["name"]?.ToString() ?? "";
+			string cryptoName = (@params?["name"]?.ToString() ?? "").Trim();
 			int? requestedCam = null;
 			JToken camToken = @params?["camera_index"];
 			if (camToken != null && camToken.Type != JTokenType.Null)
@@ -1388,7 +1388,10 @@ namespace spz {
 		}
 
 		static JObject CryptomatteWriteResult(JObject @params) {
-			string directory = @params?["directory"]?.ToString();
+			string directory = null;
+			JToken dirTok = @params?["directory"];
+			if (dirTok != null && dirTok.Type == JTokenType.String)
+				directory = dirTok.Value<string>();
 			try {
 				string[] files = CryptomatteCapture.WriteExrs(directory);
 				var arr = new JArray();
@@ -1407,6 +1410,9 @@ namespace spz {
 						return new JObject { ["success"] = false, ["error"] = "EXR was written but no object ids were in the pixels", ["files"] = arr };
 					if (!read.HasCombined)
 						return new JObject { ["success"] = false, ["error"] = "EXR was written without ViewLayer.Combined", ["files"] = arr };
+					string sidecar = Path.ChangeExtension(files[i], ".json");
+					if (!File.Exists(sidecar) || !File.ReadAllText(sidecar).Contains("\"coverage\":\"hard\""))
+						return new JObject { ["success"] = false, ["error"] = "EXR was written without a hard-coverage sidecar", ["files"] = arr };
 					if (!verified) first = read;
 					verified = true;
 				}

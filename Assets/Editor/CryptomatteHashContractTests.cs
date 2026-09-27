@@ -187,7 +187,11 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("EXR folder must stay under Cryptomatte"));
 		Assert.That(capture, Does.Contain("RenderTexture.active = prev"));
 		Assert.That(capture, Does.Contain("Path.ChangeExtension(file, \".json\")"));
-		Assert.That(addon, Does.Contain("len(exrs)"));
+		Assert.That(capture, Does.Contain("raw.Length % count != 0"));
+		Assert.That(capture, Does.Contain("readback size did not match"));
+		Assert.That(socket, Does.Contain("hard-coverage sidecar"));
+		Assert.That(socket, Does.Contain("dirTok.Type == JTokenType.String"));
+		Assert.That(socket, Does.Contain("(@params?[\"name\"]?.ToString() ?? \"\").Trim()"));
 		Assert.That(capture, Does.Contain("SkippedEmptyCameras"));
 		Assert.That(capture, Does.Contain("viewCameraIndex < 0"));
 		Assert.That(socket, Does.Contain("AppendCryptomatteWarning"));
@@ -228,7 +232,8 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(read.IdsFoundInPixels, Is.EqualTo(1));
 		Assert.That(read.HasCombined, Is.True);
 		Assert.That(read.RankCount, Is.EqualTo(3));
-		Assert.That(read.Layers.Length, Is.EqualTo(3));
+		string side = File.ReadAllText(Path.ChangeExtension(path, ".json"));
+		Assert.That(side, Does.Contain("\"coverage\":\"hard\""));
 	}
 
 	[Test]

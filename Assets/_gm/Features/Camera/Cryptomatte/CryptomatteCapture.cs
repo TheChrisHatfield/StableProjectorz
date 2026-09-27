@@ -222,6 +222,7 @@ namespace spz {
 			int dstW = Mathf.Min(512, srcW);
 			int dstH = Mathf.Max(1, srcH * dstW / srcW);
 			var preview = new Texture2D(dstW, dstH, TextureFormat.RGB24, false);
+			try {
 			var colors = new Color32[dstW * dstH];
 			for (int y = 0; y < dstH; y++) {
 				int srcY = y * srcH / dstH;
@@ -241,9 +242,11 @@ namespace spz {
 			preview.Apply(false, false);
 			string path = Path.Combine(directory, "cryptomatte_preview.png");
 			File.WriteAllBytes(path, preview.EncodeToPNG());
-			UnityEngine.Object.DestroyImmediate(preview);
 			_lastPreviewPath = path;
 			return path;
+			} finally {
+				UnityEngine.Object.DestroyImmediate(preview);
+			}
 		}
 
 		public static string[] WriteExrs(string directory) {
@@ -304,7 +307,7 @@ namespace spz {
 
 		static int PixelStride(byte[] raw, int width, int height) {
 			int count = width * height;
-			if (raw == null || count <= 0)
+			if (raw == null || count <= 0 || raw.Length < count * 16 || raw.Length % count != 0)
 				throw new InvalidOperationException("cryptomatte readback was not float RGBA");
 			int stride = raw.Length / count;
 			if (stride < 16)
@@ -435,6 +438,8 @@ namespace spz {
 		}
 
 		static byte[] ReadMatteBytes(RenderTexture matte, int width, int height) {
+			if (matte == null || matte.width != width || matte.height != height)
+				throw new InvalidOperationException("cryptomatte readback size did not match the capture");
 			var tex = new Texture2D(width, height, TextureFormat.RGBAFloat, false, true);
 			RenderTexture prev = RenderTexture.active;
 			try {
@@ -555,9 +560,12 @@ namespace spz {
 		static string WriteBeautyPng(string directory, CameraNote note, float[] combined) {
 			int srcW = note.width;
 			int srcH = note.height;
+			if (combined == null || combined.Length != srcW * srcH * 4)
+				throw new InvalidOperationException("cryptomatte beauty buffer size");
 			int dstW = srcW;
 			int dstH = srcH;
 			var preview = new Texture2D(dstW, dstH, TextureFormat.RGB24, false);
+			try {
 			var colors = new Color32[dstW * dstH];
 			for (int y = 0; y < dstH; y++) {
 				int srcY = srcH - 1 - y;
@@ -573,8 +581,10 @@ namespace spz {
 			preview.Apply(false, false);
 			string path = Path.Combine(directory, "cryptomatte_cam" + note.viewCameraIndex.ToString() + ".png");
 			File.WriteAllBytes(path, preview.EncodeToPNG());
-			UnityEngine.Object.DestroyImmediate(preview);
 			return path;
+			} finally {
+				UnityEngine.Object.DestroyImmediate(preview);
+			}
 		}
 
 		static Vector2 ProjectionCenter(int viewCameraIndex) {
