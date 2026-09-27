@@ -87,7 +87,7 @@ namespace spz {
 	    // Visualize the mask from the camera's vision.
 	    // The result is the silhuette, of the inpaint-color-mask that was applied to objects.
 	    public void RenderScreenMask( RenderUdims objectUV_brushedColorRGBA ){
-	        Alloc_ScreenMaskRT_maybe();
+	        if (!Alloc_ScreenMaskRT_maybe()) return;
 
 	        var helper = new HelperArg();
 	        try {
@@ -203,7 +203,8 @@ namespace spz {
 	        int dilationTexels = kernelRadius * iterations;
 	        int dilationNum = Mathf.RoundToInt(dilationTexels*blurStepSize01);
 
-	        if (WorkflowRibbon_UI.instance.currentMode() != WorkflowRibbon_CurrMode.Inpaint_NoColor){
+	        if (WorkflowRibbon_UI.instance == null
+	            || WorkflowRibbon_UI.instance.currentMode() != WorkflowRibbon_CurrMode.Inpaint_NoColor){
 	            // Feels too much, so dividing by 1.5. This keeps dilation tighter yet doesn't allow blur to creep "inwards" :)
 	            // Probably it works just for the current 'INPAINT_MASK_MAX_PX_SIZE'.
 	            dilationNum = Mathf.RoundToInt(dilationNum/1.5f); 
@@ -214,16 +215,19 @@ namespace spz {
 
 	    void Blur_the_WholeMask(HelperArg helper, int blurNumIters, int blurKernelHalfSize){
 	        if(blurNumIters <= 0){ return; }
+	        var opts = SD_WorkflowOptionsRibbon_UI.instance;
+	        var blur = BlurTextures_MGR.instance;
+	        if (opts == null || blur == null || helper == null || helper.mask == null) return;
   
 	        var blurArg = new BlurTextures_MGR.BlurTextureArg( helper.mask, null, 
 	                                                           blurBoxHalfSize_1_to_12:blurKernelHalfSize,
-	                                                           SD_WorkflowOptionsRibbon_UI.instance.maskBlur_StepLength01 );
+	                                                           opts.maskBlur_StepLength01 );
 	        blurArg.blurByChannel = BlurByChannel.R;
 	        float blurStepAplification = 0;//don't use it, else our 'dilateNumTexels' would probably have to change.
 	        blurArg.farSteps_amplification01 = blurStepAplification;
                
 	        for(int i=0; i<blurNumIters; i++){
-	            BlurTextures_MGR.instance.Blur_texture(blurArg);
+	            blur.Blur_texture(blurArg);
 	        }
 	    }
 
@@ -246,19 +250,24 @@ namespace spz {
 
 
 	    void Equip_Obj_Material( RenderUdims objectUV_brushedColorRGBA ){
-	        Material mat; 
-	        mat = _uvWhereEmpty_to_screen_mat;
+	        var renderer = Objects_Renderer_MGR.instance;
+	        Material mat = _uvWhereEmpty_to_screen_mat;
+	        if (renderer == null || mat == null) return;
 	        RenderUdims.SetNumUdims(objectUV_brushedColorRGBA, mat);
-	        RenderUdims accumTex =  Objects_Renderer_MGR.instance.accumulationTextures_ref();
+	        RenderUdims accumTex =  renderer.accumulationTextures_ref();
 	        mat.SetTexture("_AccumulatedArt_Tex", accumTex?.texArray );
 	            TextureTools_SPZ.SetKeyword_Material(mat, "EXTRA_WHERE_NORMALS_OK", false);
            
-	        Objects_Renderer_MGR.instance.EquipMaterial_on_ALL( mat );
+	        renderer.EquipMaterial_on_ALL( mat );
 	    }
 
 
-	    void Alloc_ScreenMaskRT_maybe(){
-	        RenderTexture content = UserCameras_MGR.instance.camTextures._contentCam_RT_ref;
+	    bool Alloc_ScreenMaskRT_maybe(){
+	        var cams = UserCameras_MGR.instance;
+	        RenderTexture content = cams != null && cams.camTextures != null
+	            ? cams.camTextures._contentCam_RT_ref
+	            : null;
+	        if (content == null) return false;
 	        Vector2 newSize  = Calc_NewMask_Size(content.width, content.height);
 	        int neededWidth  = Mathf.RoundToInt(newSize.x);
 	        int neededHeight = Mathf.RoundToInt(newSize.y);
@@ -283,6 +292,7 @@ namespace spz {
 	            _screenMaskRT_skipAntiEdge = new RenderTexture(desc);
 	            _screenMaskRT_skipAntiEdge.filterMode = FilterMode.Point;
 	        }
+	        return true;
 	    }
 
 
