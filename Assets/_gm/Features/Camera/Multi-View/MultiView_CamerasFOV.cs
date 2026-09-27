@@ -45,10 +45,14 @@ namespace spz {
 	    }
 
 	    void OnCameraPlacements_Restored(GenData2D genData){
-	        if (genData.povInfos.numEnabled==0){ return; }
-	        float fov =  genData.povInfos.get_Nth_active_pov(0).camera_fov;
-	        _camera_FOV_slider.SetSliderValue(fov, invokeCallback:false);
-	        _cam_FOV_numberText.text = Mathf.RoundToInt(fov).ToString();
+	        if (genData == null || genData.povInfos == null || genData.povInfos.numEnabled==0){ return; }
+	        CameraPovInfo active = genData.povInfos.get_Nth_active_pov(0);
+	        if (active == null) return;
+	        float fov = active.camera_fov;
+	        if (_camera_FOV_slider != null)
+	            _camera_FOV_slider.SetSliderValue(fov, invokeCallback:false);
+	        if (_cam_FOV_numberText != null)
+	            _cam_FOV_numberText.text = Mathf.RoundToInt(fov).ToString();
 	    }
 
 	    void Awake(){

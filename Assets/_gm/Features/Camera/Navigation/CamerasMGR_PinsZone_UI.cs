@@ -43,7 +43,15 @@ namespace spz {
 	    // Index = view-camera index. Cleared on deselect / pin drag / Order Pins.
 	    SD_3D_Mesh[] _pinLockedToMesh;
 
-	    int NumVisiblePins(){ return _cameraPins.Count(p=>p.gameObject.activeInHierarchy); }
+	    int NumVisiblePins(){
+	        if (_cameraPins == null) return 0;
+	        int n = 0;
+	        for (int i = 0; i < _cameraPins.Count; i++) {
+	            var p = _cameraPins[i];
+	            if (p != null && p.activeInHierarchy) n++;
+	        }
+	        return n;
+	    }
 
 	    /// <summary>True while a camera pin's digit is locked to a selected mesh center.</summary>
 	    public bool IsPinLockedToMesh(int cameraIndex) {
@@ -290,6 +298,8 @@ namespace spz {
 	    }
 
 	    void OnCameraPlacements_Restored(GenData2D genData){
+	        if (genData == null || genData.povInfos == null || genData.povInfos.povs == null) return;
+	        if (_pinsDefaults == null) return;
 	        List<CameraPovInfo> povs = genData.povInfos.povs.ToList();//copy, just in case
 	        List<int> ixs_to_instantly = null;
 	        _pinsDefaults.Lerp_to_SpecificDestinations( povs, ixs_to_instantly);
@@ -297,7 +307,14 @@ namespace spz {
 
 
 	    void OnEditMode_Started(MultiView_StartEditMode_Args args){
-	        _cameraPins.ForEach( p=>p.transform.SetParent(_editMode_disabledGO, worldPositionStays:true) );
+	        if (_cameraPins != null && _editMode_disabledGO != null) {
+	            for (int i = 0; i < _cameraPins.Count; i++) {
+	                var p = _cameraPins[i];
+	                if (p != null)
+	                    p.transform.SetParent(_editMode_disabledGO, worldPositionStays:true);
+	            }
+	        }
+	        if (UserCameras_MGR.instance == null) return;
 
 	        List<CameraPovInfo> newPovInfos =  UserCameras_MGR.instance.get_viewCams_PovInfos();
 	        // we might have received OnStartEditMode() callback before Cameras_MGR.
@@ -309,12 +326,18 @@ namespace spz {
 	        }
 
 	        //just one entry active, so will center it on the screen:
-	        _pinsDefaults.OnOrderPinsButton(newPovInfos);
+	        if (_pinsDefaults != null)
+	            _pinsDefaults.OnOrderPinsButton(newPovInfos);
 	    }
 
 
 	    void OnEditMode_Stopped( MultiView_StopEdit_Args howToRestore ){
-	        _cameraPins.ForEach( p=>p.transform.SetParent(_noEditMode_enabledGO, worldPositionStays:true) );
+	        if (_cameraPins == null || _noEditMode_enabledGO == null) return;
+	        for (int i = 0; i < _cameraPins.Count; i++) {
+	            var p = _cameraPins[i];
+	            if (p != null)
+	                p.transform.SetParent(_noEditMode_enabledGO, worldPositionStays:true);
+	        }
 	    }
 
 	    void OnApplicationFocus(bool focus){
@@ -346,11 +369,12 @@ namespace spz {
 
 	        bool canShowNumbers  =  hoverMainView  ||  _draggedPin != null;
 	             canShowNumbers &= (noUsual || isMMB);//show numbers when  inpainting only when user pans using MMB
-	        if (canShowNumbers){
-	            _cameraPins.ForEach(p=>{
-	                if (p == null) return;
+	        if (canShowNumbers && _cameraPins != null){
+	            for (int i = 0; i < _cameraPins.Count; i++) {
+	                var p = _cameraPins[i];
+	                if (p == null) continue;
 	                p.GetComponentInChildren<FadeOutUnlessPersist_UI>()?.FadeInThisFrame();
-	            });
+	            }
 	        }
 	    }
 
@@ -459,12 +483,13 @@ namespace spz {
 		        }
 	        }
 
+	        if (_cameraPins == null) return -1;
 	        float smallestDist = float.MaxValue;
 	        Vector2 cursorPos = KeyMousePenInput.cursorScreenPos();
 	        int nearestPinIx = -1;
 	        for(int i=0; i<_cameraPins.Count; ++i){
 	            GameObject pinGO = _cameraPins[i];
-	            if(pinGO.activeInHierarchy==false){ continue; }
+	            if(pinGO == null || pinGO.activeInHierarchy==false){ continue; }
 	            Vector2 pinPos = pinGO.transform.position;
 	            float dist =  Vector2.SqrMagnitude(cursorPos - pinPos);
 	            if(dist > smallestDist){ continue; }
