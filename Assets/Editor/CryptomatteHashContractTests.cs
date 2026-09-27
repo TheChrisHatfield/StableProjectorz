@@ -196,7 +196,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("mesh3d._sharedMesh"));
 		Assert.That(socket, Does.Contain("[\"warning\"]"));
 		Assert.That(socket, Does.Contain("MaybeSetPackedCameraWarning"));
-		Assert.That(capture, Does.Contain("LastWrittenExr"));
+		Assert.That(capture, Does.Contain("WritePreviewPng(directory)"));
 		Assert.That(capture, Does.Contain("directory = ResolveDirectory(directory)"));
 		Assert.That(addon, Does.Contain("CryptomatteSPZ-status"));
 		Assert.That(addon, Does.Contain("CryptomatteSPZ-id"));

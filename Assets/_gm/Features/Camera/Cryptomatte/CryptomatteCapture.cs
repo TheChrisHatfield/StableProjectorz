@@ -287,6 +287,10 @@ namespace spz {
 					paths.Add(sidecar);
 				paths.Add(WriteBeautyPng(directory, note, combined));
 			}
+			try {
+				paths.Add(WritePreviewPng(directory));
+			} catch {
+			}
 			return paths.ToArray();
 		}
 
