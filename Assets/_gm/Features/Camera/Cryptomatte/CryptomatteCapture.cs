@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 
 namespace spz {
@@ -16,6 +18,8 @@ namespace spz {
 			public int height;
 			public int meshCount;
 			public string[] manifestKeys;
+			public string[] materialKeys;
+			public string[] assetKeys;
 		}
 
 		static bool _arm;
@@ -34,11 +38,12 @@ namespace spz {
 			_lastError = null;
 		}
 
+		static bool _replacedThisLoop;
+
 		public static void BeginDepthLoop() {
 			if (!_arm) return;
 			_loopOpen = true;
-			_notes.Clear();
-			ReleaseMattes();
+			_replacedThisLoop = false;
 			_lastError = null;
 		}
 
@@ -61,6 +66,11 @@ namespace spz {
 				hideFlags = HideFlags.HideAndDontSave,
 			};
 			matte.Create();
+			if (!_replacedThisLoop) {
+				_notes.Clear();
+				ReleaseMattes();
+				_replacedThisLoop = true;
+			}
 			RenderTexture prev = RenderTexture.active;
 			var prevTarget = depthCamera.targetTexture;
 			depthCamera.targetTexture = matte;
@@ -72,6 +82,8 @@ namespace spz {
 			GL.LoadProjectionMatrix(depthCamera.projectionMatrix);
 			GL.modelview = depthCamera.worldToCameraMatrix;
 			var keys = new List<string>();
+			var materialKeys = new List<string>();
+			var assetKeys = new List<string>();
 			try {
 				int mask = depthCamera.cullingMask;
 				var renderers = Object.FindObjectsOfType<MeshRenderer>();
@@ -84,13 +96,18 @@ namespace spz {
 					string meshName = string.IsNullOrEmpty(filter.sharedMesh.name) ? renderer.gameObject.name : filter.sharedMesh.name;
 					if (string.IsNullOrEmpty(meshName)) continue;
 					string key = CryptomatteHash.ManifestKey(meshName, viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
-					uint bits = CryptomatteHash.Mm3HashFloatBits(key);
-					mat.SetFloat("_CryptoId", CryptomatteHash.BitsToFloat(bits));
+					string materialKey = CryptomatteHash.ManifestKey(MaterialName(renderer), viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
+					string assetKey = CryptomatteHash.ManifestKey(AssetName(renderer), viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
+					mat.SetFloat("_CryptoId", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(key)));
+					mat.SetFloat("_CryptoMat", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(materialKey)));
+					mat.SetFloat("_CryptoAsset", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(assetKey)));
 					if (!mat.SetPass(0)) continue;
 					Mesh mesh = filter.sharedMesh;
 					for (int s = 0; s < mesh.subMeshCount; s++)
 						Graphics.DrawMeshNow(mesh, renderer.localToWorldMatrix, s);
 					if (!keys.Contains(key)) keys.Add(key);
+					if (!materialKeys.Contains(materialKey)) materialKeys.Add(materialKey);
+					if (!assetKeys.Contains(assetKey)) assetKeys.Add(assetKey);
 				}
 			} finally {
 				GL.PopMatrix();
@@ -106,7 +123,57 @@ namespace spz {
 				height = height,
 				meshCount = keys.Count,
 				manifestKeys = keys.ToArray(),
+				materialKeys = materialKeys.ToArray(),
+				assetKeys = assetKeys.ToArray(),
 			});
+		}
+
+		public static string[] WriteExrs(string directory) {
+			if (_mattes.Count == 0) throw new InvalidOperationException("No cryptomatte capture to write");
+			Directory.CreateDirectory(directory);
+			var paths = new string[_mattes.Count];
+			for (int i = 0; i < _mattes.Count; i++) {
+				CameraNote note = _notes[i];
+				if (note.meshCount <= 0)
+					throw new InvalidOperationException("camera " + note.viewCameraIndex + " captured no meshes");
+				RenderTexture matte = _mattes[i];
+				var tex = new Texture2D(note.width, note.height, TextureFormat.RGBAFloat, false, true);
+				RenderTexture prev = RenderTexture.active;
+				RenderTexture.active = matte;
+				tex.ReadPixels(new Rect(0, 0, note.width, note.height), 0, 0, false);
+				tex.Apply(false, false);
+				RenderTexture.active = prev;
+				Color[] pixels = tex.GetPixels();
+				UnityEngine.Object.DestroyImmediate(tex);
+				var id = new float[pixels.Length];
+				var matId = new float[pixels.Length];
+				var assetId = new float[pixels.Length];
+				var cov = new float[pixels.Length];
+				for (int p = 0; p < pixels.Length; p++) {
+					id[p] = pixels[p].r;
+					matId[p] = pixels[p].g;
+					assetId[p] = pixels[p].b;
+					cov[p] = pixels[p].a;
+				}
+				string file = Path.Combine(directory, "cryptomatte_cam" + note.viewCameraIndex.ToString() + ".exr");
+				CryptomatteExrWriter.WriteObjectMatte(file, note.width, note.height, id, cov, note.manifestKeys, matId, assetId, note.materialKeys, note.assetKeys);
+				paths[i] = file;
+			}
+			ReleaseMattes();
+			_notes.Clear();
+			return paths;
+		}
+
+		static string MaterialName(MeshRenderer renderer) {
+			Material source = renderer.sharedMaterial;
+			if (source == null || string.IsNullOrEmpty(source.name)) return "(null)";
+			return source.name;
+		}
+
+		static string AssetName(MeshRenderer renderer) {
+			Transform root = renderer.transform.root;
+			if (root == null || string.IsNullOrEmpty(root.name)) return "(null)";
+			return root.name;
 		}
 
 		static void ReleaseMattes() {

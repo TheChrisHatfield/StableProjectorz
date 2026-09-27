@@ -90,6 +90,19 @@ def capture_status() -> None:
     )
 
 
+def write_exr() -> None:
+    try:
+        result = _rpc("spz.cmd.cryptomatte_write")
+    except Exception as exc:
+        _show(f"EXR write failed: {exc}")
+        return
+    if not result or not result.get("success"):
+        _show(str((result or {}).get("error") or "EXR write failed"))
+        return
+    files = result.get("files") or []
+    _show(files[0] if files else "EXR written")
+
+
 def preview_id() -> None:
     name = str(_panel_value("name", "") or "").strip()
     if not name:
@@ -128,6 +141,7 @@ def register() -> None:
     _panel.add_button("Preview Id", "preview_id")
     _panel.add_button("Arm Capture", "arm_capture")
     _panel.add_button("Capture Status", "capture_status")
+    _panel.add_button("Write EXR", "write_exr")
     print(f"[{ADDON_ID}] registered")
 
 

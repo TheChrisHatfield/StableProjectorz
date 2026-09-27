@@ -10,6 +10,8 @@ Shader "Hidden/SPZ/CryptomatteId" {
 			#pragma fragment frag
 			#include "UnityCG.cginc"
 			float _CryptoId;
+			float _CryptoMat;
+			float _CryptoAsset;
 			struct v2f { float4 pos : SV_POSITION; };
 			v2f vert(appdata_base v) {
 				v2f o;
@@ -17,7 +19,7 @@ Shader "Hidden/SPZ/CryptomatteId" {
 				return o;
 			}
 			float4 frag(v2f i) : SV_Target {
-				return float4(_CryptoId, 1, 0, 0);
+				return float4(_CryptoId, _CryptoMat, _CryptoAsset, 1);
 			}
 			ENDCG
 		}

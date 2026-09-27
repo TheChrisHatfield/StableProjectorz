@@ -43,6 +43,28 @@ public sealed class CryptomatteHashContractTests {
 	}
 
 	[Test]
+	public void ExrHeader_ContainsObjectLayerKey() {
+		string path = Path.Combine(Path.GetTempPath(), "spz_crypto_header.exr");
+		CryptomatteExrWriter.WriteObjectMatte(
+			path, 1, 1, new[] { 1f }, new[] { 1f }, new[] { "EYE_R" },
+			new[] { 1f }, new[] { 1f }, new[] { "Paint" }, new[] { "SET_1" });
+		byte[] bytes = File.ReadAllBytes(path);
+		string text = System.Text.Encoding.ASCII.GetString(bytes);
+		Assert.That(bytes[0], Is.EqualTo(0x76));
+		Assert.That(text, Does.Contain("cryptomatte/542cafa/name"));
+		Assert.That(text, Does.Contain("ViewLayer.CryptoObject00.r"));
+		Assert.That(text, Does.Contain("ViewLayer.CryptoMaterial00.r"));
+		Assert.That(text, Does.Contain("ViewLayer.CryptoAsset00.r"));
+		Assert.That(text, Does.Contain("f8dd0af3"));
+		string paint = CryptomatteHash.IdToHex(CryptomatteHash.Mm3HashFloatBits("Paint"));
+		Assert.That(text, Does.Contain(paint));
+		string side = File.ReadAllText(Path.ChangeExtension(path, ".json"));
+		Assert.That(side, Does.Contain("\"coverage\":\"hard\""));
+		CryptomatteExrWriter.ZipSelfCheck();
+		Assert.That(text, Does.Contain("compression"));
+	}
+
+	[Test]
 	public void AddonCommand_IsRegisteredOnTheSocket() {
 		string socket = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),

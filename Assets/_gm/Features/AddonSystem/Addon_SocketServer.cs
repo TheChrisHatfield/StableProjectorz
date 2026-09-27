@@ -704,6 +704,7 @@ namespace spz {
 				"spz.cmd.cryptomatte_id",
 				"spz.cmd.cryptomatte_arm",
 				"spz.cmd.cryptomatte_status",
+				"spz.cmd.cryptomatte_write",
 				"spz.cmd.get_controlnet_unit_count", "spz.cmd.get_controlnet_unit_enabled",
 				"spz.cmd.get_controlnet_unit_model", "spz.cmd.get_controlnet_unit_weight",
 				"spz.cmd.get_controlnet_unit_what_to_send", "spz.cmd.set_controlnet_unit_what_to_send",
@@ -1296,6 +1297,20 @@ namespace spz {
 			return result;
 		}
 
+		static JObject CryptomatteWriteResult(JObject @params) {
+			string directory = @params?["directory"]?.ToString();
+			if (string.IsNullOrWhiteSpace(directory))
+				directory = Path.Combine(Application.persistentDataPath, "Cryptomatte");
+			try {
+				string[] files = CryptomatteCapture.WriteExrs(directory);
+				var arr = new JArray();
+				for (int i = 0; i < files.Length; i++) arr.Add(files[i]);
+				return new JObject { ["success"] = true, ["files"] = arr };
+			} catch (Exception ex) {
+				return new JObject { ["success"] = false, ["error"] = ex.Message };
+			}
+		}
+
 		/// <summary>
 		/// Executes fast-path commands.
 		/// </summary>
@@ -1332,6 +1347,8 @@ namespace spz {
 			}
 			if (method == "spz.cmd.cryptomatte_status")
 				return CryptomatteStatusResult();
+			if (method == "spz.cmd.cryptomatte_write")
+				return CryptomatteWriteResult(@params);
 
 			if (FastPath_API.instance == null || !FastPath_API.instance.IsReady()) {
 				return new JObject { ["success"] = false, ["error"] = "FastPath_API not ready" };
