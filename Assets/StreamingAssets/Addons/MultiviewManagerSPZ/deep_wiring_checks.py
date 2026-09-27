@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import sys
 
 _ROOT = os.path.dirname(os.path.abspath(__file__))
 _INIT = os.path.join(_ROOT, "__init__.py")
@@ -13,6 +12,9 @@ _SOCKET = os.path.normpath(
 )
 _FAST = os.path.normpath(
     os.path.join(_ROOT, "..", "..", "..", "_gm", "Features", "AddonSystem", "FastPath_API.cs")
+)
+_MGR = os.path.normpath(
+    os.path.join(_ROOT, "..", "..", "..", "_gm", "Features", "Camera", "UserCameras_MGR.cs")
 )
 
 
@@ -33,13 +35,22 @@ def main() -> None:
     socket = _read(_SOCKET)
     fast = _read(_FAST)
 
-    check("MultiviewManagerSPZ" in init, "addon id matches folder")
+    check("ADDON_TITLE = \"SPZ Multiview Manager\"" in init, "display title is SPZ Multiview Manager")
     check("create_panel(ADDON_ID" in init, "register creates ribbon panel")
-    check("_preset_name_from_panel" in init, "preset load resolves dropdown index")
-    check("_capture_pre_isolate_if_multiview" in init, "isolate preserves multiview snapshot")
-    check("_isolate_view_at" in init, "quick-view buttons use direct slot index")
-    check("is not enabled" in init or "is not active" in init, "isolate guards inactive slots")
-    check("type(_panel)(_panel._client, iso_fold" in init, "foldout widgets use content panel id")
+    check("focus_dial" in init, "one focus dial selects working view")
+    check("add_button(\"Solo\"" in init, "primary solo label is short")
+    check("add_button(\"Show All\"" in init, "show-all pairs with solo")
+    check("Save Pose" in init and "Recall Pose" in init, "bookmark verbs are parallel")
+    check("Layout presets" in init, "layout foldout owns noun context")
+    check("add_button(\"Solo this" not in init, "no long sentence button labels")
+    check("save_focused_bookmark" in init, "bookmark save targets dial view")
+    check("solo_focused_view" in init, "solo uses dial selection")
+    check("show_all_views" in init, "show all restores layout")
+    check("save_layout_preset" in init, "global layout save")
+    check("Active cameras" not in init, "does not duplicate native camera-count slider")
+    check("isolate_view_1" not in init, "no redundant View 1-6 button row")
+    check("Set as current" not in init, "no confusing orbit-current button")
+    check("Apply count" not in init, "no apply-count duplicate of Multiview ribbon")
 
     for rpc in (
         "get_view_camera_povs",
@@ -52,9 +63,7 @@ def main() -> None:
 
     check("GetViewCameraPovsJson" in fast, "FastPath get POV snapshot")
     check("RestoreViewCameraPovsFromJson" in fast, "FastPath restore POV snapshot")
-    check("TryIsolateViewCamera" in _read(
-        os.path.normpath(os.path.join(_ROOT, "..", "..", "..", "_gm", "Features", "Camera", "UserCameras_MGR.cs"))
-    ), "UserCameras_MGR isolate helper")
+    check("TryIsolateViewCamera" in _read(_MGR), "UserCameras_MGR isolate helper")
 
     print("All MultiviewManagerSPZ wiring checks passed.")
 
