@@ -123,6 +123,7 @@ namespace spz {
 	        _texturePreference.Decide_Prefer_Texture2DList();
 	        Texture2D[] subTextures =  base64_images.Select(b => TextureTools_SPZ.Base64ToTexture(b)).ToArray();
 	        TryConstrainImg2ImgResult_toScreenMask(subTextures);
+	        TryApplyKleinTxt2imgInpaintComposite(subTextures);
 	        _texStorage.UpdateTextures_in_order(from_ix: 0, subTextures, _texturePreference.preference);
 	        _callbacks.NotifyAll(_texStorage);
 	        //Don't destroy sub textures, they were accepted into list, or were already destroyed
@@ -133,6 +134,7 @@ namespace spz {
 	    /// so small SD drift does not leak into protected regions. Must match <see cref="SD_img2img_payload.inpainting_mask_invert"/>:
 	    /// when invert is 0, SD edits brush (mask R&gt;0); preserve init outside brush. When invert is 1, SD edits outside brush;
 	    /// preserve init inside brush. <see cref="PaintTab_StrictIsolationBrushOptions.FlipInvertIsolationMask"/> XORs that choice for post-SD only.
+	    /// Klein Gen Art uses <see cref="TryApplyKleinTxt2imgInpaintComposite"/> instead (no Neo mask).
 	    /// </summary>
 	    void TryConstrainImg2ImgResult_toScreenMask(Texture2D[] generatedTexs){
 	        if (Settings_MGR.instance == null || !Settings_MGR.instance.get_sd_strictMaskIsolation()) return;
@@ -189,6 +191,89 @@ namespace spz {
 	            }
 	            outTex.SetPixels32(outPx);
 	            outTex.Apply(updateMipmaps:false, makeNoLongerReadable:false);
+	            if (disposeInit != null && !ReferenceEquals(disposeInit, initTex))
+	                UnityEngine.Object.Destroy(disposeInit);
+	            if (disposeMask != null && !ReferenceEquals(disposeMask, maskTex))
+	                UnityEngine.Object.Destroy(disposeMask);
+	        }
+	    }
+
+	    /// <summary>
+	    /// Klein Gen Art is forced txt2img (RefControl). Reconstruct Inpaint semantics locally:
+	    /// Soft Inpaint → soft lerp by WE alpha; redo → blend strength; invert already baked into WE;
+	    /// flip option XORs edit weight. Always runs when bake mask was captured (not Settings-gated),
+	    /// because Neo never saw a mask.
+	    /// </summary>
+	    void TryApplyKleinTxt2imgInpaintComposite(Texture2D[] generatedTexs){
+	        if (generatedTexs == null || generatedTexs.Length == 0) return;
+	        if (genData == null || genData.img2img_req != null) return;
+	        var byp = genData._byproductsOfRequest;
+	        if (byp == null || !byp.kleinTxt2imgInpaintBakeMask) return;
+	        if (byp.usualView_disposableTexture == null || byp.screenSpaceMask_WE_disposableTex == null) return;
+
+	        Texture2D initTex = byp.usualView_disposableTexture;
+	        // WE already encodes the edit region (inverted in-place when Settings invert is on).
+	        Texture2D maskTex = byp.screenSpaceMask_WE_disposableTex;
+	        bool soft = byp.kleinSoftInpaintBlend;
+	        float strength = Mathf.Clamp01(byp.kleinInpaintBlendStrength);
+	        bool flip = PaintTab_StrictIsolationBrushOptions.FlipInvertIsolationMask;
+	        // Non-soft redo/inpaint is a hard mask. Strict isolation also drops near-zero soft leakage.
+	        bool hardEdges = !soft
+	            || (Settings_MGR.instance != null && Settings_MGR.instance.get_sd_strictMaskIsolation());
+
+	        for (int i = 0; i < generatedTexs.Length; i++){
+	            var outTex = generatedTexs[i];
+	            if (outTex == null) continue;
+
+	            Texture2D initFit = initTex;
+	            Texture2D maskFit = maskTex;
+	            Texture2D disposeInit = null;
+	            Texture2D disposeMask = null;
+	            if (outTex.width != initTex.width || outTex.height != initTex.height){
+	                disposeInit = TextureTools_SPZ.FitTexture2D_CropAndResize_KeepSrc(
+	                    initTex, outTex.width, outTex.height);
+	                if (disposeInit != null && !ReferenceEquals(disposeInit, initTex))
+	                    initFit = disposeInit;
+	                else
+	                    continue;
+	            }
+	            if (maskFit.width != outTex.width || maskFit.height != outTex.height){
+	                disposeMask = TextureTools_SPZ.ResizeTexture2D_Exact_KeepSrc(
+	                    maskTex, outTex.width, outTex.height);
+	                if (disposeMask != null && !ReferenceEquals(disposeMask, maskTex))
+	                    maskFit = disposeMask;
+	                else if (maskFit.width != outTex.width || maskFit.height != outTex.height){
+	                    if (disposeInit != null && !ReferenceEquals(disposeInit, initTex))
+	                        UnityEngine.Object.Destroy(disposeInit);
+	                    continue;
+	                }
+	            }
+
+	            Color32[] outPx = outTex.GetPixels32();
+	            Color32[] initPx = initFit.GetPixels32();
+	            Color32[] maskPx = maskFit.GetPixels32();
+	            int n = Mathf.Min(outPx.Length, Mathf.Min(initPx.Length, maskPx.Length));
+	            for (int p = 0; p < n; p++){
+	                float edit01 = maskPx[p].r / 255f;
+	                if (flip) edit01 = 1f - edit01;
+	                if (hardEdges && !soft)
+	                    edit01 = edit01 > 0f ? 1f : 0f;
+	                else if (hardEdges && soft)
+	                    edit01 = edit01 > 0.02f ? edit01 : 0f; // soft interior, still kill near-zero leakage
+	                float w = edit01 * strength;
+	                if (w <= 0f){
+	                    outPx[p] = initPx[p];
+	                    continue;
+	                }
+	                if (w >= 1f) continue; // keep generated
+	                outPx[p] = new Color32(
+	                    (byte)Mathf.RoundToInt(Mathf.Lerp(initPx[p].r, outPx[p].r, w)),
+	                    (byte)Mathf.RoundToInt(Mathf.Lerp(initPx[p].g, outPx[p].g, w)),
+	                    (byte)Mathf.RoundToInt(Mathf.Lerp(initPx[p].b, outPx[p].b, w)),
+	                    (byte)Mathf.RoundToInt(Mathf.Lerp(initPx[p].a, outPx[p].a, w)));
+	            }
+	            outTex.SetPixels32(outPx);
+	            outTex.Apply(updateMipmaps: false, makeNoLongerReadable: false);
 	            if (disposeInit != null && !ReferenceEquals(disposeInit, initTex))
 	                UnityEngine.Object.Destroy(disposeInit);
 	            if (disposeMask != null && !ReferenceEquals(disposeMask, maskTex))

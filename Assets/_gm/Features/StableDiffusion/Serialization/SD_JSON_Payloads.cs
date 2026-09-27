@@ -297,6 +297,17 @@ namespace spz {
 	    public bool isScreenMask_forSoftInpaint = false; //was our 'screenSpaceMask_disposableTex' sent to SD for soft inpaint, or for usual.
 	    /// <summary>Klein Gen Art: set when mesh-depth structure channel failed to attach (fail closed).</summary>
 	    public bool kleinStructureAttachFailed = false;
+	    /// <summary>
+	    /// Klein txt2img inpaint bake: real screen mask + ContentCam were captured so projection /
+	    /// local Soft Inpaint / redo / isolation composite can protect prior regions (no img2img_req).
+	    /// </summary>
+	    public bool kleinTxt2imgInpaintBakeMask = false;
+	    /// <summary>WebUI-style invert (0=edit mask, 1=edit outside) for post-SD isolation when no img2img_req.</summary>
+	    public int inpainting_mask_invert = 0;
+	    /// <summary>Client Soft Inpaint stand-in: soft-lerp gen↔init by screen-mask alpha (Neo Soft Inpainting skipped on Klein).</summary>
+	    public bool kleinSoftInpaintBlend = false;
+	    /// <summary>Client redo stand-in (0..1). Original fill uses workflow denoise; LatentNothing forces 1.</summary>
+	    public float kleinInpaintBlendStrength = 1f;
 
 	    public void Dispose(){
 	        DisposeTexture_maybe(usualView_disposableTexture);
