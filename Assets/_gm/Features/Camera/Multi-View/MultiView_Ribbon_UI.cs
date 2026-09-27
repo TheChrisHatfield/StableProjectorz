@@ -99,6 +99,29 @@ namespace spz {
 	    void OnToggleButton_EditMode() => _wantedNumCams = 1;
 
 	    /// <summary>
+	    /// Multi View Z Reset: drop the quiet orbit and leave one station camera.
+	    /// Both camera-count counters move together so LateUpdate does not enter Blend Cams
+	    /// and turn the extra views back on.
+	    /// </summary>
+	    public void ExitOrbitToSingleStation() {
+		    UserCameras_MGR.OrbitCaptureHidesExtraViews = false;
+		    CamerasMGR_PinsZone_UI.instance?.SetOrbitPinsHidden(false);
+		    if (_isEditingMode)
+			    StopEditMode(MultiView_StopEdit_Args.Nothing, keepEdit_if_currIcon_has_1_POV: false);
+		    var cams = UserCameras_MGR.instance;
+		    cams?.EnableExactly_N_ViewCameras(1);
+		    cams?.SyncOrbitCaptureCameraEnabled();
+		    cams?.TrySetCurrentViewCameraIndex(0);
+		    _wantedNumCams = 1;
+		    _prevSliderValue = 1;
+		    if (_numCams_numberText != null)
+			    _numCams_numberText.text = "1";
+		    if (_numCameras_slider != null)
+			    _numCameras_slider.SetSliderValue(1, invokeCallback: false);
+		    CamerasMGR_PinsZone_UI.instance?.ApplyCurrentDefaultPinLayout();
+	    }
+
+	    /// <summary>
 	    /// After an orbit Generate finishes, enter Blend Cams (edit / paint mode) the same way the button does.
 	    /// </summary>
 	    public void EnterBlendModeAfterOrbitGeneration(GenData2D gen) {

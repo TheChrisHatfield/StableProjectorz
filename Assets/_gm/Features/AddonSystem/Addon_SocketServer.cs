@@ -734,7 +734,7 @@ namespace spz {
 				"spz.cmd.set_brush_angle", "spz.cmd.set_brush_opacity", "spz.cmd.set_brush_roundness",
 				"spz.cmd.set_brush_size", "spz.cmd.set_brush_spacing", "spz.cmd.set_brush_stamp_index",
 				"spz.cmd.set_camera_fov", "spz.cmd.set_camera_pos", "spz.cmd.set_camera_rot",
-				"spz.cmd.set_current_view_camera", "spz.cmd.set_orbit_auto_blend", "spz.cmd.set_controlnet_unit_enabled", "spz.cmd.set_controlnet_unit_weight",
+				"spz.cmd.set_current_view_camera", "spz.cmd.set_orbit_auto_blend", "spz.cmd.exit_orbit_to_station", "spz.cmd.set_controlnet_unit_enabled", "spz.cmd.set_controlnet_unit_weight",
 				"spz.cmd.set_cursor_state",
 				"spz.cmd.set_display_mode",
 				"spz.cmd.set_editor_layout",
@@ -1314,13 +1314,17 @@ namespace spz {
 				previewError = previewEx.Message;
 			}
 			var names = new JArray();
-			string[] firstKeys = CryptomatteCapture.Notes[0].manifestKeys;
-			if (firstKeys != null) {
-				for (int k = 0; k < firstKeys.Length; k++)
-					names.Add(firstKeys[k]);
+			var seenNames = new HashSet<string>();
+			var notes = CryptomatteCapture.Notes;
+			for (int i = 0; i < notes.Count; i++) {
+				string[] keys = notes[i].manifestKeys;
+				if (keys == null) continue;
+				for (int k = 0; k < keys.Length; k++) {
+					if (string.IsNullOrEmpty(keys[k]) || !seenNames.Add(keys[k])) continue;
+					names.Add(keys[k]);
+				}
 			}
 			var slotArr = new JArray();
-			var notes = CryptomatteCapture.Notes;
 			for (int i = 0; i < notes.Count; i++)
 				slotArr.Add(notes[i].viewCameraIndex);
 			var result = new JObject {
@@ -1355,13 +1359,44 @@ namespace spz {
 				catch { return new JObject { ["success"] = false, ["error"] = "camera_index must be a number" }; }
 			}
 			try {
-				int? cryptoCam = CryptomatteCapture.ManifestCameraToken(requestedCam);
-				string manifestKey = CryptomatteHash.ManifestKey(cryptoName, cryptoCam);
-				uint bits = CryptomatteHash.Mm3HashFloatBits(manifestKey);
+				CryptomatteHash.TrySplitCameraSuffix(cryptoName, out string baseName, out int? suffixCam);
+				if (string.IsNullOrEmpty(baseName)) baseName = cryptoName;
+				if (requestedCam != null && suffixCam != null && requestedCam.Value != suffixCam.Value)
+					return new JObject { ["success"] = false, ["error"] = "camera_index does not match the name's _cam suffix" };
+				int? oneCam = requestedCam ?? suffixCam;
+				if (oneCam == null) {
+					int[] slots = CryptomatteCapture.KnownCaptureCameraIndices();
+					if (slots != null && slots.Length > 1) {
+						var ids = new JArray();
+						for (int i = 0; i < slots.Length; i++) {
+							string key = CryptomatteHash.ManifestKey(baseName, slots[i]);
+							uint bits = CryptomatteHash.Mm3HashFloatBits(key);
+							ids.Add(new JObject {
+								["camera_token"] = slots[i],
+								["manifest_key"] = key,
+								["id_hex"] = CryptomatteHash.IdToHex(bits),
+							});
+						}
+						return new JObject {
+							["success"] = true,
+							["manifest_key"] = ids[0]["manifest_key"],
+							["id_hex"] = ids[0]["id_hex"],
+							["layer_object"] = CryptomatteHash.LayerHash("ViewLayer.CryptoObject"),
+							["camera_token"] = slots[0],
+							["camera_count"] = slots.Length,
+							["ids"] = ids,
+						};
+					}
+				}
+				int? cryptoCam = CryptomatteCapture.ManifestCameraToken(oneCam);
+				if (suffixCam != null) cryptoCam = suffixCam;
+				else if (oneCam != null) cryptoCam = oneCam;
+				string manifestKey = CryptomatteHash.ManifestKey(baseName, cryptoCam);
+				uint idBits = CryptomatteHash.Mm3HashFloatBits(manifestKey);
 				return new JObject {
 					["success"] = true,
 					["manifest_key"] = manifestKey,
-					["id_hex"] = CryptomatteHash.IdToHex(bits),
+					["id_hex"] = CryptomatteHash.IdToHex(idBits),
 					["layer_object"] = CryptomatteHash.LayerHash("ViewLayer.CryptoObject"),
 					["camera_token"] = cryptoCam.HasValue ? (JToken)cryptoCam.Value : JValue.CreateNull(),
 				};
@@ -1942,6 +1977,18 @@ namespace spz {
 						}
 						catch {
 							result["error"] = "Invalid camera_index or pov";
+						}
+						break;
+
+					case "spz.cmd.exit_orbit_to_station":
+						if (MultiView_Ribbon_UI.instance == null) {
+							UserCameras_MGR.OrbitCaptureHidesExtraViews = false;
+							UserCameras_MGR.instance?.EnableExactly_N_ViewCameras(1);
+							UserCameras_MGR.instance?.SyncOrbitCaptureCameraEnabled();
+							result["success"] = UserCameras_MGR.instance != null;
+						} else {
+							MultiView_Ribbon_UI.instance.ExitOrbitToSingleStation();
+							result["success"] = true;
 						}
 						break;
 

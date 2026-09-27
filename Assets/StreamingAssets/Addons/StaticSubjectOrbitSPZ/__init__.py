@@ -306,8 +306,32 @@ def use_orbit() -> None:
 
 
 def reset_modules() -> None:
-    """Presets already write the cameras. Reset returns to the default Orbit set."""
-    _apply_layout("orbit")
+    """Turn off the orbit cameras and leave the normal single station camera."""
+    global _layout, _modules, _locked
+    before_layout = _layout
+    before = list(_modules)
+    locked_before = _locked
+    _layout = ""
+    _modules = ["front"]
+    _locked = 0
+    _refresh_module_line()
+    try:
+        ok = bool(_api().view_cameras.exit_to_station())
+    except Exception:
+        ok = False
+    if ok:
+        _sync_dial()
+        msg = "One station camera. Extra views are off."
+        _set("status", msg)
+        _show(msg, duration=4.0)
+        return
+    _layout = before_layout
+    _modules = before
+    _locked = locked_before
+    _refresh_module_line()
+    _sync_dial()
+    _set("status", "could not reset cameras")
+    _show("Could not reset the cameras")
 
 
 def use_trio() -> None:
@@ -458,7 +482,7 @@ def register() -> None:
     preset_host.add_button("Orbit", "use_orbit")
     preset_host.add_button("Trio", "use_trio")
     preset_host.add_button("Re-fit", "refit_orbit")
-    preset_host.add_button("Reset", "reset_modules", tooltip="Clear the current set and write the default Orbit")
+    preset_host.add_button("Reset", "reset_modules", tooltip="Turn off the extra cameras and return to one station camera")
     if preset_fold:
         _panel.collapse_foldout(preset_fold)
     _el["auto_blend"] = _panel.add_toggle(

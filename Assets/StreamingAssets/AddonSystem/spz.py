@@ -326,6 +326,11 @@ class ViewCamerasAPI:
         })
         return r.get("success", False)
 
+    def exit_to_station(self):
+        """Leave Multi View Z quiet capture and keep one station camera."""
+        r = self._client._send_request("spz.cmd.exit_orbit_to_station", {})
+        return r.get("success", False)
+
     def set_auto_blend(self, enabled):
         """When false, Multi View Z leaves Blend Cams for the user after Generate."""
         r = self._client._send_request(
