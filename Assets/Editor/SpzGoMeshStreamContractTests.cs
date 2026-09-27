@@ -8,6 +8,18 @@ namespace spz.EditorTests {
 	public class SpzGoMeshStreamContractTests {
 		[Test]
 		public void V1Packet_GzipFramesConvertedGeometryAndReversedWinding() {
+			bool hadOrder = PlayerPrefs.HasKey(ExportAxisSettings.AxisOrderPrefKey);
+			bool hadX = PlayerPrefs.HasKey(ExportAxisSettings.FlipXPrefKey);
+			bool hadY = PlayerPrefs.HasKey(ExportAxisSettings.FlipYPrefKey);
+			bool hadZ = PlayerPrefs.HasKey(ExportAxisSettings.FlipZPrefKey);
+			int oldOrder = PlayerPrefs.GetInt(ExportAxisSettings.AxisOrderPrefKey, 0);
+			int oldX = PlayerPrefs.GetInt(ExportAxisSettings.FlipXPrefKey, 0);
+			int oldY = PlayerPrefs.GetInt(ExportAxisSettings.FlipYPrefKey, 0);
+			int oldZ = PlayerPrefs.GetInt(ExportAxisSettings.FlipZPrefKey, 0);
+			ExportAxisSettings.Order = ExportAxisSettings.AxisOrder.XYZ;
+			ExportAxisSettings.FlipX = false;
+			ExportAxisSettings.FlipY = false;
+			ExportAxisSettings.FlipZ = false;
 			var root = new GameObject("Root");
 			var child = new GameObject("Triangle");
 			child.transform.SetParent(root.transform, false);
@@ -67,6 +79,66 @@ namespace spz.EditorTests {
 				Assert.That(reader.ReadUInt32(), Is.EqualTo(1u));
 				Assert.That(reader.ReadUInt32(), Is.EqualTo(0u));
 			} finally {
+				RestorePref(ExportAxisSettings.AxisOrderPrefKey, hadOrder, oldOrder);
+				RestorePref(ExportAxisSettings.FlipXPrefKey, hadX, oldX);
+				RestorePref(ExportAxisSettings.FlipYPrefKey, hadY, oldY);
+				RestorePref(ExportAxisSettings.FlipZPrefKey, hadZ, oldZ);
+				Object.DestroyImmediate(mesh);
+				Object.DestroyImmediate(root);
+			}
+		}
+
+		static void RestorePref(string key, bool hadValue, int value) {
+			if (hadValue) PlayerPrefs.SetInt(key, value);
+			else PlayerPrefs.DeleteKey(key);
+		}
+
+		[Test]
+		public void V1Packet_UserFlipMapsVerticesAndCorrectsWindingParity() {
+			bool hadOrder = PlayerPrefs.HasKey(ExportAxisSettings.AxisOrderPrefKey);
+			bool hadX = PlayerPrefs.HasKey(ExportAxisSettings.FlipXPrefKey);
+			bool hadY = PlayerPrefs.HasKey(ExportAxisSettings.FlipYPrefKey);
+			bool hadZ = PlayerPrefs.HasKey(ExportAxisSettings.FlipZPrefKey);
+			int oldOrder = PlayerPrefs.GetInt(ExportAxisSettings.AxisOrderPrefKey, 0);
+			int oldX = PlayerPrefs.GetInt(ExportAxisSettings.FlipXPrefKey, 0);
+			int oldY = PlayerPrefs.GetInt(ExportAxisSettings.FlipYPrefKey, 0);
+			int oldZ = PlayerPrefs.GetInt(ExportAxisSettings.FlipZPrefKey, 0);
+			var root = new GameObject("Root");
+			var child = new GameObject("Triangle");
+			child.transform.SetParent(root.transform, false);
+			var filter = child.AddComponent<MeshFilter>();
+			child.AddComponent<MeshRenderer>();
+			var mesh = new Mesh {
+				vertices = new[] { new Vector3(1f, 2f, 3f), Vector3.zero, Vector3.one },
+				triangles = new[] { 0, 1, 2 },
+			};
+			filter.sharedMesh = mesh;
+			try {
+				ExportAxisSettings.Order = ExportAxisSettings.AxisOrder.XYZ;
+				ExportAxisSettings.FlipX = true;
+				ExportAxisSettings.FlipY = false;
+				ExportAxisSettings.FlipZ = false;
+				Assert.That(SpzGoMeshStream.TryBuildPacket(root, false, out var packet, out _, out var error),
+					Is.True, error);
+				using var reader = new BinaryReader(new MemoryStream(packet));
+				reader.BaseStream.Position = SpzGoMeshStream.HeaderBytes;
+				ushort nameBytes = reader.ReadUInt16();
+				reader.ReadUInt16();
+				reader.ReadUInt32();
+				reader.ReadUInt32();
+				reader.ReadBytes(nameBytes);
+				Assert.That(reader.ReadSingle(), Is.EqualTo(-1f));
+				Assert.That(reader.ReadSingle(), Is.EqualTo(3f));
+				Assert.That(reader.ReadSingle(), Is.EqualTo(2f));
+				reader.BaseStream.Position += 2 * 3 * sizeof(float);
+				Assert.That(reader.ReadUInt32(), Is.EqualTo(0u), "one extra flip cancels the standard winding reversal");
+				Assert.That(reader.ReadUInt32(), Is.EqualTo(1u));
+				Assert.That(reader.ReadUInt32(), Is.EqualTo(2u));
+			} finally {
+				RestorePref(ExportAxisSettings.AxisOrderPrefKey, hadOrder, oldOrder);
+				RestorePref(ExportAxisSettings.FlipXPrefKey, hadX, oldX);
+				RestorePref(ExportAxisSettings.FlipYPrefKey, hadY, oldY);
+				RestorePref(ExportAxisSettings.FlipZPrefKey, hadZ, oldZ);
 				Object.DestroyImmediate(mesh);
 				Object.DestroyImmediate(root);
 			}
@@ -100,7 +172,7 @@ namespace spz.EditorTests {
 			string source = File.ReadAllText(
 				Path.Combine(Application.dataPath, "_gm/Features/AddonSystem/SpzGoMeshStream.cs"));
 			int preflightAt = source.IndexOf("projectedRawBytes > MaxRawBytes", System.StringComparison.Ordinal);
-			int firstVertexWriteAt = source.IndexOf("writer.Write(p.x)", System.StringComparison.Ordinal);
+			int firstVertexWriteAt = source.IndexOf("writer.Write(output.x)", System.StringComparison.Ordinal);
 			Assert.That(preflightAt, Is.GreaterThan(0));
 			Assert.That(firstVertexWriteAt, Is.GreaterThan(preflightAt));
 		}
