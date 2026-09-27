@@ -26,10 +26,9 @@ THEME_ID = "nomad-inspired"
 THEME_LABEL = "Nomad inspired"
 
 # Pro-Studio Monolith palette from the supplied Nomad UI replication design.
-# control_bg kept light enough that left-column faces (discs, bg swap, chips) read on panel charcoal.
 TOKENS: Dict[str, Any] = {
     "panel_bg": "#1E1F23F2",
-    "control_bg": "#9A9EAAFF",
+    "control_bg": "#292A2EFF",
     "field_bg": "#121317FF",
     "accent": "#F2CA50FF",
     "text_primary": "#E3E2E7FF",
@@ -37,13 +36,13 @@ TOKENS: Dict[str, Any] = {
     "handle": "#C8C5CBFF",
     "success": "#7BC96FFF",
     "danger": "#FFB4ABFF",
-    "border": "#D0C8B8CC",
-    "tab_active": "#A8ACB8FF",
+    "border": "#99907C66",
+    "tab_active": "#343539FF",
     "selection": "#F2CA5033",
     "font_scale": 0.84,
     "spacing_scale": 0.94,
     "corner_radius": 0,
-    "icon_tint": "#F5EEDCFF",
+    "icon_tint": "#D0C5AFFF",
     "panel_width": 220,
     "panel_alpha": 0.92,
     "ribbon_icon_only": 1,
