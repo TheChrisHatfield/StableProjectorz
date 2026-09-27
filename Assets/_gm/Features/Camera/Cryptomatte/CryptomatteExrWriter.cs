@@ -79,6 +79,7 @@ namespace spz {
 					for (int i = 0; i < chunks; i++) bw.Write(0L);
 					bw.Flush();
 					var raw = new byte[chunkLines * scanBytes];
+					var one = new float[1];
 					for (int chunk = 0; chunk < chunks; chunk++) {
 						int y0 = chunk * chunkLines;
 						int lines = Math.Min(chunkLines, height - y0);
@@ -90,9 +91,8 @@ namespace spz {
 							for (int c = 0; c < channels.Count; c++) {
 								for (int x = 0; x < width; x++) {
 									int p = srcY * width + x;
-									float value = Sample(channels[c], p, idBottomUp, coverageBottomUp, materialBottomUp, assetBottomUp);
-									byte[] bits = BitConverter.GetBytes(value);
-									Buffer.BlockCopy(bits, 0, raw, filled, 4);
+									one[0] = Sample(channels[c], p, idBottomUp, coverageBottomUp, materialBottomUp, assetBottomUp);
+									Buffer.BlockCopy(one, 0, raw, filled, 4);
 									filled += 4;
 								}
 							}
