@@ -187,6 +187,13 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("cameraParams"));
 		Assert.That(socket, Does.Contain("CameraTexType.DepthUserCamera"));
 		Assert.That(socket, Does.Contain("Depth render target is missing"));
+		Assert.That(socket, Does.Contain("EnsureSdDepthRts"));
+		Assert.That(socket, Does.Contain("waitRt"));
+		string camTex = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Camera", "UserCameras_MGR_CamTextures.cs"));
+		Assert.That(camTex, Does.Contain("EnsureSdDepthRts"));
+		Assert.That(camTex, Does.Contain("depthCam_keepRendering.isLocked()"));
 		Assert.That(socket, Does.Contain("_SD_depthCam_RT_R32_linear"));
 	}
 
@@ -342,6 +349,7 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("Capturing cryptomatte..."));
 		Assert.That(capture, Does.Contain("StageMatteExr"));
 		Assert.That(capture, Does.Contain("FlushStagedExr"));
+		Assert.That(capture, Does.Contain("Mathf.Max(1, CapturedWidth)"));
 		Assert.That(capture, Does.Contain("BeginSlicedArm"));
 		Assert.That(capture, Does.Contain("!_armSliced || _armSlice == 0"));
 		Assert.That(capture, Does.Contain("Listing cryptomatte object IDs..."));

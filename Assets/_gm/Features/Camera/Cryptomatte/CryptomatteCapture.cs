@@ -502,7 +502,8 @@ namespace spz {
 			}
 			PaintUndo_Scheduler sched = SchedulerForPack();
 			int n = _mattes.Count;
-			sched.BeginCollapseCompositeSession(CapturedWidth, CapturedHeight, n);
+			sched.BeginCollapseCompositeSession(
+				Mathf.Max(1, CapturedWidth), Mathf.Max(1, CapturedHeight), n);
 			yield return null;
 			int i = 0;
 			while (i < n) {

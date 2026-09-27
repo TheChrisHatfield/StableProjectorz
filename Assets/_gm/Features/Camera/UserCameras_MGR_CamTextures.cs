@@ -127,6 +127,16 @@ namespace spz {
 	        UserCameras_Permissions.contentCam_keepRendering.onLockStatusChanged  += (isLocked)=>OnTexture_StatusOfNeed(CameraTexType.ContentUserCam, isNeeded:isLocked);
 	        UserCameras_Permissions.normalsCam_keepRendering.onLockStatusChanged  += (isLocked)=>OnTexture_StatusOfNeed(CameraTexType.NormalsUserCamera, isNeeded:isLocked);
 	        UserCameras_Permissions.depthCam_keepRendering.onLockStatusChanged    += (isLocked)=>OnTexture_StatusOfNeed(CameraTexType.DepthUserCamera, isNeeded:isLocked);
+	        OnTexture_StatusOfNeed(CameraTexType.VertexColorsUserCamera, UserCameras_Permissions.vertexColorsCam_keepRendering.isLocked());
+	        OnTexture_StatusOfNeed(CameraTexType.ContentUserCam, UserCameras_Permissions.contentCam_keepRendering.isLocked());
+	        OnTexture_StatusOfNeed(CameraTexType.NormalsUserCamera, UserCameras_Permissions.normalsCam_keepRendering.isLocked());
+	        OnTexture_StatusOfNeed(CameraTexType.DepthUserCamera, UserCameras_Permissions.depthCam_keepRendering.isLocked());
+	    }
+
+	    /// <summary>Force-create SD depth RTs if a lock was taken before this component subscribed.</summary>
+	    public void EnsureSdDepthRts() {
+		    if (_depth_RT_from_WidthHeight != null)
+			    _depth_RT_from_WidthHeight.set_is_Want(true);
 	    }
 
 

@@ -568,8 +568,15 @@ namespace spz {
 				: -1;
 			try {
 				yield return null;
-				JObject prepErr = CryptomatteArmPrepareKeepLock();
-				if (prepErr != null) {
+				JObject prepErr = null;
+				for (int waitRt = 0; waitRt < 8; waitRt++) {
+					prepErr = CryptomatteArmPrepareKeepLock();
+					if (prepErr == null) break;
+					string miss = prepErr["error"]?.ToString() ?? "";
+					if (waitRt < 7 && miss.IndexOf("Depth render target", StringComparison.Ordinal) >= 0) {
+						yield return null;
+						continue;
+					}
 					done(prepErr);
 					yield break;
 				}
@@ -1627,6 +1634,7 @@ namespace spz {
 				}
 				Update_callbacks_MGR.cameraParams?.Invoke();
 				var cams = UserCameras_MGR.instance != null ? UserCameras_MGR.instance.camTextures : null;
+				cams?.EnsureSdDepthRts();
 				if (cams == null || cams._SD_depthCam_RT_R32_linear == null || cams._SD_depthCam_RT_R32_contrast == null) {
 					JObject fail = CryptomatteArmFail("Depth render target is missing");
 					CryptomatteArmReleaseLock();
