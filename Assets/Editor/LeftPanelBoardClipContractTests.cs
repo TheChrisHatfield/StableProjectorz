@@ -37,6 +37,23 @@ public sealed class LeftPanelBoardClipContractTests {
 	}
 
 	[Test]
+	public void EnsureSliders_SkipsRotatedTracks() {
+		var ribbon = new GameObject("Ribbon", typeof(RectTransform));
+		var sliderGo = new GameObject("slider", typeof(RectTransform), typeof(Slider));
+		sliderGo.transform.SetParent(ribbon.transform, false);
+		sliderGo.GetComponent<RectTransform>().localEulerAngles = new Vector3(0f, 0f, 90f);
+		try {
+			sliderGo.AddComponent<RectMask2D>();
+			UiRectBoardClip.EnsureSliders(ribbon.transform);
+			Assert.That(sliderGo.GetComponent<RectMask2D>(), Is.Null,
+				"a 90-degree FOV / camera-count slider must stay visible; RectMask2D hides the knob and track");
+		}
+		finally {
+			Object.DestroyImmediate(ribbon);
+		}
+	}
+
+	[Test]
 	public void EnsureSliders_ClipsEachSliderNotTheRibbonRoot() {
 		var ribbon = new GameObject("Ribbon", typeof(RectTransform));
 		var sliderGo = new GameObject("slider", typeof(RectTransform), typeof(Slider));

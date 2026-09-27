@@ -107,8 +107,8 @@ namespace spz {
 	    }
 
 	    void Start(){
-	        // FOV / camera-count knobs are rotated horizontal sliders. Their icons
-	        // otherwise draw past the ribbon into the viewport while you slide them.
+	        // Axis-aligned sliders only. The FOV and camera-count tracks are rotated 90
+	        // degrees; masking those hides the knob and the track.
 	        UiRectBoardClip.EnsureSliders(transform);
 	        _toggleDepthMode_button.onValueChanged.AddListener( OnToggleDepthMode_button );
 	        _depthBlur_StepSize_slider.onValueChanged.AddListener( OnDepthStepSlider );
