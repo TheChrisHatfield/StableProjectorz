@@ -17,7 +17,7 @@ namespace spz {
 		public float labelHeight = 16f;
 		public float gripHeight = 8f;
 		public float minFieldHeight = 72f;
-		public float maxFieldHeight = 200f;
+		public float maxFieldHeight = 480f;
 
 		float _userFloor;
 		bool _floorReady;

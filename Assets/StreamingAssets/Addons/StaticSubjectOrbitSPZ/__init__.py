@@ -2,7 +2,7 @@
 Multi View Z
 
 Poses the existing view cameras on a sphere around the selected bounds center.
-Apply writes cameras. Generate stays the normal Generate Art button.
+Presets write the cameras. Reset restores the default Orbit. Generate stays the normal Generate Art button.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ ADDON_TITLE = "Multi View Z"
 
 HELP = (
     "• Select only the character\n"
-    "• Apply, then Generate Art (not BG)\n"
+    "• Pick a preset, then Generate Art (not BG)\n"
     "• Depth or Klein mesh-depth on\n"
     "• Blur 0 · Ignore Depth off · preprocessor None\n"
     "• Local connection · clear skybox · no background\n"
@@ -305,6 +305,11 @@ def use_orbit() -> None:
     _apply_layout("orbit")
 
 
+def reset_modules() -> None:
+    """Presets already write the cameras. Reset returns to the default Orbit set."""
+    _apply_layout("orbit")
+
+
 def use_trio() -> None:
     _apply_layout("trio")
 
@@ -337,7 +342,7 @@ def apply_orbit() -> bool:
     global _modules, _locked
     if not _modules:
         _set("status", "add a module")
-        _show("Add a module before Apply")
+        _show("Add a module first")
         return False
     try:
         bounds = _api().scene.get_selected_meshes_bounds()
@@ -346,7 +351,7 @@ def apply_orbit() -> bool:
     if not bounds:
         _set("origin", "select a mesh")
         _set("status", "select a mesh")
-        _show("Select a mesh before Apply")
+        _show("Select a mesh first")
         return False
     try:
         snap = _api().view_cameras.get_povs() or {}
@@ -457,7 +462,7 @@ def register() -> None:
         callback="set_auto_blend",
         tooltip="Turn off to keep the single view after Generate. The 1–4 paint numbers stay hidden.",
     )
-    _panel.add_button("Apply", "apply_orbit")
+    _panel.add_button("Reset", "reset_modules", tooltip="Clear the current set and write the default Orbit")
     dial_row = _panel.add_art_icon_row()
     dial_host = type(_panel)(_panel._client, dial_row, ADDON_ID) if dial_row else _panel
     _el["dial"] = [
@@ -465,10 +470,10 @@ def register() -> None:
         for i in range(pose.MAX_SLOTS)
     ]
     _sync_dial()
-    _el["status"] = _panel.add_text_input("Status", "Orbit is ready. Apply writes cameras.", read_only=True)
+    _el["status"] = _panel.add_text_input("Status", "Orbit is ready. A preset writes the cameras.", read_only=True)
     help_fold = _panel.add_foldout("Before Generate", start_open=True)
     help_host = type(_panel)(_panel._client, help_fold, ADDON_ID) if help_fold else _panel
-    _el["help"] = help_host.add_text_input("Notes", HELP, read_only=True)
+    _el["help"] = help_host.add_text_input("Notes", HELP, read_only=True, grow=True)
     if help_fold:
         _panel.collapse_foldout(help_fold)
     refresh_origin()

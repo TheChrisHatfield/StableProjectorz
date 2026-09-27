@@ -2928,7 +2928,7 @@ namespace spz {
 			fieldObj.transform.SetParent(inputObj.transform, false);
 			float fieldH = ProjectUiScale.Space(4) + 4f;
 			float growMin = Mathf.Max(fieldH * 2.4f, 72f);
-			float growMax = 200f;
+			float growMax = 480f;
 			if (grow)
 				fieldH = growMin;
 			var fieldRt = (RectTransform)fieldObj.transform;
