@@ -17,6 +17,8 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 		Assert.That(src, Does.Contain("ArtIconDefaultCellWidth"));
 		Assert.That(src, Does.Contain("ClampArtIconCell"));
 		Assert.That(src, Does.Contain("TextAnchor.UpperCenter"));
+		Assert.That(src, Does.Contain("RememberAddonUiGameObject"));
+		Assert.That(src, Does.Contain("_uiElementComponents.TryGetValue(elementId"));
 		Assert.That(src, Does.Contain("public string AddArtIconRow("));
 		Assert.That(src, Does.Contain("public string AddArtIconButton("));
 		Assert.That(src, Does.Contain("public bool SetArtIconImage("));
@@ -98,6 +100,8 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 		string sock = Read("Assets", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs");
 		Assert.That(sock, Does.Contain("spz.ui.add_art_icon"));
 		Assert.That(sock, Does.Contain("spz.ui.add_art_icon_row"));
+		Assert.That(sock, Does.Contain("AddonUiFloatParam"));
+		Assert.That(sock, Does.Contain("\"cell_width\""));
 		Assert.That(sock, Does.Contain("spz.ui.set_art_icon_image"));
 		Assert.That(sock, Does.Contain("spz.ui.collapse_foldout"));
 		Assert.That(sock, Does.Contain("[\"addon_rpc_version\"] = \"1.18\""));

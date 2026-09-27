@@ -1289,8 +1289,7 @@ namespace spz {
 			RefreshArtIconRowLayout(row.transform);
 			string elementId = row.GetInstanceID().ToString();
 			_uiElementComponents[elementId] = grid;
-			if (_addonUIElements.ContainsKey(addonId))
-				_addonUIElements[addonId].Add(row);
+			RememberAddonUiGameObject(addonId, row);
 			SpzUiThemeOps.ApplyToAddonUiRoot(row);
 			return elementId;
 		}
@@ -1401,8 +1400,7 @@ namespace spz {
 
 			string elementId = cell.GetInstanceID().ToString();
 			_uiElementComponents[elementId] = button;
-			if (_addonUIElements.ContainsKey(addonId))
-				_addonUIElements[addonId].Add(cell);
+			RememberAddonUiGameObject(addonId, cell);
 			SpzUiThemeOps.ApplyToAddonUiRoot(cell);
 			AttachAddonTooltip(cell, tooltip);
 			RefreshArtIconRowLayout(panelObj.transform);
@@ -2737,9 +2735,11 @@ namespace spz {
 		/// Finds a UI element by its ID
 		/// </summary>
 		GameObject FindUIElement(string elementId) {
+			if (string.IsNullOrEmpty(elementId)) return null;
+			if (_uiElementComponents.TryGetValue(elementId, out var comp) && comp != null)
+				return comp.gameObject;
 			int instanceId;
 			if (int.TryParse(elementId, out instanceId)) {
-				// Search all registered UI elements
 				foreach (var elements in _addonUIElements.Values) {
 					foreach (var element in elements) {
 						if (element != null && element.GetInstanceID() == instanceId) {
@@ -2749,6 +2749,16 @@ namespace spz {
 				}
 			}
 			return null;
+		}
+
+		void RememberAddonUiGameObject(string addonId, GameObject go) {
+			if (go == null || string.IsNullOrEmpty(addonId)) return;
+			if (!_addonUIElements.TryGetValue(addonId, out var list) || list == null) {
+				list = new List<GameObject>();
+				_addonUIElements[addonId] = list;
+			}
+			if (!list.Contains(go))
+				list.Add(go);
 		}
 		
 		/// <summary>

@@ -121,6 +121,7 @@ public sealed class CryptomatteHashContractTests {
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "AddonSystem", "AddonUI_MGR.cs"));
 		Assert.That(uiMgr, Does.Contain("DepthPreviewScreenSize = 354f"));
+		Assert.That(uiMgr, Does.Contain("RememberAddonUiGameObject"));
 		Assert.That(addon, Does.Contain("add_text_input(\"Object\", \"\")"));
 		string addonJson = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
