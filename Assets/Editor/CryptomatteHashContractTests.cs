@@ -46,6 +46,8 @@ public sealed class CryptomatteHashContractTests {
 		uint cam1 = CryptomatteHash.Mm3HashFloatBits(CryptomatteHash.ManifestKey("arm", 1));
 		Assert.That(cam0, Is.Not.EqualTo(cam1));
 		Assert.That(CryptomatteHash.IdToHex(cam0), Is.EqualTo("3a87ec2b"));
+		Assert.That(CryptomatteCapture.ViewCameraIndexFromExrPath(@"C:\out\cryptomatte_cam4.exr"), Is.EqualTo(4));
+		Assert.That(CryptomatteCapture.ViewCameraIndexFromExrPath("mesh.exr"), Is.EqualTo(-1));
 	}
 
 	[Test]
@@ -186,7 +188,13 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("cameraParams?.Invoke()"));
 		Assert.That(capture, Does.Not.Contain("FindObjectsOfType<Camera>"));
 		Assert.That(socket, Does.Contain("TryPushCaptureViewCameras"));
-		Assert.That(socket, Does.Contain("view_camera_indices"));
+		Assert.That(capture, Does.Contain("LastWrittenExrs"));
+		Assert.That(capture, Does.Contain("WrittenExrFilesStillOnDisk"));
+		Assert.That(capture, Does.Contain("ResolveExrFiles"));
+		Assert.That(capture, Does.Contain("ManifestCameraCount"));
+		Assert.That(socket, Does.Contain("exr_files"));
+		Assert.That(socket, Does.Contain("npy_paths"));
+		Assert.That(socket, Does.Contain("[\"camera_count\"]"));
 		Assert.That(capture, Does.Contain("Geometry Hidden"));
 		Assert.That(capture, Does.Contain(" (Instance)"));
 		Assert.That(socket, Does.Contain("CryptomatteCapture.ManifestCameraToken"));

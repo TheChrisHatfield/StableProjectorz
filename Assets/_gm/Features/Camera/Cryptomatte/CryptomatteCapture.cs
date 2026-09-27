@@ -34,10 +34,12 @@ namespace spz {
 		static string _lastError;
 		static string _lastPreviewPath;
 		static string _lastWrittenExr;
+		static readonly List<string> _lastWrittenExrs = new List<string>();
 
 		public static bool IsArmed => _arm;
 		public static string LastPreviewPath => _lastPreviewPath;
 		public static string LastWrittenExr => _lastWrittenExr;
+		public static IReadOnlyList<string> LastWrittenExrs => _lastWrittenExrs;
 		public static IReadOnlyList<CameraNote> Notes => _notes;
 		public static string LastError => _lastError;
 
@@ -268,6 +270,7 @@ namespace spz {
 			}
 			Directory.CreateDirectory(directory);
 			var paths = new List<string>();
+			_lastWrittenExrs.Clear();
 			for (int i = 0; i < _mattes.Count; i++) {
 				CameraNote note = _notes[i];
 				byte[] raw = ReadMatteBytes(_mattes[i], note.width, note.height);
@@ -288,6 +291,7 @@ namespace spz {
 				string file = Path.Combine(directory, "cryptomatte_cam" + note.viewCameraIndex.ToString() + ".exr");
 				CryptomatteExrWriter.WriteObjectMatte(file, note.width, note.height, id, cov, note.manifestKeys, matId, assetId, note.materialKeys, note.assetKeys, combined);
 				paths.Add(file);
+				_lastWrittenExrs.Add(file);
 				if (i == 0)
 					_lastWrittenExr = file;
 				string sidecar = Path.ChangeExtension(file, ".json");
@@ -328,6 +332,50 @@ namespace spz {
 				return full;
 			}
 			return Path.GetFullPath(path);
+		}
+
+		public static int ViewCameraIndexFromExrPath(string path) {
+			if (string.IsNullOrEmpty(path)) return -1;
+			string stem = Path.GetFileNameWithoutExtension(path) ?? "";
+			const string prefix = "cryptomatte_cam";
+			if (stem.Length <= prefix.Length || !stem.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+				return -1;
+			return int.TryParse(stem.Substring(prefix.Length), out int ix) ? ix : -1;
+		}
+
+		public static string[] WrittenExrFilesStillOnDisk() {
+			var found = new List<string>();
+			for (int i = 0; i < _lastWrittenExrs.Count; i++) {
+				string p = _lastWrittenExrs[i];
+				if (!string.IsNullOrEmpty(p) && File.Exists(p) && p.EndsWith(".exr", StringComparison.OrdinalIgnoreCase))
+					found.Add(p);
+			}
+			if (found.Count == 0) {
+				string last = _lastWrittenExr;
+				if (!string.IsNullOrEmpty(last) && File.Exists(last)) {
+					string dir = Path.GetDirectoryName(last);
+					if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir)) {
+						string[] glob = Directory.GetFiles(dir, "cryptomatte_cam*.exr");
+						if (glob != null) {
+							for (int g = 0; g < glob.Length; g++) {
+								if (!string.IsNullOrEmpty(glob[g])) found.Add(glob[g]);
+							}
+						}
+						if (found.Count == 0) found.Add(last);
+					} else {
+						found.Add(last);
+					}
+				}
+			}
+			found.Sort((a, b) => ViewCameraIndexFromExrPath(a).CompareTo(ViewCameraIndexFromExrPath(b)));
+			return found.ToArray();
+		}
+
+		public static string[] ResolveExrFiles(string requested) {
+			requested = (requested ?? "").Trim().Trim('"');
+			if (!string.IsNullOrEmpty(requested))
+				return new[] { ResolveExrFile(requested) };
+			return WrittenExrFilesStillOnDisk();
 		}
 
 		static void EnsureInsideCryptomatteRoot(string full, string root) {
@@ -634,11 +682,19 @@ namespace spz {
 		}
 
 		public static int? ManifestCameraToken(int? requested) {
-			if (CountActiveViewCameras() <= 1) return null;
+			if (ManifestCameraCount() <= 1) return null;
 			if (requested != null) return requested.Value < 0 ? (int?)null : requested;
 			if (UserCameras_MGR.instance == null) return 0;
 			int ix = UserCameras_MGR.instance.CurrentViewCameraIndex;
 			return ix >= 0 ? ix : 0;
+		}
+
+		static int ManifestCameraCount() {
+			int n = CountActiveViewCameras();
+			if (_notes.Count > n) n = _notes.Count;
+			if (_lastArmedSlotCount > n) n = _lastArmedSlotCount;
+			if (_lastWrittenExrs.Count > n) n = _lastWrittenExrs.Count;
+			return n;
 		}
 
 		static int CountActiveViewCameras() {

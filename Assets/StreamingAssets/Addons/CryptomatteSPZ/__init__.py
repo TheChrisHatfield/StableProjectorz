@@ -221,6 +221,9 @@ def _write_exr_worker() -> None:
                 except Exception:
                     pass
         more = f"  {len(exrs)} EXRs" if len(exrs) > 1 else ""
+        cam_n = result.get("camera_count")
+        if cam_n:
+            more = f"  {cam_n} camera EXRs"
         leftover = result.get("leftover_id_count")
         leftover_s = f"  leftover {leftover}" if leftover else ""
         extra = _apply_preview(result.get("preview_path"))
@@ -379,13 +382,26 @@ def _list_object_ids_worker() -> None:
             return
         names = [str(n) for n in (result.get("names") or []) if str(n).strip()]
         leftover = int(result.get("leftover_id_count") or 0)
+        cams = result.get("cameras") or []
+        cam_n = int(result.get("camera_count") or len(cams) or 1)
         lines = [f"Blender objects in this matte — {len(names)}"]
+        if cam_n > 1:
+            lines[0] = f"Blender objects in {cam_n} camera EXRs — {len(names)}"
         lines.append("Type a name in Object to isolate that part.")
         if leftover:
             lines.append(f"{leftover} leftover region(s) have no Blender name — skip those.")
+        for cam in cams:
+            ix = cam.get("view_camera_index")
+            exr = cam.get("exr_file") or ""
+            if cam_n > 1:
+                lines.append(f"cam {ix}  {exr}  C=6 {cam.get('c6_shape')}")
         for i, name in enumerate(names, start=1):
             lines.append(f"{i}. {name}")
-        if save_npy and result.get("npy_path"):
+        npy_paths = result.get("npy_paths") or []
+        if save_npy and npy_paths:
+            for npy in npy_paths:
+                lines.append(f"C=6 npy {npy}")
+        elif save_npy and result.get("npy_path"):
             lines.append(f"C=6 npy {result.get('npy_path')}  shape {result.get('c6_shape')}")
         elif result.get("c6_shape"):
             lines.append(f"C=6 pack shape {result.get('c6_shape')}  cov0 {result.get('cov0_sum')}")

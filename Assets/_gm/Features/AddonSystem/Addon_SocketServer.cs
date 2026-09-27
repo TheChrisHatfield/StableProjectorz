@@ -1393,6 +1393,7 @@ namespace spz {
 				["success"] = true,
 				["armed"] = CryptomatteCapture.IsArmed,
 				["cameras"] = cameras,
+				["camera_count"] = cameras.Count,
 				["preview_path"] = CryptomatteCapture.LastPreviewPath ?? "",
 			};
 			if (!string.IsNullOrEmpty(CryptomatteCapture.LastError))
@@ -1401,11 +1402,19 @@ namespace spz {
 			if (cameras.Count > 0 && CryptomatteCapture.SkippedEmptyCameras > 0)
 				AppendCryptomatteWarning(result, "Skipped " + CryptomatteCapture.SkippedEmptyCameras + " view camera(s) with no visible meshes");
 			if (cameras.Count == 0) {
-				string lastExr = CryptomatteCapture.LastWrittenExr ?? "";
-				if (!string.IsNullOrEmpty(lastExr) && File.Exists(lastExr)) {
+				string[] onDisk = CryptomatteCapture.WrittenExrFilesStillOnDisk();
+				for (int i = 0; i < onDisk.Length; i++) {
+					cameras.Add(new JObject {
+						["view_camera_index"] = CryptomatteCapture.ViewCameraIndexFromExrPath(onDisk[i]),
+						["exr_file"] = onDisk[i],
+					});
+				}
+				if (cameras.Count > 0) {
 					result["success"] = true;
-					result["exr_file"] = lastExr;
-					AppendCryptomatteWarning(result, "No in-memory capture; last EXR is still on disk");
+					result["cameras"] = cameras;
+					result["camera_count"] = cameras.Count;
+					result["exr_file"] = onDisk[0];
+					AppendCryptomatteWarning(result, "No in-memory capture; " + cameras.Count + " EXR(s) still on disk");
 					return result;
 				}
 				result["success"] = false;
@@ -1436,11 +1445,18 @@ namespace spz {
 				CryptomatteExrWriter.ManifestRead first = default(CryptomatteExrWriter.ManifestRead);
 				bool verified = false;
 				string npyPath = "";
+				JArray npyPaths = new JArray();
 				JArray c6Shape = null;
+				JArray exrFiles = new JArray();
+				JArray camIx = new JArray();
 				float cov0 = 0f;
+				int exrCount = 0;
 				for (int i = 0; i < files.Length; i++) {
 					if (files[i] == null || !files[i].EndsWith(".exr", StringComparison.OrdinalIgnoreCase))
 						continue;
+					exrFiles.Add(files[i]);
+					camIx.Add(CryptomatteCapture.ViewCameraIndexFromExrPath(files[i]));
+					exrCount++;
 					CryptomatteExrWriter.ManifestRead read;
 					CryptomatteExrWriter.CryptoC6 c6;
 					CryptomatteExrWriter.ReadObjectAndPackC6(files[i], normalizeId, out read, out c6);
@@ -1472,6 +1488,7 @@ namespace spz {
 						if (Math.Abs(round.Cov0Sum - c6.Cov0Sum) > 0.001f)
 							return new JObject { ["success"] = false, ["error"] = "C=6 npy coverage rank0 does not match the EXR pack", ["files"] = arr };
 						arr.Add(npy);
+						npyPaths.Add(npy);
 						if (string.IsNullOrEmpty(npyPath)) npyPath = npy;
 					}
 				}
@@ -1484,6 +1501,10 @@ namespace spz {
 					["success"] = true,
 					["files"] = arr,
 					["exr_file"] = CryptomatteCapture.LastWrittenExr ?? "",
+					["exr_files"] = exrFiles,
+					["camera_count"] = exrCount,
+					["view_camera_indices"] = camIx,
+					["npy_paths"] = npyPaths,
 					["object_name"] = first.FirstName,
 					["id_hex"] = first.FirstHex,
 					["manifest_count"] = first.NameCount,
@@ -1571,55 +1592,95 @@ namespace spz {
 			if (string.IsNullOrEmpty(idNormalize))
 				return new JObject { ["success"] = false, ["error"] = "id_normalize must be uint32_to_unit or raw_float" };
 			try {
-				string path = CryptomatteCapture.ResolveExrFile(CryptomatteStringParam(@params, "exr_file"));
-				if (string.IsNullOrEmpty(path) || !File.Exists(path))
-					return new JObject { ["success"] = false, ["error"] = Directory.Exists(path) ? "exr_file is a folder" : "Write an EXR first, or set exr_file to an existing cryptomatte EXR" };
+				string[] paths = CryptomatteCapture.ResolveExrFiles(CryptomatteStringParam(@params, "exr_file"));
+				if (paths == null || paths.Length == 0)
+					return new JObject { ["success"] = false, ["error"] = "Write an EXR first, or set exr_file to an existing cryptomatte EXR" };
 				bool debugPreview = CryptomatteBoolParam(@params, "debug_preview", true);
 				bool saveNpy = CryptomatteBoolParam(@params, "save_npy", true);
 				string npyPrefix = CryptomatteStringParam(@params, "npy_prefix").Trim();
 				if (string.IsNullOrEmpty(npyPrefix)) npyPrefix = "crypto_pack_c6";
-				CryptomatteExrWriter.ManifestRead read;
-				CryptomatteExrWriter.CryptoC6 c6;
-				CryptomatteExrWriter.ReadObjectAndPackC6(path, idNormalize == "uint32_to_unit", out read, out c6);
-				if (!read.PixelsDecoded)
-					return new JObject { ["success"] = false, ["error"] = "CoCo-style pixel decode failed", ["exr_file"] = path };
+				var cameras = new JArray();
 				var names = new JArray();
-				string[] inPixels = read.NamesInPixels;
-				if (inPixels == null || inPixels.Length == 0) {
-					inPixels = new string[0];
-					if (read.Layers != null) {
-						for (int i = 0; i < read.Layers.Length; i++) {
-							if (read.Layers[i].Name != null && read.Layers[i].Name.IndexOf("CryptoObject", StringComparison.Ordinal) >= 0) {
-								inPixels = read.Layers[i].NamesInPixels ?? new string[0];
-								break;
+				var seenNames = new HashSet<string>();
+				var npyPaths = new JArray();
+				string npyPath = "";
+				string previewPath = "";
+				JArray c6Shape = null;
+				float cov0 = 0f;
+				int leftover = 0;
+				int unique = 0;
+				int idsIn = 0;
+				string firstPath = "";
+				for (int p = 0; p < paths.Length; p++) {
+					string path = paths[p];
+					if (string.IsNullOrEmpty(path) || !File.Exists(path))
+						return new JObject { ["success"] = false, ["error"] = Directory.Exists(path) ? "exr_file is a folder" : "Write an EXR first, or set exr_file to an existing cryptomatte EXR" };
+					if (string.IsNullOrEmpty(firstPath)) firstPath = path;
+					CryptomatteExrWriter.ManifestRead read;
+					CryptomatteExrWriter.CryptoC6 c6;
+					CryptomatteExrWriter.ReadObjectAndPackC6(path, idNormalize == "uint32_to_unit", out read, out c6);
+					if (!read.PixelsDecoded)
+						return new JObject { ["success"] = false, ["error"] = "CoCo-style pixel decode failed", ["exr_file"] = path };
+					string[] inPixels = read.NamesInPixels;
+					if (inPixels == null || inPixels.Length == 0) {
+						inPixels = new string[0];
+						if (read.Layers != null) {
+							for (int i = 0; i < read.Layers.Length; i++) {
+								if (read.Layers[i].Name != null && read.Layers[i].Name.IndexOf("CryptoObject", StringComparison.Ordinal) >= 0) {
+									inPixels = read.Layers[i].NamesInPixels ?? new string[0];
+									break;
+								}
 							}
 						}
 					}
-				}
-				for (int n = 0; n < inPixels.Length; n++) {
-					if (!string.IsNullOrEmpty(inPixels[n]))
-						names.Add(inPixels[n]);
-				}
-				if (c6.Channels != 6 || c6.Chw == null || c6.Chw.Length != 6 * c6.Height * c6.Width)
-					return new JObject { ["success"] = false, ["error"] = "Strategy A pack was not C=6", ["exr_file"] = path };
-				string npyPath = "";
-				if (saveNpy) {
-					npyPath = CryptomatteExrWriter.NpyPathBesideExr(path, npyPrefix);
-					CryptomatteExrWriter.WriteNpyCHW(npyPath, c6.Chw, c6.Channels, c6.Height, c6.Width);
-					CryptomatteExrWriter.CryptoC6 round = CryptomatteExrWriter.ReadNpyCHW(npyPath);
-					if (round.Channels != 6 || round.Chw == null || round.Chw.Length != c6.Chw.Length)
-						return new JObject { ["success"] = false, ["error"] = "C=6 npy did not round-trip", ["exr_file"] = path };
-					if (Math.Abs(round.Cov0Sum - c6.Cov0Sum) > 0.001f)
-						return new JObject { ["success"] = false, ["error"] = "C=6 npy coverage rank0 does not match the EXR pack", ["exr_file"] = path };
-				}
-				string previewPath = "";
-				if (debugPreview) {
-					previewPath = CryptomatteCapture.LastPreviewPath ?? "";
-					if (string.IsNullOrEmpty(previewPath) || !File.Exists(previewPath)) {
-						string dir = Path.GetDirectoryName(path);
-						string beside = string.IsNullOrEmpty(dir) ? "" : Path.Combine(dir, "cryptomatte_preview.png");
-						if (!string.IsNullOrEmpty(beside) && File.Exists(beside))
-							previewPath = beside;
+					var camNames = new JArray();
+					for (int n = 0; n < inPixels.Length; n++) {
+						if (string.IsNullOrEmpty(inPixels[n])) continue;
+						camNames.Add(inPixels[n]);
+						if (seenNames.Add(inPixels[n]))
+							names.Add(inPixels[n]);
+					}
+					if (c6.Channels != 6 || c6.Chw == null || c6.Chw.Length != 6 * c6.Height * c6.Width)
+						return new JObject { ["success"] = false, ["error"] = "Strategy A pack was not C=6", ["exr_file"] = path };
+					string oneNpy = "";
+					if (saveNpy) {
+						oneNpy = CryptomatteExrWriter.NpyPathBesideExr(path, npyPrefix);
+						CryptomatteExrWriter.WriteNpyCHW(oneNpy, c6.Chw, c6.Channels, c6.Height, c6.Width);
+						CryptomatteExrWriter.CryptoC6 round = CryptomatteExrWriter.ReadNpyCHW(oneNpy);
+						if (round.Channels != 6 || round.Chw == null || round.Chw.Length != c6.Chw.Length)
+							return new JObject { ["success"] = false, ["error"] = "C=6 npy did not round-trip", ["exr_file"] = path };
+						if (Math.Abs(round.Cov0Sum - c6.Cov0Sum) > 0.001f)
+							return new JObject { ["success"] = false, ["error"] = "C=6 npy coverage rank0 does not match the EXR pack", ["exr_file"] = path };
+						npyPaths.Add(oneNpy);
+						if (string.IsNullOrEmpty(npyPath)) npyPath = oneNpy;
+					}
+					var oneShape = new JArray { c6.Channels, c6.Height, c6.Width };
+					if (c6Shape == null) {
+						c6Shape = oneShape;
+						cov0 = c6.Cov0Sum;
+					}
+					leftover += read.LeftoverIdCount;
+					unique += read.UniqueIdCount;
+					idsIn += read.IdsFoundInPixels;
+					cameras.Add(new JObject {
+						["view_camera_index"] = CryptomatteCapture.ViewCameraIndexFromExrPath(path),
+						["exr_file"] = path,
+						["names"] = camNames,
+						["npy_path"] = oneNpy,
+						["c6_shape"] = oneShape,
+						["cov0_sum"] = c6.Cov0Sum,
+						["unique_id_count"] = read.UniqueIdCount,
+						["leftover_id_count"] = read.LeftoverIdCount,
+						["ids_in_pixels"] = read.IdsFoundInPixels,
+					});
+					if (debugPreview && string.IsNullOrEmpty(previewPath)) {
+						previewPath = CryptomatteCapture.LastPreviewPath ?? "";
+						if (string.IsNullOrEmpty(previewPath) || !File.Exists(previewPath)) {
+							string dir = Path.GetDirectoryName(path);
+							string beside = string.IsNullOrEmpty(dir) ? "" : Path.Combine(dir, "cryptomatte_preview.png");
+							if (!string.IsNullOrEmpty(beside) && File.Exists(beside))
+								previewPath = beside;
+						}
 					}
 				}
 				var result = new JObject {
@@ -1627,19 +1688,20 @@ namespace spz {
 					["layer_mode"] = "object",
 					["L"] = 3,
 					["id_normalize"] = idNormalize,
-					["exr_file"] = path,
+					["exr_file"] = firstPath,
+					["camera_count"] = cameras.Count,
+					["cameras"] = cameras,
 					["names"] = names,
-					["unique_id_count"] = read.UniqueIdCount,
-					["leftover_id_count"] = read.LeftoverIdCount,
-					["ids_in_pixels"] = read.IdsFoundInPixels,
+					["unique_id_count"] = unique,
+					["leftover_id_count"] = leftover,
+					["ids_in_pixels"] = idsIn,
 					["debug_preview"] = debugPreview,
 					["preview_path"] = previewPath,
 					["npy_path"] = npyPath,
-					["c6_shape"] = new JArray { c6.Channels, c6.Height, c6.Width },
-					["cov0_sum"] = c6.Cov0Sum,
+					["npy_paths"] = npyPaths,
+					["c6_shape"] = c6Shape ?? new JArray(),
+					["cov0_sum"] = cov0,
 				};
-				if (read.RankCount != 3)
-					AppendCryptomatteWarning(result, "EXR rank count is " + read.RankCount + " (converter L is 3)");
 				return result;
 			} catch (Exception ex) {
 				return new JObject { ["success"] = false, ["error"] = ex.Message };
