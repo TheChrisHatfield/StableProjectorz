@@ -28,6 +28,7 @@ public sealed class CommandRibbonBuiltinAddonIconStripTests {
 		Assert.That(src, Does.Contain("only enabled add-on tabs borrow"));
 		Assert.That(src, Does.Contain("Harmonize-before-theme measured maxVisibleCharacters=0"));
 		Assert.That(src, Does.Contain("Deactivate before Destroy so StripHasEnabledAddonTabs"));
+		Assert.That(src, Does.Contain("IsAddonStripTabCell(elem.transform)) continue"));
 	}
 
 	[Test]
@@ -326,6 +327,71 @@ public sealed class CommandRibbonBuiltinAddonIconStripTests {
 		}
 		finally {
 			Object.DestroyImmediate(root);
+		}
+	}
+
+	[Test]
+	public void TypographyReference_SkipsLeadingAddonIconCell_UsesArtLabel() {
+		var strip = new GameObject("Tabs", typeof(RectTransform));
+		strip.SetActive(false);
+		try {
+			var addon = new GameObject("AddonTab_Demo", typeof(RectTransform), typeof(Button), typeof(TabsGroupElem_UI));
+			addon.transform.SetParent(strip.transform, false);
+			addon.GetComponent<TabsGroupElem_UI>().InitForRuntime("addon_Demo", addon.GetComponent<Button>());
+			var addonLabelGo = new GameObject("Input (text)", typeof(RectTransform));
+			addonLabelGo.transform.SetParent(addon.transform, false);
+			var addonLabel = addonLabelGo.AddComponent<TextMeshProUGUI>();
+			addonLabel.text = "Demo";
+			addonLabel.maxVisibleCharacters = 0;
+
+			var art = new GameObject("Tab: art list", typeof(RectTransform), typeof(Button), typeof(TabsGroupElem_UI));
+			art.transform.SetParent(strip.transform, false);
+			art.GetComponent<TabsGroupElem_UI>().InitForRuntime("art list", art.GetComponent<Button>());
+			var artLabelGo = new GameObject("Input (text)", typeof(RectTransform));
+			artLabelGo.transform.SetParent(art.transform, false);
+			var artLabel = artLabelGo.AddComponent<TextMeshProUGUI>();
+			artLabel.text = "ART";
+			artLabel.maxVisibleCharacters = int.MaxValue;
+
+			var method = typeof(CommandRibbon_UI).GetMethod("GetRibbonStripTypographyReferenceTMP",
+				BindingFlags.Static | BindingFlags.NonPublic);
+			Assert.That(method, Is.Not.Null);
+			var got = method.Invoke(null, new object[] { strip.transform, null }) as TextMeshProUGUI;
+			Assert.That(got, Is.SameAs(artLabel),
+				"enabled add-on icon cells must not be the 2D ART typography reference");
+		}
+		finally {
+			Object.DestroyImmediate(strip);
+		}
+	}
+
+	[Test]
+	public void StyleReference_SkipsAddonIconCell_PrefersArt() {
+		var strip = new GameObject("Tabs", typeof(RectTransform));
+		strip.SetActive(false);
+		try {
+			var addon = new GameObject("AddonTab_Demo", typeof(RectTransform), typeof(Button), typeof(TabsGroupElem_UI));
+			addon.transform.SetParent(strip.transform, false);
+			addon.GetComponent<TabsGroupElem_UI>().InitForRuntime("addon_Demo", addon.GetComponent<Button>());
+
+			var art = new GameObject("Tab: art list", typeof(RectTransform), typeof(Button), typeof(TabsGroupElem_UI));
+			art.transform.SetParent(strip.transform, false);
+			art.GetComponent<TabsGroupElem_UI>().InitForRuntime("art list", art.GetComponent<Button>());
+
+			var paint = new GameObject("Tab: Paint", typeof(RectTransform), typeof(Button), typeof(TabsGroupElem_UI));
+			paint.transform.SetParent(strip.transform, false);
+			paint.GetComponent<TabsGroupElem_UI>().InitForRuntime("paint", paint.GetComponent<Button>());
+
+			var method = typeof(CommandRibbon_UI).GetMethod("FindFirstOtherStripTabForStyleReference",
+				BindingFlags.Static | BindingFlags.NonPublic);
+			Assert.That(method, Is.Not.Null);
+			var got = method.Invoke(null, new object[] { strip.transform, paint.transform }) as TabsGroupElem_UI;
+			Assert.That(got, Is.Not.Null);
+			Assert.That(got.gameObject, Is.SameAs(art),
+				"style copy must skip add-on icon cells so ART 2D tab chrome stays OG text");
+		}
+		finally {
+			Object.DestroyImmediate(strip);
 		}
 	}
 }
