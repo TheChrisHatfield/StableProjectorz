@@ -1297,11 +1297,12 @@ namespace spz {
 
 		static JObject CryptomatteIdResult(JObject @params) {
 			string cryptoName = @params?["name"]?.ToString() ?? "";
-			int? cryptoCam = null;
+			int? requestedCam = null;
 			JToken camToken = @params?["camera_index"];
 			if (camToken != null && camToken.Type != JTokenType.Null)
-				cryptoCam = camToken.ToObject<int>();
+				requestedCam = camToken.ToObject<int>();
 			try {
+				int? cryptoCam = CryptomatteCapture.ManifestCameraToken(requestedCam);
 				string manifestKey = CryptomatteHash.ManifestKey(cryptoName, cryptoCam);
 				uint bits = CryptomatteHash.Mm3HashFloatBits(manifestKey);
 				return new JObject {
@@ -1309,6 +1310,7 @@ namespace spz {
 					["manifest_key"] = manifestKey,
 					["id_hex"] = CryptomatteHash.IdToHex(bits),
 					["layer_object"] = CryptomatteHash.LayerHash("ViewLayer.CryptoObject"),
+					["camera_token"] = cryptoCam.HasValue ? (JToken)cryptoCam.Value : JValue.CreateNull(),
 				};
 			} catch (Exception cryptoEx) {
 				return new JObject { ["success"] = false, ["error"] = cryptoEx.Message };

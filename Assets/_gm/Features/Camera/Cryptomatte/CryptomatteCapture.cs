@@ -122,7 +122,7 @@ namespace spz {
 				GL.LoadProjectionMatrix(depthCamera.projectionMatrix);
 				GL.modelview = depthCamera.worldToCameraMatrix;
 				int mask = depthCamera.cullingMask;
-				int? cam = CameraToken(viewCameraIndex);
+				int? cam = ManifestCameraToken(viewCameraIndex);
 				int drawn = 0;
 				drawn += DrawRenderers(mat, mask, cam, keys, materialKeys, assetKeys, UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None));
 				drawn += DrawRenderers(mat, mask, cam, keys, materialKeys, assetKeys, UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None));
@@ -264,13 +264,16 @@ namespace spz {
 
 		static int DrawRenderers(Material mat, int mask, int? cam, List<string> keys, List<string> materialKeys, List<string> assetKeys, Renderer[] renderers) {
 			if (renderers == null) return 0;
+			int viewLayer = LayerMask.GetMask("Geometry", "Default", "Geometry Hidden");
+			if (viewLayer == 0) viewLayer = mask;
 			int drawn = 0;
 			for (int i = 0; i < renderers.Length; i++) {
 				Renderer renderer = renderers[i];
 				if (renderer == null) continue;
-				if ((mask & (1 << renderer.gameObject.layer)) == 0) continue;
+				if ((viewLayer & (1 << renderer.gameObject.layer)) == 0) continue;
 				if (renderer.GetComponentInParent<Canvas>() != null) continue;
-				bool visible = renderer.enabled && renderer.gameObject.activeInHierarchy;
+				bool inDepth = (mask & (1 << renderer.gameObject.layer)) != 0;
+				bool visible = inDepth && renderer.enabled && renderer.gameObject.activeInHierarchy;
 				Mesh mesh = null;
 				Matrix4x4 matrix = renderer.localToWorldMatrix;
 				bool baked = false;
@@ -384,7 +387,11 @@ namespace spz {
 		static string MaterialName(Renderer renderer) {
 			Material source = renderer.sharedMaterial;
 			if (source == null || string.IsNullOrEmpty(source.name)) return "(null)";
-			return source.name;
+			string name = source.name;
+			const string inst = " (Instance)";
+			if (name.EndsWith(inst, StringComparison.Ordinal))
+				name = name.Substring(0, name.Length - inst.Length);
+			return name;
 		}
 
 		static string AssetName(Renderer renderer) {
@@ -404,10 +411,12 @@ namespace spz {
 			_beauties.Clear();
 		}
 
-		static int? CameraToken(int viewCameraIndex) {
-			if (viewCameraIndex < 0) return null;
+		public static int? ManifestCameraToken(int? requested) {
 			if (CountActiveViewCameras() <= 1) return null;
-			return viewCameraIndex;
+			if (requested != null) return requested.Value < 0 ? (int?)null : requested;
+			if (UserCameras_MGR.instance == null) return 0;
+			int ix = UserCameras_MGR.instance.CurrentViewCameraIndex;
+			return ix >= 0 ? ix : 0;
 		}
 
 		static int CountActiveViewCameras() {

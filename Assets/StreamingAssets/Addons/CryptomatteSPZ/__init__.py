@@ -114,27 +114,32 @@ def _arm_capture_worker() -> None:
 
 
 def capture_status() -> None:
+    if not _job_lock.acquire(blocking=False):
+        _show("Cryptomatte is already running")
+        return
     try:
         result = _rpc("spz.cmd.cryptomatte_status")
+        if not result or not result.get("success"):
+            _show(str((result or {}).get("error") or "No cryptomatte captured yet"))
+            return
+        cameras = result.get("cameras") or []
+        extra = _apply_preview(result.get("preview_path"))
+        if not cameras:
+            _show(extra or "No cryptomatte captured yet")
+            return
+        first = cameras[0]
+        summary = (
+            f"{len(cameras)} matte(s), cam {first.get('view_camera_index')} "
+            f"{first.get('width')}x{first.get('height')} "
+            f"{first.get('drawn_count')}/{first.get('mesh_count')} drawn"
+        )
+        err = result.get("error")
+        parts = [p for p in (err, extra, summary) if p]
+        _show(". ".join(parts))
     except Exception as exc:
         _show(f"Status failed: {exc}")
-        return
-    if not result or not result.get("success"):
-        _show(str((result or {}).get("error") or "No cryptomatte captured yet"))
-        return
-    cameras = result.get("cameras") or []
-    extra = _apply_preview(result.get("preview_path"))
-    if not cameras:
-        _show(extra or "No cryptomatte captured yet")
-        return
-    first = cameras[0]
-    summary = (
-        f"{len(cameras)} matte(s), cam {first.get('view_camera_index')} "
-        f"{first.get('width')}x{first.get('height')} {first.get('mesh_count')} meshes"
-    )
-    err = result.get("error")
-    parts = [p for p in (err, extra, summary) if p]
-    _show(". ".join(parts))
+    finally:
+        _job_lock.release()
 
 
 def write_exr() -> None:
@@ -167,27 +172,31 @@ def _write_exr_worker() -> None:
 
 
 def preview_id() -> None:
-    name = str(_panel_value("name", "") or "").strip()
-    if not name:
-        _show("Type an object name")
+    if not _job_lock.acquire(blocking=False):
+        _show("Cryptomatte is already running")
         return
-    raw_cam = str(_panel_value("camera", "") or "").strip()
-    params: Dict[str, Any] = {"name": name}
-    if raw_cam != "":
-        try:
-            params["camera_index"] = int(raw_cam)
-        except ValueError:
-            _show("Camera slot must be a number, or empty for one camera")
-            return
     try:
+        name = str(_panel_value("name", "") or "").strip()
+        if not name:
+            _show("Type an object name")
+            return
+        raw_cam = str(_panel_value("camera", "") or "").strip()
+        params: Dict[str, Any] = {"name": name}
+        if raw_cam != "":
+            try:
+                params["camera_index"] = int(raw_cam)
+            except ValueError:
+                _show("Camera slot must be a number, or empty for one camera")
+                return
         result = _rpc("spz.cmd.cryptomatte_id", params)
+        if not result or not result.get("success"):
+            _show(str((result or {}).get("error") or "Cryptomatte id failed"))
+            return
+        _show(f"{result.get('manifest_key')}  {result.get('id_hex')}")
     except Exception as exc:
         _show(f"Cryptomatte id failed: {exc}")
-        return
-    if not result or not result.get("success"):
-        _show(str((result or {}).get("error") or "Cryptomatte id failed"))
-        return
-    _show(f"{result.get('manifest_key')}  {result.get('id_hex')}")
+    finally:
+        _job_lock.release()
 
 
 def register() -> None:

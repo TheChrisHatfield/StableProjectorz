@@ -123,7 +123,12 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("FindObjectsInactive.Include"));
 		Assert.That(capture, Does.Contain("UniqueObjectKey"));
 		Assert.That(capture, Does.Contain("if (!drew) continue"));
-		Assert.That(capture, Does.Contain("CameraToken"));
+		Assert.That(capture, Does.Contain("ManifestCameraToken"));
+		Assert.That(capture, Does.Contain("Geometry Hidden"));
+		Assert.That(capture, Does.Contain(" (Instance)"));
+		Assert.That(socket, Does.Contain("CryptomatteCapture.ManifestCameraToken"));
+		Assert.That(addon, Does.Contain("Cryptomatte is already running"));
+		Assert.That(addon, Does.Contain("drawn_count"));
 		Assert.That(capture, Does.Contain("drawnCount"));
 		Assert.That(capture, Does.Contain("_beauties"));
 		Assert.That(capture, Does.Contain("DrawBeauty"));
@@ -155,5 +160,12 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(read.HasCombined, Is.True);
 		Assert.That(read.RankCount, Is.EqualTo(3));
 		Assert.That(read.Layers.Length, Is.EqualTo(3));
+	}
+
+	[Test]
+	public void PreviewId_UsesTheSameSingleCameraTokenAsCapture() {
+		Assert.That(CryptomatteCapture.ManifestCameraToken(null), Is.Null);
+		Assert.That(CryptomatteCapture.ManifestCameraToken(0), Is.Null);
+		Assert.That(CryptomatteCapture.ManifestCameraToken(2), Is.Null);
 	}
 }
