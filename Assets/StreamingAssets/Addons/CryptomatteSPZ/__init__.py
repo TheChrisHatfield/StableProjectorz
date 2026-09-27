@@ -61,6 +61,16 @@ def _rpc(method: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]
     return _api()._client._send_request(method, params or {})
 
 
+def _show_preview(path: Any) -> None:
+    preview = _el.get("preview")
+    if not preview or not path:
+        return
+    try:
+        _panel.set_art_icon_image(preview, str(path))
+    except Exception:
+        pass
+
+
 def arm_capture() -> None:
     try:
         result = _rpc("spz.cmd.cryptomatte_arm")
@@ -70,6 +80,7 @@ def arm_capture() -> None:
     if not result or not result.get("success"):
         _show(str((result or {}).get("error") or "Arm failed"))
         return
+    _show_preview(result.get("preview_path"))
     _show(f"Cryptomatte captured {result.get('camera_count')} camera(s)")
 
 
@@ -92,6 +103,7 @@ def capture_status() -> None:
         f"{first.get('width')}x{first.get('height')} {first.get('mesh_count')} meshes"
     )
     err = result.get("error")
+    _show_preview(result.get("preview_path"))
     _show(f"{err}. {summary}" if err else summary)
 
 
@@ -149,6 +161,11 @@ def register() -> None:
     _el = {}
     _el["name"] = _panel.add_text_input("Object", "EYE_R")
     _el["camera"] = _panel.add_text_input("Camera slot", "")
+    try:
+        _panel.add_art_icon_row()
+        _el["preview"] = _panel.add_art_icon("Preview", "capture_status", icon="Image")
+    except Exception:
+        _el["preview"] = None
     _panel.add_button("Preview Id", "preview_id")
     _panel.add_button("Arm Capture", "arm_capture")
     _panel.add_button("Capture Status", "capture_status")

@@ -164,6 +164,44 @@ namespace spz {
 			}
 		}
 
+		static string _lastPreviewPath;
+		public static string LastPreviewPath => _lastPreviewPath;
+
+		public static string WritePreviewPng(string directory) {
+			if (_mattes.Count == 0 || _notes.Count == 0)
+				throw new InvalidOperationException("No cryptomatte capture to preview");
+			Directory.CreateDirectory(directory);
+			CameraNote note = _notes[0];
+			byte[] raw = ReadMatteBytes(_mattes[0], note.width, note.height);
+			int srcW = note.width;
+			int srcH = note.height;
+			int dstW = Mathf.Min(256, srcW);
+			int dstH = Mathf.Max(1, srcH * dstW / srcW);
+			var preview = new Texture2D(dstW, dstH, TextureFormat.RGB24, false);
+			var colors = new Color32[dstW * dstH];
+			for (int y = 0; y < dstH; y++) {
+					int srcY = y * srcH / dstH;
+				for (int x = 0; x < dstW; x++) {
+					int srcX = x * srcW / dstW;
+					int o = (srcY * srcW + srcX) * 16;
+					uint bits = BitConverter.ToUInt32(raw, o);
+					float cov = BitConverter.ToSingle(raw, o + 12);
+					byte r = (byte)(bits & 255u);
+					byte g = (byte)((bits >> 8) & 255u);
+					byte b = (byte)((bits >> 16) & 255u);
+					if (cov <= 0f) { r = 0; g = 0; b = 0; }
+					colors[y * dstW + x] = new Color32(r, g, b, 255);
+				}
+			}
+			preview.SetPixels32(colors);
+			preview.Apply(false, false);
+			string path = Path.Combine(directory, "cryptomatte_preview.png");
+			File.WriteAllBytes(path, preview.EncodeToPNG());
+			UnityEngine.Object.DestroyImmediate(preview);
+			_lastPreviewPath = path;
+			return path;
+		}
+
 		public static string[] WriteExrs(string directory) {
 			if (_mattes.Count == 0) throw new InvalidOperationException("No cryptomatte capture to write");
 			if (_notes.Count != _mattes.Count) throw new InvalidOperationException("cryptomatte capture notes do not match the mattes");
@@ -175,18 +213,8 @@ namespace spz {
 			var paths = new string[_mattes.Count];
 			for (int i = 0; i < _mattes.Count; i++) {
 				CameraNote note = _notes[i];
-				RenderTexture matte = _mattes[i];
-				var tex = new Texture2D(note.width, note.height, TextureFormat.RGBAFloat, false, true);
-				RenderTexture prev = RenderTexture.active;
-				RenderTexture.active = matte;
-				tex.ReadPixels(new Rect(0, 0, note.width, note.height), 0, 0, false);
-				tex.Apply(false, false);
-				RenderTexture.active = prev;
-				byte[] raw = tex.GetRawTextureData();
-				UnityEngine.Object.DestroyImmediate(tex);
+				byte[] raw = ReadMatteBytes(_mattes[i], note.width, note.height);
 				int count = note.width * note.height;
-				if (raw == null || raw.Length < count * 16)
-					throw new InvalidOperationException("cryptomatte readback was not float RGBA");
 				var id = new float[count];
 				var matId = new float[count];
 				var assetId = new float[count];
@@ -205,6 +233,20 @@ namespace spz {
 			ReleaseMattes();
 			_notes.Clear();
 			return paths;
+		}
+
+		static byte[] ReadMatteBytes(RenderTexture matte, int width, int height) {
+			var tex = new Texture2D(width, height, TextureFormat.RGBAFloat, false, true);
+			RenderTexture prev = RenderTexture.active;
+			RenderTexture.active = matte;
+			tex.ReadPixels(new Rect(0, 0, width, height), 0, 0, false);
+			tex.Apply(false, false);
+			RenderTexture.active = prev;
+			byte[] raw = tex.GetRawTextureData();
+			UnityEngine.Object.DestroyImmediate(tex);
+			if (raw == null || raw.Length < width * height * 16)
+				throw new InvalidOperationException("cryptomatte readback was not float RGBA");
+			return raw;
 		}
 
 		static bool TryMesh(Renderer renderer, out Mesh mesh, out Matrix4x4 matrix) {

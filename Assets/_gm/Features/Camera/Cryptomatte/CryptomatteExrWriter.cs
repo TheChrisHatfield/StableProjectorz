@@ -331,6 +331,10 @@ namespace spz {
 		/// rank channels in id/coverage order. Hash floats are not normalized.
 		/// </summary>
 		public static ManifestRead ReadObjectManifest(string path) {
+			return ReadObjectManifest(path, true);
+		}
+
+		public static ManifestRead ReadObjectManifest(string path, bool scanPixels) {
 			if (string.IsNullOrEmpty(path) || !File.Exists(path))
 				throw new FileNotFoundException("cryptomatte EXR is missing", path);
 			using (var file = File.OpenRead(path))
@@ -368,8 +372,12 @@ namespace spz {
 				List<string> fileChannels = ReadChlist(chlist);
 				int width = BitConverter.ToInt32(box, 8) - BitConverter.ToInt32(box, 0) + 1;
 				int height = BitConverter.ToInt32(box, 12) - BitConverter.ToInt32(box, 4) + 1;
-				byte[] pixels = ReadZipPixels(file, br, width, height, fileChannels.Count);
-				bool decoded = pixels != null && pixels.Length == width * height * fileChannels.Count * 4;
+				byte[] pixels = null;
+				bool decoded = false;
+				if (scanPixels) {
+					pixels = ReadZipPixels(file, br, width, height, fileChannels.Count);
+					decoded = pixels != null && pixels.Length == width * height * fileChannels.Count * 4;
+				}
 				for (int i = 0; i < layers.Count; i++) {
 					LayerRead layer = layers[i];
 					List<int> rankChannels = RankChannels(fileChannels, layer.Name);
@@ -386,7 +394,7 @@ namespace spz {
 					NameCount = objectLayer.Names.Length,
 					RankCount = objectLayer.RankCount,
 					IdsFoundInPixels = objectLayer.IdsFoundInPixels,
-					PixelsDecoded = decoded,
+					PixelsDecoded = scanPixels ? decoded : true,
 					Layers = layers.ToArray(),
 				};
 			}

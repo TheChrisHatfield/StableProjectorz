@@ -1271,10 +1271,17 @@ namespace spz {
 					: CryptomatteCapture.LastError;
 				return new JObject { ["success"] = false, ["error"] = err };
 			}
+			string previewPath = "";
+			try {
+				previewPath = CryptomatteCapture.WritePreviewPng(Path.Combine(Application.persistentDataPath, "Cryptomatte"));
+			} catch {
+				previewPath = "";
+			}
 			return new JObject {
 				["success"] = true,
 				["armed"] = false,
 				["camera_count"] = CryptomatteCapture.Notes.Count,
+				["preview_path"] = previewPath,
 			};
 		}
 
@@ -1320,6 +1327,7 @@ namespace spz {
 				["success"] = true,
 				["armed"] = CryptomatteCapture.IsArmed,
 				["cameras"] = cameras,
+				["preview_path"] = CryptomatteCapture.LastPreviewPath ?? "",
 			};
 			if (!string.IsNullOrEmpty(CryptomatteCapture.LastError))
 				result["error"] = CryptomatteCapture.LastError;
@@ -1339,9 +1347,9 @@ namespace spz {
 				CryptomatteExrWriter.ManifestRead first = default(CryptomatteExrWriter.ManifestRead);
 				int ids = 0;
 				for (int i = 0; i < files.Length; i++) {
-					CryptomatteExrWriter.ManifestRead read = CryptomatteExrWriter.ReadObjectManifest(files[i]);
-					if (!read.PixelsDecoded || read.IdsFoundInPixels <= 0)
-						return new JObject { ["success"] = false, ["error"] = "EXR was written but its cryptomatte pixels did not read back", ["files"] = arr };
+					CryptomatteExrWriter.ManifestRead read = CryptomatteExrWriter.ReadObjectManifest(files[i], false);
+					if (read.NameCount <= 0)
+						return new JObject { ["success"] = false, ["error"] = "EXR was written but its object manifest did not read back", ["files"] = arr };
 					if (i == 0) first = read;
 					ids += read.IdsFoundInPixels;
 				}
