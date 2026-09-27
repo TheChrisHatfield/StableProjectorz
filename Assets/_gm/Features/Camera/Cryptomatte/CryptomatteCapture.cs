@@ -909,10 +909,22 @@ namespace spz {
 			n = Mathf.Clamp(n, 1, cap);
 			var slots = new List<int>();
 			for (int i = 0; i < n; i++) {
-				if (SlotHasDepthCam(mgr, i)) slots.Add(i);
+				if (mgr.GetViewCamera(i) != null) slots.Add(i);
 			}
 			if (slots.Count == 0) slots.Add(0);
 			return slots.ToArray();
+		}
+
+		static int[] LiveCaptureSlots(UserCameras_MGR mgr, int[] slots) {
+			var live = new List<int>();
+			if (mgr == null || slots == null) return live.ToArray();
+			for (int s = 0; s < slots.Length; s++) {
+				int i = slots[s];
+				if (!mgr.TryEnsureViewCameraLive(i)) continue;
+				if (!SlotHasDepthCam(mgr, i)) continue;
+				live.Add(i);
+			}
+			return live.ToArray();
 		}
 
 		public static bool TryPushCaptureViewCameras() {
@@ -932,6 +944,13 @@ namespace spz {
 				_viewCaptureRestore = null;
 				return false;
 			}
+			int[] live = LiveCaptureSlots(UserCameras_MGR.instance, slots);
+			if (live.Length == 0) {
+				PopCaptureViewCameras();
+				return false;
+			}
+			_pushedSlots = live;
+			_lastArmedSlotCount = live.Length;
 			return true;
 		}
 

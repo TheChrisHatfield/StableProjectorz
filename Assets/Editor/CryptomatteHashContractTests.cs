@@ -283,6 +283,8 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("PreviewMatteIndex"));
 		Assert.That(capture, Does.Contain("SlotHasDepthCam"));
 		Assert.That(capture, Does.Contain("view.depthCam != null"));
+		Assert.That(capture, Does.Contain("LiveCaptureSlots"));
+		Assert.That(capture, Does.Contain("if (mgr.GetViewCamera(i) != null) slots.Add(i)"));
 		Assert.That(addon, Does.Contain("leftover is not None"));
 		Assert.That(addon, Does.Contain("view_camera_indices"));
 		Assert.That(addon, Does.Contain("Cryptomatte is already running"));
@@ -359,6 +361,8 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(sdBody, Does.Contain("NoteUnreachableSlot"));
 		Assert.That(sdBody, Does.Contain("r32_linear == null || r32_contrast == null"));
 		Assert.That(sdBody, Does.Contain("vcam.depthCam == null"));
+		Assert.That(depthLoop, Does.Contain("int liveOk = 0"));
+		Assert.That(depthLoop, Does.Contain("ToggleViewCamera(ix, false, doCallback: false)"));
 		Assert.That(sdBody.IndexOf("r32_linear == null", System.StringComparison.Ordinal), Is.LessThan(
 			sdBody.IndexOf("OnUpdate_SD_ContentDepth_Started", System.StringComparison.Ordinal)));
 	}

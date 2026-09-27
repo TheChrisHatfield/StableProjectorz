@@ -536,6 +536,7 @@ namespace spz {
 			    ToggleViewCamera(i, want[i], doCallback: false);
 		    }
 		    EnsureEnabledViewCamerasInLiveHierarchy();
+		    int liveOk = 0;
 		    for (int s = 0; s < slots.Length; s++) {
 			    int ix = slots[s];
 			    if (ix < 0 || ix >= _viewCameras.Count) continue;
@@ -547,10 +548,16 @@ namespace spz {
 					    live.gameObject.SetActive(true);
 			    }
 			    if (!live.gameObject.activeInHierarchy) {
-				    EndCryptomatteViewCapture(restore);
-				    restore = null;
-				    return false;
+				    ToggleViewCamera(ix, false, doCallback: false);
+				    continue;
 			    }
+			    liveOk++;
+		    }
+		    SyncOrbitCaptureCameraEnabled();
+		    if (liveOk <= 0) {
+			    EndCryptomatteViewCapture(restore);
+			    restore = null;
+			    return false;
 		    }
 		    return true;
 	    }
