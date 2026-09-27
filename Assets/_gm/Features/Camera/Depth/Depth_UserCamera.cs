@@ -67,8 +67,12 @@ namespace spz {
 
 	        TextureTools_SPZ.SetKeyword_Material(_blitDepthLatestCamera_add_mat, "ENSURE_LINEAR_01_DEPTH", ensureLinearDepth);
 	        Graphics.Blit(null, rt, _blitDepthLatestCamera_add_mat);
-	        if (!ensureLinearDepth)
-	            CryptomatteCapture.DrawContrastMatte(_camera, viewCameraIndex, rt.width, rt.height);
+	        if (!ensureLinearDepth) {
+	            int camIx = viewCameraIndex;
+	            if (camIx < 0 && _view_camera_inParent != null && UserCameras_MGR.instance != null)
+	                camIx = UserCameras_MGR.instance.ix_specificViewCam(_view_camera_inParent);
+	            CryptomatteCapture.DrawContrastMatte(_camera, camIx, rt.width, rt.height);
+	        }
 	    }
 
 

@@ -135,10 +135,11 @@ namespace spz {
 				};
 			}
 
+			if (firstConv != null) {
 			var cnInputs = new JObject {
 				["positive"] = new JArray("15", 0),
 				["negative"] = new JArray("14", 0),
-				["crypto_c6"] = new JArray(firstConv ?? "2", 2),
+				["crypto_c6"] = new JArray(firstConv, 2),
 				["exr_path"] = "",
 				["model_path"] = cryptoModelPath ?? "",
 				["dtype"] = "bfloat16",
@@ -149,7 +150,7 @@ namespace spz {
 				["L"] = 3,
 				["id_normalize"] = "uint32_to_unit",
 				["exr_file"] = "",
-				["manifest_hint"] = new JArray(firstConv ?? "2", 3),
+				["manifest_hint"] = new JArray(firstConv, 3),
 			};
 			for (int i = 1; i < exrs.Count; i++) {
 				string id = (100 + i).ToString();
@@ -158,6 +159,7 @@ namespace spz {
 			}
 			cnInputs["preflight_only"] = false;
 			graph["1"] = new JObject { ["class_type"] = "CryptoFluxControlNet", ["inputs"] = cnInputs };
+			}
 
 			bool unionDepth = !string.IsNullOrEmpty(depthImageName);
 			if (unionDepth) {
@@ -169,7 +171,7 @@ namespace spz {
 				graph["19"] = new JObject {
 					["class_type"] = "FluxUnionControlNetApply",
 					["inputs"] = new JObject {
-						["conditioning"] = new JArray("1", 0),
+						["conditioning"] = firstConv != null ? new JArray("1", 0) : new JArray("15", 0),
 						["control_net"] = new JArray("18", 0),
 						["image"] = new JArray("30", 0),
 						["union_controlnet_type"] = "depth",
@@ -189,6 +191,9 @@ namespace spz {
 					["batch_size"] = 1,
 				},
 			};
+			JArray kPos = unionDepth ? new JArray("19", 0)
+				: firstConv != null ? new JArray("1", 0) : new JArray("15", 0);
+			JArray kNeg = firstConv != null ? new JArray("1", 1) : new JArray("14", 0);
 			graph["22"] = new JObject {
 				["class_type"] = "KSampler",
 				["inputs"] = new JObject {
@@ -199,8 +204,8 @@ namespace spz {
 					["scheduler"] = "simple",
 					["denoise"] = 1.0f,
 					["model"] = new JArray("10", 0),
-					["positive"] = unionDepth ? new JArray("19", 0) : new JArray("1", 0),
-					["negative"] = new JArray("1", 1),
+					["positive"] = kPos,
+					["negative"] = kNeg,
 					["latent_image"] = new JArray("20", 0),
 				},
 			};
@@ -250,15 +255,6 @@ namespace spz {
 			string prompt = t2i != null ? t2i.prompt : i2i?.prompt;
 			string neg = t2i != null ? t2i.negative_prompt : i2i?.negative_prompt;
 			CryptomatteSlotRoute first = intermediates.cryptomatteSlots[0];
-			for (int i = 0; i < intermediates.cryptomatteSlots.Count; i++) {
-				var s = intermediates.cryptomatteSlots[i];
-				if (s?.exrFiles == null) continue;
-				bool has = false;
-				for (int e = 0; e < s.exrFiles.Length; e++) {
-					if (!string.IsNullOrEmpty(s.exrFiles[e]) && File.Exists(s.exrFiles[e])) { has = true; break; }
-				}
-				if (has) { first = s; break; }
-			}
 			float strength = first.strength;
 			float start = first.startPercent;
 			float end = first.endPercent;
@@ -297,6 +293,12 @@ namespace spz {
 						list.Add(p);
 				}
 			}
+			list.Sort((a, b) => {
+				int ia = CryptomatteCapture.ViewCameraIndexFromExrPath(a);
+				int ib = CryptomatteCapture.ViewCameraIndexFromExrPath(b);
+				int c = ia.CompareTo(ib);
+				return c != 0 ? c : string.CompareOrdinal(a, b);
+			});
 			if (list.Count > CryptomatteSlotRoute.MaxPacksOnOneNode)
 				list.RemoveRange(CryptomatteSlotRoute.MaxPacksOnOneNode, list.Count - CryptomatteSlotRoute.MaxPacksOnOneNode);
 			return list;
