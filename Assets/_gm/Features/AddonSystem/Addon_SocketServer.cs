@@ -2065,13 +2065,22 @@ namespace spz {
 			if (string.IsNullOrEmpty(a.firstPath)) a.firstPath = path;
 			CryptomatteExrWriter.ManifestRead read;
 			CryptomatteExrWriter.CryptoC6 c6;
-			CryptomatteExrWriter.ReadObjectAndPackC6(path, normalizeId, out read, out c6);
-			if (!read.PixelsDecoded)
-				return new JObject { ["success"] = false, ["error"] = "CoCo-style pixel decode failed", ["exr_file"] = path };
+			try {
+				CryptomatteExrWriter.ReadObjectAndPackC6(path, normalizeId, false, out read, out c6);
+			} catch (Exception packEx) {
+				try {
+					read = CryptomatteExrWriter.ReadObjectManifest(path, false);
+					c6 = default;
+				} catch {
+					return new JObject { ["success"] = false, ["error"] = packEx.Message, ["exr_file"] = path };
+				}
+			}
 			string[] listed = CryptomatteExrWriter.ObjectManifestNames(read);
 			string[] hexes = CryptomatteExrWriter.ObjectManifestHexes(read);
 			if (listed == null || listed.Length == 0)
 				listed = read.NamesInPixels ?? new string[0];
+			if (listed.Length == 0)
+				return new JObject { ["success"] = false, ["error"] = "EXR object cryptomatte manifest is empty", ["exr_file"] = path };
 			var camNames = new JArray();
 			var camHexes = new JArray();
 			for (int n = 0; n < listed.Length; n++) {
@@ -2082,10 +2091,13 @@ namespace spz {
 				if (a.seenNames.Add(listed[n]))
 					a.names.Add(listed[n]);
 			}
-			if (c6.Channels != 6 || c6.Chw == null || c6.Chw.Length != 6 * c6.Height * c6.Width)
-				return new JObject { ["success"] = false, ["error"] = "Strategy A pack was not C=6", ["exr_file"] = path };
+			bool packed = c6.Channels == 6 && c6.Chw != null && c6.Height > 0 && c6.Width > 0
+				&& c6.Chw.Length == 6 * c6.Height * c6.Width;
 			string oneNpy = "";
-			if (saveNpy) {
+			JArray oneShape = packed
+				? new JArray { c6.Channels, c6.Height, c6.Width }
+				: new JArray();
+			if (packed && saveNpy && c6.Cov0Sum > 0f) {
 				oneNpy = CryptomatteExrWriter.NpyPathBesideExr(path, npyPrefix);
 				CryptomatteExrWriter.WriteNpyCHW(oneNpy, c6.Chw, c6.Channels, c6.Height, c6.Width);
 				CryptomatteExrWriter.CryptoC6 round = CryptomatteExrWriter.ReadNpyCHW(oneNpy);
@@ -2096,8 +2108,7 @@ namespace spz {
 				a.npyPaths.Add(oneNpy);
 				if (string.IsNullOrEmpty(a.npyPath)) a.npyPath = oneNpy;
 			}
-			var oneShape = new JArray { c6.Channels, c6.Height, c6.Width };
-			if (a.c6Shape == null) {
+			if (packed && a.c6Shape == null) {
 				a.c6Shape = oneShape;
 				a.cov0 = c6.Cov0Sum;
 			}

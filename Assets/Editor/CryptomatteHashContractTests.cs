@@ -381,6 +381,10 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Not.Contain("_lastPreviewPath = null"));
 		Assert.That(writer, Does.Contain("NamesInPixels"));
 		Assert.That(writer, Does.Contain("ObjectManifestNames"));
+		Assert.That(writer, Does.Contain("IsManifestHex"));
+		Assert.That(writer, Does.Contain("requireCoverage"));
+		Assert.That(socket, Does.Contain("ReadObjectAndPackC6(path, normalizeId, false"));
+		Assert.That(socket, Does.Contain("EXR object cryptomatte manifest is empty"));
 		Assert.That(writer, Does.Contain("ManifestNames"));
 		Assert.That(socket, Does.Contain("SanitizeObjectName"));
 		Assert.That(capture, Does.Contain("GetComponentInParent<SD_3D_Mesh>"));

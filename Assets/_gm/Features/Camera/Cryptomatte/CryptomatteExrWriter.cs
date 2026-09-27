@@ -520,9 +520,13 @@ namespace spz {
 		}
 
 		public static void ReadObjectAndPackC6(string path, bool normalizeId, out ManifestRead read, out CryptoC6 c6) {
+			ReadObjectAndPackC6(path, normalizeId, true, out read, out c6);
+		}
+
+		public static void ReadObjectAndPackC6(string path, bool normalizeId, bool requireCoverage, out ManifestRead read, out CryptoC6 c6) {
 			DecodedExr decoded = DecodeExr(path, true);
 			read = ManifestFromDecoded(decoded);
-			c6 = PackFromDecoded(decoded, normalizeId);
+			c6 = PackFromDecoded(decoded, normalizeId, requireCoverage);
 		}
 
 		/// <summary>
@@ -550,26 +554,35 @@ namespace spz {
 
 		public static CryptoC6 PackStrategyAC6(string path, bool normalizeId) {
 			DecodedExr decoded = DecodeExr(path, true);
-			return PackFromDecoded(decoded, normalizeId);
+			return PackFromDecoded(decoded, normalizeId, true);
 		}
 
-		static CryptoC6 PackFromDecoded(DecodedExr decoded, bool normalizeId) {
-			if (!decoded.Decoded || decoded.Pixels == null)
+		static CryptoC6 PackFromDecoded(DecodedExr decoded, bool normalizeId, bool requireCoverage) {
+			if (!decoded.Decoded || decoded.Pixels == null) {
+				if (!requireCoverage)
+					return default;
 				throw new InvalidDataException("CoCo-style pixel decode failed");
+			}
 			List<string> fileChannels = decoded.Channels;
 			int width = decoded.Width;
 			int height = decoded.Height;
 			byte[] pixels = decoded.Pixels;
-			if (pixels.Length != width * height * fileChannels.Count * 4)
+			if (pixels.Length != width * height * fileChannels.Count * 4) {
+				if (!requireCoverage)
+					return default;
 				throw new InvalidDataException("CoCo-style pixel decode failed");
+			}
 			int plane = width * height;
 			var chw = new float[6 * plane];
 			float cov0 = 0f;
 			for (int rank = 0; rank < 3; rank++) {
 				int idCh = FindChannel(fileChannels, StrategyAIdChannels[rank]);
 				int covCh = FindChannel(fileChannels, StrategyACovChannels[rank]);
-				if (idCh < 0 || covCh < 0)
+				if (idCh < 0 || covCh < 0) {
+					if (!requireCoverage)
+						return default;
 					throw new InvalidDataException("Strategy A C=6 rank " + rank + " channels are missing");
+				}
 				CopyChannel(pixels, width, height, fileChannels.Count, idCh, chw, rank * 2 * plane);
 				CopyChannel(pixels, width, height, fileChannels.Count, covCh, chw, (rank * 2 + 1) * plane);
 				if (normalizeId)
@@ -579,7 +592,7 @@ namespace spz {
 					for (int i = 0; i < plane; i++) cov0 += chw[covOff + i];
 				}
 			}
-			if (cov0 <= 0f)
+			if (cov0 <= 0f && requireCoverage)
 				throw new InvalidDataException("Coverage rank0 sum is 0 — cryptomatte pack looks empty");
 			return new CryptoC6 {
 				Channels = 6,
@@ -730,7 +743,7 @@ namespace spz {
 				string key = parts[2];
 				if (!buckets.TryGetValue(id, out LayerRead layer))
 					layer = new LayerRead { Names = new string[0], Hexes = new string[0] };
-				string text = Encoding.UTF8.GetString(pair.Value);
+				string text = Encoding.UTF8.GetString(pair.Value).TrimEnd('\0');
 				if (key == "name") layer.Name = text;
 				else if (key == "hash") layer.Hash = text;
 				else if (key == "conversion") layer.Conversion = text;
@@ -767,15 +780,27 @@ namespace spz {
 					end++;
 				}
 				if (pending == null) pending = token.ToString();
-				else {
+				else if (IsManifestHex(token.ToString())) {
 					nameList.Add(pending);
-					hexList.Add(token.ToString());
+					hexList.Add(token.ToString().ToLowerInvariant());
 					pending = null;
+				} else {
+					pending = token.ToString();
 				}
 				i = end;
 			}
 			names = nameList.ToArray();
 			hexes = hexList.ToArray();
+		}
+
+		static bool IsManifestHex(string tok) {
+			if (tok == null || tok.Length != 8) return false;
+			for (int i = 0; i < 8; i++) {
+				char c = tok[i];
+				bool hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+				if (!hex) return false;
+			}
+			return true;
 		}
 
 		static List<string> ReadChlist(byte[] data) {
