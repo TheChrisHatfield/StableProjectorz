@@ -351,7 +351,7 @@ namespace spz {
 
 	    /// <summary>When several submeshes are selected, move the manipulation target to the one under the cursor, so rotation/transform tools can follow the mesh the user is pointing at.</summary>
 	    void UpdateManipulationFocusFromViewportRay() {
-		    if (UserCameras_MGR.OrbitCaptureHidesExtraViews) { return; }
+		    if (UserCameras_MGR.OrbitPresetArmed || UserCameras_MGR.OrbitCaptureHidesExtraViews) { return; }
 		    if (ModelsHandler_3D.instance == null) { return; }
 		    var sel = ModelsHandler_3D.instance.selectedMeshes;
 		    if (sel == null || sel.Count <= 1) { return; }
@@ -436,7 +436,9 @@ namespace spz {
 
 
 	    void Click_maybe(){
-	        if(KeyMousePenInput.isLMBpressedThisFrame() && !UserCameras_MGR.OrbitCaptureHidesExtraViews){
+	        if(KeyMousePenInput.isLMBpressedThisFrame()
+	           && !UserCameras_MGR.OrbitPresetArmed
+	           && !UserCameras_MGR.OrbitCaptureHidesExtraViews){
 	            // Multi View Z: the number pad picks the camera. A viewport click must not select another mesh.
 	            if (MainViewport_UI.instance == null || ModelsHandler_3D.instance == null) return;
 	            Vector2 viewportPos = MainViewport_UI.instance.cursorMainViewportPos01;

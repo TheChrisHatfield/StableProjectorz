@@ -462,9 +462,12 @@ namespace spz {
 			}
 			CamerasMGR_PinsZone_UI.instance?.StopPinLayoutLerp();
 			CamerasMGR_PinsZone_UI.instance?.ReleasePinMeshLocks();
-			UserCameras_MGR.OrbitCaptureHidesExtraViews = true;
+			// Keep the preset columns on screen. Hiding the extras and forcing one center
+			// stacked every angle on top of the current camera.
+			UserCameras_MGR.OrbitPresetArmed = true;
+			UserCameras_MGR.OrbitCaptureHidesExtraViews = false;
 			mgr.SyncOrbitCaptureCameraEnabled();
-			CamerasMGR_PinsZone_UI.instance?.SetOrbitPinsHidden(true);
+			CamerasMGR_PinsZone_UI.instance?.SetOrbitPinsHidden(false);
 			UserCameras_MGR._Act_OnFovChanged?.Invoke(sharedFov);
 			for (int i = 0; i < slotCount; i++) {
 				var vc = mgr.GetViewCamera(i);

@@ -45,6 +45,9 @@ namespace spz {
 	    /// <summary>Multi View Z: after Generate, enter Blend Cams unless the add-on turns this off.</summary>
 	    public static bool OrbitAutoBlendAfterGenerate = true;
 
+	    /// <summary>A preset snap is active. Columns stay visible; Generate can still enter Blend Cams.</summary>
+	    public static bool OrbitPresetArmed;
+
 	    /// <summary>
 	    /// Editor view cameras auto-render when enabled. While the orbit is quiet, only the
 	    /// current camera stays enabled so the other angles do not draw columns on screen.

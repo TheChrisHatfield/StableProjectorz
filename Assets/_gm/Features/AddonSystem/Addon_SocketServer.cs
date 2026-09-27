@@ -2583,6 +2583,7 @@ namespace spz {
 
 					case "spz.cmd.exit_orbit_to_station":
 						if (MultiView_Ribbon_UI.instance == null) {
+							UserCameras_MGR.OrbitPresetArmed = false;
 							UserCameras_MGR.OrbitCaptureHidesExtraViews = false;
 							UserCameras_MGR.instance?.EnableExactly_N_ViewCameras(1);
 							UserCameras_MGR.instance?.SyncOrbitCaptureCameraEnabled();
