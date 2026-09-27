@@ -1336,18 +1336,24 @@ namespace spz {
 				string[] files = CryptomatteCapture.WriteExrs(directory);
 				var arr = new JArray();
 				for (int i = 0; i < files.Length; i++) arr.Add(files[i]);
-				CryptomatteExrWriter.ManifestRead read = CryptomatteExrWriter.ReadObjectManifest(files[0]);
-				if (!read.PixelsDecoded)
-					return new JObject { ["success"] = false, ["error"] = "EXR was written but its cryptomatte pixels did not read back", ["files"] = arr };
+				CryptomatteExrWriter.ManifestRead first = default(CryptomatteExrWriter.ManifestRead);
+				int ids = 0;
+				for (int i = 0; i < files.Length; i++) {
+					CryptomatteExrWriter.ManifestRead read = CryptomatteExrWriter.ReadObjectManifest(files[i]);
+					if (!read.PixelsDecoded || read.IdsFoundInPixels <= 0)
+						return new JObject { ["success"] = false, ["error"] = "EXR was written but its cryptomatte pixels did not read back", ["files"] = arr };
+					if (i == 0) first = read;
+					ids += read.IdsFoundInPixels;
+				}
 				return new JObject {
 					["success"] = true,
 					["files"] = arr,
-					["object_name"] = read.FirstName,
-					["id_hex"] = read.FirstHex,
-					["manifest_count"] = read.NameCount,
-					["layer_count"] = read.Layers == null ? 0 : read.Layers.Length,
-					["rank_count"] = read.RankCount,
-					["ids_in_pixels"] = read.IdsFoundInPixels,
+					["object_name"] = first.FirstName,
+					["id_hex"] = first.FirstHex,
+					["manifest_count"] = first.NameCount,
+					["layer_count"] = first.Layers == null ? 0 : first.Layers.Length,
+					["rank_count"] = first.RankCount,
+					["ids_in_pixels"] = ids,
 				};
 			} catch (Exception ex) {
 				return new JObject { ["success"] = false, ["error"] = ex.Message };
