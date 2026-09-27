@@ -81,6 +81,7 @@ namespace spz {
 			RenderTexture prev = RenderTexture.active;
 			var prevTarget = depthCamera.targetTexture;
 			bool prevHdr = depthCamera.allowHDR;
+			Camera prevCurrent = Camera.current;
 			var keys = new List<string>();
 			var materialKeys = new List<string>();
 			var assetKeys = new List<string>();
@@ -108,7 +109,10 @@ namespace spz {
 					Matrix4x4 matrix;
 					if (!TryMesh(renderer, out mesh, out matrix)) continue;
 					string meshName = MeshName(renderer, mesh);
-					if (string.IsNullOrEmpty(meshName)) continue;
+					if (string.IsNullOrEmpty(meshName)) {
+						if (renderer is SkinnedMeshRenderer) UnityEngine.Object.DestroyImmediate(mesh);
+						continue;
+					}
 					string key = CryptomatteHash.ManifestKey(meshName, viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
 					string materialKey = CryptomatteHash.ManifestKey(MaterialName(renderer), viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
 					string assetKey = CryptomatteHash.ManifestKey(AssetName(renderer), viewCameraIndex < 0 ? (int?)null : viewCameraIndex);
@@ -116,13 +120,13 @@ namespace spz {
 					mat.SetFloat("_CryptoMat", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(materialKey)));
 					mat.SetFloat("_CryptoAsset", CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits(assetKey)));
 					bool baked = renderer is SkinnedMeshRenderer;
-					if (!mat.SetPass(0)) {
+					try {
+						if (!mat.SetPass(0)) continue;
+						for (int s = 0; s < mesh.subMeshCount; s++)
+							Graphics.DrawMeshNow(mesh, matrix, s);
+					} finally {
 						if (baked) UnityEngine.Object.DestroyImmediate(mesh);
-						continue;
 					}
-					for (int s = 0; s < mesh.subMeshCount; s++)
-						Graphics.DrawMeshNow(mesh, matrix, s);
-					if (baked) UnityEngine.Object.DestroyImmediate(mesh);
 					if (!keys.Contains(key)) keys.Add(key);
 					if (!materialKeys.Contains(materialKey)) materialKeys.Add(materialKey);
 					if (!assetKeys.Contains(assetKey)) assetKeys.Add(assetKey);
@@ -144,7 +148,7 @@ namespace spz {
 					_mattes.RemoveAt(_mattes.Count - 1);
 			} finally {
 				if (pushed) GL.PopMatrix();
-				Camera.SetupCurrent(null);
+				Camera.SetupCurrent(prevCurrent);
 				depthCamera.ResetCullingMatrix();
 				depthCamera.ResetProjectionMatrix();
 				depthCamera.allowHDR = prevHdr;
