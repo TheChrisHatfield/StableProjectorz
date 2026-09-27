@@ -556,13 +556,12 @@ namespace spz {
 	    bool AbortIfCryptomatteExrMissing(SD_GenRequestArgs_byproducts intermediates){
 	        if (!CryptomatteComfyApply.HasSlotIntent(intermediates)) return false;
 	        if (CryptomatteComfyApply.ShouldApply(intermediates)) return false;
+	        string msg = CryptomatteComfyApply.MissingExrMessage(intermediates)
+	            ?? "Cryptomatte ControlNet is on, but no EXR is on disk. Arm Capture and Write EXR first.";
 	        intermediates?.Dispose();
 	        _finalPreparations_beforeGen = false;
 	        _isGeneratingWhat = Generate_RequestingWhat.nothing;
-	        Viewport_StatusText.instance?.ShowStatusText(
-	            CryptomatteComfyApply.MissingExrMessage(intermediates)
-	            ?? "Cryptomatte ControlNet is on, but no EXR is on disk. Arm Capture and Write EXR first.",
-	            false, 8f, false);
+	        Viewport_StatusText.instance?.ShowStatusText(msg, false, 8f, false);
 	        return true;
 	    }
 
@@ -581,18 +580,25 @@ namespace spz {
 	            "Comfy Cryptomatte + Union (depth)...", false, 999999, true);
 	        bool fail = false;
 	        string failMsg = null;
+	        try {
 	        yield return CryptomatteComfyApply.CoGenerate(
 	            t2i, i2i, intermediates,
 	            r => {
-	                _comfyCryptomatteApplyInFlight = false;
-	                if (!_cancelRequested) {
+	                if (_cancelRequested) return;
+	                try {
 	                    _applyTxt2imgFromCryptomatteComfy = true;
 	                    ApplyTxt2imgResponse(r);
+	                } catch (System.Exception ex) {
+	                    fail = true;
+	                    failMsg = "Comfy Cryptomatte result apply failed: " + ex.Message;
+	                } finally {
 	                    _applyTxt2imgFromCryptomatteComfy = false;
 	                }
 	            },
 	            e => { fail = true; failMsg = e; });
-	        _comfyCryptomatteApplyInFlight = false;
+	        } finally {
+	            _comfyCryptomatteApplyInFlight = false;
+	        }
 	        if (_cancelRequested) yield break;
 	        if (fail) FailComfyCryptomatte(failMsg);
 	    }
@@ -604,6 +610,7 @@ namespace spz {
 	            GenData2D_Archive.instance.OnTerminatedGeneration(_latestGenData);
 	        _latestGenData = null;
 	        _isGeneratingWhat = Generate_RequestingWhat.nothing;
+	        _generationCooldownUntil = Time.unscaledTime + _generationCooldown;
 	        Viewport_StatusText.instance?.ShowStatusText(
 	            string.IsNullOrEmpty(msg) ? "Comfy Cryptomatte apply failed." : msg,
 	            false, 10f, false);

@@ -29,7 +29,15 @@ public sealed class CryptomatteComfyApplyContractTests {
 		Assert.That(helper, Does.Contain("!_applyTxt2imgFromCryptomatteComfy && RejectKleinDepthLikeResult"));
 		Assert.That(helper, Does.Contain("FailComfyCryptomatte"));
 		Assert.That(helper, Does.Contain("OnTerminatedGeneration(_latestGenData)"));
+		Assert.That(helper, Does.Contain("try {"));
+		Assert.That(helper, Does.Contain("finally {"));
+		Assert.That(helper, Does.Contain("_comfyCryptomatteApplyInFlight = false"));
+		Assert.That(helper, Does.Contain("_generationCooldownUntil = Time.unscaledTime + _generationCooldown"));
+		Assert.That(helper, Does.Contain("Comfy Cryptomatte result apply failed"));
 		string apply = Read("Assets", "_gm", "Features", "StableDiffusion", "Cryptomatte", "CryptomatteComfyApply.cs");
+		Assert.That(apply, Does.Contain("catch {"));
+		Assert.That(apply, Does.Contain("downloadHandler.data.Length == 0"));
+		Assert.That(apply, Does.Contain("needs a CryptoFlux ControlNet folder"));
 		int ckptFail = apply.IndexOf("Cryptomatte Comfy apply needs a checkpoint filename", StringComparison.Ordinal);
 		int upload = apply.IndexOf("CoUploadPng", StringComparison.Ordinal);
 		Assert.That(ckptFail, Is.GreaterThan(0));

@@ -271,6 +271,10 @@ namespace spz {
 			string modelPath = first.modelPath ?? "";
 			if (string.Equals(modelPath, "none", StringComparison.OrdinalIgnoreCase)) modelPath = "";
 			modelPath = SanitizeCryptoModelPath(modelPath);
+			if (string.IsNullOrEmpty(modelPath)) {
+				onFail?.Invoke("Cryptomatte Comfy apply needs a CryptoFlux ControlNet folder (not Union or Forge RGB).");
+				yield break;
+			}
 
 			JObject graph = BuildApiPrompt(exrs, prompt, neg, ckpt, modelPath, w, h, steps, seed, strength, start, end, depthName);
 			string promptId = null;
@@ -369,7 +373,14 @@ namespace spz {
 				using (var req = UnityWebRequest.Get(PromptOrigin + "/history/" + promptId)) {
 					yield return req.SendWebRequest();
 					if (req.result == UnityWebRequest.Result.Success) {
-						var root = JObject.Parse(req.downloadHandler.text);
+						JObject root = null;
+						try { root = JObject.Parse(req.downloadHandler.text ?? "{}"); }
+						catch (Exception) { root = null; }
+						if (root == null) {
+							yield return new WaitForSeconds(1.2f);
+							t += 1.2f;
+							continue;
+						}
 						var job = root[promptId] as JObject;
 						var status = job?["status"] as JObject;
 						if (status != null && status.Value<string>("status_str") == "error") {
@@ -395,8 +406,11 @@ namespace spz {
 									+ "&subfolder=" + UnityWebRequest.EscapeURL(sub) + "&type=" + UnityWebRequest.EscapeURL(typ);
 								using (var imgReq = UnityWebRequest.Get(url)) {
 									yield return imgReq.SendWebRequest();
-									if (imgReq.result != UnityWebRequest.Result.Success) {
-										onErr?.Invoke("Comfy /view failed: " + imgReq.error);
+									if (imgReq.result != UnityWebRequest.Result.Success
+									    || imgReq.downloadHandler == null
+									    || imgReq.downloadHandler.data == null
+									    || imgReq.downloadHandler.data.Length == 0) {
+										onErr?.Invoke("Comfy /view failed: " + (imgReq.error ?? "empty image"));
 										yield break;
 									}
 									onB64?.Invoke(Convert.ToBase64String(imgReq.downloadHandler.data));
