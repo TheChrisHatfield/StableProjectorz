@@ -27,8 +27,7 @@ except ImportError:
     print("[CryptomatteSPZ] Error: Could not import spz module")
     raise
 
-ADDON_ID = "CryptomatteSPZ"
-ADDON_TITLE = "SPZ Cryptomatte"
+_DEPTH_PREVIEW_PX = 354  # ControlNet left depth ImagesDisplay preferredWidth
 
 _panel = None
 _el: Dict[str, Any] = {}
@@ -453,8 +452,30 @@ def register() -> None:
     _el["camera"] = _panel.add_text_input("Camera slot", "")
     _el["directory"] = _panel.add_text_input("EXR folder", "")
     try:
-        _panel.add_art_icon_row()
-        _el["preview"] = _panel.add_art_icon("Preview", "capture_status", icon="Image")
+        # Parent into the row (same as Texture Synthesis / Orbit). A panel-level
+        # add_art_icon leaves this row empty at 354px and puts the preview elsewhere.
+        preview_px = _DEPTH_PREVIEW_PX
+        preview_row = _panel.add_art_icon_row(
+            cell_width=preview_px, cell_height=preview_px, columns=1
+        )
+        preview_host = (
+            type(_panel)(_panel._client, preview_row, ADDON_ID) if preview_row else _panel
+        )
+        _el["preview"] = preview_host.add_art_icon(
+            "Preview",
+            "capture_status",
+            icon="Image",
+            width=preview_px,
+            height=preview_px,
+        )
+        if not _el["preview"] and preview_host is not _panel:
+            _el["preview"] = _panel.add_art_icon(
+                "Preview",
+                "capture_status",
+                icon="Image",
+                width=preview_px,
+                height=preview_px,
+            )
         if not _el["preview"]:
             print(f"[{ADDON_ID}] preview art icon was not created")
     except Exception as exc:

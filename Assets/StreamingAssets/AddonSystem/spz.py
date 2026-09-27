@@ -1421,26 +1421,38 @@ class Panel:
             return result.get("button_id")
         return None
 
-    def add_art_icon_row(self):
+    def add_art_icon_row(self, cell_width=None, cell_height=None, columns=None):
         """Add an ART-list style thumbnail grid (rpc 1.18+). Returns the row element id."""
-        result = self._client._send_request("spz.ui.add_art_icon_row", {
+        params = {
             "addon_id": self._addon_id,
             "panel_id": self._panel_id,
-        })
+        }
+        if cell_width is not None:
+            params["cell_width"] = float(cell_width)
+        if cell_height is not None:
+            params["cell_height"] = float(cell_height)
+        if columns is not None:
+            params["columns"] = int(columns)
+        result = self._client._send_request("spz.ui.add_art_icon_row", params)
         if result.get("success", False):
             return result.get("element_id")
         return None
 
-    def add_art_icon(self, label, callback, icon="Image", face_color="", tooltip=""):
+    def add_art_icon(self, label, callback, icon="Image", face_color="", tooltip="", width=None, height=None):
         """Add a labeled thumbnail cell (square preview + caption). Click uses the button callback channel."""
-        result = self._client._send_request("spz.ui.add_art_icon", self._with_tooltip({
+        payload = {
             "addon_id": self._addon_id,
             "panel_id": self._panel_id,
             "label": str(label),
             "callback": str(callback),
             "icon": str(icon or "Image"),
             "face_color": str(face_color or ""),
-        }, tooltip))
+        }
+        if width is not None:
+            payload["width"] = float(width)
+        if height is not None:
+            payload["height"] = float(height)
+        result = self._client._send_request("spz.ui.add_art_icon", self._with_tooltip(payload, tooltip))
         if result.get("success", False):
             return result.get("element_id")
         return None

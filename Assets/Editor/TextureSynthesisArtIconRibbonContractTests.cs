@@ -13,6 +13,10 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 	[Test]
 	public void AddonUiMgr_BuildsLabeledArtIconCells() {
 		string src = Read("Assets", "_gm", "Features", "AddonSystem", "AddonUI_MGR.cs");
+		Assert.That(src, Does.Contain("public const float DepthPreviewScreenSize = 354f"));
+		Assert.That(src, Does.Contain("ArtIconDefaultCellWidth"));
+		Assert.That(src, Does.Contain("ClampArtIconCell"));
+		Assert.That(src, Does.Contain("TextAnchor.UpperCenter"));
 		Assert.That(src, Does.Contain("public string AddArtIconRow("));
 		Assert.That(src, Does.Contain("public string AddArtIconButton("));
 		Assert.That(src, Does.Contain("public bool SetArtIconImage("));

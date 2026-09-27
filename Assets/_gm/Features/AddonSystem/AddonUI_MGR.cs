@@ -1255,9 +1255,14 @@ namespace spz {
 		}
 
 		/// <summary>
-		/// Wrap grid for art-icon cells (ART-list style thumbnails) inside an add-on ribbon panel.
+		/// ART-list cells default 76×100. Cryptomatte preview matches ControlNet's
+		/// left depth ImagesDisplay (<c>preferredWidth</c> 354).
 		/// </summary>
-		public string AddArtIconRow(string addonId, string panelId) {
+		public const float ArtIconDefaultCellWidth = 76f;
+		public const float ArtIconDefaultCellHeight = 100f;
+		public const float DepthPreviewScreenSize = 354f;
+
+		public string AddArtIconRow(string addonId, string panelId, float cellWidth = ArtIconDefaultCellWidth, float cellHeight = ArtIconDefaultCellHeight, int columns = 3) {
 			GameObject panelObj = FindUIElement(panelId);
 			if (panelObj == null) {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
@@ -1265,19 +1270,21 @@ namespace spz {
 			}
 			panelObj = ResolveAddonWidgetParent(panelObj);
 			if (panelObj == null) return null;
+			Vector2 cell = ClampArtIconCell(cellWidth, cellHeight);
+			int cols = Mathf.Clamp(columns, 1, 8);
 			var row = new GameObject("ArtIconRow");
 			row.transform.SetParent(panelObj.transform, false);
 			var le = row.AddComponent<LayoutElement>();
-			le.minHeight = 100f;
-			le.preferredHeight = 108f;
+			le.minHeight = cell.y;
+			le.preferredHeight = cell.y + 8f;
 			le.flexibleWidth = 1f;
 			le.flexibleHeight = 0f;
 			var grid = row.AddComponent<GridLayoutGroup>();
-			grid.cellSize = new Vector2(76f, 100f);
+			grid.cellSize = cell;
 			grid.spacing = new Vector2(6f, 8f);
 			grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-			grid.constraintCount = 3;
-			grid.childAlignment = TextAnchor.UpperLeft;
+			grid.constraintCount = cols;
+			grid.childAlignment = (cols == 1 && cell.x >= 200f) ? TextAnchor.UpperCenter : TextAnchor.UpperLeft;
 			grid.padding = new RectOffset(0, 0, 2, 2);
 			RefreshArtIconRowLayout(row.transform);
 			string elementId = row.GetInstanceID().ToString();
@@ -1299,7 +1306,9 @@ namespace spz {
 			string callbackName,
 			string lineIconName,
 			string faceColorHex,
-			string tooltip = null) {
+			string tooltip = null,
+			float cellWidth = ArtIconDefaultCellWidth,
+			float cellHeight = ArtIconDefaultCellHeight) {
 			GameObject panelObj = FindUIElement(panelId);
 			if (panelObj == null) {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
@@ -1310,16 +1319,18 @@ namespace spz {
 			if (string.IsNullOrEmpty(label))
 				label = "Map";
 
+			Vector2 cellSize = ClampArtIconCell(cellWidth, cellHeight);
+			bool fillPreview = cellSize.x >= 200f || cellSize.y >= 200f;
 			var cell = new GameObject($"ArtIcon_{label}");
 			cell.transform.SetParent(panelObj.transform, false);
 			var cellRt = cell.AddComponent<RectTransform>();
-			cellRt.sizeDelta = new Vector2(76f, 100f);
+			cellRt.sizeDelta = cellSize;
 			var cellLe = cell.AddComponent<LayoutElement>();
-			cellLe.preferredWidth = 76f;
-			cellLe.preferredHeight = 100f;
-			cellLe.minHeight = 100f;
-			cellLe.minWidth = 76f;
-			cellLe.flexibleWidth = 0f;
+			cellLe.preferredWidth = cellSize.x;
+			cellLe.preferredHeight = cellSize.y;
+			cellLe.minHeight = cellSize.y;
+			cellLe.minWidth = cellSize.x;
+			cellLe.flexibleWidth = fillPreview ? 1f : 0f;
 			var shell = cell.AddComponent<Image>();
 			shell.sprite = UiRuntimeSprites.SolidRect;
 			shell.type = Image.Type.Simple;
@@ -1332,8 +1343,8 @@ namespace spz {
 			var faceGo = new GameObject(ArtIconFaceChild);
 			faceGo.transform.SetParent(cell.transform, false);
 			var faceRt = faceGo.AddComponent<RectTransform>();
-			faceRt.anchorMin = new Vector2(0.08f, 0.30f);
-			faceRt.anchorMax = new Vector2(0.92f, 0.94f);
+			faceRt.anchorMin = fillPreview ? new Vector2(0.02f, 0.10f) : new Vector2(0.08f, 0.30f);
+			faceRt.anchorMax = fillPreview ? new Vector2(0.98f, 0.98f) : new Vector2(0.92f, 0.94f);
 			faceRt.offsetMin = Vector2.zero;
 			faceRt.offsetMax = Vector2.zero;
 			var face = faceGo.AddComponent<Image>();
@@ -1364,13 +1375,13 @@ namespace spz {
 			var labelGo = new GameObject(ArtIconLabelChild);
 			labelGo.transform.SetParent(cell.transform, false);
 			var labelRt = labelGo.AddComponent<RectTransform>();
-			labelRt.anchorMin = new Vector2(0.04f, 0.02f);
-			labelRt.anchorMax = new Vector2(0.96f, 0.28f);
+			labelRt.anchorMin = fillPreview ? new Vector2(0.04f, 0.00f) : new Vector2(0.04f, 0.02f);
+			labelRt.anchorMax = fillPreview ? new Vector2(0.96f, 0.10f) : new Vector2(0.96f, 0.28f);
 			labelRt.offsetMin = Vector2.zero;
 			labelRt.offsetMax = Vector2.zero;
 			var tmp = labelGo.AddComponent<TextMeshProUGUI>();
 			tmp.text = label;
-			tmp.fontSize = 11;
+			tmp.fontSize = fillPreview ? 13 : 11;
 			tmp.alignment = TextAlignmentOptions.Center;
 			tmp.color = Color.white;
 			tmp.enableWordWrapping = true;
@@ -1474,6 +1485,12 @@ namespace spz {
 				}
 			}
 			return true;
+		}
+
+		static Vector2 ClampArtIconCell(float width, float height) {
+			return new Vector2(
+				Mathf.Clamp(width, 32f, 1024f),
+				Mathf.Clamp(height, 32f, 1024f));
 		}
 
 		static void RefreshArtIconRowLayout(Transform host) {

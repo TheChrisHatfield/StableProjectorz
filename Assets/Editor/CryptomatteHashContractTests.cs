@@ -112,6 +112,15 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(addon, Does.Contain("def register"));
 		Assert.That(addon, Does.Contain("def preview_id"));
 		Assert.That(addon, Does.Contain("add_art_icon"));
+		Assert.That(addon, Does.Contain("_DEPTH_PREVIEW_PX = 354"));
+		Assert.That(addon, Does.Contain("preview_row"));
+		Assert.That(addon, Does.Contain("preview_host"));
+		Assert.That(addon, Does.Contain("type(_panel)(_panel._client, preview_row"));
+		Assert.That(addon, Does.Contain("if not _el[\"preview\"] and preview_host is not _panel"));
+		string uiMgr = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "AddonSystem", "AddonUI_MGR.cs"));
+		Assert.That(uiMgr, Does.Contain("DepthPreviewScreenSize = 354f"));
 		Assert.That(addon, Does.Contain("add_text_input(\"Object\", \"\")"));
 		string addonJson = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
