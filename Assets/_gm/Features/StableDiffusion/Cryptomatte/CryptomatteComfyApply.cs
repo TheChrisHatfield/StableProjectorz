@@ -224,8 +224,14 @@ namespace spz {
 				onFail?.Invoke(MissingExrMessage(intermediates) ?? "Cryptomatte EXR missing.");
 				yield break;
 			}
+			string ckpt = "";
+			try { ckpt = ComfyCheckpointName(SD_InputPanel_UI.instance?.models?.selectedModel_name ?? ""); } catch { /* */ }
+			if (string.IsNullOrEmpty(ckpt)) {
+				onFail?.Invoke("Cryptomatte Comfy apply needs a checkpoint filename (Comfy models folder).");
+				yield break;
+			}
 			EnsureDepthTex(intermediates);
-			if (intermediates.depth_disposableTex == null) {
+			if (intermediates == null || intermediates.depth_disposableTex == null) {
 				onFail?.Invoke("Cryptomatte Union needs merged depth (GetDisposable_DepthTexture).");
 				yield break;
 			}
@@ -243,12 +249,6 @@ namespace spz {
 			int seed = t2i != null ? t2i.seed : (i2i != null ? i2i.seed : 1);
 			string prompt = t2i != null ? t2i.prompt : i2i?.prompt;
 			string neg = t2i != null ? t2i.negative_prompt : i2i?.negative_prompt;
-			string ckpt = "";
-			try { ckpt = ComfyCheckpointName(SD_InputPanel_UI.instance?.models?.selectedModel_name ?? ""); } catch { /* */ }
-			if (string.IsNullOrEmpty(ckpt)) {
-				onFail?.Invoke("Cryptomatte Comfy apply needs a checkpoint filename (Comfy models folder).");
-				yield break;
-			}
 			CryptomatteSlotRoute first = intermediates.cryptomatteSlots[0];
 			for (int i = 0; i < intermediates.cryptomatteSlots.Count; i++) {
 				var s = intermediates.cryptomatteSlots[i];

@@ -27,7 +27,11 @@ public sealed class CryptomatteComfyApplyContractTests {
 		Assert.That(helper, Does.Contain("CoInterruptComfyCryptomatteThenFinish"));
 		Assert.That(helper, Does.Contain("CryptomatteComfyApply.CoInterrupt"));
 		Assert.That(helper, Does.Contain("!_applyTxt2imgFromCryptomatteComfy && RejectKleinDepthLikeResult"));
-		Assert.That(helper, Does.Contain("CryptomatteComfyApply.EnsureDepthTex"));
+		string apply = Read("Assets", "_gm", "Features", "StableDiffusion", "Cryptomatte", "CryptomatteComfyApply.cs");
+		int ckptFail = apply.IndexOf("Cryptomatte Comfy apply needs a checkpoint filename", StringComparison.Ordinal);
+		int upload = apply.IndexOf("CoUploadPng", StringComparison.Ordinal);
+		Assert.That(ckptFail, Is.GreaterThan(0));
+		Assert.That(upload, Is.GreaterThan(ckptFail));
 		string list = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "SD_ControlNetsList_UI.cs");
 		Assert.That(list, Does.Contain("HasActivatedCryptomatteTap"));
 		int nullUnits = list.IndexOf("if (_controlNet_units == null){", StringComparison.Ordinal);
