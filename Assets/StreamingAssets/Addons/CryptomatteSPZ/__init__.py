@@ -416,13 +416,20 @@ def _list_object_ids_worker() -> None:
             exr = cam.get("exr_file") or ""
             if cam_n > 1:
                 lines.append(f"cam {ix}  {exr}  C=6 {cam.get('c6_shape')}")
-                for cam_name in cam.get("names") or []:
+                hexes = cam.get("hexes") or []
+                for i, cam_name in enumerate(cam.get("names") or []):
                     label = str(cam_name).strip()
-                    if label:
-                        lines.append(f"  {label}")
+                    if not label:
+                        continue
+                    hx = str(hexes[i]).strip() if i < len(hexes) else ""
+                    lines.append(f"  {label}  {hx}".rstrip())
         if cam_n <= 1:
+            hexes = []
+            if cams:
+                hexes = cams[0].get("hexes") or []
             for i, name in enumerate(names, start=1):
-                lines.append(f"{i}. {name}")
+                hx = str(hexes[i - 1]).strip() if i - 1 < len(hexes) else ""
+                lines.append(f"{i}. {name}  {hx}".rstrip())
         npy_paths = result.get("npy_paths") or []
         if save_npy and npy_paths:
             for npy in npy_paths:

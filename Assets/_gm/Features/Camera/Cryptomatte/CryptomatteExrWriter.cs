@@ -363,6 +363,8 @@ namespace spz {
 			public int UniqueIdCount;
 			public int LeftoverIdCount;
 			public string[] NamesInPixels;
+			public string[] ManifestNames;
+			public string[] ManifestHexes;
 			public bool PixelsDecoded;
 			public bool HasCombined;
 			public LayerRead[] Layers;
@@ -465,21 +467,56 @@ namespace spz {
 				if (layer.Name == objectLayer.Name) objectLayer = layer;
 			}
 			string[] inPixels = objectLayer.NamesInPixels ?? new string[0];
-			string firstName = inPixels.Length > 0 ? inPixels[0] : (objectLayer.Names.Length > 0 ? objectLayer.Names[0] : "");
+			string[] manifestNames = objectLayer.Names ?? new string[0];
+			string[] manifestHexes = objectLayer.Hexes ?? new string[0];
+			string firstName = manifestNames.Length > 0 ? manifestNames[0] : (inPixels.Length > 0 ? inPixels[0] : "");
 			return new ManifestRead {
 				LayerName = objectLayer.Name,
 				FirstName = firstName,
-				FirstHex = HexForName(objectLayer.Names, objectLayer.Hexes, firstName),
-				NameCount = objectLayer.Names.Length,
+				FirstHex = HexForName(manifestNames, manifestHexes, firstName),
+				NameCount = manifestNames.Length,
 				RankCount = objectLayer.RankCount,
 				IdsFoundInPixels = objectLayer.IdsFoundInPixels,
 				UniqueIdCount = objectLayer.UniqueIdCount,
 				LeftoverIdCount = objectLayer.LeftoverIdCount,
 				NamesInPixels = inPixels,
+				ManifestNames = manifestNames,
+				ManifestHexes = manifestHexes,
 				PixelsDecoded = decoded.Decoded,
 				HasCombined = hasCombined,
 				Layers = layers.ToArray(),
 			};
+		}
+
+		/// <summary>
+		/// Object names from the Psyop cryptomatte header JSON (name → hash hex), not from in-memory notes.
+		/// </summary>
+		public static string[] ObjectManifestNames(ManifestRead read) {
+			if (read.ManifestNames != null && read.ManifestNames.Length > 0)
+				return read.ManifestNames;
+			if (read.Layers != null) {
+				for (int i = 0; i < read.Layers.Length; i++) {
+					if (read.Layers[i].Name == null || read.Layers[i].Name.IndexOf("CryptoObject", StringComparison.Ordinal) < 0)
+						continue;
+					if (read.Layers[i].Names != null && read.Layers[i].Names.Length > 0)
+						return read.Layers[i].Names;
+				}
+			}
+			return read.NamesInPixels ?? new string[0];
+		}
+
+		public static string[] ObjectManifestHexes(ManifestRead read) {
+			if (read.ManifestHexes != null && read.ManifestHexes.Length > 0)
+				return read.ManifestHexes;
+			if (read.Layers != null) {
+				for (int i = 0; i < read.Layers.Length; i++) {
+					if (read.Layers[i].Name == null || read.Layers[i].Name.IndexOf("CryptoObject", StringComparison.Ordinal) < 0)
+						continue;
+					if (read.Layers[i].Hexes != null && read.Layers[i].Hexes.Length > 0)
+						return read.Layers[i].Hexes;
+				}
+			}
+			return new string[0];
 		}
 
 		public static void ReadObjectAndPackC6(string path, bool normalizeId, out ManifestRead read, out CryptoC6 c6) {

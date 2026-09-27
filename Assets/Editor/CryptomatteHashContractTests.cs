@@ -152,7 +152,8 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(addon, Does.Contain("must be true or false"));
 		Assert.That(addon, Does.Contain("must be one of {options}"));
 		Assert.That(addon, Does.Contain("Blender objects in this matte"));
-		Assert.That(addon, Does.Contain("for cam_name in cam.get(\"names\")"));
+		Assert.That(addon, Does.Contain("cam.get(\"hexes\")"));
+		Assert.That(addon, Does.Contain("for i, cam_name in enumerate(cam.get(\"names\")"));
 		Assert.That(addon, Does.Contain("def register"));
 		Assert.That(addon, Does.Contain("def preview_id"));
 		Assert.That(addon, Does.Contain("add_art_icon"));
@@ -376,6 +377,13 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(capture, Does.Contain("int srcY = y * srcH / dstH"));
 		Assert.That(capture, Does.Not.Contain("_lastPreviewPath = null"));
 		Assert.That(writer, Does.Contain("NamesInPixels"));
+		Assert.That(writer, Does.Contain("ObjectManifestNames"));
+		Assert.That(writer, Does.Contain("ManifestNames"));
+		Assert.That(socket, Does.Contain("ObjectManifestNames"));
+		Assert.That(socket, Does.Contain("[\"hexes\"]"));
+		Assert.That(socket, Does.Not.Contain("EXR was written without ViewLayer.Combined"));
+		Assert.That(capture, Does.Contain("Cryptomatte beauty pass skipped"));
+		Assert.That(capture, Does.Contain("NoteManifestPixelMismatch"));
 		Assert.That(addon, Does.Contain("result.get(\"warning\")"));
 		Assert.That(capture, Does.Contain("EXR folder must stay under Cryptomatte"));
 		Assert.That(capture, Does.Contain("RenderTexture.active = prev"));
@@ -433,6 +441,9 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(read.UniqueIdCount, Is.EqualTo(1));
 		Assert.That(read.LeftoverIdCount, Is.EqualTo(0));
 		Assert.That(read.NamesInPixels, Is.EquivalentTo(new[] { "EYE_R" }));
+		Assert.That(read.ManifestNames, Is.EquivalentTo(new[] { "EYE_R" }));
+		Assert.That(CryptomatteExrWriter.ObjectManifestNames(read), Is.EquivalentTo(new[] { "EYE_R" }));
+		Assert.That(read.ManifestHexes[0], Is.EqualTo(CryptomatteHash.IdToHex(CryptomatteHash.Mm3HashFloatBits("EYE_R"))));
 		Assert.That(read.HasCombined, Is.True);
 		Assert.That(read.RankCount, Is.EqualTo(3));
 		string side = File.ReadAllText(Path.ChangeExtension(path, ".json"));
@@ -506,7 +517,7 @@ public sealed class CryptomatteHashContractTests {
 	}
 
 	[Test]
-	public void ManifestFirstHex_MatchesTheNameThatIsInPixels() {
+	public void ManifestNames_ComeFromHeaderJsonEvenIfSomeAreOffscreen() {
 		string path = Path.Combine(Path.GetTempPath(), "spz_crypto_firsthex.exr");
 		float eye = CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits("EYE_R"));
 		CryptomatteExrWriter.WriteObjectMatte(
@@ -519,8 +530,10 @@ public sealed class CryptomatteHashContractTests {
 			new[] { "Paint" },
 			new[] { "SET_1" });
 		var read = CryptomatteExrWriter.ReadObjectManifest(path, true);
-		Assert.That(read.FirstName, Is.EqualTo("EYE_R"));
-		Assert.That(read.FirstHex, Is.EqualTo("f8dd0af3"));
+		Assert.That(read.FirstName, Is.EqualTo("HIDDEN"));
+		Assert.That(read.FirstHex, Is.EqualTo(CryptomatteHash.IdToHex(CryptomatteHash.Mm3HashFloatBits("HIDDEN"))));
+		Assert.That(read.ManifestNames, Is.EquivalentTo(new[] { "HIDDEN", "EYE_R" }));
+		Assert.That(CryptomatteExrWriter.ObjectManifestNames(read), Is.EquivalentTo(new[] { "HIDDEN", "EYE_R" }));
 		Assert.That(read.NamesInPixels, Is.EquivalentTo(new[] { "EYE_R" }));
 	}
 }

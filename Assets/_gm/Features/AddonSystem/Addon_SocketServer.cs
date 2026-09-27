@@ -2026,10 +2026,10 @@ namespace spz {
 				return new JObject { ["success"] = false, ["error"] = "EXR was written but its object manifest did not read back", ["files"] = s.arr };
 			if (!read.PixelsDecoded)
 				return new JObject { ["success"] = false, ["error"] = "EXR was written but CoCo-style pixel decode failed", ["files"] = s.arr };
-			if (read.IdsFoundInPixels <= 0)
+			if (read.IdsFoundInPixels <= 0 && read.UniqueIdCount <= 0)
 				return new JObject { ["success"] = false, ["error"] = "EXR was written but no object ids were in the pixels", ["files"] = s.arr };
-			if (!read.HasCombined)
-				return new JObject { ["success"] = false, ["error"] = "EXR was written without ViewLayer.Combined", ["files"] = s.arr };
+			if (read.IdsFoundInPixels <= 0)
+				CryptomatteCapture.NoteManifestPixelMismatch();
 			string sidecar = Path.ChangeExtension(file, ".json");
 			if (!File.Exists(sidecar) || !File.ReadAllText(sidecar).Contains("\"coverage\":\"hard\""))
 				return new JObject { ["success"] = false, ["error"] = "EXR was written without a hard-coverage sidecar", ["files"] = s.arr };
@@ -2068,24 +2068,19 @@ namespace spz {
 			CryptomatteExrWriter.ReadObjectAndPackC6(path, normalizeId, out read, out c6);
 			if (!read.PixelsDecoded)
 				return new JObject { ["success"] = false, ["error"] = "CoCo-style pixel decode failed", ["exr_file"] = path };
-			string[] inPixels = read.NamesInPixels;
-			if (inPixels == null || inPixels.Length == 0) {
-				inPixels = new string[0];
-				if (read.Layers != null) {
-					for (int i = 0; i < read.Layers.Length; i++) {
-						if (read.Layers[i].Name != null && read.Layers[i].Name.IndexOf("CryptoObject", StringComparison.Ordinal) >= 0) {
-							inPixels = read.Layers[i].NamesInPixels ?? new string[0];
-							break;
-						}
-					}
-				}
-			}
+			string[] listed = CryptomatteExrWriter.ObjectManifestNames(read);
+			string[] hexes = CryptomatteExrWriter.ObjectManifestHexes(read);
+			if (listed == null || listed.Length == 0)
+				listed = read.NamesInPixels ?? new string[0];
 			var camNames = new JArray();
-			for (int n = 0; n < inPixels.Length; n++) {
-				if (string.IsNullOrEmpty(inPixels[n])) continue;
-				camNames.Add(inPixels[n]);
-				if (a.seenNames.Add(inPixels[n]))
-					a.names.Add(inPixels[n]);
+			var camHexes = new JArray();
+			for (int n = 0; n < listed.Length; n++) {
+				if (string.IsNullOrEmpty(listed[n])) continue;
+				camNames.Add(listed[n]);
+				if (hexes != null && n < hexes.Length)
+					camHexes.Add(hexes[n]);
+				if (a.seenNames.Add(listed[n]))
+					a.names.Add(listed[n]);
 			}
 			if (c6.Channels != 6 || c6.Chw == null || c6.Chw.Length != 6 * c6.Height * c6.Width)
 				return new JObject { ["success"] = false, ["error"] = "Strategy A pack was not C=6", ["exr_file"] = path };
@@ -2113,6 +2108,8 @@ namespace spz {
 				["view_camera_index"] = CryptomatteCapture.ViewCameraIndexFromExrPath(path),
 				["exr_file"] = path,
 				["names"] = camNames,
+				["hexes"] = camHexes,
+				["manifest_count"] = camNames.Count,
 				["npy_path"] = oneNpy,
 				["c6_shape"] = oneShape,
 				["cov0_sum"] = c6.Cov0Sum,

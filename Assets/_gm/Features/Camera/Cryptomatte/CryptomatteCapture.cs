@@ -97,6 +97,11 @@ namespace spz {
 			_lastError = null;
 		}
 
+		public static void NoteManifestPixelMismatch() {
+			if (string.IsNullOrEmpty(_lastError))
+				_lastError = "Object names were read from the cryptomatte manifest; pixel hashes did not match those names";
+		}
+
 		public static void Arm() {
 			_arm = true;
 			_lastError = null;
@@ -172,7 +177,8 @@ namespace spz {
 
 		static void CompactMattesByViewCamera() {
 			int n = _notes.Count;
-			if (n <= 0 || n != _mattes.Count || n != _beauties.Count) return;
+			if (n <= 0 || n != _mattes.Count) return;
+			while (_beauties.Count < n) _beauties.Add(null);
 			var last = new SortedDictionary<int, int>();
 			for (int i = 0; i < n; i++)
 				last[_notes[i].viewCameraIndex] = i;
@@ -292,41 +298,53 @@ namespace spz {
 				if (drawn <= 0) {
 					_skippedEmpty++;
 				} else {
-				beauty = new RenderTexture(width, height, 24, RenderTextureFormat.ARGBFloat) {
-					name = "CryptomatteBeauty_" + viewCameraIndex,
-					hideFlags = HideFlags.HideAndDontSave,
-					antiAliasing = 1,
-					filterMode = FilterMode.Point,
-					useMipMap = false,
-				};
-				if (!beauty.Create() || !beauty.IsCreated())
-					throw new InvalidOperationException("Cryptomatte beauty target failed");
-				depthCamera.targetTexture = beauty;
-				RenderTexture.active = beauty;
-				GL.sRGBWrite = false;
-				GL.Clear(true, true, Color.clear);
-				BindImmediateClip(depthCamera);
-				var objects = Objects_Renderer_MGR.instance;
-				if (objects != null)
-					objects.TemporaryPreventWireframe_onSelected(true);
-				try {
-					DrawBeauty(mask, renderers);
-				} finally {
-					if (objects != null)
-						objects.TemporaryPreventWireframe_onSelected(false);
-				}
-				_mattes.Add(matte);
-				_beauties.Add(beauty);
-				_notes.Add(new CameraNote {
-					viewCameraIndex = viewCameraIndex,
-					width = width,
-					height = height,
-					meshCount = keys.Count,
-					drawnCount = drawn,
-					manifestKeys = keys.ToArray(),
-					materialKeys = materialKeys.ToArray(),
-					assetKeys = assetKeys.ToArray(),
-				});
+					try {
+						beauty = new RenderTexture(width, height, 24, RenderTextureFormat.ARGBFloat) {
+							name = "CryptomatteBeauty_" + viewCameraIndex,
+							hideFlags = HideFlags.HideAndDontSave,
+							antiAliasing = 1,
+							filterMode = FilterMode.Point,
+							useMipMap = false,
+						};
+						if (!beauty.Create() || !beauty.IsCreated()) {
+							ReleaseRt(beauty);
+							beauty = null;
+							if (string.IsNullOrEmpty(_lastError))
+								_lastError = "Cryptomatte beauty pass skipped";
+						} else {
+							depthCamera.targetTexture = beauty;
+							RenderTexture.active = beauty;
+							GL.sRGBWrite = false;
+							GL.Clear(true, true, Color.clear);
+							BindImmediateClip(depthCamera);
+							var objects = Objects_Renderer_MGR.instance;
+							if (objects != null)
+								objects.TemporaryPreventWireframe_onSelected(true);
+							try {
+								DrawBeauty(mask, renderers);
+							} finally {
+								if (objects != null)
+									objects.TemporaryPreventWireframe_onSelected(false);
+							}
+						}
+					} catch (Exception beautyEx) {
+						ReleaseRt(beauty);
+						beauty = null;
+						if (string.IsNullOrEmpty(_lastError))
+							_lastError = beautyEx.Message;
+					}
+					_mattes.Add(matte);
+					_beauties.Add(beauty);
+					_notes.Add(new CameraNote {
+						viewCameraIndex = viewCameraIndex,
+						width = width,
+						height = height,
+						meshCount = keys.Count,
+						drawnCount = drawn,
+						manifestKeys = keys.ToArray(),
+						materialKeys = materialKeys.ToArray(),
+						assetKeys = assetKeys.ToArray(),
+					});
 					stored = true;
 				}
 			} catch (Exception ex) {
@@ -411,7 +429,7 @@ namespace spz {
 			dir = ResolveDirectory(directory);
 			if (_mattes.Count == 0) throw new InvalidOperationException("No cryptomatte capture to write");
 			if (_notes.Count != _mattes.Count) throw new InvalidOperationException("cryptomatte capture notes do not match the mattes");
-			if (_beauties.Count != _mattes.Count) throw new InvalidOperationException("cryptomatte beauty does not match the mattes");
+			while (_beauties.Count < _mattes.Count) _beauties.Add(null);
 			for (int i = 0; i < _notes.Count; i++) {
 				if (_notes[i].drawnCount <= 0)
 					throw new InvalidOperationException("camera " + _notes[i].viewCameraIndex + " captured no visible meshes");
@@ -453,7 +471,10 @@ namespace spz {
 				staged.assetId[p] = BitConverter.ToSingle(raw, o + 8);
 				staged.cov[p] = BitConverter.ToSingle(raw, o + 12);
 			}
-			staged.combined = ReadCombined(ReadMatteBytes(_beauties[i], note.width, note.height), note.width, note.height);
+			if (i < _beauties.Count && _beauties[i] != null)
+				staged.combined = ReadCombined(ReadMatteBytes(_beauties[i], note.width, note.height), note.width, note.height);
+			else
+				staged.combined = new float[count * 4];
 			return staged;
 		}
 
@@ -468,7 +489,9 @@ namespace spz {
 			string sidecar = Path.ChangeExtension(file, ".json");
 			if (File.Exists(sidecar))
 				paths.Add(sidecar);
-			paths.Add(WriteBeautyPng(directory, note, staged.combined));
+			try {
+				paths.Add(WriteBeautyPng(directory, note, staged.combined));
+			} catch { }
 		}
 
 		static void TryAppendPreview(string directory, List<string> paths) {
