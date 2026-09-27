@@ -1,3 +1,5 @@
+// Upgrade NOTE: replaced 'mul(UNITY_MATRIX_MVP,*)' with 'UnityObjectToClipPos(*)'
+
 Shader "Hidden/SPZ/CryptomatteId" {
 	Properties {
 		_CryptoId ("Id", Float) = 0

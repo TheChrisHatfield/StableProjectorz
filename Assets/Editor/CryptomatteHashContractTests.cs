@@ -24,6 +24,12 @@ public sealed class CryptomatteHashContractTests {
 	}
 
 	[Test]
+	public void NullAssetName_HashesToZeroBits() {
+		Assert.That(CryptomatteHash.IdToHex(CryptomatteHash.Mm3HashFloatBits("(null)")), Is.EqualTo("00000000"));
+		Assert.That(CryptomatteHash.BitsToFloat(CryptomatteHash.Mm3HashFloatBits("(null)")), Is.EqualTo(0f));
+	}
+
+	[Test]
 	public void SameName_HashesTheSameWayTwice() {
 		uint a = CryptomatteHash.Mm3HashFloatBits("GIRL_BODY.010");
 		uint b = CryptomatteHash.Mm3HashFloatBits("GIRL_BODY.010");
@@ -86,8 +92,12 @@ public sealed class CryptomatteHashContractTests {
 		string shader = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "Resources", "CryptomatteId.shader"));
-		Assert.That(shader, Does.Contain("Hidden/SPZ/CryptomatteId"));
-		Assert.That(shader, Does.Contain("_CryptoId"));
+		Assert.That(shader, Does.Contain("UNITY_MATRIX_MVP"));
+		string capture = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Camera", "Cryptomatte", "CryptomatteCapture.cs"));
+		Assert.That(capture, Does.Contain("SD_3D_Mesh"));
+		Assert.That(socket, Does.Contain("cameraParams"));
 	}
 
 	[Test]

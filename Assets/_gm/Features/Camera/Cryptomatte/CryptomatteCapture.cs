@@ -340,7 +340,14 @@ namespace spz {
 		static string UniqueObjectKey(List<string> keys, string meshName, int? cam, Renderer renderer) {
 			string key = CryptomatteHash.ManifestKey(meshName, cam);
 			if (!keys.Contains(key)) return key;
-			return CryptomatteHash.ManifestKey(meshName + "_" + renderer.GetInstanceID().ToString(), cam);
+			string meshId = MeshStableId(renderer);
+			return CryptomatteHash.ManifestKey(meshName + "_" + meshId, cam);
+		}
+
+		static string MeshStableId(Renderer renderer) {
+			var mesh3d = renderer.GetComponent<SD_3D_Mesh>();
+			if (mesh3d != null) return mesh3d.unique_id.ToString();
+			return renderer.GetInstanceID().ToString();
 		}
 
 		static byte[] ReadMatteBytes(RenderTexture matte, int width, int height) {

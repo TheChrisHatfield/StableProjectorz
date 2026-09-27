@@ -1261,6 +1261,7 @@ namespace spz {
 				return new JObject { ["success"] = false, ["error"] = "Depth cameras are not ready" };
 			CryptomatteCapture.Arm();
 			try {
+				Update_callbacks_MGR.cameraParams?.Invoke();
 				Update_callbacks_MGR.content_depthRender.Invoke();
 			} catch (Exception ex) {
 				return CryptomatteArmFail(ex.Message);

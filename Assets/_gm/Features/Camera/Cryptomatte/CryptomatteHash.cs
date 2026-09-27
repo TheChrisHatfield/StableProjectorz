@@ -10,6 +10,7 @@ namespace spz {
 	public static class CryptomatteHash {
 
 		public static uint Mm3HashFloatBits(string name) {
+			if (name == "(null)") return 0u;
 			uint hash = MurmurHash3_32(Encoding.UTF8.GetBytes(name ?? ""));
 			uint exp = (hash >> 23) & 255u;
 			if (exp == 0u || exp == 255u)
