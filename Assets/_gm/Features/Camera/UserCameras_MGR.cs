@@ -413,10 +413,12 @@ namespace spz {
 
 
 	    public void Restore_CamerasPlacements( GenData2D genData ){
+	        if (genData == null || genData.povInfos == null || genData.povInfos.povs == null) return;
 	        List<CameraPovInfo> povs     = genData.povInfos.povs.ToList();//a copy, just in case.
 	        Vector3 selectedObjectCenter = genData._selected3dModel_pos;
 	        for(int i=0; i<povs.Count; ++i){
 	            CameraPovInfo inf = povs[i];
+	            if (inf == null) continue;
 	            ToggleViewCamera(i, inf.wasEnabled, doCallback:true);
 	            if(!inf.wasEnabled){ continue; }
 	            if (i < 0 || i >= _viewCameras.Count) { continue; }
@@ -462,6 +464,23 @@ namespace spz {
 			    if (vc == null || !vc.gameObject.activeSelf || vc.gameObject.activeInHierarchy) { continue; }
 			    vc.transform.SetParent(_noEditMode_enabledGO.transform, worldPositionStays: true);
 		    }
+	    }
+
+	    /// <summary>Turn on a view-camera slot and reparent it live so cryptomatte / depth can draw it.</summary>
+	    public bool TryEnsureViewCameraLive(int index) {
+		    if (_viewCameras == null || index < 0 || index >= _viewCameras.Count)
+			    return false;
+		    var vc = _viewCameras[index];
+		    if (vc == null) return false;
+		    if (!vc.gameObject.activeSelf)
+			    ToggleViewCamera(index, true, doCallback: false);
+		    if (!vc.gameObject.activeInHierarchy) {
+			    if (_noEditMode_enabledGO != null)
+				    vc.transform.SetParent(_noEditMode_enabledGO.transform, worldPositionStays: true);
+			    if (!vc.gameObject.activeSelf)
+				    vc.gameObject.SetActive(true);
+		    }
+		    return vc.gameObject.activeInHierarchy && vc.depthCam != null;
 	    }
 
 	    /// <summary>POVs frozen when Blend Cams parked extras. Not scene Camera components.</summary>
@@ -657,7 +676,7 @@ namespace spz {
 				        continue;
 			        }
 			        View_UserCamera vcam = _viewCameras[i];
-			        if (vcam == null || vcam.gameObject.activeInHierarchy == false || vcam.depthCam == null) {
+			        if (vcam == null || vcam.depthCam == null || !TryEnsureViewCameraLive(i)) {
 				        CryptomatteCapture.NoteUnreachableSlot(i);
 				        continue;
 			        }

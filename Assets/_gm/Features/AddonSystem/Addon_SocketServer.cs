@@ -1641,10 +1641,10 @@ namespace spz {
 
 		static JObject CryptomatteArmValidateNotes() {
 			int slotHint = CryptomatteCapture.LastArmedSlotCount;
-			if (CryptomatteCapture.UnreachableViewCameras > 0)
-				return CryptomatteArmFail("Cryptomatte could not reach " + CryptomatteCapture.UnreachableViewCameras + " of " + slotHint + " view cameras");
 			int reached = CryptomatteCapture.Notes.Count
 				+ CryptomatteCapture.SkippedEmptyCameras;
+			if (CryptomatteCapture.Notes.Count == 0 && CryptomatteCapture.UnreachableViewCameras > 0)
+				return CryptomatteArmFail("Cryptomatte could not reach " + CryptomatteCapture.UnreachableViewCameras + " of " + slotHint + " view cameras");
 			if (slotHint > 1 && reached < slotHint)
 				return CryptomatteArmFail("Cryptomatte only reached " + reached + " of " + slotHint + " view cameras");
 			if (CryptomatteCapture.Notes.Count == 0) {
@@ -1661,6 +1661,9 @@ namespace spz {
 		static JObject CryptomatteArmRunDepth() {
 			JObject prepErr = CryptomatteArmPrepareKeepLock();
 			if (prepErr != null) return prepErr;
+			int restoreView = UserCameras_MGR.instance != null
+				? UserCameras_MGR.instance.CurrentViewCameraIndex
+				: -1;
 			try {
 				int n = Mathf.Max(1, CryptomatteCapture.LastArmedSlotCount);
 				CryptomatteCapture.BeginSlicedArm(n);
@@ -1675,6 +1678,8 @@ namespace spz {
 				return CryptomatteArmFail(ex.Message);
 			} finally {
 				CryptomatteArmReleaseLock();
+				if (restoreView >= 0)
+					UserCameras_MGR.instance?.TrySetCurrentViewCameraIndex(restoreView);
 			}
 			return CryptomatteArmValidateNotes();
 		}
@@ -1711,6 +1716,8 @@ namespace spz {
 			}
 			if (CryptomatteCapture.SkippedEmptyCameras > 0)
 				AppendCryptomatteWarning(result, "Skipped " + CryptomatteCapture.SkippedEmptyCameras + " view camera(s) with no visible meshes");
+			if (CryptomatteCapture.UnreachableViewCameras > 0)
+				AppendCryptomatteWarning(result, "Cryptomatte could not reach " + CryptomatteCapture.UnreachableViewCameras + " of " + CryptomatteCapture.LastArmedSlotCount + " view cameras");
 			MaybeSetPackedCameraWarning(result, CryptomatteCapture.Notes.Count);
 			return result;
 		}

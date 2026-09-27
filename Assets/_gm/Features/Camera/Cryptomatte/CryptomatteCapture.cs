@@ -864,7 +864,7 @@ namespace spz {
 			n = Mathf.Clamp(n, 1, cap);
 			var slots = new List<int>();
 			for (int i = 0; i < n; i++) {
-				if (mgr.GetViewCamera(i) != null) slots.Add(i);
+				if (SlotHasDepthCam(mgr, i)) slots.Add(i);
 			}
 			if (slots.Count == 0) slots.Add(0);
 			return slots.ToArray();

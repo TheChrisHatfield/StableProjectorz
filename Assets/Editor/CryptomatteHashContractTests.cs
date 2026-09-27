@@ -350,6 +350,7 @@ public sealed class CryptomatteHashContractTests {
 		string sdBody = depthLoop.Substring(sdDepth, System.Math.Min(3200, depthLoop.Length - sdDepth));
 		Assert.That(sdBody, Does.Contain("_Act_WillRender_viewCamDepth_ids?.Invoke(true)"));
 		Assert.That(sdBody, Does.Contain("_Act_WillRender_viewCamDepth_ids?.Invoke(false)"));
+		Assert.That(sdBody, Does.Contain("TryEnsureViewCameraLive"));
 		Assert.That(sdBody, Does.Contain("ArmedViewCameraSlots"));
 		Assert.That(sdBody, Does.Contain("NoteUnreachableSlot"));
 		Assert.That(sdBody, Does.Contain("r32_linear == null || r32_contrast == null"));
