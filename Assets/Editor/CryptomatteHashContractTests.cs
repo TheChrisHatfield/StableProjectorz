@@ -125,6 +125,11 @@ public sealed class CryptomatteHashContractTests {
 			"Assets", "_gm", "Features", "AddonSystem", "Addon_HttpServer.cs"));
 		Assert.That(http, Does.Contain("BeginCryptomattePackPublish"));
 		Assert.That(http, Does.Contain("DefersResponseUntilCryptomattePackIdle"));
+		string agentTools = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "AgentBridge", "SPZ_Agent_Tools.cs"));
+		Assert.That(agentTools, Does.Contain("DefersResponseUntilCryptomattePackIdle"));
+		Assert.That(agentTools, Does.Contain("BeginCryptomattePackPublish"));
 		Assert.That(socket, Does.Contain("CryptomatteHash.ManifestKey"));
 		string addon = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
@@ -263,6 +268,8 @@ public sealed class CryptomatteHashContractTests {
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "Depth", "Depth_UserCamera.cs"));
 		Assert.That(depthCam, Does.Contain("OrbitCaptureHidesExtraViews"));
+		Assert.That(depthCam, Does.Contain("cryptoFullFrame"));
+		Assert.That(depthCam, Does.Contain("CryptomatteCapture.IsArmed"));
 		Assert.That(depthCam, Does.Contain("_view_camera_inParent != null"));
 		Assert.That(depthCam, Does.Contain("_view_camera_inParent.myCamera == null"));
 		Assert.That(capture, Does.Contain("GetGPUProjectionMatrix"));
@@ -270,8 +277,10 @@ public sealed class CryptomatteHashContractTests {
 		Assert.That(socket, Does.Contain("FocusArmSliceCamera(slice[0])"));
 		Assert.That(socket, Does.Contain("yield return null"));
 		Assert.That(capture, Does.Contain("FocusArmSliceCamera"));
-		Assert.That(capture, Does.Contain("OrbitCaptureHidesExtraViews"));
+		Assert.That(capture, Does.Contain("EnsureCaptureViewCamerasEnabled"));
+		Assert.That(capture, Does.Contain("EnableExactly_N_ViewCameras(want)"));
 		Assert.That(capture, Does.Contain("new Vector2(0.5f, 0.5f)"));
+		Assert.That(capture, Does.Not.Contain("return view._projectionMat_center"));
 		Assert.That(capture, Does.Contain("povInfos"));
 		Assert.That(capture, Does.Contain("ArmedViewCameraSlots"));
 		Assert.That(capture, Does.Contain("HasParkedViewCameras"));

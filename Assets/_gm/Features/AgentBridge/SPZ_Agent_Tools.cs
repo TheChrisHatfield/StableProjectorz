@@ -834,9 +834,14 @@ namespace spz {
 	        var server = Addon_SocketServer.instance;
 	        if (server == null){ fail("Addon_SocketServer not ready."); return; }
 	        try {
+	            JObject @params = callParams ?? new JObject();
+	            if (Addon_SocketServer.DefersResponseUntilCryptomattePackIdle(method)) {
+	                server.BeginCryptomattePackPublish(method, @params, result => FinishSpzCmdResult(result, ok, fail));
+	                return;
+	            }
 	            var request = new JObject{
 	                ["method"] = method,
-	                ["params"] = callParams ?? new JObject(),
+	                ["params"] = @params,
 	            };
 	            JObject envelope = server.ProcessRequestDirect(request);
 	            if (envelope == null){ fail("ProcessRequestDirect returned null."); return; }
@@ -847,21 +852,23 @@ namespace spz {
 	                fail(msg);
 	                return;
 	            }
-	            object result = envelope["result"];
-	            // Nested FastPath results use success:false without a JSON-RPC error — do not report ok.
-	            if (result is JObject jo && jo["success"] != null && jo["success"].Type != JTokenType.Null
-	                && jo["success"].Type != JTokenType.None) {
-	                try {
-	                    if (!jo["success"].ToObject<bool>()) {
-	                        fail(jo["error"]?.ToString() ?? "spz_cmd reported success:false");
-	                        return;
-	                    }
-	                } catch { /* non-bool success token — fall through */ }
-	            }
-	            ok(result != null ? result : new Dictionary<string, object>{ { "success", true } });
+	            FinishSpzCmdResult(envelope["result"], ok, fail);
 	        } catch (Exception ex){
 	            fail($"{ex.GetType().Name}: {ex.Message}");
 	        }
+	    }
+
+	    static void FinishSpzCmdResult(object result, Action<object> ok, Action<string> fail){
+	        if (result is JObject jo && jo["success"] != null && jo["success"].Type != JTokenType.Null
+	            && jo["success"].Type != JTokenType.None) {
+	            try {
+	                if (!jo["success"].ToObject<bool>()) {
+	                    fail(jo["error"]?.ToString() ?? "spz_cmd reported success:false");
+	                    return;
+	                }
+	            } catch { /* non-bool success token — fall through */ }
+	        }
+	        ok(result != null ? result : new Dictionary<string, object>{ { "success", true } });
 	    }
 
 	    delegate bool NamedSelectFn<T>(T inst, string name, out string resolved, out string error);

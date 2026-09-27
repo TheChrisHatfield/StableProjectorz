@@ -950,8 +950,23 @@ namespace spz {
 			return live.ToArray();
 		}
 
+		static void EnsureCaptureViewCamerasEnabled() {
+			var mgr = UserCameras_MGR.instance;
+			if (mgr == null) return;
+			int cap = Mathf.Min(mgr.GetViewCameraCount(), MaxCameras);
+			if (cap <= 0) return;
+			var ribbon = MultiView_Ribbon_UI.instance;
+			int want = ribbon != null
+				? Mathf.Max(ribbon.WantedNumViewCameras, ribbon.CaptureNumViewCameras())
+				: 1;
+			want = Mathf.Clamp(want, 1, cap);
+			mgr.EnableExactly_N_ViewCameras(want);
+			mgr.EnsureEnabledViewCamerasInLiveHierarchy();
+		}
+
 		public static bool TryPushCaptureViewCameras() {
 			_viewCaptureRestore = null;
+			EnsureCaptureViewCamerasEnabled();
 			int[] slots = CaptureViewCameraSlots();
 			_pushedSlots = slots;
 			_lastArmedSlotCount = slots != null ? slots.Length : 0;
@@ -1091,16 +1106,13 @@ namespace spz {
 			depthCamera.orthographic = ortho;
 			depthCamera.orthographicSize = orthoSize;
 			depthCamera.aspect = aspect;
-			CameraTools.ShiftViewportCenter_ofProjMat(depthCamera, ProjectionCenter(viewCameraIndex));
+			CameraTools.ShiftViewportCenter_ofProjMat(depthCamera, ProjectionCenter());
 		}
 
-		static Vector2 ProjectionCenter(int viewCameraIndex) {
-			if (UserCameras_MGR.OrbitCaptureHidesExtraViews)
-				return new Vector2(0.5f, 0.5f);
-			if (UserCameras_MGR.instance == null) return new Vector2(0.5f, 0.5f);
-			View_UserCamera view = UserCameras_MGR.instance.GetViewCamera(viewCameraIndex);
-			if (view == null) return new Vector2(0.5f, 0.5f);
-			return view._projectionMat_center;
+		static Vector2 ProjectionCenter() {
+			// Each cryptomatte EXR is a full-frame matte at contrast-depth size.
+			// Traditional multi-view column centers would shove extra cameras off that square RT.
+			return new Vector2(0.5f, 0.5f);
 		}
 
 		public static void FocusArmSliceCamera(int slot) {

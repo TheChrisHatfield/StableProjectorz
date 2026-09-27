@@ -80,7 +80,8 @@ namespace spz {
 	        _camera.cullingMatrix = Matrix4x4.Ortho(-100_000, 100_000, -100_000, 100_000, -100_000, 100_000);
 
 	        Vector2 center = new Vector2(0.5f, 0.5f);
-	        if (!UserCameras_MGR.OrbitCaptureHidesExtraViews && _view_camera_inParent != null)
+	        bool cryptoFullFrame = CryptomatteCapture.IsArmed || CryptomatteCapture.IsHoldingViewCameras;
+	        if (!cryptoFullFrame && !UserCameras_MGR.OrbitCaptureHidesExtraViews && _view_camera_inParent != null)
 		        center = _view_camera_inParent._projectionMat_center;
 	        CameraTools.ShiftViewportCenter_ofProjMat(_camera, center);
 	    }

@@ -123,6 +123,8 @@ public sealed class AgentBridgeAddonContractTests {
 		Assert.That(tools, Does.Contain("\"stop_generation\""));
 		Assert.That(tools, Does.Contain("\"focus_camera\""));
 		Assert.That(tools, Does.Contain("ProcessRequestDirect"));
+		Assert.That(tools, Does.Contain("DefersResponseUntilCryptomattePackIdle"));
+		Assert.That(tools, Does.Contain("BeginCryptomattePackPublish"));
 		string proto = File.ReadAllText(RepoPath("Assets", "_gm", "Features", "AgentBridge", "SPZ_Agent_Protocol.cs"));
 		Assert.That(proto, Does.Contain("PROTOCOL_VERSION = 2"));
 		string socket = File.ReadAllText(RepoPath("Assets", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs"));
