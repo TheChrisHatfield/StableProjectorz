@@ -203,6 +203,8 @@ namespace spz {
 	    }
 
 	    void Gen_OnCancel(){
+	        // Mesh import runs after the API goes idle. Drop the callback first, then finish UI.
+	        bool hadPendingImport = _pendingMeshImportFinish != null;
 	        ClearPendingMeshImportFinish();
 	        // Shared cancel bus — interrupt Gen3D when this API owns a live job (incl. final download).
 	        var api = Gen3D_API.instance;
@@ -215,11 +217,11 @@ namespace spz {
 	            }
 	            return;
 	        }
-	        // API destroyed mid-job: still unwind Cancel chrome in 3D mode (do not steal SD cancel).
-	        if (api == null
-	            && GenerateButtons_UI.isGenerating
+	        // API destroyed, or idle while a mesh import was still pending. 3D mode only — do not steal SD cancel.
+	        if (GenerateButtons_UI.isGenerating
 	            && DimensionMode_MGR.instance != null
-	            && DimensionMode_MGR.instance._dimensionMode == DimensionMode.dim_gen_3d) {
+	            && DimensionMode_MGR.instance._dimensionMode == DimensionMode.dim_gen_3d
+	            && (api == null || hadPendingImport)) {
 	            GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled: true);
 	        }
 	    }
