@@ -1249,6 +1249,35 @@ namespace spz {
 			return null;
 		}
 
+		static JObject CryptomatteArmResult() {
+			if (Update_callbacks_MGR.content_depthRender == null)
+				return new JObject { ["success"] = false, ["error"] = "Depth cameras are not ready" };
+			CryptomatteCapture.Arm();
+			try {
+				Update_callbacks_MGR.content_depthRender.Invoke();
+			} catch (Exception ex) {
+				CryptomatteCapture.EndDepthLoop();
+				return new JObject { ["success"] = false, ["error"] = ex.Message };
+			}
+			for (int i = 0; i < CryptomatteCapture.Notes.Count; i++) {
+				if (CryptomatteCapture.Notes[i].meshCount <= 0)
+					return new JObject { ["success"] = false, ["error"] = "camera " + CryptomatteCapture.Notes[i].viewCameraIndex + " captured no meshes" };
+			}
+			if (!string.IsNullOrEmpty(CryptomatteCapture.LastError))
+				return new JObject { ["success"] = false, ["error"] = CryptomatteCapture.LastError };
+			if (CryptomatteCapture.Notes.Count == 0) {
+				string err = string.IsNullOrEmpty(CryptomatteCapture.LastError)
+					? "Depth cameras did not draw a cryptomatte"
+					: CryptomatteCapture.LastError;
+				return new JObject { ["success"] = false, ["error"] = err };
+			}
+			return new JObject {
+				["success"] = true,
+				["armed"] = false,
+				["camera_count"] = CryptomatteCapture.Notes.Count,
+			};
+		}
+
 		static JObject CryptomatteIdResult(JObject @params) {
 			string cryptoName = @params?["name"]?.ToString() ?? "";
 			int? cryptoCam = null;
@@ -1343,10 +1372,8 @@ namespace spz {
 
 			if (method == "spz.cmd.cryptomatte_id")
 				return CryptomatteIdResult(@params);
-			if (method == "spz.cmd.cryptomatte_arm") {
-				CryptomatteCapture.Arm();
-				return new JObject { ["success"] = true, ["armed"] = true };
-			}
+			if (method == "spz.cmd.cryptomatte_arm")
+				return CryptomatteArmResult();
 			if (method == "spz.cmd.cryptomatte_status")
 				return CryptomatteStatusResult();
 			if (method == "spz.cmd.cryptomatte_write")

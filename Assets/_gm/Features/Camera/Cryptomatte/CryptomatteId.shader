@@ -5,6 +5,7 @@ Shader "Hidden/SPZ/CryptomatteId" {
 			ZWrite On
 			ZTest LEqual
 			Cull Back
+			Blend Off
 			CGPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag

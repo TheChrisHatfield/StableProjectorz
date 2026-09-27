@@ -70,7 +70,7 @@ def arm_capture() -> None:
     if not result or not result.get("success"):
         _show(str((result or {}).get("error") or "Arm failed"))
         return
-    _show("Cryptomatte armed for the next depth pass")
+    _show(f"Cryptomatte captured {result.get('camera_count')} camera(s)")
 
 
 def capture_status() -> None:
@@ -87,10 +87,12 @@ def capture_status() -> None:
         _show("No cryptomatte captured yet")
         return
     first = cameras[0]
-    _show(
+    summary = (
         f"{len(cameras)} matte(s), cam {first.get('view_camera_index')} "
         f"{first.get('width')}x{first.get('height')} {first.get('mesh_count')} meshes"
     )
+    err = result.get("error")
+    _show(f"{err}. {summary}" if err else summary)
 
 
 def write_exr() -> None:

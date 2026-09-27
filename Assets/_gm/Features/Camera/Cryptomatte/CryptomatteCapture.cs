@@ -64,8 +64,15 @@ namespace spz {
 			var matte = new RenderTexture(width, height, 24, RenderTextureFormat.ARGBFloat) {
 				name = "Cryptomatte_" + viewCameraIndex,
 				hideFlags = HideFlags.HideAndDontSave,
+				antiAliasing = 1,
+				filterMode = FilterMode.Point,
+				useMipMap = false,
 			};
-			matte.Create();
+			if (!matte.Create() || !matte.IsCreated()) {
+				_lastError = "Cryptomatte render target failed";
+				UnityEngine.Object.DestroyImmediate(matte);
+				return;
+			}
 			if (!_replacedThisLoop) {
 				_notes.Clear();
 				ReleaseMattes();
@@ -89,7 +96,7 @@ namespace spz {
 				GL.LoadProjectionMatrix(depthCamera.projectionMatrix);
 				GL.modelview = depthCamera.worldToCameraMatrix;
 				int mask = depthCamera.cullingMask;
-				var renderers = Object.FindObjectsOfType<MeshRenderer>();
+				var renderers = UnityEngine.Object.FindObjectsOfType<MeshRenderer>();
 				for (int i = 0; i < renderers.Length; i++) {
 					MeshRenderer renderer = renderers[i];
 					if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy) continue;
@@ -125,6 +132,8 @@ namespace spz {
 				stored = true;
 			} catch (Exception ex) {
 				_lastError = ex.Message;
+				if (_mattes.Count > 0 && _mattes[_mattes.Count - 1] == matte)
+					_mattes.RemoveAt(_mattes.Count - 1);
 			} finally {
 				if (pushed) GL.PopMatrix();
 				depthCamera.ResetCullingMatrix();
@@ -140,12 +149,15 @@ namespace spz {
 
 		public static string[] WriteExrs(string directory) {
 			if (_mattes.Count == 0) throw new InvalidOperationException("No cryptomatte capture to write");
+			if (_notes.Count != _mattes.Count) throw new InvalidOperationException("cryptomatte capture notes do not match the mattes");
+			for (int i = 0; i < _notes.Count; i++) {
+				if (_notes[i].meshCount <= 0)
+					throw new InvalidOperationException("camera " + _notes[i].viewCameraIndex + " captured no meshes");
+			}
 			Directory.CreateDirectory(directory);
 			var paths = new string[_mattes.Count];
 			for (int i = 0; i < _mattes.Count; i++) {
 				CameraNote note = _notes[i];
-				if (note.meshCount <= 0)
-					throw new InvalidOperationException("camera " + note.viewCameraIndex + " captured no meshes");
 				RenderTexture matte = _mattes[i];
 				var tex = new Texture2D(note.width, note.height, TextureFormat.RGBAFloat, false, true);
 				RenderTexture prev = RenderTexture.active;
@@ -188,7 +200,7 @@ namespace spz {
 
 		static void ReleaseMattes() {
 			for (int i = 0; i < _mattes.Count; i++) {
-				if (_mattes[i] != null) Object.DestroyImmediate(_mattes[i]);
+				if (_mattes[i] != null) UnityEngine.Object.DestroyImmediate(_mattes[i]);
 			}
 			_mattes.Clear();
 		}
