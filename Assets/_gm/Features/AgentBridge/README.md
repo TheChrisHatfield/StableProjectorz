@@ -59,9 +59,11 @@ When a token is set, every request must include it: `{"params":{"token":"..."}}`
 | `show_status` | Viewport HUD text |
 | `prepare_flux_klein_test` | Klein preset: Euler / 4 steps / CFG 1 / 512²; CN None; mesh-depth ImageStitch structure |
 | `list_spz_commands` | Full `spz.cmd` / `spz.ui` catalogue (same as add-on JSON-RPC) |
-| `spz_cmd` | Call **any** `spz.cmd.*` / `spz.ui.*` via `Addon_SocketServer.ProcessRequestDirect` — full autonomy |
+| `spz_cmd` | Call **any** `spz.cmd.*` / `spz.ui.*` — cryptomatte Arm/Write wait on the async pack (up to 6 min) |
+| `get_cryptomatte_pipeline` | Checklist: mesh, cameras, CN Cryptomatte tap, EXRs, clown preview, Comfy vs Forge, can-gen |
+| `prepare_cryptomatte_pipeline` | Set CN unit to Cryptomatte; optional Arm / Write EXR / preview. Returns the checklist plus `missing` |
 
-Protocol version **2** adds `spz_cmd`. Prefer curated Gen Art tools for the common loop; use `spz_cmd` for camera, mesh, workflow, paint, project, export, ribbon tabs, etc.
+Protocol version **3** adds `timeout_ms` per tool (cryptomatte pack waits up to 6 min) plus `get_cryptomatte_pipeline` / `prepare_cryptomatte_pipeline`. Prefer curated Gen Art tools for the common loop; use `spz_cmd` for camera, mesh, workflow, paint, project, export, ribbon tabs, etc.
 
 ## How it fits the codebase
 
@@ -70,7 +72,7 @@ Protocol version **2** adds `spz_cmd`. Prefer curated Gen Art tools for the comm
   `[RuntimeInitializeOnLoadMethod]` onto a `DontDestroyOnLoad` object.
 * **Threading.** The listener and each connection run on background threads; every tool
   body runs on the main thread, drained from `Update()`. Never `LateUpdate()`.
-* **Async answers.** A tool may answer several frames later (`get_viewport_screenshot`).
+* **Async answers.** A tool may answer several frames later (`get_viewport_screenshot`, cryptomatte Arm/Write). Pack tools wait up to `timeout_ms` (6 min) instead of the default 30 s.
 
 ## Security
 

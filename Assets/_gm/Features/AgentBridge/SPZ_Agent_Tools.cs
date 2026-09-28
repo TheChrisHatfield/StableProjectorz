@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
@@ -144,13 +145,13 @@ namespace spz {
 	            readOnly: true, idempotent: true);
 
 	        Add("spz_cmd", "Call any spz.cmd or spz.ui method",
-	            "Dispatches through Addon_SocketServer.ProcessRequestDirect (same as TCP JSON-RPC on :5555). Pass method (e.g. spz.cmd.set_camera_pos) and params object. Prefer this for full autonomy; curated tools remain for common Gen Art loops.",
+	            "Dispatches through Addon_SocketServer. ProcessRequestDirect for sync cmds; cryptomatte Arm/Write/List IDs use the sliced pack waiter (same async path as TCP :5555). Pass method (e.g. spz.cmd.set_camera_pos) and params object.",
 	            new List<AgentParamDesc>{
-	                new AgentParamDesc("method", "string", true, "e.g. spz.cmd.select_all_meshes, spz.cmd.set_workflow_mode, spz.ui.get_theme."),
+	                new AgentParamDesc("method", "string", true, "e.g. spz.cmd.select_all_meshes, spz.cmd.cryptomatte_arm, spz.ui.get_theme."),
 	                new AgentParamDesc("params", "object", false, "JSON-RPC params object for that method."),
 	            },
 	            Tool_SpzCmd,
-	            readOnly: false, idempotent: false, destructive: true);
+	            readOnly: false, idempotent: false, destructive: true, timeoutMs: 360000);
 
 	        Add("get_generation_status", "Generation / can-gen status",
 	            "Whether Gen Art/BG can run, if a generation is in flight, kind, cooldown, Klein bypass flags.",
@@ -178,13 +179,33 @@ namespace spz {
 	            },
 	            Tool_ShowStatus,
 	            readOnly: false, idempotent: true, destructive: false);
+
+	        Add("get_cryptomatte_pipeline", "Cryptomatte test checklist",
+	            "Read-only: mesh, multi-view cameras, ControlNet Cryptomatte tap, EXR dump on disk, clown preview, Comfy origin vs Forge, can-gen. Use this to see what is missing before Gen Art.",
+	            null, Tool_GetCryptomattePipeline,
+	            readOnly: true, idempotent: true);
+
+	        Add("prepare_cryptomatte_pipeline", "Set Cryptomatte controller + optional Arm/Write",
+	            "Sets one ControlNet unit to Cryptomatte (activated). Optional Arm Capture / Write EXR / clown preview via the async pack waiter (not ProcessRequestDirect). Returns the same checklist as get_cryptomatte_pipeline plus applied steps. Cardinal/multi-view: enable N view cameras first.",
+	            new List<AgentParamDesc>{
+	                new AgentParamDesc("unit", "number", false, "ControlNet unit index. Default 0."),
+	                new AgentParamDesc("weight", "number", false, "Control weight."),
+	                new AgentParamDesc("model", "string", false, "ControlNet dropdown name if you must pick a slot model (crypto folder is PlayerPrefs SpzCryptoFluxModelPath when Union is selected)."),
+	                new AgentParamDesc("setup_controller", "boolean", false, "Set what_to_send=Cryptomatte and activated. Default true."),
+	                new AgentParamDesc("arm", "boolean", false, "Run spz.cmd.cryptomatte_arm (sliced depth pack). Default false."),
+	                new AgentParamDesc("write", "boolean", false, "Run spz.cmd.cryptomatte_write after arm (or alone if EXRs can write from live mattes). Default false."),
+	                new AgentParamDesc("preview", "boolean", false, "Refresh clown preview (per-camera PNG, including from EXR dump). Default false."),
+	                new AgentParamDesc("save_npy", "boolean", false, "When write is true, save C=6 npy. Default true."),
+	            },
+	            Tool_PrepareCryptomattePipeline,
+	            readOnly: false, idempotent: false, destructive: false, timeoutMs: 360000);
 	    }
 
 
 	    static void Add(string name, string title, string description, List<AgentParamDesc> prms,
 	                    AgentToolHandler handler,
 	                    bool readOnly = false, bool idempotent = false,
-	                    bool destructive = false, bool returnsImage = false){
+	                    bool destructive = false, bool returnsImage = false, int timeoutMs = 0){
 	        var desc = new AgentToolDesc{
 	            name = name,
 	            title = title,
@@ -193,6 +214,7 @@ namespace spz {
 	            readOnly = readOnly,
 	            destructive = destructive,
 	            idempotent = idempotent,
+	            timeoutMs = timeoutMs,
 	            prms = prms ?? new List<AgentParamDesc>()
 	        };
 	        _tools[name] = new AgentTool(desc, handler);
@@ -825,6 +847,146 @@ namespace spz {
 	        if (Viewport_StatusText.instance == null){ fail("Viewport_StatusText not ready."); return; }
 	        Viewport_StatusText.instance.ShowStatusText(text, false, dur, false);
 	        ok(new Dictionary<string, object>{ { "shown", text }, { "duration", dur } });
+	    }
+
+
+	    static void Tool_GetCryptomattePipeline(JObject prms, Action<object> ok, Action<string> fail){
+	        ok(BuildCryptomattePipelineReport());
+	    }
+
+
+	    static void Tool_PrepareCryptomattePipeline(JObject prms, Action<object> ok, Action<string> fail){
+	        prms ??= new JObject();
+	        bool setup = !HasBool(prms, "setup_controller") || prms["setup_controller"].Value<bool>();
+	        bool arm = HasBool(prms, "arm") && prms["arm"].Value<bool>();
+	        bool write = HasBool(prms, "write") && prms["write"].Value<bool>();
+	        bool preview = HasBool(prms, "preview") && prms["preview"].Value<bool>();
+	        bool saveNpy = !HasBool(prms, "save_npy") || prms["save_npy"].Value<bool>();
+	        int unitIx = HasNum(prms, "unit") ? Mathf.RoundToInt(prms["unit"].Value<float>()) : 0;
+	        var applied = new Dictionary<string, object>();
+
+	        if (setup) {
+	            var set = new JObject {
+	                ["unit"] = unitIx,
+	                ["what_to_send"] = "Cryptomatte",
+	                ["activated"] = true,
+	            };
+	            if (HasNum(prms, "weight")) set["weight"] = prms["weight"];
+	            string model = prms.Value<string>("model");
+	            if (!string.IsNullOrEmpty(model)) set["model"] = model;
+	            bool setDone = false;
+	            string setErr = null;
+	            Tool_SetControlNetUnit(set, _ => { setDone = true; }, e => { setErr = e; });
+	            if (!string.IsNullOrEmpty(setErr)) { fail(setErr); return; }
+	            if (!setDone) { fail("ControlNet Cryptomatte setup did not complete."); return; }
+	            applied["controller"] = "Cryptomatte unit " + unitIx;
+	        }
+
+	        void Finish(object pack) {
+	            var report = BuildCryptomattePipelineReport();
+	            report["applied"] = applied;
+	            if (pack != null) report["pack"] = pack;
+	            ok(report);
+	        }
+
+	        void AfterWrite() {
+	            if (!preview) { Finish(applied); return; }
+	            DispatchSpzCmd("spz.cmd.cryptomatte_preview", new JObject { ["step"] = 0 },
+	                r => { applied["preview"] = true; Finish(r); }, fail);
+	        }
+
+	        void AfterArm() {
+	            if (!write) { AfterWrite(); return; }
+	            var wparams = new JObject { ["save_npy"] = saveNpy };
+	            DispatchSpzCmd("spz.cmd.cryptomatte_write", wparams,
+	                r => { applied["write"] = true; AfterWrite(); }, fail);
+	        }
+
+	        if (arm) {
+	            DispatchSpzCmd("spz.cmd.cryptomatte_arm", new JObject(),
+	                r => { applied["arm"] = true; AfterArm(); }, fail);
+	            return;
+	        }
+	        if (write) {
+	            AfterArm();
+	            return;
+	        }
+	        AfterWrite();
+	    }
+
+
+	    static Dictionary<string, object> BuildCryptomattePipelineReport() {
+	        var missing = new List<string>();
+	        var report = new Dictionary<string, object>();
+
+	        var models = ModelsHandler_3D.instance;
+	        bool mesh = models != null && models.hasModelRootGO;
+	        report["model_loaded"] = mesh;
+	        report["mesh_count"] = models?.meshes?.Count ?? 0;
+	        if (!mesh) missing.Add("Load a 3D model");
+
+	        var cams = UserCameras_MGR.instance;
+	        int live = cams != null ? cams.numActiveViewCameras() : 0;
+	        int wanted = MultiView_Ribbon_UI.instance != null
+	            ? Mathf.Max(MultiView_Ribbon_UI.instance.WantedNumViewCameras, MultiView_Ribbon_UI.instance.CaptureNumViewCameras())
+	            : 0;
+	        report["view_cameras_active"] = live;
+	        report["view_cameras_wanted"] = wanted;
+	        report["cryptomatte_notes"] = CryptomatteCapture.Notes.Count;
+	        report["last_armed_slots"] = CryptomatteCapture.LastArmedSlotCount;
+	        if (wanted > 1 && live < wanted)
+	            missing.Add("Multi View / Cardinal: wanted " + wanted + " cameras, " + live + " active");
+
+	        string[] exrs = CryptomatteCapture.WrittenExrFilesStillOnDisk() ?? Array.Empty<string>();
+	        report["exr_count"] = exrs.Length;
+	        report["exr_files"] = exrs;
+	        report["last_written_exr"] = CryptomatteCapture.LastWrittenExr ?? "";
+	        report["dump_dir"] = Path.Combine(Application.persistentDataPath, "Cryptomatte");
+	        if (exrs.Length == 0) missing.Add("Arm Capture then Write EXR (no cryptomatte_cam*.exr on disk)");
+
+	        report["preview_path"] = CryptomatteCapture.LastPreviewPath ?? "";
+	        report["preview_camera_count"] = CryptomatteCapture.PreviewCameraCount();
+	        report["preview_view_camera"] = CryptomatteCapture.PreviewViewCameraIndex();
+
+	        var cn = SD_ControlNetsList_UI.instance;
+	        bool tap = cn != null && cn.HasActivatedCryptomatteTap();
+	        report["cryptomatte_tap"] = tap;
+	        string slotModel = "";
+	        report["controlnet_unit_count"] = 0;
+	        if (cn != null) {
+	            try { report["controlnet_unit_count"] = cn.numTotalUnitsExisting(); } catch { /* */ }
+	            try {
+	                var u0 = cn.GetUnit(0);
+	                if (u0 != null) slotModel = u0.currModelName() ?? "";
+	            } catch { /* */ }
+	        }
+	        if (!tap) missing.Add("Activate a ControlNet unit with what-to-send Cryptomatte");
+
+	        string origin = CryptomatteComfyApply.PromptOrigin;
+	        report["comfy_origin"] = origin;
+	        report["origin_looks_like_forge"] = CryptomatteComfyApply.OriginLooksLikeForgeWebui(origin);
+	        if (CryptomatteComfyApply.OriginLooksLikeForgeWebui(origin))
+	            missing.Add("Comfy origin is Forge :7860 — set PlayerPrefs SpzComfyPromptOrigin to http://127.0.0.1:8188");
+
+	        string cryptoPath = CryptomatteComfyApply.ResolveCryptoModelPath(slotModel);
+	        report["slot0_model"] = slotModel;
+	        report["crypto_model_resolved"] = cryptoPath;
+	        if (string.IsNullOrEmpty(cryptoPath))
+	            missing.Add("Set SpzCryptoFluxModelPath (CryptoFlux folder) or pick a crypto-cn model on the slot");
+
+	        var hub = StableDiffusion_Hub.instance;
+	        bool canArt = false, canBg = false;
+	        hub?.isCanGenerate(out canArt, out canBg);
+	        report["can_gen_art"] = canArt;
+	        report["sd_connected"] = Connection_MGR.is_sd_connected;
+	        report["sd_checkpoint"] = SD_InputPanel_UI.instance?.models?.selectedModel_name ?? "";
+	        if (!Connection_MGR.is_sd_connected) missing.Add("SD / Forge webui not connected");
+	        if (tap && !canArt && Connection_MGR.is_sd_connected)
+	            missing.Add("Gen Art still gated (checkpoint/busy/cooldown) even with Cryptomatte tap");
+
+	        report["missing"] = missing.ToArray();
+	        report["ready"] = missing.Count == 0;
+	        return report;
 	    }
 
 

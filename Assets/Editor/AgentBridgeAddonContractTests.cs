@@ -125,8 +125,14 @@ public sealed class AgentBridgeAddonContractTests {
 		Assert.That(tools, Does.Contain("ProcessRequestDirect"));
 		Assert.That(tools, Does.Contain("DefersResponseUntilCryptomattePackIdle"));
 		Assert.That(tools, Does.Contain("BeginCryptomattePackPublish"));
+		Assert.That(tools, Does.Contain("\"prepare_cryptomatte_pipeline\""));
+		Assert.That(tools, Does.Contain("\"get_cryptomatte_pipeline\""));
+		Assert.That(tools, Does.Contain("BuildCryptomattePipelineReport"));
+		Assert.That(tools, Does.Contain("timeoutMs: 360000"));
+		string bridge = File.ReadAllText(RepoPath("Assets", "_gm", "Features", "AgentBridge", "SPZ_Agent_Bridge.cs"));
+		Assert.That(bridge, Does.Contain("waitTool.desc.timeoutMs"));
 		string proto = File.ReadAllText(RepoPath("Assets", "_gm", "Features", "AgentBridge", "SPZ_Agent_Protocol.cs"));
-		Assert.That(proto, Does.Contain("PROTOCOL_VERSION = 2"));
+		Assert.That(proto, Does.Contain("PROTOCOL_VERSION = 3"));
 		string socket = File.ReadAllText(RepoPath("Assets", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs"));
 		Assert.That(socket, Does.Contain("public JObject ProcessRequestDirect"));
 		Assert.That(socket, Does.Contain("ProcessRequestDirect cannot wait for Arm/Write slices"));
@@ -188,7 +194,7 @@ public sealed class AgentBridgeAddonContractTests {
 		Assert.That(unit, Does.Contain("TryGetDisposableKleinImg2ImgInit"));
 		Assert.That(unit, Does.Contain("Bail out before allocating disposable bitmaps"));
 		Assert.That(unit, Does.Contain("CustomFile copies are not stored on intermediates"));
-		Assert.That(list, Does.Contain("Collapsed/disabled units"));
+		Assert.That(list, Does.Contain("if (unit == null || !unit.isActivated || !unit.IsCryptomatteWhatToSend()) continue"));
 	}
 
 	[Test]

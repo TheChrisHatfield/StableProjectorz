@@ -286,9 +286,13 @@ namespace spz {
 			var pending = new PendingCmd(req);
 			_incoming.Enqueue(pending);
 
-			if (pending.done.Wait(COMMAND_TIMEOUT_MS) == false) {
+			int timeoutMs = COMMAND_TIMEOUT_MS;
+			AgentTool waitTool = SPZ_Agent_Tools.Find(req.tool);
+			if (waitTool != null && waitTool.desc != null && waitTool.desc.timeoutMs > 0)
+				timeoutMs = waitTool.desc.timeoutMs;
+			if (pending.done.Wait(timeoutMs) == false) {
 				pending.Abandon();
-				return JsonConvert.SerializeObject(AgentResponse.Fail(req.id, $"timed out after {COMMAND_TIMEOUT_MS} ms"));
+				return JsonConvert.SerializeObject(AgentResponse.Fail(req.id, $"timed out after {timeoutMs} ms"));
 			}
 			return pending.responseJson;
 		}
