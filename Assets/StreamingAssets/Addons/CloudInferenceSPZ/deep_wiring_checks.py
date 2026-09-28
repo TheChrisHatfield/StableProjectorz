@@ -88,6 +88,11 @@ def main() -> int:
         )
         check("_restore_serv_endpoint" in disc_body, "Disconnect restores prior SERV port")
         check("_abort_connect" in body, "Connect failure rolls back shim + SERV")
+        check("_stop_shim_if_wrong_port" in body, "Connect can move shim when :7860 frees up")
+        runpod = "https://ug074tapuw8hu1-7860.proxy.runpod.net/"
+        listen = shim.listen_endpoint()
+        cred_l = runpod.strip().lower().rstrip("/")
+        check(listen.lower() not in cred_l, "RunPod host :7860 does not false-match local shim guard")
     unreg_fn = init_src.find("def unregister")
     check(unreg_fn > 0, "unregister present")
     if unreg_fn > 0:

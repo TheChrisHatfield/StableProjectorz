@@ -64,6 +64,9 @@ public sealed class CloudInferenceDisconnectServContractTests {
 		var go = new GameObject("ServRerouteTest");
 		try {
 			var ui = go.AddComponent<spz.ConnectionPanel_UI>();
+			var panelGo = new GameObject("panel");
+			panelGo.transform.SetParent(go.transform);
+			var panelRt = panelGo.AddComponent<RectTransform>();
 			var ipGo = new GameObject("ip");
 			ipGo.transform.SetParent(go.transform);
 			var ip = ipGo.AddComponent<TMPro.TMP_InputField>();
@@ -75,11 +78,17 @@ public sealed class CloudInferenceDisconnectServContractTests {
 			portField.SetInputField(portTmp);
 			portField.SetValueWithoutNotify("7860");
 			typeof(spz.ConnectionPanel_UI).GetField(
+				"_panel", BindingFlags.Instance | BindingFlags.NonPublic)
+				.SetValue(ui, panelRt);
+			typeof(spz.ConnectionPanel_UI).GetField(
 				"_ip_text", BindingFlags.Instance | BindingFlags.NonPublic)
 				.SetValue(ui, ip);
 			typeof(spz.ConnectionPanel_UI).GetField(
 				"_port_text", BindingFlags.Instance | BindingFlags.NonPublic)
 				.SetValue(ui, portField);
+			typeof(spz.ConnectionPanel_UI).GetField(
+				"_did_init", BindingFlags.Instance | BindingFlags.NonPublic)
+				.SetValue(ui, true);
 			SetPanelKind(ui, 0);
 			Assert.That(ui.SetConnectionEndpoint("127.0.0.1", 17860), Is.True);
 			Assert.That(ui.ip_text, Is.EqualTo("127.0.0.1"));

@@ -255,6 +255,18 @@ def _abort_connect(settings: dict) -> None:
     _restore_serv_endpoint(settings)
 
 
+def _stop_shim_if_wrong_port(target_port: int) -> None:
+    if not shim.is_running():
+        return
+    try:
+        cur_port = int(shim.listen_endpoint().rsplit(":", 1)[-1])
+    except (TypeError, ValueError):
+        shim.stop_shim()
+        return
+    if cur_port != int(target_port):
+        shim.stop_shim()
+
+
 def _restore_serv_endpoint(settings: Optional[dict] = None) -> bool:
     settings = settings if settings is not None else _load_settings()
     if not settings.get("serv_restore_pending"):
@@ -269,8 +281,9 @@ def _restore_serv_endpoint(settings: Optional[dict] = None) -> bool:
         ok = spz.get_api().sd.set_connection_endpoint(ip, port)
     except Exception as exc:
         print(f"[{ADDON_ID}] restore set_connection_endpoint: {exc}")
-    settings["serv_restore_pending"] = False
-    _save_settings(settings)
+    if ok:
+        settings["serv_restore_pending"] = False
+        _save_settings(settings)
     return ok
 
 
@@ -326,6 +339,8 @@ def connect_cloud() -> bool:
         _show(detail, duration=4.5)
         return False
 
+    _stop_shim_if_wrong_port(listen_port)
+
     # Bind listener first; only claim the backend after ping proves OUR shim is up.
     ok, msg = shim.start_shim(port=listen_port)
     if not ok:
@@ -363,8 +378,11 @@ def connect_cloud() -> bool:
 
 def disconnect_cloud() -> bool:
     settings = _load_settings()
+    was_running = shim.is_running()
     ok, msg = shim.stop_shim()
     _restore_serv_endpoint(settings)
+    if not ok and not was_running:
+        ok = True
     # Clear SERV Cloud emblem immediately — do not wait for Unity ping timeout.
     try:
         spz.get_api().sd.mark_sd_disconnected()

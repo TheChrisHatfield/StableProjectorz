@@ -104,7 +104,9 @@ def resolve_listen_port(host: str = DEFAULT_HOST) -> Optional[int]:
     if is_port_free(host, DEFAULT_PORT) or _shim_ping_ok(host, DEFAULT_PORT):
         return DEFAULT_PORT
     for candidate in _FALLBACK_PORTS:
-        if is_port_free(host, candidate) or _shim_ping_ok(host, candidate):
+        if is_port_free(host, candidate):
+            return candidate
+        if _shim_ping_ok(host, candidate):
             return candidate
     return None
 
