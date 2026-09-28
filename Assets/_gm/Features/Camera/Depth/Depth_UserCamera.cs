@@ -86,7 +86,7 @@ namespace spz {
 	        Vector2 center = new Vector2(0.5f, 0.5f);
 	        bool fullFrameDepth = CryptomatteCapture.IsArmed || CryptomatteCapture.IsHoldingViewCameras
 	            || UserCameras_MGR.SdDepthUsesIndependentFullFrame;
-	        // Quiet / Multi View Z: viewport may show one camera; SD depth still full-frame at gen resolution.
+	        // Multi View Z keeps each preset on its column. Full-frame 0.5 is only for non-orbit Flux.
 	        if (!fullFrameDepth && _view_camera_inParent != null)
 		        center = _view_camera_inParent._projectionMat_center;
 	        CameraTools.ShiftViewportCenter_ofProjMat(_camera, center);

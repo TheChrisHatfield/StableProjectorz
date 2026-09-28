@@ -3,7 +3,7 @@ using NUnit.Framework;
 using spz;
 
 /// <summary>
-/// Multi View Z → Flux Union: SD depth is gen-resolution full-frame, not viewport columns.
+/// Flux Union depth is gen-resolution full-frame. Multi View Z keeps preset column centers.
 /// </summary>
 public sealed class MultiViewZFluxDepthContractTests {
 
@@ -14,7 +14,7 @@ public sealed class MultiViewZFluxDepthContractTests {
 	public void DepthCapture_FullFrameWhenOrbitZ_AtSdWidthHeight() {
 		string mgr = Read("Assets", "_gm", "Features", "Camera", "UserCameras_MGR.cs");
 		Assert.That(mgr, Does.Contain("SdDepthUsesIndependentFullFrame"));
-		Assert.That(mgr, Does.Contain("OrbitCaptureHidesExtraViews || OrbitPresetArmed || ActiveCheckpointWantsIndependentSdDepth()"));
+		Assert.That(mgr, Does.Contain("!OrbitCaptureHidesExtraViews && !OrbitPresetArmed && ActiveCheckpointWantsIndependentSdDepth()"));
 		Assert.That(mgr, Does.Contain("CheckpointLooksFlux1"));
 		string content = Read("Assets", "_gm", "Features", "Camera", "Content", "Content_UserCamera.cs");
 		Assert.That(content, Does.Contain("SdDepthUsesIndependentFullFrame"));

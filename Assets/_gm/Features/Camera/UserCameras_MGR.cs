@@ -49,12 +49,12 @@ namespace spz {
 	    public static bool OrbitPresetArmed;
 
 	    /// <summary>
-	    /// Multi View Z / orbit / Flux: SD depth (and matching content/normals plates) are captured
-	    /// full-frame at Gen Art width×height, not as viewport column tiles. Contrast pass hugs
-	    /// meshes (tight near), so distance to camera does not shrink the plate.
+	    /// Flux checkpoints capture SD depth full-frame at Gen Art width×height.
+	    /// Multi View Z keeps each preset camera on its column center. Forcing those
+	    /// cameras to 0.5 stacks every angle on the same frame.
 	    /// </summary>
 	    public static bool SdDepthUsesIndependentFullFrame =>
-		    OrbitCaptureHidesExtraViews || OrbitPresetArmed || ActiveCheckpointWantsIndependentSdDepth();
+		    !OrbitCaptureHidesExtraViews && !OrbitPresetArmed && ActiveCheckpointWantsIndependentSdDepth();
 
 	    static bool ActiveCheckpointWantsIndependentSdDepth() {
 		    try {
