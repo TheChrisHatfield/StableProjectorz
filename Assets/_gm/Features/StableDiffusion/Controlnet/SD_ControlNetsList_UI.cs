@@ -368,6 +368,9 @@ namespace spz {
 	        if (SD_OptionsPacket.CheckpointLooksFlux2Dev(sdCkpt)){
 	            int fluxIx = ControlNetUnit_Dropdowns.FindPreferredFlux2ModelIndex(models);
 	            if (fluxIx >= 0) replacement = models[fluxIx];
+	        } else if (SD_OptionsPacket.CheckpointLooksFlux1(sdCkpt)){
+	            int flux1Ix = ControlNetUnit_Dropdowns.FindPreferredFlux1UnionModelIndex(models);
+	            if (flux1Ix >= 0) replacement = models[flux1Ix];
 	        } else {
 	            replacement = ControlNetUnit_Dropdowns.FindPreferredDepthModelName(models);
 	        }
@@ -377,6 +380,19 @@ namespace spz {
 	            return 0;
 
 	        int healed = 0;
+	        bool fluxFamily = SD_OptionsPacket.CheckpointLooksFlux1(sdCkpt)
+	            || SD_OptionsPacket.CheckpointLooksFlux2Dev(sdCkpt);
+	        if (fluxFamily) {
+	            for (int i = 0; i < _controlNet_units.Count; i++) {
+	                var cryptoUnit = _controlNet_units[i];
+	                if (cryptoUnit == null || !cryptoUnit.isActivated || cryptoUnit.dropdowns == null)
+	                    continue;
+	                if (!cryptoUnit.IsCryptomatteWhatToSend()) continue;
+	                if (!cryptoUnit.dropdowns.TrySelectModelByName(replacement, out _, out _)) continue;
+	                cryptoUnit.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false);
+	                healed++;
+	            }
+	        }
 	        for (int i = 0; i < _controlNet_units.Count; i++){
 	            var u = _controlNet_units[i];
 	            if (u == null || !u.isActivated || u.dropdowns == null) continue;
@@ -387,13 +403,14 @@ namespace spz {
 	            bool wasDepth = modelName.IndexOf("depth", StringComparison.OrdinalIgnoreCase) >= 0;
 	            bool wasNorms = modelName.IndexOf("norm", StringComparison.OrdinalIgnoreCase) >= 0;
 	            bool wasFlux2 = ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(modelName);
-	            if (!wasDepth && !wasNorms && !wasFlux2) continue;
+	            bool wasFlux1Union = ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(modelName);
+	            if (!wasDepth && !wasNorms && !wasFlux2 && !wasFlux1Union) continue;
 	            // Keep explicit None — refreshes must not re-force Fun-Union and block disable.
 	            if (u.is_currModel_none) continue;
 	            if (!ControlNetUnit_Dropdowns.IsControlNetCheckpointFamilyMismatch(u.currModelName(), sdCkpt))
 	                continue;
 	            if (!u.dropdowns.TrySelectModelByName(replacement, out _, out _)) continue;
-	            if (wasDepth || wasFlux2){
+	            if (wasDepth || wasFlux2 || wasFlux1Union){
 	                u.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false);
 	            } else if (wasNorms){
 	                u.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Normals, allowOpenFileDialog: false);

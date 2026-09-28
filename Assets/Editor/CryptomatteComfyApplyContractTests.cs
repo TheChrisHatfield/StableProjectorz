@@ -15,46 +15,29 @@ public sealed class CryptomatteComfyApplyContractTests {
 		File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), Path.Combine(parts)));
 
 	[Test]
-	public void Helper_RoutesCryptomatteToComfyNotForgeWhenExrPresent() {
+	public void Helper_SendsForgeAlwaysOn_NotComfyUpload() {
 		string helper = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_GenRequests_Helper.cs");
-		Assert.That(helper, Does.Contain("CoSendForgeOrComfyCryptomatte"));
-		Assert.That(helper, Does.Contain("CryptomatteComfyApply.CoGenerate"));
-		Assert.That(helper, Does.Contain("AbortIfCryptomatteExrMissing"));
-		Assert.That(helper, Does.Contain("ApplyTxt2imgResponse"));
-		Assert.That(helper, Does.Contain("Comfy Cryptomatte + Union (depth)"));
-		Assert.That(helper, Does.Contain("!CryptomatteComfyApply.ShouldApply(intermediates)"));
-		Assert.That(helper, Does.Contain("bool cryptoApply = CryptomatteComfyApply.ShouldApply(intermediates)"));
-		Assert.That(helper, Does.Contain("CoInterruptComfyCryptomatteThenFinish"));
-		Assert.That(helper, Does.Contain("CryptomatteComfyApply.CoInterrupt"));
-		Assert.That(helper, Does.Contain("!_applyTxt2imgFromCryptomatteComfy && RejectKleinDepthLikeResult"));
-		Assert.That(helper, Does.Contain("FailComfyCryptomatte"));
+		Assert.That(helper, Does.Contain("CoSendForgeGenerate"));
+		Assert.That(helper, Does.Not.Contain("CryptomatteComfyApply.CoGenerate"));
+		Assert.That(helper, Does.Not.Contain("AbortIfCryptomatteExrMissing"));
+		Assert.That(helper, Does.Not.Contain("Comfy Cryptomatte + Union (depth)"));
+		Assert.That(helper, Does.Not.Contain("CoInterruptComfyCryptomatteThenFinish"));
+		Assert.That(helper, Does.Contain("Send_GenerateRequest"));
+		Assert.That(helper, Does.Contain("RejectKleinDepthLikeResult(response)"));
 		Assert.That(helper, Does.Contain("OnTerminatedGeneration(_latestGenData)"));
-		Assert.That(helper, Does.Contain("try {"));
-		Assert.That(helper, Does.Contain("finally {"));
-		Assert.That(helper, Does.Contain("_comfyCryptomatteApplyInFlight = false"));
-		Assert.That(helper, Does.Contain("_generationCooldownUntil = Time.unscaledTime + _generationCooldown"));
-		Assert.That(helper, Does.Contain("Comfy Cryptomatte result apply failed"));
 		string apply = Read("Assets", "_gm", "Features", "StableDiffusion", "Cryptomatte", "CryptomatteComfyApply.cs");
-		Assert.That(apply, Does.Contain("catch {"));
-		Assert.That(apply, Does.Contain("downloadHandler.data.Length == 0"));
-		Assert.That(apply, Does.Contain("needs a CryptoFlux ControlNet folder"));
-		Assert.That(apply, Does.Contain("CoUploadB64Png"));
-		Assert.That(apply, Does.Contain("VAEEncode"));
-		Assert.That(apply, Does.Contain("PrefCryptoModel"));
-		int ckptFail = apply.IndexOf("Cryptomatte Comfy apply needs a checkpoint filename", StringComparison.Ordinal);
-		int upload = apply.IndexOf("CoUploadPng", StringComparison.Ordinal);
-		Assert.That(ckptFail, Is.GreaterThan(0));
-		Assert.That(upload, Is.GreaterThan(ckptFail));
+		Assert.That(apply, Does.Contain("Gen Art never posts Comfy"));
+		Assert.That(apply, Does.Contain("return false"));
+		string agent = Read("Assets", "_gm", "Features", "AgentBridge", "SPZ_Agent_Tools.cs");
+		Assert.That(agent, Does.Contain("Pick a Forge ControlNet model on the Cryptomatte unit"));
 		string list = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "SD_ControlNetsList_UI.cs");
 		Assert.That(list, Does.Contain("HasActivatedCryptomatteTap"));
-		int nullUnits = list.IndexOf("if (_controlNet_units == null){", StringComparison.Ordinal);
-		Assert.That(nullUnits, Is.GreaterThan(0));
-		string early = list.Substring(nullUnits, 280);
-		Assert.That(early, Does.Contain("AppendCryptomatteSlotRoutes(intermediates)"));
+		Assert.That(list, Does.Contain("IsCryptomatteWhatToSend"));
 		string hub = Read("Assets", "_gm", "Features", "StableDiffusion", "StableDiffusion_Hub.cs");
-		Assert.That(hub, Does.Contain("HasActivatedCryptomatteTap"));
-		Assert.That(hub, Does.Contain("hasCryptomatteTap"));
-		Assert.That(hub, Does.Contain("&& !cryptoTap"));
+		Assert.That(hub, Does.Not.Contain("hasCryptomatteTap"));
+		Assert.That(hub, Does.Contain("CheckpointLooksFlux1"));
+		Assert.That(hub, Does.Contain("TryHealFamilyMismatchedModels"));
+		Assert.That(apply, Does.Contain("if (!ShouldApply(intermediates)) return null"));
 	}
 
 	[Test]
@@ -109,19 +92,18 @@ public sealed class CryptomatteComfyApplyContractTests {
 	}
 
 	[Test]
-	public void ShouldApply_RequiresExrOnDisk() {
+	public void ShouldApply_NeverPostsComfy() {
 		var empty = new SD_GenRequestArgs_byproducts();
 		empty.AddCryptomatteSlot(new CryptomatteSlotRoute { exrFiles = new[] { "nope.exr" } });
 		Assert.That(CryptomatteComfyApply.HasSlotIntent(empty), Is.True);
 		Assert.That(CryptomatteComfyApply.ShouldApply(empty), Is.False);
-		Assert.That(CryptomatteComfyApply.MissingExrMessage(empty), Does.Contain("no EXR"));
 
 		string path = Path.Combine(Path.GetTempPath(), "spz_crypto_apply_test.exr");
 		File.WriteAllBytes(path, new byte[] { 1, 2, 3 });
 		try {
 			var ready = new SD_GenRequestArgs_byproducts();
 			ready.AddCryptomatteSlot(new CryptomatteSlotRoute { exrFiles = new[] { path } });
-			Assert.That(CryptomatteComfyApply.ShouldApply(ready), Is.True);
+			Assert.That(CryptomatteComfyApply.ShouldApply(ready), Is.False);
 			Assert.That(CryptomatteComfyApply.CollectExrs(ready), Does.Contain(path));
 		} finally {
 			if (File.Exists(path)) File.Delete(path);

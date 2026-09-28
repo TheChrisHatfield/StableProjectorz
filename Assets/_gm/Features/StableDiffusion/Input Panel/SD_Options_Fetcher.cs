@@ -39,7 +39,16 @@ namespace spz {
 	        if (string.IsNullOrEmpty(checkpointName)) return false;
 	        if (CheckpointNeedsKleinModules(checkpointName)) return false;
 	        string n = checkpointName.ToLowerInvariant();
-	        return n.Contains("flux2") || n.Contains("flux-2") || n.Contains("flux.2");
+        return n.Contains("flux2") || n.Contains("flux-2") || n.Contains("flux.2");
+    }
+
+	    /// <summary>FLUX.1 / schnell / dev (not Flux.2, not Klein). Pairs with Union-Pro ControlNet on Forge.</summary>
+	    public static bool CheckpointLooksFlux1(string checkpointName){
+	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	        if (CheckpointLooksFlux2Dev(checkpointName) || CheckpointNeedsKleinModules(checkpointName))
+	            return false;
+	        string n = checkpointName.ToLowerInvariant().Replace('\\', '/');
+	        return n.Contains("flux.1") || n.Contains("flux1") || n.Contains("flux-1");
 	    }
 
 	    /// <summary>

@@ -49,6 +49,26 @@ namespace spz {
 	    public static bool OrbitPresetArmed;
 
 	    /// <summary>
+	    /// Multi View Z / orbit / Flux: SD depth (and matching content/normals plates) are captured
+	    /// full-frame at Gen Art width×height, not as viewport column tiles. Contrast pass hugs
+	    /// meshes (tight near), so distance to camera does not shrink the plate.
+	    /// </summary>
+	    public static bool SdDepthUsesIndependentFullFrame =>
+		    OrbitCaptureHidesExtraViews || OrbitPresetArmed || ActiveCheckpointWantsIndependentSdDepth();
+
+	    static bool ActiveCheckpointWantsIndependentSdDepth() {
+		    try {
+			    string sd = SD_InputPanel_UI.instance != null
+				    ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
+			    return SD_OptionsPacket.CheckpointLooksFlux1(sd)
+			        || SD_OptionsPacket.CheckpointLooksFlux2Dev(sd)
+			        || SD_OptionsPacket.CheckpointNeedsKleinModules(sd);
+		    } catch {
+			    return false;
+		    }
+	    }
+
+	    /// <summary>
 	    /// Editor view cameras auto-render when enabled. While the orbit is quiet, only the
 	    /// current camera stays enabled so the other angles do not draw columns on screen.
 	    /// </summary>

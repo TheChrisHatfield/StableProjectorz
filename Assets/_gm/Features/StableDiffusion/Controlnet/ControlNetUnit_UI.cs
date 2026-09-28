@@ -49,13 +49,26 @@ namespace spz {
 
 	    public bool isActivated => _collapsableSection._isExpanded;
 
+	    int _listedSlotIndex = -1;
+
 	    /// <summary>Agent / MCP: expand or collapse this unit (activation gates Klein co-opt).</summary>
 	    /// <summary>
 	    /// List index label. Sibling index drifts once an add-slot button shares the content parent.
+	    /// Cryptomatte is what-to-send (right-click on the preview), not a Forge model name — surface it on the bar.
 	    /// </summary>
 	    public void SetListedSlotIndex(int index) {
-	        if (_isForPreviewOnly || _mainHeader == null || index < 0) return;
-	        _mainHeader.text = "ControlNet " + index;
+	        if (index < 0) return;
+	        _listedSlotIndex = index;
+	        RefreshSlotHeader();
+	    }
+
+	    public void RefreshSlotHeader() {
+	        if (_isForPreviewOnly || _mainHeader == null) return;
+	        int index = _listedSlotIndex >= 0 ? _listedSlotIndex : transform.GetSiblingIndex();
+	        string title = "ControlNet " + index;
+	        if (IsCryptomatteWhatToSend())
+	            title += " · Cryptomatte";
+	        _mainHeader.text = title;
 	    }
 
 	    public bool TrySetActivated(bool wantOpen){
@@ -113,7 +126,8 @@ namespace spz {
 	            _controlWeight_slider.SetSliderValue(weight, invokeCallback: true);
 	        }
 	    }
-	    public bool isForDepth() => _dropdowns.HasString("depth") || _imgsDisplay._whatImageToSend ==WhatImageToSend_CTRLNET.Depth;
+	    public bool isForDepth() => !IsCryptomatteWhatToSend()
+	        && (_dropdowns.HasString("depth") || _imgsDisplay._whatImageToSend ==WhatImageToSend_CTRLNET.Depth);
 	    public bool isForNormals() => _dropdowns.HasString("norm")|| _imgsDisplay._whatImageToSend==WhatImageToSend_CTRLNET.Normals;
 	    public bool isForColors() => _dropdowns.HasString("vert");
 	    public string currModelName() =>_dropdowns.currModelName();
@@ -196,11 +210,6 @@ namespace spz {
 	    public ControlNetUnit_NetworkArgs GetArgs_forGenerationRequest( SD_GenRequestArgs_byproducts intermediates ){
 	        if (!isActivated){ return null; }//show that we are not participating
 
-	        // Spec spz-cryptomatte: C=6 / EXR onto CryptoFluxControlNet, not Forge RGB image.
-	        // Packs are fanned once on the unit list (N cameras → crypto_c6 … crypto_c6_6).
-	        if (_imgsDisplay != null && _imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.Cryptomatte)
-	            return null;
-
 	        // No CN weights selected — never send alwayson ControlNet (preprocessor alone is not enough).
 	        if (is_currModel_none){ return null; }
 
@@ -226,9 +235,12 @@ namespace spz {
 	        }
 		// Saved projects may still have depth_* preprocessor with Fun-Union — force None at payload time.
 		// (Klein never reaches here: family mismatch returns null above. This is for FLUX.2-dev.)
-		bool forceFunUnionModuleNone = SD_OptionsPacket.CheckpointLooksFlux2Dev(sdCkpt)
-		    && ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(cnModel);
-		if (forceFunUnionModuleNone
+		bool forceUnionModuleNone =
+		    (SD_OptionsPacket.CheckpointLooksFlux2Dev(sdCkpt)
+		        && ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(cnModel))
+		    || (SD_OptionsPacket.CheckpointLooksFlux1(sdCkpt)
+		        && ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(cnModel));
+		if (forceUnionModuleNone
 		    && _dropdowns != null && !_dropdowns.is_currPreprocessor_none){
 		    _dropdowns.TrySelectPreprocessorByName("None", out _, out _);
 		}
@@ -271,15 +283,17 @@ namespace spz {
 	        }
 	        // CustomFile copies are not stored on intermediates — free after encode.
 	        if (_imgsDisplay != null
-	            && _imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.CustomFile
+	            && (_imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.CustomFile
+	                || _imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.Cryptomatte)
 	            && imageToSend != null){
 	            UnityEngine.Object.Destroy(imageToSend);
 	        }
-	        HowToResizeImg_CTRLNET resizeMode =  _imgsDisplay._whatImageToSend==WhatImageToSend_CTRLNET.CustomFile?
+	        HowToResizeImg_CTRLNET resizeMode =  _imgsDisplay._whatImageToSend==WhatImageToSend_CTRLNET.CustomFile
+	            || _imgsDisplay._whatImageToSend==WhatImageToSend_CTRLNET.Cryptomatte?
 	                                                                            _imgsDisplay._customImg_howResize 
 	                                                                          : HowToResizeImg_CTRLNET.ScaleToFit_InnerFit;
 	        // Outbound module must be None for Fun-Union even if the dropdown select failed.
-	        string moduleName = forceFunUnionModuleNone ? "None" : _preprocessor.currPreprocessorName();
+	        string moduleName = forceUnionModuleNone ? "None" : _preprocessor.currPreprocessorName();
 	        return new ControlNetUnit_NetworkArgs {
 	            image = inputImgStr,
 	            resize_mode = ControlNetUnit_ImagesDisplay.HowToResizeImg_tostr(resizeMode),
@@ -384,7 +398,7 @@ namespace spz {
 	                return _imgsDisplay.GetCustomImg_sysFile_disposableCpy();
 
 	            case WhatImageToSend_CTRLNET.Cryptomatte:
-	                return null;
+	                return _imgsDisplay.GetCryptomattePreview_disposableCpy();
 
 	            default:
 	                Debug.LogError("unknown WhatImageToSend type");
@@ -640,7 +654,7 @@ namespace spz {
 	        _collapsableSection.onOpenOrClose -= OnOpenCloseSelf;
 	        _collapsableSection.onOpenOrClose += OnOpenCloseSelf;
 
-	        _mainHeader.text = "ControlNet " + transform.GetSiblingIndex();
+	        RefreshSlotHeader();
 	        //check if wasn't spawned by loading a project-save file:
 	        if(isFromAwake){
 	            //only first unit is opened. Rest start collapsed.
@@ -704,6 +718,7 @@ namespace spz {
 
 	        _dropdowns.Load(unit_sl);
 	        _imgsDisplay.Load(unit_sl, dataDir);
+	        RefreshSlotHeader();
 	        ApplyThemeTokens();
 	    }
 

@@ -35,7 +35,8 @@ public sealed class KleinStructureChannelContractTests {
 		Assert.That(customFile, Is.GreaterThanOrEqualTo(0));
 		Assert.That(contentCam, Is.GreaterThan(customFile));
 		Assert.That(ch, Does.Contain("(float)maxSide"));
-		Assert.That(ch, Does.Not.Contain("init_images"));
+		Assert.That(ch, Does.Contain("never Depth as img2img"));
+		Assert.That(ch, Does.Not.Contain("init_images ="));
 		string payload = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Generate_PayloadMaker.cs");
 		Assert.That(payload, Does.Contain("AppendRefControlToPrompt"));
 		string listUi = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "SD_ControlNetsList_UI.cs");
@@ -78,7 +79,7 @@ public sealed class KleinStructureChannelContractTests {
 		Assert.That(ch, Does.Contain("Do not call from per-frame"));
 		Assert.That(ch, Does.Contain("TryCaptureMeshDepthDisposable"));
 		Assert.That(ch, Does.Contain("Checks RT while the depth lock is still held"));
-		Assert.That(ch, Does.Contain("skipUsualViewReuse"));
+		Assert.That(ch, Does.Contain("ContentCam_reuse"));
 		Assert.That(ch, Does.Contain("synthetic_albedo_seed"));
 		Assert.That(ch, Does.Contain("IsUsableStyleRef"));
 		// RefControl HF: reference left, depth right → style then depth in ImageStitch list.

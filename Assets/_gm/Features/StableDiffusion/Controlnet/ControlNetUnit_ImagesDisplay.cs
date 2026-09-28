@@ -138,6 +138,27 @@ namespace spz {
 	    }
 
 	    /// <summary>
+	    /// Clown preview PNG as Forge ControlNet <c>image</c> (same encode path as CustomFile).
+	    /// </summary>
+	    public Texture2D GetCryptomattePreview_disposableCpy(){
+	        Texture srcTex = CryptoPreviewTexOrPlaceholder(returnPlaceholderIfNone: true);
+	        var src = srcTex as Texture2D;
+	        if (src == null) return null;
+	        if (src.isReadable){
+	            var copy = new Texture2D(src.width, src.height, TextureFormat.RGBA32, false);
+	            copy.filterMode = src.filterMode;
+	            copy.SetPixels32(src.GetPixels32());
+	            copy.Apply(updateMipmaps: false, makeNoLongerReadable: false);
+	            return copy;
+	        }
+	        var rt = RenderTexture.GetTemporary(src.width, src.height, 0, RenderTextureFormat.ARGB32);
+	        Graphics.Blit(src, rt);
+	        Texture2D fromRt = TextureTools_SPZ.RenderTextureToTexture2D(rt);
+	        RenderTexture.ReleaseTemporary(rt);
+	        return fromRt;
+	    }
+
+	    /// <summary>
 	    /// Flux.2 Klein img2img pixel co-opt (model None): CustomFile / ContentCam only.
 	    /// Mesh Depth is structure via SD_KleinStructureChannel (ImageStitch), never init_images.
 	    /// </summary>
@@ -341,8 +362,10 @@ namespace spz {
 	        //our type is also inferred from the image, so maybe we are no longer considered "depth" etc:
 	        _threshSliders.OnUnitAltered();
 	        var unit = GetComponentInParent<ControlNetUnit_UI>();
-	        if (unit != null)
+	        if (unit != null) {
+	            unit.RefreshSlotHeader();
 	            unit.RefreshBoundChromeSelection();
+	        }
 	    }
 
 

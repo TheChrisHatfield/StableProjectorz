@@ -35,6 +35,7 @@ namespace spz {
 	            case WhatImageToSend_CTRLNET.VertexColors: return CameraTexType.VertexColorsUserCamera; //content camera used during screen masking.
 	            case WhatImageToSend_CTRLNET.ContentCam: return CameraTexType.ContentUserCam; //content camera used during screen masking.
 	            case WhatImageToSend_CTRLNET.CustomFile: return CameraTexType.Nothing;
+	            case WhatImageToSend_CTRLNET.Cryptomatte: return CameraTexType.DepthUserCamera;
 	            default: Debug.Log($"incorrect 'what' in UserCameras_Permissions {what}"); return CameraTexType.Unknown;
 	        }
 	    }

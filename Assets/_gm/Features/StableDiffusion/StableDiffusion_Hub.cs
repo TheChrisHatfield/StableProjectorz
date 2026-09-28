@@ -42,6 +42,7 @@ namespace spz {
 	        // fail-closed structure attach runs on Deny/payload (HasMeshDepthRt alone stays false until a
 	        // depth lock holder exists — would permanently disable Gen Art).
 	        bool kleinReady = IsActiveCheckpointKlein();
+	        // Klein: ImageStitch structure (never Depth as pixel init).
 	        // Cloud Inference shim has no real ControlNet models; do not hard-block Gen Art on missing Depth.
 	        canGenArt_ &= has_Depth_or_Norm_or_RefOnly() || kleinReady || Connection_MGR.is_cloud_inference;
 	    }
@@ -66,19 +67,24 @@ namespace spz {
 	            return true;
 	        }
 	        bool klein = IsActiveCheckpointKlein();
-	        bool cryptoTap = SD_ControlNetsList_UI.instance != null
-	            && SD_ControlNetsList_UI.instance.HasActivatedCryptomatteTap();
+	        // Button press only — not isCanGenerate (that polls every frame and would snap dropdowns).
+	        if (!klein && !Connection_MGR.is_cloud_inference)
+	            SD_ControlNetsList_UI.instance?.TryHealFamilyMismatchedModels();
 	        if(allow_without_controlnets==false && !klein && !Connection_MGR.is_cloud_inference
-	           && ControlNetUnit_UI.hasAtLeastSomeModel == false && !cryptoTap){
+	           && ControlNetUnit_UI.hasAtLeastSomeModel == false){
 	            bool flux2DevEmpty = false;
+	            bool flux1Empty = false;
 	            try {
 	                string sd = SD_InputPanel_UI.instance != null
 	                    ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
 	                flux2DevEmpty = SD_OptionsPacket.CheckpointLooksFlux2Dev(sd);
+	                flux1Empty = SD_OptionsPacket.CheckpointLooksFlux1(sd);
 	            } catch { /* */ }
 	            string msg = flux2DevEmpty
 	                ? "Can't Generate yet: FLUX.2-dev needs Fun-Union ControlNet.\nCTRL NETS → open a unit → Download More → Fun-Union (or the big download button)."
-	                : "Can't Generate images yet. You need to download a Depth Control Net.\nGo to ControlNet tab, open unit, and download it.";
+	                : flux1Empty
+	                    ? "Can't Generate yet: FLUX.1 needs Union-Pro ControlNet with Depth.\nCTRL NETS → pick FLUX.1-dev-ControlNet-Union-Pro and What-to-send Depth."
+	                    : "Can't Generate images yet. You need to download a Depth Control Net.\nGo to ControlNet tab, open unit, and download it.";
 	            CommandRibbon_UI.instance?.Attention_toCtrlNetButton();
 	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 5, true);
 	            return true;
@@ -102,14 +108,18 @@ namespace spz {
 
 	        if (!klein && !Connection_MGR.is_cloud_inference && has_Depth_or_Norm_or_RefOnly()==false){
 	            bool flux2Dev = false;
+	            bool flux1 = false;
 	            try {
 	                string sd = SD_InputPanel_UI.instance != null
 	                    ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
 	                flux2Dev = SD_OptionsPacket.CheckpointLooksFlux2Dev(sd);
+	                flux1 = SD_OptionsPacket.CheckpointLooksFlux1(sd);
 	            } catch { /* */ }
 	            string msg = flux2Dev
 	                ? "To generate with FLUX.2-dev you need Fun-Union ControlNet (Depth).\nCTRL NETS → Download More → Fun-Union, then assign Depth / restart after install."
-	                : "To generate projections you need  a Depth or a Normals Control Net." +
+	                : flux1
+	                    ? "To generate with FLUX.1 you need Union-Pro ControlNet and What-to-send Depth (Multi View Z uses gen-resolution depth, not screen tiles)."
+	                    : "To generate projections you need  a Depth or a Normals Control Net." +
 	                  "\nGo to ControlNet tab, open a unit and assign depth or normals";
 	            CommandRibbon_UI.instance?.Attention_toCtrlNetButton();
 	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 5, true);
@@ -181,8 +191,7 @@ namespace spz {
 	            onlyActive: true, only_if_validModel: true);
 
 	        bool hasReferenceOnly = cnList.Num_Active_Reference_CTRLUnit() > 0;
-	        bool hasCryptomatteTap = cnList.HasActivatedCryptomatteTap();
-	        return hasDepth || hasNormals || hasReferenceOnly || hasCryptomatteTap;
+	        return hasDepth || hasNormals || hasReferenceOnly;
 	    }
 
 

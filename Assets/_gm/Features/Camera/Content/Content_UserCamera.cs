@@ -53,7 +53,10 @@ namespace spz {
 
 
 	    void OnPreRender(){
-	        CameraTools.ShiftViewportCenter_ofProjMat( _camera, _projectionMat_center );
+	        Vector2 center = _projectionMat_center;
+	        if (UserCameras_MGR.SdDepthUsesIndependentFullFrame)
+		        center = new Vector2(0.5f, 0.5f);
+	        CameraTools.ShiftViewportCenter_ofProjMat(_camera, center);
 	    }
 
 	    void OnPostRender(){

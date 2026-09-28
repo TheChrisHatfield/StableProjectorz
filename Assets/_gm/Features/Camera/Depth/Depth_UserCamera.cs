@@ -84,9 +84,10 @@ namespace spz {
 	        _camera.cullingMatrix = Matrix4x4.Ortho(-100_000, 100_000, -100_000, 100_000, -100_000, 100_000);
 
 	        Vector2 center = new Vector2(0.5f, 0.5f);
-	        bool cryptoFullFrame = CryptomatteCapture.IsArmed || CryptomatteCapture.IsHoldingViewCameras;
-	        // Quiet view only hides extra cameras on the viewport. Depth capture still uses each preset column.
-	        if (!cryptoFullFrame && _view_camera_inParent != null)
+	        bool fullFrameDepth = CryptomatteCapture.IsArmed || CryptomatteCapture.IsHoldingViewCameras
+	            || UserCameras_MGR.SdDepthUsesIndependentFullFrame;
+	        // Quiet / Multi View Z: viewport may show one camera; SD depth still full-frame at gen resolution.
+	        if (!fullFrameDepth && _view_camera_inParent != null)
 		        center = _view_camera_inParent._projectionMat_center;
 	        CameraTools.ShiftViewportCenter_ofProjMat(_camera, center);
 	    }

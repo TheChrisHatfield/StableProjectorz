@@ -5,8 +5,7 @@ using NUnit.Framework;
 using spz;
 
 /// <summary>
-/// Spec spz-cryptomatte: any ControlNet slot can tap Cryptomatte as what-to-send.
-/// Route C=6/EXR packs on byproducts; never Forge alwayson RGB image.
+/// Cryptomatte what-to-send is a Forge ControlNet image source (clown preview PNG).
 /// </summary>
 public sealed class ControlNetCryptomatteSlotRouteContractTests {
 
@@ -26,16 +25,17 @@ public sealed class ControlNetCryptomatteSlotRouteContractTests {
 	}
 
 	[Test]
-	public void GetArgs_SkipsForgeImage_ListFansPacks() {
+	public void GetArgs_SendsForgeRgbFromClownPreview() {
 		string unit = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_UI.cs");
-		int cryptoReturn = unit.IndexOf(
-			"if (_imgsDisplay != null && _imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.Cryptomatte)",
-			StringComparison.Ordinal);
-		int forgeImage = unit.IndexOf("image = inputImgStr", StringComparison.Ordinal);
-		Assert.That(cryptoReturn, Is.GreaterThan(0));
-		Assert.That(forgeImage, Is.GreaterThan(cryptoReturn));
-		Assert.That(unit, Does.Contain("case WhatImageToSend_CTRLNET.Cryptomatte:"));
+		Assert.That(unit, Does.Not.Contain("C=6 / EXR onto CryptoFluxControlNet"));
+		Assert.That(unit, Does.Contain("GetCryptomattePreview_disposableCpy"));
+		Assert.That(unit, Does.Contain("WhatImageToSend_CTRLNET.Cryptomatte"));
 		Assert.That(unit, Does.Contain("IsCryptomatteWhatToSend"));
+		Assert.That(unit, Does.Contain("RefreshSlotHeader"));
+		Assert.That(unit, Does.Contain(" · Cryptomatte"));
+		Assert.That(unit, Does.Contain("!IsCryptomatteWhatToSend()"));
+		string display = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_ImagesDisplay.cs");
+		Assert.That(display, Does.Contain("GetCryptomattePreview_disposableCpy"));
 		string list = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "SD_ControlNetsList_UI.cs");
 		Assert.That(list, Does.Contain("AppendCryptomatteSlotRoutes"));
 		Assert.That(list, Does.Contain("FanOutCameraPacks"));

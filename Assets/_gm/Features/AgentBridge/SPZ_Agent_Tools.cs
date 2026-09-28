@@ -181,7 +181,7 @@ namespace spz {
 	            readOnly: false, idempotent: true, destructive: false);
 
 	        Add("get_cryptomatte_pipeline", "Cryptomatte test checklist",
-	            "Read-only: mesh, multi-view cameras, ControlNet Cryptomatte tap, EXR dump on disk, clown preview, Comfy origin vs Forge, can-gen. Use this to see what is missing before Gen Art.",
+	            "Read-only: mesh, multi-view cameras, ControlNet Cryptomatte tap, EXR dump on disk, clown preview, Forge alwayson (not Comfy upload), can-gen. Use this to see what is missing before Gen Art.",
 	            null, Tool_GetCryptomattePipeline,
 	            readOnly: true, idempotent: true);
 
@@ -962,17 +962,22 @@ namespace spz {
 	        }
 	        if (!tap) missing.Add("Activate a ControlNet unit with what-to-send Cryptomatte");
 
-	        string origin = CryptomatteComfyApply.PromptOrigin;
-	        report["comfy_origin"] = origin;
-	        report["origin_looks_like_forge"] = CryptomatteComfyApply.OriginLooksLikeForgeWebui(origin);
-	        if (CryptomatteComfyApply.OriginLooksLikeForgeWebui(origin))
-	            missing.Add("Comfy origin is Forge :7860 — set PlayerPrefs SpzComfyPromptOrigin to http://127.0.0.1:8188");
-
-	        string cryptoPath = CryptomatteComfyApply.ResolveCryptoModelPath(slotModel);
-	        report["slot0_model"] = slotModel;
-	        report["crypto_model_resolved"] = cryptoPath;
-	        if (string.IsNullOrEmpty(cryptoPath))
-	            missing.Add("Set SpzCryptoFluxModelPath (CryptoFlux folder) or pick a crypto-cn model on the slot");
+	        string cryptoSlotModel = slotModel;
+	        if (cn != null) {
+	            try {
+	                int n = cn.numTotalUnitsExisting();
+	                for (int i = 0; i < n; i++) {
+	                    var u = cn.GetUnit(i);
+	                    if (u == null || !u.isActivated || !u.IsCryptomatteWhatToSend()) continue;
+	                    cryptoSlotModel = u.currModelName() ?? "";
+	                    break;
+	                }
+	            } catch { /* */ }
+	        }
+	        report["cryptomatte_slot_model"] = cryptoSlotModel;
+	        if (tap && (string.IsNullOrEmpty(cryptoSlotModel)
+	                    || string.Equals(cryptoSlotModel, "None", StringComparison.OrdinalIgnoreCase)))
+	            missing.Add("Pick a Forge ControlNet model on the Cryptomatte unit (model None does not send alwayson)");
 
 	        var hub = StableDiffusion_Hub.instance;
 	        bool canArt = false, canBg = false;

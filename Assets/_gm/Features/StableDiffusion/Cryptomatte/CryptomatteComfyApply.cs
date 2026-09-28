@@ -32,14 +32,16 @@ namespace spz {
 			return intermediates?.cryptomatteSlots != null && intermediates.cryptomatteSlots.Count > 0;
 		}
 
+		/// <summary>
+		/// Gen Art never posts Comfy. Cryptomatte what-to-send rides Forge alwayson like CustomFile.
+		/// </summary>
 		public static bool ShouldApply(SD_GenRequestArgs_byproducts intermediates) {
-			if (!HasSlotIntent(intermediates)) return false;
-			return CollectExrs(intermediates).Count > 0;
+			return false;
 		}
 
 		public static string MissingExrMessage(SD_GenRequestArgs_byproducts intermediates) {
+			if (!ShouldApply(intermediates)) return null;
 			if (!HasSlotIntent(intermediates)) return null;
-			if (ShouldApply(intermediates)) return null;
 			return "Cryptomatte ControlNet is on, but no EXR is on disk. Arm Capture and Write EXR first.";
 		}
 
@@ -491,7 +493,7 @@ namespace spz {
 			using (var req = UnityWebRequest.Post(PromptOrigin + "/upload/image", form)) {
 				yield return req.SendWebRequest();
 				if (req.result != UnityWebRequest.Result.Success) {
-					onErr?.Invoke("Comfy init upload failed: " + req.error);
+					onErr?.Invoke("Comfy init upload failed (" + PromptOrigin + "/upload/image): " + req.error);
 					yield break;
 				}
 				try {
@@ -527,7 +529,7 @@ namespace spz {
 			using (var req = UnityWebRequest.Post(PromptOrigin + "/upload/image", form)) {
 				yield return req.SendWebRequest();
 				if (req.result != UnityWebRequest.Result.Success) {
-					onErr?.Invoke("Comfy depth upload failed: " + req.error);
+					onErr?.Invoke("Comfy depth upload failed (" + PromptOrigin + "/upload/image): " + req.error);
 					yield break;
 				}
 				try {

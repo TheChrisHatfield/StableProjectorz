@@ -218,7 +218,7 @@ namespace spz {
 	                    if (optIx >= 0){
 	                        dropdown.value = optIx;
 	                        // Fun-Union names lack "depth" — arm Depth send so Gen Art depth gate / isForDepth() work.
-	                        MaybeArmDepthSendForFlux2Pick(pickName);
+	                        MaybeArmDepthSendForFluxUnionPick(pickName);
 	                    }
 	                }
 	            }
@@ -246,6 +246,8 @@ namespace spz {
 	        // FLUX.2-dev: prefer Fun-Union (or any Flux2 CN) on first populate / heal path.
 	        if (SD_OptionsPacket.CheckpointLooksFlux2Dev(sd))
 	            return FindPreferredFlux2ModelIndex(choices);
+	        if (SD_OptionsPacket.CheckpointLooksFlux1(sd))
+	            return FindPreferredFlux1UnionModelIndex(choices);
 
 	        int anyDepth = -1, bestXl = -1, bestNonXl = -1;
 	        for (int i = 0; i < choices.Length; i++){
@@ -278,12 +280,29 @@ namespace spz {
 	        return bestFun >= 0 ? bestFun : anyFlux;
 	    }
 
-	    void MaybeArmDepthSendForFlux2Pick(string pickName){
+	    /// <summary>Prefer FLUX.1 Union-Pro (Forge alwayson depth), else any Flux.1 union name.</summary>
+	    public static int FindPreferredFlux1UnionModelIndex(string[] choices){
+	        if (choices == null || choices.Length == 0) return -1;
+	        int any = -1, bestPro = -1;
+	        for (int i = 0; i < choices.Length; i++){
+	            if (!ControlNetModelLooksFlux1Union(choices[i])) continue;
+	            if (any < 0) any = i;
+	            string n = (choices[i] ?? "").ToLowerInvariant();
+	            if (n.Contains("union-pro") || n.Contains("union_pro")){
+	                bestPro = i;
+	                break;
+	            }
+	        }
+	        return bestPro >= 0 ? bestPro : any;
+	    }
+
+	    void MaybeArmDepthSendForFluxUnionPick(string pickName){
 	        if (_myUnit == null || string.IsNullOrEmpty(pickName)) return;
-	        if (!ControlNetModelLooksFlux2(pickName)) return;
 	        string sd = null;
 	        try { sd = SD_InputPanel_UI.instance?.models?.selectedModel_name; } catch { /* */ }
-	        if (!SD_OptionsPacket.CheckpointLooksFlux2Dev(sd)) return;
+	        bool flux2 = ControlNetModelLooksFlux2(pickName) && SD_OptionsPacket.CheckpointLooksFlux2Dev(sd);
+	        bool flux1 = ControlNetModelLooksFlux1Union(pickName) && SD_OptionsPacket.CheckpointLooksFlux1(sd);
+	        if (!flux2 && !flux1) return;
 	        _myUnit.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false);
 	        TrySelectPreprocessorByName("None", out _, out _);
 	    }
@@ -324,6 +343,18 @@ namespace spz {
 	            || n.Contains("fun-controlnet") || n.Contains("fun_controlnet");
 	    }
 
+	    /// <summary>FLUX.1 Union-Pro (not Fun-Union / Flux.2).</summary>
+	    public static bool ControlNetModelLooksFlux1Union(string cnModelName){
+	        if (string.IsNullOrEmpty(cnModelName)) return false;
+	        string n = cnModelName.ToLowerInvariant().Replace('\\', '/');
+	        if (n.Equals("none")) return false;
+	        if (ControlNetModelLooksFlux2(cnModelName)) return false;
+	        bool unionPro = n.Contains("union-pro") || n.Contains("union_pro");
+	        bool flux1Union = (n.Contains("flux.1") || n.Contains("flux1") || n.Contains("flux-1"))
+	            && n.Contains("union");
+	        return unionPro || flux1Union;
+	    }
+
 	    /// <summary>True when CN weight family does not match active SD checkpoint (Neo crashes: y is None).</summary>
 	    public static bool IsControlNetCheckpointFamilyMismatch(string cnModelName, string checkpointName){
 	        if (string.IsNullOrEmpty(cnModelName) || cnModelName.Equals("None", StringComparison.OrdinalIgnoreCase))
@@ -335,6 +366,8 @@ namespace spz {
 	        // Fun-Union / Flux2 CN pairs with FLUX.2-dev on Forge Neo.
 	        if (ControlNetModelLooksFlux2(cnModelName))
 	            return !SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName);
+	        if (ControlNetModelLooksFlux1Union(cnModelName))
+	            return !SD_OptionsPacket.CheckpointLooksFlux1(checkpointName);
 	        // FLUX.2-dev does not accept SD1.5/XL CN (both look "non-XL" under CheckpointLooksXl).
 	        if (SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName))
 	            return true;
@@ -381,13 +414,10 @@ namespace spz {
 
 	        string modelText = _model_dropdown.options[ix].text;
 	        // Flux2 Fun-Union: control image is often already processed — drop legacy depth_* preprocessors.
-	        // Do not force Depth send here (user may want Canny/Pose/CustomFile); first-fill arms Depth via MaybeArmDepthSendForFlux2Pick.
+	        // first-fill arms Depth via MaybeArmDepthSendForFluxUnionPick.
 	        try {
-	            string sd = SD_InputPanel_UI.instance != null ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
-	            // Klein never keeps Fun-Union (family mismatch); only FLUX.2-dev needs None here.
-	            if (ControlNetModelLooksFlux2(modelText)
-	                && SD_OptionsPacket.CheckpointLooksFlux2Dev(sd))
-	                TrySelectPreprocessorByName("None", out _, out _);
+	            // User pick of Union-Pro / Fun-Union must arm Depth (first-fill already does).
+	            MaybeArmDepthSendForFluxUnionPick(modelText);
 	        } catch { /* input panel may be unset */ }
 	        if (modelText.ToLower().Contains("xl_depth")){
 	            string msg = "SDXL depth can make Low-Poly-Wireframe renders.  If so, fix it by blurring the Depth:" +

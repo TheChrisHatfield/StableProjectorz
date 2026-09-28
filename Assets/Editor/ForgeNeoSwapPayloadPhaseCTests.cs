@@ -235,7 +235,8 @@ public sealed class ForgeNeoSwapPayloadPhaseCTests {
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_UI.cs");
 		string src = File.ReadAllText(path);
-		Assert.That(src, Does.Contain("module = _preprocessor.currPreprocessorName()"));
+		Assert.That(src, Does.Contain("module = moduleName"));
+		Assert.That(src, Does.Contain("forceUnionModuleNone"));
 	}
 
 	[Test]
@@ -464,7 +465,7 @@ public sealed class ForgeNeoSwapPayloadPhaseCTests {
 		Assert.That(dropdowns, Does.Contain("onlySyntheticNone"));
 		Assert.That(dropdowns, Does.Contain("CheckpointLooksFlux2Dev(sd))"));
 		Assert.That(dropdowns, Does.Contain("return FindPreferredFlux2ModelIndex(choices)"));
-		Assert.That(dropdowns, Does.Contain("MaybeArmDepthSendForFlux2Pick"));
+		Assert.That(dropdowns, Does.Contain("MaybeArmDepthSendForFluxUnionPick"));
 		Assert.That(dropdowns, Does.Contain("bestFun2602"));
 		Assert.That(dropdowns, Does.Contain("Do not auto-pick any CN weight").Or.Contain("ImageStitch structure instead"));
 		Assert.That(dropdowns, Does.Contain("no alwayson ControlNet (Fun-Union ineffective)").Or.Contain("does not lock geometry"));
@@ -482,7 +483,7 @@ public sealed class ForgeNeoSwapPayloadPhaseCTests {
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_UI.cs"));
 		Assert.That(unitUi, Does.Contain("no control image available for this unit"));
 		Assert.That(unitUi, Does.Contain("force None at payload time"));
-		Assert.That(unitUi, Does.Contain("forceFunUnionModuleNone"));
+		Assert.That(unitUi, Does.Contain("forceUnionModuleNone"));
 		Assert.That(unitUi, Does.Contain("Outbound module must be None for Fun-Union"));
 		Assert.That(unitUi, Does.Contain("CheckpointLooksFlux2Dev(sdCkpt)"),
 			"Fun-Union preprocessor None force must target FLUX.2-dev (Klein mismatches earlier).");
@@ -504,7 +505,10 @@ public sealed class ForgeNeoSwapPayloadPhaseCTests {
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "StableDiffusion_Hub.cs"));
 		Assert.That(hubTxt, Does.Contain("ImageStitch"));
-		Assert.That(hubTxt, Does.Contain("never Depth"));
+		string listKlein = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "SD_ControlNetsList_UI.cs"));
+		Assert.That(listKlein, Does.Contain("never Depth"));
 		string agent = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "AgentBridge", "SPZ_Agent_Tools.cs"));
