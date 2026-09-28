@@ -553,12 +553,15 @@ def register() -> None:
             )
         if not _el["preview"]:
             print(f"[{ADDON_ID}] preview art icon was not created")
+        arrow_row = _panel.add_inline_button_row()
+        arrow_host = (
+            type(_panel)(_panel._client, arrow_row, ADDON_ID) if arrow_row else _panel
+        )
+        arrow_host.add_button("←", "preview_prev_cam", tooltip="Previous clown camera", compact=True)
+        arrow_host.add_button("→", "preview_next_cam", tooltip="Next clown camera", compact=True)
     except Exception as exc:
-        _el["preview"] = None
         print(f"[{ADDON_ID}] preview art icon failed: {exc}")
     _panel.add_button("Preview Id", "preview_id")
-    _panel.add_button("Prev clown cam", "preview_prev_cam")
-    _panel.add_button("Next clown cam", "preview_next_cam")
     _panel.add_button("Arm Capture", "arm_capture")
     _panel.add_button("Capture Status", "capture_status")
     _panel.add_button("Write EXR", "write_exr")
