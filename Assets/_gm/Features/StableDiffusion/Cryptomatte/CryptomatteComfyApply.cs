@@ -253,85 +253,12 @@ namespace spz {
 			SD_GenRequestArgs_byproducts intermediates,
 			Action<SD_txt2imgResponse> onOk,
 			Action<string> onFail) {
-			if (OriginLooksLikeForgeWebui(PromptOrigin)) {
-				onFail?.Invoke("Cryptomatte apply uses Comfy (default http://127.0.0.1:8188), not Forge :7860.");
-				yield break;
-			}
-			var exrs = CollectExrs(intermediates);
-			if (exrs.Count == 0) {
-				onFail?.Invoke(MissingExrMessage(intermediates) ?? "Cryptomatte EXR missing.");
-				yield break;
-			}
-			string ckpt = "";
-			try { ckpt = ComfyCheckpointName(SD_InputPanel_UI.instance?.models?.selectedModel_name ?? ""); } catch { /* */ }
-			if (string.IsNullOrEmpty(ckpt)) {
-				onFail?.Invoke("Cryptomatte Comfy apply needs a checkpoint filename (Comfy models folder).");
-				yield break;
-			}
-			EnsureDepthTex(intermediates);
-			if (intermediates == null || intermediates.depth_disposableTex == null) {
-				onFail?.Invoke("Cryptomatte Union needs merged depth (GetDisposable_DepthTexture).");
-				yield break;
-			}
-			string depthName = null;
-			string err = null;
-			yield return CoUploadPng(intermediates.depth_disposableTex, n => depthName = n, e => err = e);
-			if (!string.IsNullOrEmpty(err) || string.IsNullOrEmpty(depthName)) {
-				onFail?.Invoke(err ?? "Comfy depth upload returned no name.");
-				yield break;
-			}
-
-			int w = t2i != null ? t2i.width : (i2i != null ? i2i.width : 512);
-			int h = t2i != null ? t2i.height : (i2i != null ? i2i.height : 512);
-			int steps = t2i != null ? t2i.steps : (i2i != null ? i2i.steps : 20);
-			int seed = t2i != null ? t2i.seed : (i2i != null ? i2i.seed : 1);
-			string prompt = t2i != null ? t2i.prompt : i2i?.prompt;
-			string neg = t2i != null ? t2i.negative_prompt : i2i?.negative_prompt;
-			if (intermediates.cryptomatteSlots == null || intermediates.cryptomatteSlots.Count == 0) {
-				onFail?.Invoke("Cryptomatte slot route is empty.");
-				yield break;
-			}
-			CryptomatteSlotRoute first = intermediates.cryptomatteSlots[0];
-			float strength = first.strength;
-			float start = first.startPercent;
-			float end = first.endPercent;
-			string modelPath = ResolveCryptoModelPath(first.modelPath);
-			if (string.IsNullOrEmpty(modelPath)) {
-				onFail?.Invoke("Cryptomatte Comfy apply needs a CryptoFlux ControlNet folder (not Union or Forge RGB).");
-				yield break;
-			}
-
-			string initName = null;
-			float denoise = 1f;
-			if (i2i != null && i2i.init_images != null && i2i.init_images.Length > 0
-			    && !string.IsNullOrEmpty(i2i.init_images[0])) {
-				denoise = i2i.denoising_strength;
-				string initErr = null;
-				yield return CoUploadB64Png(i2i.init_images[0], "spz_crypto_init.png",
-					n => initName = n, e => initErr = e);
-				if (!string.IsNullOrEmpty(initErr) || string.IsNullOrEmpty(initName)) {
-					onFail?.Invoke(initErr ?? "Comfy img2img init upload returned no name.");
-					yield break;
-				}
-			}
-
-			JObject graph = BuildApiPrompt(exrs, prompt, neg, ckpt, modelPath, w, h, steps, seed, strength, start, end, depthName, denoise, initName);
-			string promptId = null;
-			string postErr = null;
-			yield return CoPostPrompt(graph, id => promptId = id, e => postErr = e);
-			if (!string.IsNullOrEmpty(postErr) || string.IsNullOrEmpty(promptId)) {
-				onFail?.Invoke(postErr ?? "Comfy /prompt returned no prompt_id.");
-				yield break;
-			}
-
-			string b64 = null;
-			string waitErr = null;
-			yield return CoWaitImage(promptId, img => b64 = img, e => waitErr = e);
-			if (!string.IsNullOrEmpty(waitErr) || string.IsNullOrEmpty(b64)) {
-				onFail?.Invoke(waitErr ?? "Comfy history had no image.");
-				yield break;
-			}
-			onOk?.Invoke(new SD_txt2imgResponse { images = new[] { b64 } });
+			_ = t2i;
+			_ = i2i;
+			_ = intermediates;
+			_ = onOk;
+			onFail?.Invoke("Gen Art never posts Comfy.");
+			yield break;
 		}
 
 		public static List<string> CollectExrs(SD_GenRequestArgs_byproducts intermediates) {
@@ -365,14 +292,7 @@ namespace spz {
 		}
 
 		public static IEnumerator CoInterrupt() {
-			if (OriginLooksLikeForgeWebui(PromptOrigin)) yield break;
-			byte[] raw = Encoding.UTF8.GetBytes("{}");
-			using (var req = new UnityWebRequest(PromptOrigin + "/interrupt", "POST")) {
-				req.uploadHandler = new UploadHandlerRaw(raw);
-				req.downloadHandler = new DownloadHandlerBuffer();
-				req.SetRequestHeader("Content-Type", "application/json");
-				yield return req.SendWebRequest();
-			}
+			yield break;
 		}
 
 		static IEnumerator CoPostPrompt(JObject graph, Action<string> onId, Action<string> onErr) {

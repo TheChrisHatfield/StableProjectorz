@@ -28,6 +28,8 @@ public sealed class CryptomatteComfyApplyContractTests {
 		string apply = Read("Assets", "_gm", "Features", "StableDiffusion", "Cryptomatte", "CryptomatteComfyApply.cs");
 		Assert.That(apply, Does.Contain("Gen Art never posts Comfy"));
 		Assert.That(apply, Does.Contain("return false"));
+		Assert.That(apply, Does.Not.Contain("yield return CoUploadPng"));
+		Assert.That(apply, Does.Not.Contain("yield return CoPostPrompt"));
 		string agent = Read("Assets", "_gm", "Features", "AgentBridge", "SPZ_Agent_Tools.cs");
 		Assert.That(agent, Does.Contain("Pick a Forge ControlNet model on the Cryptomatte unit"));
 		string list = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "SD_ControlNetsList_UI.cs");
