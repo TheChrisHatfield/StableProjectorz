@@ -31,6 +31,20 @@ namespace spz {
 	        return true;
 	    }
 
+	    public static bool TryGetSdConnectionEndpoint(out string ip, out int port) {
+	        if (instance?._a1111_connPanel == null) {
+	            ip = "";
+	            port = 0;
+	            return false;
+	        }
+	        return instance._a1111_connPanel.TryGetConnectionEndpoint(out ip, out port);
+	    }
+
+	    public static bool SetSdConnectionEndpoint(string ip, int port) {
+	        if (instance?._a1111_connPanel == null) return false;
+	        return instance._a1111_connPanel.SetConnectionEndpoint(ip, port);
+	    }
+
 	    public static string A1111_IP_AND_PORT => instance?._a1111_connPanel == null ? "" : "http://" + instance._a1111_connPanel.ip_and_port;
 	    public static string A1111_SD_API_URL  => instance?._a1111_connPanel == null ? "" : "http://" + instance._a1111_connPanel.ip_and_port + "/sdapi/v1";
 	    public static string A1111_CTRLNET_API_URL => instance?._a1111_connPanel == null ? "" : "http://" + instance._a1111_connPanel.ip_and_port + "/controlnet";

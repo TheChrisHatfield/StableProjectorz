@@ -2342,7 +2342,8 @@ namespace spz {
 				req.uploadHandler = new UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(body));
 				req.downloadHandler = new DownloadHandlerBuffer();
 				req.SetRequestHeader("Content-Type", "application/json");
-				req.timeout = 8; // avoid long hangs when local addon HTTP server is down/unresponsive
+				// Remote Forge probe + shim bind can exceed 8s; false-fail looks like a broken Connect.
+				req.timeout = (addonId == "CloudInferenceSPZ" && callbackName == "connect_cloud") ? 25 : 8;
 				yield return req.SendWebRequest();
 				if (req.result != UnityWebRequest.Result.Success) {
 					UnityEngine.Debug.LogWarning($"[AddonUI_MGR] invoke_callback failed: {req.error}");

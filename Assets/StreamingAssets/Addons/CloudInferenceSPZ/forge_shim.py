@@ -17,6 +17,7 @@ from backends import BackendError, CloudBackend, DemoBackend
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 7860
+_FALLBACK_PORTS = (17860, 7861, 7862, 7863, 7864, 7865, 7866, 7867, 7868, 7869)
 
 
 class ForgeShimState:
@@ -96,6 +97,16 @@ def is_port_free(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> bool:
         return sock.connect_ex((host, port)) != 0
     finally:
         sock.close()
+
+
+def resolve_listen_port(host: str = DEFAULT_HOST) -> Optional[int]:
+    """Pick a local port for the shim; keep Forge on :7860 when an alternate is needed."""
+    if is_port_free(host, DEFAULT_PORT) or _shim_ping_ok(host, DEFAULT_PORT):
+        return DEFAULT_PORT
+    for candidate in _FALLBACK_PORTS:
+        if is_port_free(host, candidate) or _shim_ping_ok(host, candidate):
+            return candidate
+    return None
 
 
 def is_running() -> bool:
@@ -762,6 +773,8 @@ def stop_shim() -> Tuple[bool, str]:
         server = _SERVER
         _SERVER = None
         _THREAD = None
+        _LISTEN_HOST = DEFAULT_HOST
+        _LISTEN_PORT = DEFAULT_PORT
     if server is None:
         return True, "shim was not running"
     try:

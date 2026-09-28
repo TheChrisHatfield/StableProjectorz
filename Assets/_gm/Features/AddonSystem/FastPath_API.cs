@@ -1243,6 +1243,18 @@ namespace spz {
 			if (!_isInitialized) return false;
 			return Connection_MGR.ForceMarkSdDisconnected();
 		}
+
+		public bool TryGetSdConnectionEndpoint(out string ip, out int port) {
+			ip = "";
+			port = 0;
+			if (!_isInitialized) return false;
+			return Connection_MGR.TryGetSdConnectionEndpoint(out ip, out port);
+		}
+
+		public bool SetSdConnectionEndpoint(string ip, int port) {
+			if (!_isInitialized) return false;
+			return Connection_MGR.SetSdConnectionEndpoint(ip, port);
+		}
 		
 		/// <summary>
 		/// Check if 3D generation service is connected

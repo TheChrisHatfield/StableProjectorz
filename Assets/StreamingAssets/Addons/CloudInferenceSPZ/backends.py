@@ -265,14 +265,6 @@ class RemoteForgeBackend(CloudBackend):
             if base.lower().endswith(suffix):
                 base = base[: -len(suffix)].rstrip("/")
                 break
-        # Refuse loopback :7860 — that is the local shim itself (proxy would recurse).
-        lowered = base.lower()
-        if "127.0.0.1:7860" in lowered or "localhost:7860" in lowered or "[::1]:7860" in lowered:
-            raise BackendError(
-                "Remote URL cannot be 127.0.0.1:7860 (that is the local Cloud Inference shim). "
-                "Paste a Colab/RunPod public Forge URL instead, or use Demo.",
-                status=400,
-            )
         self.base_url = base
         self.timeout_s = float(timeout_s)
         self._io_lock = threading.Lock()
@@ -1070,12 +1062,28 @@ class FalBackend(CloudBackend):
                     pass
 
 
+def _remote_credential_is_loopback(credential: str) -> bool:
+    base = (credential or "").strip().rstrip("/")
+    if not base:
+        return False
+    if "://" not in base:
+        base = "http://" + base
+    host = (urllib.parse.urlparse(base).hostname or "").lower()
+    return host in ("127.0.0.1", "localhost", "::1", "[::1]")
+
+
 def build_backend(mode: str, credential: str) -> CloudBackend:
     mode_n = (mode or "demo").strip().lower()
     cred = (credential or "").strip().strip("\"'").strip()
     if mode_n in ("demo", "local_demo"):
         return DemoBackend()
     if mode_n in ("remote_forge", "remote", "colab", "runpod", "tunnel"):
+        if _remote_credential_is_loopback(cred):
+            raise BackendError(
+                "Remote URL cannot be loopback (local Forge or the Cloud Inference shim). "
+                "Paste a Colab/RunPod public Forge URL instead, or use Demo.",
+                status=400,
+            )
         return RemoteForgeBackend(cred)
     if mode_n in ("fal", "fal.ai"):
         return FalBackend(cred)

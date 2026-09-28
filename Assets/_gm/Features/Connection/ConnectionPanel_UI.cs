@@ -4,6 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using System;
+using System.Globalization;
 using UnityEngine.EventSystems;
 using UnityEngine.Networking;
 
@@ -267,6 +268,37 @@ namespace spz {
 	        isConnected = false;
 	        ApplySdInferenceEmblem(connected: false, cloudInference: false);
 	        SetStatusColor(Color.red);
+	    }
+
+	    /// <summary>Stable Diffusion SERV ip/port (Cloud Inference shim reroute).</summary>
+	    public bool TryGetConnectionEndpoint(out string ip, out int port) {
+	        ip = "";
+	        port = 0;
+	        if (_panelKind != ConnectionPanel_Kind.StableDiffusion)
+	            return false;
+	        Init_Maybe();
+	        if (_ip_text == null || _port_text == null)
+	            return false;
+	        ip = ip_text;
+	        port = _port_text.recentVal;
+	        return true;
+	    }
+
+	    /// <summary>Point SD ping/generate at ip:port; persists PlayerPrefs like manual SERV edits.</summary>
+	    public bool SetConnectionEndpoint(string ip, int port) {
+	        if (_panelKind != ConnectionPanel_Kind.StableDiffusion)
+	            return false;
+	        Init_Maybe();
+	        if (_ip_text == null || _port_text == null)
+	            return false;
+	        string useIp = string.IsNullOrWhiteSpace(ip) ? _default_ip : ip.Trim();
+	        if (port <= 0)
+	            port = int.Parse(_default_port, CultureInfo.InvariantCulture);
+	        _ip_text.SetTextWithoutNotify(useIp);
+	        _port_text.SetValue(port.ToString(CultureInfo.InvariantCulture));
+	        PlayerPrefs_SaveConnDetails();
+	        _connectDetailsChanged?.Invoke(ip_text, port);
+	        return true;
 	    }
 
 	    void RememberAuthoredDimText() {

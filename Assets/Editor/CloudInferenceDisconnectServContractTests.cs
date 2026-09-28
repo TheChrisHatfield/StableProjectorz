@@ -52,6 +52,41 @@ public sealed class CloudInferenceDisconnectServContractTests {
 		Assert.That(init, Does.Contain("collapse_foldout(fold_id)"));
 		Assert.That(sock, Does.Contain("spz.cmd.mark_sd_disconnected"));
 		Assert.That(sock, Does.Contain("MarkSdDisconnected"));
+		Assert.That(sock, Does.Contain("spz.cmd.get_sd_connection"));
+		Assert.That(sock, Does.Contain("spz.cmd.set_sd_connection"));
+		Assert.That(init, Does.Contain("resolve_listen_port"));
+		Assert.That(init, Does.Contain("_restore_serv_endpoint"));
+		Assert.That(init, Does.Contain("set_connection_endpoint"));
+	}
+
+	[Test]
+	public void SetConnectionEndpoint_UpdatesIpAndPort() {
+		var go = new GameObject("ServRerouteTest");
+		try {
+			var ui = go.AddComponent<spz.ConnectionPanel_UI>();
+			var ipGo = new GameObject("ip");
+			ipGo.transform.SetParent(go.transform);
+			var ip = ipGo.AddComponent<TMPro.TMP_InputField>();
+			ip.text = "127.0.0.1";
+			var portGo = new GameObject("port");
+			portGo.transform.SetParent(go.transform);
+			var portField = portGo.AddComponent<spz.IntegerInputField>();
+			var portTmp = portGo.AddComponent<TMPro.TMP_InputField>();
+			portField.SetInputField(portTmp);
+			portField.SetValueWithoutNotify("7860");
+			typeof(spz.ConnectionPanel_UI).GetField(
+				"_ip_text", BindingFlags.Instance | BindingFlags.NonPublic)
+				.SetValue(ui, ip);
+			typeof(spz.ConnectionPanel_UI).GetField(
+				"_port_text", BindingFlags.Instance | BindingFlags.NonPublic)
+				.SetValue(ui, portField);
+			SetPanelKind(ui, 0);
+			Assert.That(ui.SetConnectionEndpoint("127.0.0.1", 17860), Is.True);
+			Assert.That(ui.ip_text, Is.EqualTo("127.0.0.1"));
+			Assert.That(ui.port, Is.EqualTo(17860));
+		} finally {
+			Object.DestroyImmediate(go);
+		}
 	}
 
 	static void SetPanelKind(spz.ConnectionPanel_UI ui, int kind) {

@@ -2,7 +2,8 @@
 CloudInferenceSPZ
 
 End-user cloud inference for StableProjectorz: paste a key/session URL, Connect,
-and keep the SD connection panel on 127.0.0.1:7860. A local Forge-compatible
+and point the SD SERV strip at the local shim (7860 when free, else the next free port).
+A local Forge-compatible
 shim serves /internal/ping, /sdapi/v1/*, and soft ControlNet stubs.
 
 Backends:
@@ -52,6 +53,9 @@ _DEFAULT_SETTINGS = {
     "backend_index": 0,
     "credential": "",
     "auto_connect": False,
+    "serv_restore_pending": False,
+    "serv_restore_ip": "127.0.0.1",
+    "serv_restore_port": 7860,
 }
 
 
@@ -78,15 +82,27 @@ def _load_settings() -> dict:
         s["backend_index"] = 0
     s["credential"] = str(s.get("credential", "") or "")
     s["auto_connect"] = bool(s.get("auto_connect", False))
+    s["serv_restore_pending"] = bool(s.get("serv_restore_pending", False))
+    s["serv_restore_ip"] = str(s.get("serv_restore_ip", "127.0.0.1") or "127.0.0.1")
+    try:
+        s["serv_restore_port"] = int(s.get("serv_restore_port", 7860))
+    except (TypeError, ValueError):
+        s["serv_restore_port"] = 7860
     return s
 
 
 def _save_settings(settings: Optional[dict] = None) -> bool:
-    payload = settings or _read_settings_from_panel()
+    if settings is None:
+        settings = _load_settings()
+        settings.update(_read_settings_from_panel())
+    payload = settings
     out = {
         "backend_index": int(max(0, min(2, payload.get("backend_index", 0)))),
         "credential": str(payload.get("credential", "") or ""),
         "auto_connect": bool(payload.get("auto_connect", False)),
+        "serv_restore_pending": bool(payload.get("serv_restore_pending", False)),
+        "serv_restore_ip": str(payload.get("serv_restore_ip", "127.0.0.1") or "127.0.0.1"),
+        "serv_restore_port": int(payload.get("serv_restore_port", 7860) or 7860),
     }
     try:
         with open(_SETTINGS_PATH, "w", encoding="utf-8") as f:
@@ -170,7 +186,7 @@ def _status_line() -> str:
     running = shim.is_running()
     snap = shim.get_state().snapshot_status()
     if not running:
-        return "Off — press Connect. Keep SD SERV on 127.0.0.1:7860."
+        return "Off — press Connect. SERV follows the shim (7860 or next free port)."
     err = snap.get("last_error") or ""
     backend = snap.get("backend") or "backend"
     listen = snap.get("listen") or "127.0.0.1:7860"
@@ -191,8 +207,76 @@ def _ping_local_shim() -> Tuple[bool, str]:
     return shim.ping_listen()
 
 
+def _get_serv_endpoint() -> Tuple[str, int]:
+    try:
+        raw = spz.get_api().sd.get_connection_endpoint()
+        if isinstance(raw, dict) and raw.get("success"):
+            ip = str(raw.get("ip") or "127.0.0.1")
+            try:
+                port = int(raw.get("port") or 7860)
+            except (TypeError, ValueError):
+                port = 7860
+            return ip, port
+    except Exception as exc:
+        print(f"[{ADDON_ID}] get_connection_endpoint: {exc}")
+    return "127.0.0.1", 7860
+
+
+def _maybe_snapshot_serv_for_reroute(settings: dict, shim_port: int) -> None:
+    cur_ip, cur_port = _get_serv_endpoint()
+    if cur_ip == "127.0.0.1" and cur_port == shim_port:
+        return
+    if settings.get("serv_restore_pending"):
+        return
+    settings["serv_restore_pending"] = True
+    settings["serv_restore_ip"] = cur_ip
+    settings["serv_restore_port"] = cur_port
+    _save_settings(settings)
+
+
+def _reroute_serv_to_shim(shim_port: int, settings: dict) -> bool:
+    _maybe_snapshot_serv_for_reroute(settings, shim_port)
+    try:
+        ok = spz.get_api().sd.set_connection_endpoint("127.0.0.1", shim_port)
+    except Exception as exc:
+        print(f"[{ADDON_ID}] set_connection_endpoint: {exc}")
+        ok = False
+    if not ok:
+        _restore_serv_endpoint(settings)
+        return False
+    return True
+
+
+def _abort_connect(settings: dict) -> None:
+    try:
+        shim.stop_shim()
+    except Exception as exc:
+        print(f"[{ADDON_ID}] abort_connect stop_shim: {exc}")
+    _restore_serv_endpoint(settings)
+
+
+def _restore_serv_endpoint(settings: Optional[dict] = None) -> bool:
+    settings = settings if settings is not None else _load_settings()
+    if not settings.get("serv_restore_pending"):
+        return True
+    ip = str(settings.get("serv_restore_ip") or "127.0.0.1")
+    try:
+        port = int(settings.get("serv_restore_port") or 7860)
+    except (TypeError, ValueError):
+        port = 7860
+    ok = False
+    try:
+        ok = spz.get_api().sd.set_connection_endpoint(ip, port)
+    except Exception as exc:
+        print(f"[{ADDON_ID}] restore set_connection_endpoint: {exc}")
+    settings["serv_restore_pending"] = False
+    _save_settings(settings)
+    return ok
+
+
 def connect_cloud() -> bool:
-    settings = _read_settings_from_panel()
+    settings = _load_settings()
+    settings.update(_read_settings_from_panel())
     _save_settings(settings)
     mode = _mode_from_index(int(settings["backend_index"]))
     credential = str(settings.get("credential") or "")
@@ -235,8 +319,15 @@ def connect_cloud() -> bool:
             _show(detail, duration=4.5)
             return False
 
+    listen_port = shim.resolve_listen_port()
+    if listen_port is None:
+        detail = "No free local port for Cloud Inference shim (7860 and alternates busy)."
+        _set_status(f"Connect failed: {detail}")
+        _show(detail, duration=4.5)
+        return False
+
     # Bind listener first; only claim the backend after ping proves OUR shim is up.
-    ok, msg = shim.start_shim()
+    ok, msg = shim.start_shim(port=listen_port)
     if not ok:
         _set_status(msg)
         _show(msg, duration=4.0)
@@ -244,8 +335,15 @@ def connect_cloud() -> bool:
 
     ping_ok, ping_body = _ping_local_shim()
     if not ping_ok:
-        shim.stop_shim()
+        _abort_connect(settings)
         detail = f"Shim started but ping failed: {ping_body}"
+        _set_status(detail)
+        _show(detail, duration=4.0)
+        return False
+
+    if not _reroute_serv_to_shim(listen_port, settings):
+        _abort_connect(settings)
+        detail = "Shim is up but SERV port could not be switched — is StableProjectorz ready?"
         _set_status(detail)
         _show(detail, duration=4.0)
         return False
@@ -253,13 +351,20 @@ def connect_cloud() -> bool:
     shim.get_state().set_backend(backend)
     line = _status_line()
     _set_status(line)
-    _show(f"Cloud Inference ready ({backend.describe()}). Keep SD connection at 127.0.0.1:7860.", duration=3.5)
-    print(f"[{ADDON_ID}] Connected: {backend.describe()} ping={ping_body[:80]}")
+    listen = shim.listen_endpoint()
+    if listen_port == shim.DEFAULT_PORT:
+        serv_hint = f"SD SERV → {listen} (local Forge may stay on another port)."
+    else:
+        serv_hint = f"SD SERV auto-set to {listen} so local Forge can keep :7860."
+    _show(f"Cloud Inference ready ({backend.describe()}). {serv_hint}", duration=4.0)
+    print(f"[{ADDON_ID}] Connected: {backend.describe()} listen={listen} ping={ping_body[:80]}")
     return True
 
 
 def disconnect_cloud() -> bool:
+    settings = _load_settings()
     ok, msg = shim.stop_shim()
+    _restore_serv_endpoint(settings)
     # Clear SERV Cloud emblem immediately — do not wait for Unity ping timeout.
     try:
         spz.get_api().sd.mark_sd_disconnected()
@@ -334,10 +439,12 @@ def register() -> None:
 
 def unregister() -> None:
     global _panel
+    settings = _load_settings()
     try:
         shim.stop_shim()
     except Exception as e:
         print(f"[{ADDON_ID}] stop_shim on unregister: {e}")
+    _restore_serv_endpoint(settings)
     try:
         spz.get_api().sd.mark_sd_disconnected()
     except Exception as e:

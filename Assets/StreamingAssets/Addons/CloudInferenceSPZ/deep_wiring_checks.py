@@ -77,6 +77,7 @@ def main() -> int:
             i_start >= 0 and i_ping >= 0 and i_set >= 0 and i_start < i_ping < i_set,
             "Connect sets backend only after start_shim + ping",
         )
+        check("resolve_listen_port" in body, "Connect picks shim port when :7860 is busy")
     disc_fn = init_src.find("def disconnect_cloud")
     check(disc_fn > 0, "disconnect_cloud present")
     if disc_fn > 0:
@@ -85,6 +86,8 @@ def main() -> int:
             "mark_sd_disconnected" in disc_body and "stop_shim" in disc_body,
             "Disconnect stops shim and marks SERV disconnected",
         )
+        check("_restore_serv_endpoint" in disc_body, "Disconnect restores prior SERV port")
+        check("_abort_connect" in body, "Connect failure rolls back shim + SERV")
     unreg_fn = init_src.find("def unregister")
     check(unreg_fn > 0, "unregister present")
     if unreg_fn > 0:
@@ -195,7 +198,7 @@ def main() -> int:
 
         # Backend selection / guards
         try:
-            be.RemoteForgeBackend("127.0.0.1:7860")
+            be.build_backend("remote_forge", "127.0.0.1:7860")
             check(False, "reject loopback remote")
         except be.BackendError:
             check(True, "reject loopback remote")
@@ -226,7 +229,7 @@ def main() -> int:
         check(b.base_url == "https://example.trycloudflare.com", "strip pasted /sdapi/v1 suffix")
         b = be.RemoteForgeBackend("https://example.trycloudflare.com/controlnet/")
         check(b.base_url == "https://example.trycloudflare.com", "strip pasted /controlnet suffix")
-        dead = be.RemoteForgeBackend("http://127.0.0.1:9")
+        dead = be.RemoteForgeBackend("http://203.0.113.9:9")
         ok_p, msg_p = dead.probe(timeout_s=0.4)
         check(not ok_p, f"probe dead remote fails ({msg_p[:80]})")
         fal_b = be.build_backend("fal", "test-key-not-real")

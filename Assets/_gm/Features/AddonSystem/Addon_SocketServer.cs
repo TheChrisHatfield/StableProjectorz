@@ -50,7 +50,7 @@ namespace spz {
 		private const int MAX_COMMANDS_PER_FRAME = 10;
 		// JSON-RPC response wait budgets (background thread waiting for main-thread execution).
 		private const int COMMAND_TIMEOUT_DEFAULT_MS = 10000;   // fast commands
-		private const int COMMAND_TIMEOUT_LONG_OP_MS = 300000;  // mesh import/export + texture encode (was 120s; UDIM/dilate often exceeds)
+		private const int COMMAND_TIMEOUT_LONG_OP_MS = 1200000;  // mesh import/export + texture encode (large FBX Assimp + UDIM can exceed 5 min)
 		
 		void Awake() {
 			// Diagnostic: if you search "Addon_SocketServer" in Player.log and never see this line, the scene/GameObject/script is not running (scene not loaded, GO disabled, or script missing).
@@ -1082,6 +1082,7 @@ namespace spz {
 				"spz.cmd.get_workflow_mode", "spz.cmd.is_3d_connected",
 				"spz.cmd.is_3d_generation_in_progress", "spz.cmd.is_3d_generation_ready", "spz.cmd.is_generating",
 				"spz.cmd.is_project_operation_in_progress", "spz.cmd.is_sd_connected",
+				"spz.cmd.get_sd_connection", "spz.cmd.set_sd_connection",
 				"spz.cmd.mark_sd_disconnected",
 				"spz.cmd.is_skybox_gradient_clear", "spz.cmd.list_ui_targets", "spz.cmd.load_project", "spz.cmd.save_project",
 				"spz.cmd.select_all_meshes", "spz.cmd.select_mesh", "spz.cmd.set_active_paint_layer",
@@ -2955,6 +2956,22 @@ namespace spz {
 					case "spz.cmd.is_sd_connected":
 						result["success"] = true;
 						result["connected"] = fastPath.IsSDConnected();
+						break;
+
+					case "spz.cmd.get_sd_connection":
+						if (fastPath.TryGetSdConnectionEndpoint(out string sdIp, out int sdPort)) {
+							result["success"] = true;
+							result["ip"] = sdIp;
+							result["port"] = sdPort;
+						} else {
+							result["success"] = false;
+						}
+						break;
+
+					case "spz.cmd.set_sd_connection":
+						result["success"] = fastPath.SetSdConnectionEndpoint(
+							@params["ip"]?.ToString() ?? "127.0.0.1",
+							@params["port"]?.ToObject<int>() ?? 7860);
 						break;
 
 					case "spz.cmd.mark_sd_disconnected":

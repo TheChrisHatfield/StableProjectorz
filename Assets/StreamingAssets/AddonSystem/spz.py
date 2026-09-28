@@ -727,6 +727,18 @@ class StableDiffusionAPI:
         result = self._client._send_request("spz.cmd.mark_sd_disconnected", {})
         return result.get("success", False)
 
+    def get_connection_endpoint(self):
+        """Current Stable Diffusion SERV ip/port (2D connection strip)."""
+        return self._client._send_request("spz.cmd.get_sd_connection", {})
+
+    def set_connection_endpoint(self, ip: str, port: int):
+        """Point SD SERV at ip:port (Cloud Inference shim reroute / restore)."""
+        result = self._client._send_request(
+            "spz.cmd.set_sd_connection",
+            {"ip": str(ip or "127.0.0.1"), "port": int(port)},
+        )
+        return bool(result.get("success", False))
+
     def get_workflow_mode(self):
         """Current workflow ribbon mode (e.g. Inpaint_Color, ProjectionsMasking)."""
         return self._client._send_request("spz.cmd.get_workflow_mode", {})
