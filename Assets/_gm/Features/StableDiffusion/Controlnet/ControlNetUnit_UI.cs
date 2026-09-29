@@ -69,6 +69,72 @@ namespace spz {
 	        if (IsCryptomatteWhatToSend())
 	            title += " · Cryptomatte";
 	        _mainHeader.text = title;
+	        EnsureRemoveSlotButton();
+	    }
+
+	    void OnRemoveSlotClicked() {
+	        var list = SD_ControlNetsList_UI.instance;
+	        if (list == null) return;
+	        list.RemoveUserControlNetSlot(_listedSlotIndex);
+	    }
+
+	    /// <summary>
+	    /// Added slots (index at or past the default five) get a remove control on the header.
+	    /// The default set does not.
+	    /// </summary>
+	    void EnsureRemoveSlotButton() {
+	        if (_isForPreviewOnly) return;
+	        Transform host = _headerRibbon_button != null ? _headerRibbon_button.transform : transform;
+	        Transform existing = host.Find(SD_ControlNetsList_UI.RemoveControlNetSlotButtonName);
+	        bool canRemove = SD_ControlNetsList_UI.CanRemoveControlNetSlot(
+	            _listedSlotIndex,
+	            SD_ControlNetsList_UI.instance != null
+	                ? SD_ControlNetsList_UI.instance.numTotalUnitsExisting()
+	                : _listedSlotIndex + 1);
+	        if (!canRemove) {
+	            if (existing != null) existing.gameObject.SetActive(false);
+	            return;
+	        }
+	        Button button;
+	        if (existing == null) {
+	            var go = new GameObject(SD_ControlNetsList_UI.RemoveControlNetSlotButtonName, typeof(RectTransform));
+	            go.transform.SetParent(host, false);
+	            var rt = go.GetComponent<RectTransform>();
+	            rt.anchorMin = new Vector2(1f, 0f);
+	            rt.anchorMax = new Vector2(1f, 1f);
+	            rt.pivot = new Vector2(1f, 0.5f);
+	            rt.sizeDelta = new Vector2(28f, 0f);
+	            rt.anchoredPosition = new Vector2(-4f, 0f);
+	            var le = go.AddComponent<LayoutElement>();
+	            le.ignoreLayout = true;
+	            var face = go.AddComponent<Image>();
+	            face.color = new Color(0.45f, 0.22f, 0.18f, 0.95f);
+	            face.raycastTarget = true;
+	            button = go.AddComponent<Button>();
+	            button.targetGraphic = face;
+	            button.onClick.AddListener(OnRemoveSlotClicked);
+	            var textGo = new GameObject("Text", typeof(RectTransform));
+	            textGo.transform.SetParent(go.transform, false);
+	            var textRect = textGo.GetComponent<RectTransform>();
+	            textRect.anchorMin = Vector2.zero;
+	            textRect.anchorMax = Vector2.one;
+	            textRect.offsetMin = Vector2.zero;
+	            textRect.offsetMax = Vector2.zero;
+	            var tmp = textGo.AddComponent<TextMeshProUGUI>();
+	            tmp.text = "−";
+	            tmp.fontSize = 16f;
+	            tmp.color = Color.white;
+	            tmp.alignment = TextAlignmentOptions.Center;
+	            tmp.raycastTarget = false;
+	            if (TMP_Settings.defaultFontAsset != null)
+	                tmp.font = TMP_Settings.defaultFontAsset;
+	        } else {
+	            existing.gameObject.SetActive(true);
+	            button = existing.GetComponent<Button>();
+	        }
+	        if (button != null)
+	            button.transform.SetAsLastSibling();
+	        SD_ControlNetsList_UI.ApplyAddControlNetSlotButtonChrome(button);
 	    }
 
 	    public bool TrySetActivated(bool wantOpen){
@@ -233,17 +299,17 @@ namespace spz {
 	            }
 	            return null;
 	        }
-		// Saved projects may still have depth_* preprocessor with Fun-Union — force None at payload time.
-		// (Klein never reaches here: family mismatch returns null above. This is for FLUX.2-dev.)
-		bool forceUnionModuleNone =
+		// Fun-Union / Union-Pro + viewport Depth: image is already a depth map — force None at payload time only.
+		// Do not rewrite the preprocessor dropdown here (users saw it snap to None on Generate).
+		// ContentCam / CustomFile still honor the chosen preprocessor (e.g. depth_anything_v2).
+		bool unionCn =
 		    (SD_OptionsPacket.CheckpointLooksFlux2Dev(sdCkpt)
 		        && ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(cnModel))
 		    || (SD_OptionsPacket.CheckpointLooksFlux1(sdCkpt)
 		        && ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(cnModel));
-		if (forceUnionModuleNone
-		    && _dropdowns != null && !_dropdowns.is_currPreprocessor_none){
-		    _dropdowns.TrySelectPreprocessorByName("None", out _, out _);
-		}
+		bool forceUnionModuleNone = unionCn
+		    && _imgsDisplay != null
+		    && _imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.Depth;
 
 	        if (isForInpaint()){
 	            var trib = WorkflowRibbon_UI.instance;
@@ -292,7 +358,6 @@ namespace spz {
 	            || _imgsDisplay._whatImageToSend==WhatImageToSend_CTRLNET.Cryptomatte?
 	                                                                            _imgsDisplay._customImg_howResize 
 	                                                                          : HowToResizeImg_CTRLNET.ScaleToFit_InnerFit;
-	        // Outbound module must be None for Fun-Union even if the dropdown select failed.
 	        string moduleName = forceUnionModuleNone ? "None" : _preprocessor.currPreprocessorName();
 	        return new ControlNetUnit_NetworkArgs {
 	            image = inputImgStr,
@@ -355,6 +420,8 @@ namespace spz {
 	                Texture2D depth =  intermediates.depth_disposableTex;
 	                if(depth == null){
 	                    if (cams == null) return null;
+	                    // Snapshot must match CN preview (_SD_depthCam_RT_R32_contrast); render if payload runs before LateUpdate.
+	                    Update_callbacks_MGR.content_depthRender?.Invoke();
 	                    depth = cams.GetDisposable_DepthTexture();
 	                    intermediates.depth_disposableTex = depth;
 	                }
@@ -516,6 +583,7 @@ namespace spz {
 
 	        // After hit-surface wiring so SetAsLastSibling keeps glyphs above the ribbon.
 	        ThemeControlNetUnitTitle(t);
+	        EnsureRemoveSlotButton();
 
 	        ThemeHeaderModeToggles(t);
 
@@ -535,6 +603,9 @@ namespace spz {
 	            SkipDownloadSlides = true,
 	            Exclude = c => {
 	                if (ReferenceEquals(c, _headerRibbon_button)) return true;
+	                if (c != null && c.gameObject != null
+	                    && c.gameObject.name == SD_ControlNetsList_UI.RemoveControlNetSlotButtonName)
+	                    return true;
 	                if (c is TextMeshProUGUI tmp && ReferenceEquals(tmp, _mainHeader)) return true;
 	                if (c is Toggle tog) {
 	                    if (IsHeaderModeToggle(tog)) return true;
@@ -566,6 +637,7 @@ namespace spz {
 	        }
 
 	        _preprocessor?.ApplyThemeTokens();
+	        EnsureRemoveSlotButton();
 	    }
 
 	    /// <summary>

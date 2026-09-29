@@ -51,9 +51,7 @@ namespace spz {
 	        _neverClosedNorOpenedYet = false;
 	        _isExpanded = isOpen;
 	        onOpenOrClose?.Invoke(isOpen);
-	        //use the manager, our game object might be disabled:
-	        if(_openClose_crtn != null){  Coroutines_MGR.instance.StopCoroutine(_openClose_crtn);  }
-	        _openClose_crtn =  Coroutines_MGR.instance.StartCoroutine( ExpandShrink_crtn(_isExpanded, dur) );
+	        BeginOpenClose(_isExpanded, dur);
 	    }
    
 	    public void OpenCloseSelf(bool isInstant=false){
@@ -61,9 +59,54 @@ namespace spz {
 	        _isExpanded = !_isExpanded;
 	        onOpenOrClose?.Invoke(_isExpanded);
 	        float dur = isInstant ? 0 : 0.2f;
+	        BeginOpenClose(_isExpanded, dur);
+	    }
+
+	    /// <summary>
+	    /// dur 0 applies the end size in this call. The animated path waits two frames, then
+	    /// squashes content scale — that reads as a flip when a new Control Net slot is spawned closed.
+	    /// </summary>
+	    void BeginOpenClose(bool isOpen, float dur){
+	        if(_openClose_crtn != null && Coroutines_MGR.instance != null){
+	            Coroutines_MGR.instance.StopCoroutine(_openClose_crtn);
+	        }
+	        _openClose_crtn = null;
+	        if (dur <= 0f){
+	            ApplyOpenCloseInstant(isOpen);
+	            return;
+	        }
 	        //use the manager, our game object might be disabled:
-	        if(_openClose_crtn != null){  Coroutines_MGR.instance.StopCoroutine(_openClose_crtn);  }
-	        _openClose_crtn =  Coroutines_MGR.instance.StartCoroutine( ExpandShrink_crtn(_isExpanded, dur) );
+	        _openClose_crtn = Coroutines_MGR.instance.StartCoroutine( ExpandShrink_crtn(isOpen, dur) );
+	    }
+
+	    void ApplyOpenCloseInstant(bool isOpen){
+	        if (_update_textString && _mainHeaderText != null)
+	            _mainHeaderText.text = isOpen ? _opened_headerText : _closed_headerText;
+
+	        Vector2 endHeight = isOpen ? _opened_minAndPreferred_height : _closed_minAndPreferred_height;
+	        if (_myLayoutElement != null){
+	            _myLayoutElement.minHeight = endHeight.x;
+	            _myLayoutElement.preferredHeight = endHeight.y;
+	        }
+
+	        if (_contentsCanvGroup != null){
+	            _contentsCanvGroup.alpha = isOpen ? 1f : 0f;
+	            _contentsCanvGroup.transform.localScale = Vector3.one;
+	        }
+	        if (_contents != null)
+	            _contents.SetActive(isOpen);
+
+	        if (_mainHeaderText != null){
+	            _mainHeaderText.color = isOpen ? _headerText_openColor : _headerText_closedColor;
+	            if (_additional_headerText != null)
+	                _additional_headerText.ForEach(t => { if (t != null) t.color = _mainHeaderText.color; });
+	        }
+	        if (_mainHeaderImage_optional != null)
+	            _mainHeaderImage_optional.color = isOpen ? _headerImg_openColor : _headerImg_closedColor;
+
+	        if (transform.parent is RectTransform parent)
+	            LayoutRebuilder.MarkLayoutForRebuild(parent);
+	        GetComponentsInChildren<UI_with_OptimizedUpdates>().ToList().ForEach(u => u.ManuallyUpdate());
 	    }
 
 	    public void Set_MaxOpenHeight(Vector2 minAndPreferred_height, float dur=0.2f){

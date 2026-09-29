@@ -69,6 +69,26 @@ public sealed class ForgeNeoSwapCtrlNetUnitCountTests {
 	}
 
 	[Test]
+	public void ResolveWanted_UserCeilingStopsHostFromRestoringARemovedSlot() {
+		Assert.That(
+			SD_ControlNetsList_UI.ResolveWantedUnitCount(hostCount: 8, userMinimum: 5, userCeiling: 6),
+			Is.EqualTo(6));
+		Assert.That(
+			SD_ControlNetsList_UI.ResolveWantedUnitCount(hostCount: 8, userMinimum: 5, userCeiling: 5),
+			Is.EqualTo(5));
+	}
+
+	[Test]
+	public void CanRemove_OnlySlotsPastTheDefaultFive() {
+		Assert.That(SD_ControlNetsList_UI.CanRemoveControlNetSlot(0, 5), Is.False);
+		Assert.That(SD_ControlNetsList_UI.CanRemoveControlNetSlot(4, 5), Is.False);
+		Assert.That(SD_ControlNetsList_UI.CanRemoveControlNetSlot(4, 7), Is.False);
+		Assert.That(SD_ControlNetsList_UI.CanRemoveControlNetSlot(5, 7), Is.True);
+		Assert.That(SD_ControlNetsList_UI.CanRemoveControlNetSlot(6, 7), Is.True);
+		Assert.That(SD_ControlNetsList_UI.CanRemoveControlNetSlot(7, 7), Is.False);
+	}
+
+	[Test]
 	public void ResolveWanted_CapsAtForgeSliderMax() {
 		Assert.That(SD_ControlNetsList_UI.MaxControlNetUnitCount, Is.EqualTo(10));
 		Assert.That(SD_ControlNetsList_UI.ResolveWantedUnitCount(hostCount: 12, userMinimum: 5), Is.EqualTo(10));
@@ -109,11 +129,13 @@ public sealed class ForgeNeoSwapCtrlNetUnitCountTests {
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "SD_ControlNetsList_UI.cs");
 		string src = System.IO.File.ReadAllText(path);
 		Assert.That(src, Does.Contain("AddUserControlNetSlot"));
-		Assert.That(src, Does.Contain("ResolveWantedUnitCount(num_ctrlnetUnits, _userMinimumUnitCount)"));
+		Assert.That(src, Does.Contain("ResolveWantedUnitCount(num_ctrlnetUnits, _userMinimumUnitCount, _userSlotCeiling)"));
 		Assert.That(src, Does.Contain("ClampControlNetUnitCount(unitsSL.Count)"));
 		Assert.That(src, Does.Contain("MaxControlNetUnitCount"));
 		Assert.That(src, Does.Contain("_userMinimumUnitCount = DefaultDisplayedControlNetUnitCount"));
-		Assert.That(src, Does.Contain("AddControlNetSlotButtonName"));
+		Assert.That(src, Does.Contain("RemoveUserControlNetSlot"));
+		Assert.That(src, Does.Contain("CanRemoveControlNetSlot"));
+		Assert.That(src, Does.Contain("_userSlotCeiling"));
 
 		string thumbs = System.IO.Path.Combine(
 			System.IO.Directory.GetCurrentDirectory(),
@@ -121,6 +143,23 @@ public sealed class ForgeNeoSwapCtrlNetUnitCountTests {
 		string thumbsSrc = System.IO.File.ReadAllText(thumbs);
 		Assert.That(thumbsSrc, Does.Contain("EnsureAddControlNetSlotButton"));
 		Assert.That(thumbsSrc, Does.Contain("ApplyAddControlNetSlotButtonChrome"));
+	}
+
+	[Test]
+	public void Source_InstantCloseDoesNotSquashNewSlot() {
+		string path = System.IO.Path.Combine(
+			System.IO.Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "_Core", "UI (reusable)", "Resizing the UI", "CollapsableSection_UI.cs");
+		string src = System.IO.File.ReadAllText(path);
+		Assert.That(src, Does.Contain("if (dur <= 0f)"));
+		Assert.That(src, Does.Contain("ApplyOpenCloseInstant(isOpen)"));
+		Assert.That(src, Does.Contain("_contentsCanvGroup.transform.localScale = Vector3.one"));
+
+		string thumb = System.IO.Path.Combine(
+			System.IO.Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_Thumb_UI.cs");
+		string thumbSrc = System.IO.File.ReadAllText(thumb);
+		Assert.That(thumbSrc, Does.Contain("notifyTheUnit ? 0.2f : 0f"));
 	}
 
 	[Test]

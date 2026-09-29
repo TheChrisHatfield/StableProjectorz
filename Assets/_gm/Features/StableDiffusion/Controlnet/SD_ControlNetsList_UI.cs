@@ -23,9 +23,15 @@ namespace spz {
 	    /// may still grow the list; it must not delete slots below this floor. 0 means "follow the host exactly."
 	    /// </summary>
 	    int _userMinimumUnitCount = DefaultDisplayedControlNetUnitCount;
+	    /// <summary>
+	    /// After the user removes an added slot, the host refresh must not recreate it.
+	    /// Negative means the user has not capped the list.
+	    /// </summary>
+	    int _userSlotCeiling = -1;
 	    Coroutine _hostFetchLoop;
 
 	    public const string AddControlNetSlotButtonName = "AddControlNetSlotBtn";
+	    public const string RemoveControlNetSlotButtonName = "RemoveControlNetSlotBtn";
 
 	    Coroutines_MGR crtnMgr => Coroutines_MGR.instance;
 
@@ -519,6 +525,8 @@ namespace spz {
 	        EnsureExact_num_CTRLnets( loadedCount, instantDestroy_excess:true );
 	        // Saved slot count is the user's floor so the next host fetch cannot drop added units.
 	        _userMinimumUnitCount = loadedCount;
+	        // A project that saved extras keeps that count; the host must not append more until the user adds.
+	        _userSlotCeiling = loadedCount > DefaultDisplayedControlNetUnitCount ? loadedCount : -1;
 
 	        for (int i=0; i<loadedCount; ++i){
 	             _controlNet_units[i].Load(unitsSL[i], spz.filepath_dataDir);
@@ -563,6 +571,8 @@ namespace spz {
 
 	        int wanted = _controlNet_units.Count + 1;
 	        _userMinimumUnitCount = Mathf.Max(_userMinimumUnitCount, wanted);
+	        if (_userSlotCeiling >= 0)
+	            _userSlotCeiling = Mathf.Max(_userSlotCeiling, wanted);
 	        EnsureExact_num_CTRLnets(wanted, instantDestroy_excess: false);
 	        if (_controlNet_units.Count == 0) return null;
 
@@ -577,12 +587,43 @@ namespace spz {
 
 	    /// <summary>
 	    /// Host count is the webui/default size. User minimum keeps added slots when the host reports fewer.
+	    /// A non-negative <paramref name="userCeiling"/> stops that host from recreating a slot the user removed.
 	    /// Never above <see cref="MaxControlNetUnitCount"/>.
 	    /// </summary>
-	    public static int ResolveWantedUnitCount(int hostCount, int userMinimum) {
+	    public static int ResolveWantedUnitCount(int hostCount, int userMinimum, int userCeiling = -1) {
 	        if (hostCount < 0) hostCount = 0;
 	        if (userMinimum < 0) userMinimum = 0;
-	        return ClampControlNetUnitCount(Mathf.Max(hostCount, userMinimum));
+	        int wanted = Mathf.Max(hostCount, userMinimum);
+	        if (userCeiling >= 0)
+	            wanted = Mathf.Min(wanted, userCeiling);
+	        return ClampControlNetUnitCount(wanted);
+	    }
+
+	    /// <summary>
+	    /// The first <see cref="DefaultDisplayedControlNetUnitCount"/> slots are the default set and cannot be removed.
+	    /// Only a later slot, and only while the list is longer than that default, can.
+	    /// </summary>
+	    public static bool CanRemoveControlNetSlot(int index, int totalCount) {
+	        return totalCount > DefaultDisplayedControlNetUnitCount
+	            && index >= DefaultDisplayedControlNetUnitCount
+	            && index < totalCount;
+	    }
+
+	    /// <summary>
+	    /// Remove one user-added slot. The default five stay. The next host refresh keeps this shorter list.
+	    /// </summary>
+	    public bool RemoveUserControlNetSlot(int index) {
+	        if (_controlNet_units == null) return false;
+	        if (!CanRemoveControlNetSlot(index, _controlNet_units.Count)) return false;
+	        var unit = _controlNet_units[index];
+	        _controlNet_units.RemoveAt(index);
+	        if (unit != null)
+	            Destroy(unit.gameObject);
+	        int count = _controlNet_units.Count;
+	        _userMinimumUnitCount = Mathf.Max(DefaultDisplayedControlNetUnitCount, count);
+	        _userSlotCeiling = count;
+	        PlaceUnitsBeforeAddButton();
+	        return true;
 	    }
 
 	    public static int ClampControlNetUnitCount(int count) {
@@ -788,7 +829,7 @@ namespace spz {
 	            yield break;
 	        }
 
-	        int wantedUnits = ResolveWantedUnitCount(num_ctrlnetUnits, _userMinimumUnitCount);
+	        int wantedUnits = ResolveWantedUnitCount(num_ctrlnetUnits, _userMinimumUnitCount, _userSlotCeiling);
 	        EnsureExact_num_CTRLnets( wantedUnits, instantDestroy_excess:true );
 
 	        DEBUG_FetchInfo(8, _controlNet_units.Count.ToString());

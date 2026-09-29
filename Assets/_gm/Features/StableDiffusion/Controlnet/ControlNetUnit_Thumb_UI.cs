@@ -96,7 +96,7 @@ namespace spz {
 	    void OnCloseButton(bool notifyTheUnit){
 	        _isOn = false;
 	        _rawImg.enabled = false;//so that we see the background
-	        _myUnit.GetComponent<CollapsableSection_UI>().OpenOrCloseSelf(false, 0.2f);
+	        _myUnit.GetComponent<CollapsableSection_UI>().OpenOrCloseSelf(false, notifyTheUnit ? 0.2f : 0f);
 	        _closeButton.gameObject.SetActive(false);
 	        UserCameras_Permissions.LockOrUnlock_ByType(_texType, this, isLock: false);
 	    }
@@ -104,7 +104,7 @@ namespace spz {
 	    void OnOpenButton(bool notifyTheUnit){
 	        _isOn = true;
 	        _rawImg.enabled = true;
-	        _myUnit.GetComponent<CollapsableSection_UI>().OpenOrCloseSelf(true, 0.2f);
+	        _myUnit.GetComponent<CollapsableSection_UI>().OpenOrCloseSelf(true, notifyTheUnit ? 0.2f : 0f);
 	        _closeButton.gameObject.SetActive(true);
 	    }
 
