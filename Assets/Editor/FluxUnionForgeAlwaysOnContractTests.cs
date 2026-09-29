@@ -86,4 +86,30 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 	public void CryptomatteShouldApply_StillNeverPostsComfy() {
 		Assert.That(CryptomatteComfyApply.ShouldApply(new SD_GenRequestArgs_byproducts()), Is.False);
 	}
+
+	[Test]
+	public void ForgeNeo_LoadsInstantXFluxUnion_AndRemapsSdxlDepthIndex() {
+		string hook = Read("sd-webui-forge-neo", "modules_forge", "supported_controlnet.py");
+		Assert.That(hook, Does.Contain("controlnet_x_embedder.weight"));
+		Assert.That(hook, Does.Contain("FluxControlNetPatcher"));
+		string loader = Read("sd-webui-forge-neo", "modules_forge", "supported_controlnet_flux.py");
+		Assert.That(loader, Does.Contain("vae.encode"));
+		Assert.That(loader, Does.Contain("instantx_mode_from_sdxl_union"));
+		string nn = Read("sd-webui-forge-neo", "backend", "nn", "flux_controlnet.py");
+		Assert.That(nn, Does.Contain("InstantX Flux Union-Pro uses depth=2"));
+		Assert.That(nn, Does.Contain("if num_modes >= 7 and control_type == 1:"));
+		Assert.That(nn, Does.Contain("flux_cn_compute_dtype"));
+		Assert.That(loader, Does.Contain("flux_cn_compute_dtype"));
+		Assert.That(loader, Does.Contain("guidance.to(dtype=dtype)"));
+		Assert.That(loader, Does.Contain("using_forge_operations"));
+	}
+
+	[Test]
+	public void ServPrefs_MigrateStaleForgeAltPortsTo7860() {
+		string panel = Read("Assets", "_gm", "Features", "Connection", "ConnectionPanel_UI.cs");
+		Assert.That(panel, Does.Contain("8188"));
+		Assert.That(panel, Does.Contain("7878"));
+		Assert.That(panel, Does.Contain("17860"));
+		Assert.That(panel, Does.Contain("Migrating Stable Diffusion port prefs"));
+	}
 }

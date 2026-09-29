@@ -8,6 +8,8 @@ namespace spz {
 	/// same alwayson unit shape as SDXL Union/Promax: baked viewport Depth, module None,
 	/// type_filter Depth. Gen Art always POSTs Forge /sdapi — not a separate ComfyUI server.
 	/// Neo convert_control_type(unit.type_filter) is how Union mode is selected.
+	/// InstantX FLUX Union-Pro depth is index 2 on the Forge loader (SDXL Depth maps to 1);
+	/// SPZ still sends type_filter Depth — remap is server-side.
 	/// </summary>
 	public static class ControlNetForgeWire {
 	    public enum WireFamily {

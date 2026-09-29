@@ -367,7 +367,8 @@ namespace spz {
 	            // Revert experimental :8188/:7878 prefs back to classic Forge/WebUI :7860.
 	            if (_panelKind == ConnectionPanel_Kind.StableDiffusion
 	                && (string.Equals(savedPort, "8188", StringComparison.Ordinal)
-	                    || string.Equals(savedPort, "7878", StringComparison.Ordinal))) {
+	                    || string.Equals(savedPort, "7878", StringComparison.Ordinal)
+	                    || string.Equals(savedPort, "17860", StringComparison.Ordinal))) {
 	                UnityEngine.Debug.Log(
 	                    $"[ConnectionPanel] Migrating Stable Diffusion port prefs {savedPort} → {_default_port} (Forge listens on {_default_port}).");
 	                savedPort = _default_port;

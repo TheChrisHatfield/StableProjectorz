@@ -16,7 +16,7 @@ public sealed class ControlNetForgeWireContractTests {
 		Assert.That(r.module, Is.EqualTo("None"));
 		Assert.That(r.unionControlType, Is.EqualTo("Depth"));
 		Assert.That(r.typeFilter, Is.EqualTo("Depth"),
-			"Forge Neo convert_control_type reads type_filter, not union_control_type.");
+			"Forge Neo convert_control_type reads type_filter, not union_control_type. InstantX depth index remap is Forge-side.");
 	}
 
 	[Test]
