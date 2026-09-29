@@ -568,6 +568,13 @@ namespace spz {
 
 	        // Use class-type information, to support inheritance of objects:
 	        string json = result.downloadHandler.text;
+	        if (JsonLooksLikeCudaOom(json)){
+	            DiscardFailedGeneration(
+	                "Error: GPU out of memory (Flux + InstantX ControlNet). Restart Forge, then gen at a smaller size.",
+	                15);
+	            GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
+	            return;
+	        }
 	        var settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto, };
 	        SD_txt2imgResponse response = JsonConvert.DeserializeObject<SD_txt2imgResponse>(json, settings);
 	        ApplyTxt2imgResponse(response);
@@ -581,10 +588,31 @@ namespace spz {
 	        }
 	        if (response == null){
 	            GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
-	            _latestGenData?.Complete_PendingImages(null);
-	            _isGeneratingWhat = Generate_RequestingWhat.nothing;
-	            Viewport_StatusText.instance?.ShowStatusText(
-	                "Error: generation response was empty.", false, 8, progressVisibility:false);
+	            DiscardFailedGeneration("Error: generation response was empty.", 8);
+	            return;
+	        }
+
+	        if (!string.IsNullOrEmpty(response.error) || !string.IsNullOrEmpty(response.detail)){
+	            GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
+	            string err = !string.IsNullOrEmpty(response.error) ? response.error : response.detail;
+	            DiscardFailedGeneration("Error: " + TruncateStatusPayload(err), 12);
+	            return;
+	        }
+
+	        if (response.images == null || response.images.Length == 0
+	            || string.IsNullOrEmpty(response.images[0])){
+	            GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
+	            DiscardFailedGeneration(
+	                "Error: Forge returned no image (often CUDA OOM). Grey Art icons are discarded.",
+	                12);
+	            return;
+	        }
+
+	        if (LooksLikeFailedForgeImagePayload(response.images[0])){
+	            GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
+	            DiscardFailedGeneration(
+	                "Error: Forge image was empty or a tiny placeholder (failed job). Nothing applied to the mesh.",
+	                12);
 	            return;
 	        }
 
@@ -592,16 +620,9 @@ namespace spz {
 	        // Complete_PendingImages(null) is a no-op (Finish_PendingImages returns on null); terminate instead.
 	        if (!_cancelRequested && RejectKleinDepthLikeResult(response)){
 	            GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
-	            if (GenData2D_Archive.instance != null)
-	                GenData2D_Archive.instance.OnTerminatedGeneration(_latestGenData);
-	            _latestGenData = null;
-	            _isGeneratingWhat = Generate_RequestingWhat.nothing;
-	            _generationCooldownUntil = Time.unscaledTime + _generationCooldown;
-	            if (Objects_Renderer_MGR.instance != null)
-	                Objects_Renderer_MGR.instance?.ReRenderAll_soon();
-	            Viewport_StatusText.instance.ShowStatusText(
+	            DiscardFailedGeneration(
 	                "Klein Gen Art rejected: Neo result looks like depth plate (structure channel, not albedo).",
-	                false, 8, progressVisibility:false);
+	                8);
 	            return;
 	        }
 
@@ -689,10 +710,7 @@ namespace spz {
 
 	    bool Finish_if_ResultError( UnityWebRequest result ){
 	        if (result == null){
-	            _latestGenData?.Complete_PendingImages(null);
-	            _isGeneratingWhat = Generate_RequestingWhat.nothing;
-	            Viewport_StatusText.instance?.ShowStatusText(
-	                "Error: generation returned no response.", false, 8, progressVisibility:false);
+	            DiscardFailedGeneration("Error: generation returned no response.", 8);
 	            return true;
 	        }
 	        string json = "";
@@ -704,22 +722,74 @@ namespace spz {
 
 	        if(err || json==""){
 	            var jsonLow = json.ToLower();
-	            json += jsonLow.Contains("cannot be multiplied") || jsonLow.Contains("server error") ?  
+	            string extra = jsonLow.Contains("cannot be multiplied") || jsonLow.Contains("server error") ?  
 	                        " ..Maybe you are mixing SDXL model with SD 1.5 Controlnet?"
 	                        : "";
-	            Viewport_StatusText.instance?.ShowStatusText("Error: " + json, false, 15, progressVisibility:false);
-	            _latestGenData?.Complete_PendingImages( null ); //using ? in case SD had exception
-	            _isGeneratingWhat = Generate_RequestingWhat.nothing;
+	            if (JsonLooksLikeCudaOom(json))
+	                extra = " GPU out of memory on Flux + InstantX ControlNet. Restart Forge and use a smaller size.";
+	            DiscardFailedGeneration("Error: " + TruncateStatusPayload(json) + extra, 15);
 	            return true; 
 	        }
         
 	        if(json == "{}"){
-	            OnFinishTheInterrupt();
-	            _latestGenData?.Complete_PendingImages(null); //using ? in case SD had exception
-	            _isGeneratingWhat = Generate_RequestingWhat.nothing;
+	            if (_cancelRequested){
+	                OnFinishTheInterrupt();
+	                return true;
+	            }
+	            DiscardFailedGeneration("Error: generation returned an empty result.", 8);
+	            return true;
+	        }
+	        if (JsonLooksLikeCudaOom(json)){
+	            DiscardFailedGeneration(
+	                "Error: GPU out of memory (Flux + InstantX ControlNet). Restart Forge, then gen at a smaller size.",
+	                15);
 	            return true;
 	        }
 	        return false; //no errors, all as expected
+	    }
+
+	    static bool JsonLooksLikeCudaOom(string json){
+	        if (string.IsNullOrEmpty(json)) return false;
+	        var low = json.ToLowerInvariant();
+	        return low.Contains("outofmemory") || low.Contains("cuda out of memory")
+	            || low.Contains("cudaoom");
+	    }
+
+	    static bool LooksLikeFailedForgeImagePayload(string b64){
+	        Texture2D probe = null;
+	        try {
+	            probe = TextureTools_SPZ.Base64ToTexture(b64);
+	            if (probe == null) return true;
+	            // Pending Art tiles and failed jobs often land as 1–4px (or leftover 2x2 LoadImage stubs).
+	            return probe.width <= 4 || probe.height <= 4;
+	        } finally {
+	            if (probe != null) UnityEngine.Object.Destroy(probe);
+	        }
+	    }
+
+	    static string TruncateStatusPayload(string json){
+	        if (string.IsNullOrEmpty(json)) return "";
+	        string s = json.Trim();
+	        if (s.StartsWith("<", StringComparison.Ordinal)
+	            || s.IndexOf("<html", StringComparison.OrdinalIgnoreCase) >= 0)
+	            return "[Forge HTML error — often CUDA OOM or a server crash. Check the Forge console.]";
+	        const int max = 480;
+	        if (s.Length > max) return s.Substring(0, max) + "…";
+	        return s;
+	    }
+
+	    /// <summary>
+	    /// Complete_PendingImages(null) is a no-op (Finish_PendingImages returns on null) — grey
+	    /// placeholder Art icons would stick. Terminate the pending GenData instead.
+	    /// </summary>
+	    void DiscardFailedGeneration(string statusMsg, int durationSec){
+	        if (GenData2D_Archive.instance != null)
+	            GenData2D_Archive.instance.OnTerminatedGeneration(_latestGenData);
+	        _latestGenData = null;
+	        _isGeneratingWhat = Generate_RequestingWhat.nothing;
+	        _generationCooldownUntil = Time.unscaledTime + _generationCooldown;
+	        Viewport_StatusText.instance?.ShowStatusText(statusMsg, false, durationSec, progressVisibility:false);
+	        Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 	    }
 
     

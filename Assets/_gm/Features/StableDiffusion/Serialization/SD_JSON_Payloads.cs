@@ -14,6 +14,9 @@ namespace spz {
 	    public string[] images;//Base64 image string
 	    public object parameters;//won't parse this currently
 	    public string info;
+	    // Forge / A1111 exception wrappers (HTTP 200 with no usable image).
+	    public string error;
+	    public string detail;
 	}
 
 

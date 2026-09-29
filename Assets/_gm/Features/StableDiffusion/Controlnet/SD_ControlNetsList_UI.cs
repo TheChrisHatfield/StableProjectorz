@@ -447,6 +447,16 @@ namespace spz {
 	            break;
 	        }
 	        if (pick == null) {
+	            for (int i = 0; i < _controlNet_units.Count; i++){
+	                var u = _controlNet_units[i];
+	                if (u == null || u.is_currModel_none) continue;
+	                if (!ControlNetForgeWire.ControlNetModelLooksFluxDedicated(u.currModelName()))
+	                    continue;
+	                pick = u;
+	                break;
+	            }
+	        }
+	        if (pick == null) {
 	            string[] models = _models != null ? _models.model_list : null;
 	            int ix = ControlNetUnit_Dropdowns.FindPreferredFlux1UnionModelIndex(models);
 	            if (ix < 0 || models == null) return 0;
@@ -456,7 +466,10 @@ namespace spz {
 	        }
 	        if (!pick.isActivated && !pick.TrySetActivated(true))
 	            return 0;
-	        pick.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false);
+	        string cnName = pick.currModelName() ?? "";
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(cnName)
+	            || cnName.ToLowerInvariant().Contains("depth"))
+	            pick.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false);
 	        return pick.isActivated ? 1 : 0;
 	    }
 

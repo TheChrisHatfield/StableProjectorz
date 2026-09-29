@@ -266,7 +266,9 @@ namespace spz {
 	            json += jsonLow.Contains("cannot be multiplied") || jsonLow.Contains("server error") ?  
 	                        " ..Maybe you are mixing SDXL model with SD 1.5 Controlnet?"  : "";
 	            Viewport_StatusText.instance?.ShowStatusText("Error: " + json, false, 15, progressVisibility:false);
-	            _latestGenData?.Complete_PendingImages( null ); //using ? in case SD had exception
+	            if (GenData2D_Archive.instance != null)
+	                GenData2D_Archive.instance.OnTerminatedGeneration(_latestGenData);
+	            _latestGenData = null;
 	            _sphereGenIterCompleted = true;
 	            _sphereGen_error = true;
 	            return; 
@@ -284,7 +286,9 @@ namespace spz {
         
 	        if(response == null || json == "{}" || response.images == null){
 	            GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
-	            _latestGenData?.Complete_PendingImages(null); //using ? in case SD had exception
+	            if (GenData2D_Archive.instance != null)
+	                GenData2D_Archive.instance.OnTerminatedGeneration(_latestGenData);
+	            _latestGenData = null;
 	            _sphereGenIterCompleted = true;
 	            _sphereGen_error = true; 
 	            return;

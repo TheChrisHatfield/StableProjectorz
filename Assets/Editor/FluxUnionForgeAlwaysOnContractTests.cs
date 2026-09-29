@@ -48,6 +48,7 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		Assert.That(unit, Does.Contain("type_filter = wire.typeFilter"));
 		Assert.That(unit, Does.Contain("enabled = true,"));
 		Assert.That(unit, Does.Contain("keepFlux1DepthControl"));
+		Assert.That(unit, Does.Contain("low_vram = _lowVRAM_toggle.isOn || keepFlux1DepthControl"));
 		Assert.That(unit, Does.Contain("ControlNetModelLooksFluxDedicated"));
 		Assert.That(unit, Does.Contain("ignoreDepthOrNormals"));
 	}
@@ -56,6 +57,7 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 	public void Flux1_ArmUnionDepthOnGenerate_NotPerFrameGate() {
 		string list = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "SD_ControlNetsList_UI.cs");
 		Assert.That(list, Does.Contain("TryEnsureFlux1UnionDepthUnitArmed"));
+		Assert.That(list, Does.Contain("ControlNetModelLooksFluxDedicated"));
 		Assert.That(list, Does.Contain("TryHealFamilyMismatchedModels();"));
 		int heal = list.IndexOf("TryHealFamilyMismatchedModels();");
 		int arm = list.IndexOf("TryEnsureFlux1UnionDepthUnitArmed();");
@@ -86,8 +88,14 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		Assert.That(img2fail, Does.Not.Contain("ignoreDepthOrNormals"));
 		string helper = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_GenRequests_Helper.cs");
 		Assert.That(helper, Does.Contain("forgeControlNetAttachFailed"));
+		Assert.That(helper, Does.Contain("DiscardFailedGeneration"));
+		Assert.That(helper, Does.Contain("JsonLooksLikeCudaOom"));
+		Assert.That(helper, Does.Contain("TruncateStatusPayload"));
+		Assert.That(helper, Does.Contain("LooksLikeFailedForgeImagePayload"));
+		Assert.That(helper, Does.Contain("generation returned an empty result"));
 		string payload = Read("Assets", "_gm", "Features", "StableDiffusion", "Serialization", "SD_JSON_Payloads.cs");
 		Assert.That(payload, Does.Contain("forgeControlNetAttachFailed"));
+		Assert.That(payload, Does.Contain("public string error;"));
 	}
 
 	[Test]
@@ -112,6 +120,10 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		Assert.That(loader, Does.Contain("flux_cn_compute_dtype"));
 		Assert.That(loader, Does.Contain("guidance.to(dtype=dtype)"));
 		Assert.That(loader, Does.Contain("using_forge_operations"));
+		Assert.That(loader, Does.Contain("Do not upcast the full residual"));
+		Assert.That(loader, Does.Contain("unet_offload_device"));
+		string fluxNn = Read("sd-webui-forge-neo", "backend", "nn", "flux.py");
+		Assert.That(fluxNn, Does.Contain("add.dtype != img.dtype"));
 	}
 
 	[Test]

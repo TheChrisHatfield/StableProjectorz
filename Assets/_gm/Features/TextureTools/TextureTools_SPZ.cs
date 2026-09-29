@@ -13,12 +13,38 @@ namespace spz {
 	public static class TextureTools_SPZ{
     
 	    public static Texture2D Base64ToTexture(string base64,  FilterMode filterMode=FilterMode.Bilinear){
-	        Texture2D texture = new Texture2D(2, 2); // Create a new Texture (size does not matter, because LoadImage will replace with incoming image)
-	        byte[] decodedBytes = Convert.FromBase64String(base64);
-	        if (texture.LoadImage(decodedBytes)){
-	            return texture;
+	        if (string.IsNullOrEmpty(base64)) return null;
+	        if (base64.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase)){
+	            int comma = base64.IndexOf(',');
+	            if (comma < 0 || comma + 1 >= base64.Length) return null;
+	            base64 = base64.Substring(comma + 1);
 	        }
+	        Texture2D texture = new Texture2D(2, 2);
+	        try {
+	            byte[] decodedBytes = Convert.FromBase64String(base64);
+	            if (decodedBytes == null || decodedBytes.Length < 16){
+	                DropFailedDecodeStub(texture);
+	                return null;
+	            }
+	            if (texture.LoadImage(decodedBytes)){
+	                texture.filterMode = filterMode;
+	                return texture;
+	            }
+	        } catch (FormatException) {
+	            /* invalid payload from a failed Forge job */
+	        } catch (ArgumentException) {
+	            /* truncated / padded base64 */
+	        }
+	        DropFailedDecodeStub(texture);
 	        return null;
+	    }
+
+	    static void DropFailedDecodeStub(Texture2D texture){
+	        if (texture == null) return;
+	        if (Application.isPlaying)
+	            UnityEngine.Object.Destroy(texture);
+	        else
+	            UnityEngine.Object.DestroyImmediate(texture);
 	    }
 
 	    public static string TextureToBase64( Texture2D texture){

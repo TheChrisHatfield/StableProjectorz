@@ -361,11 +361,12 @@ namespace spz {
 	            uiPreprocessorModule = _preprocessor != null ? _preprocessor.currPreprocessorName() : "None",
 	        };
 	        var wire = ControlNetForgeWire.Resolve(wireReq);
-		return new ControlNetUnit_NetworkArgs {
+		        return new ControlNetUnit_NetworkArgs {
 	            enabled = true,
 	            image = inputImgStr,
 	            resize_mode = ControlNetUnit_ImagesDisplay.HowToResizeImg_tostr(resizeMode),
-	            low_vram = _lowVRAM_toggle.isOn,
+	            // InstantX Flux Union + Flux.1 fill 16GB; LOW VRAM / sequential CN load is required.
+	            low_vram = _lowVRAM_toggle.isOn || keepFlux1DepthControl,
 	            processor_res = _preprocessor.get_processor_res(),
 	            threshold_a = _threshSliders.threshold_A,
 	            threshold_b = _threshSliders.threshold_B,
