@@ -29,7 +29,7 @@ namespace spz {
 
 	    void OnButtonPressed(){
 	        if(Time.time < _confirmBy_time){ 
-	            Viewport_StatusText.instance.ShowStatusText("Press Ctrl+F to Bucket-Fill easier :)", false, 4, false);
+	            Viewport_StatusText.instance?.ShowStatusText("Press Ctrl+F to Bucket-Fill easier :)", false, 4, false);
 	            _Act_onClicked?.Invoke();
 	            _confirmBy_time = 0;
 	        }else{ 
@@ -38,10 +38,12 @@ namespace spz {
 	    }
 
 	    void Update(){ 
-	        if(_button.gameObject.activeSelf == false){ return; }
+	        if (_button == null || _button.gameObject.activeSelf == false){ return; }
 
-	        _confirmText_go.SetActive( Time.time < _confirmBy_time );
-	        _icon_go.SetActive( Time.time >= _confirmBy_time );
+	        if (_confirmText_go != null)
+	            _confirmText_go.SetActive( Time.time < _confirmBy_time );
+	        if (_icon_go != null)
+	            _icon_go.SetActive( Time.time >= _confirmBy_time );
 
 	        if(KeyMousePenInput.isSomeInputFieldActive()){ return; }
 	        bool cmd_or_shift =   KeyMousePenInput.isKey_CtrlOrCommand_pressed() || KeyMousePenInput.isKey_Shift_pressed();
@@ -51,7 +53,8 @@ namespace spz {
 	    }
 
 	    void Awake(){
-	        _button.onClick.AddListener(OnButtonPressed);
+	        if (_button != null)
+	            _button.onClick.AddListener(OnButtonPressed);
 	    }
 	}
 }//end namespace

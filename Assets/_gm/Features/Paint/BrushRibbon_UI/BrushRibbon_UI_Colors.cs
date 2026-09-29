@@ -91,7 +91,7 @@ namespace spz {
 	        if(KeyMousePenInput.isKey_Shift_pressed()){ return false; }
 	        if(KeyMousePenInput.isKey_CtrlOrCommand_pressed()){ return false; }
 	        if(KeyMousePenInput.isKey_alt_pressed()){ return false; }
-	        if(MainViewport_UI.instance.isCursorHoveringMe() == false){ return false; }
+	        if(MainViewport_UI.instance == null || MainViewport_UI.instance.isCursorHoveringMe() == false){ return false; }
 	        return true;
 	    }
 

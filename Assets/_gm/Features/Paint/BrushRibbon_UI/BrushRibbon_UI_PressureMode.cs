@@ -76,7 +76,8 @@ namespace spz {
 
 	    void Start(){
 	        Settings_MGR._Act_verticalRibbonsSwapped += OnSettings_ToolRibbonSwapped;
-	        OnSettings_ToolRibbonSwapped( Settings_MGR.instance.get_viewport_isSwapVerticalRibbons() );
+	        if (Settings_MGR.instance != null)
+	            OnSettings_ToolRibbonSwapped( Settings_MGR.instance.get_viewport_isSwapVerticalRibbons() );
 	    }
 
 	    void OnDestroy(){

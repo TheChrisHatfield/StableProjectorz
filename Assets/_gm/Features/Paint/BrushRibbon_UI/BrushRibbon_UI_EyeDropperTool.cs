@@ -121,13 +121,16 @@ namespace spz {
 	    // Verifies if the eyedropper toggle is currently active
 	    // Checks both the toggle state and if its GameObject is active in the hierarchy
 	    bool IsToggleActive() {
-	        return _eyeDropper_toggle.gameObject.activeInHierarchy && _eyeDropper_toggle.isOn;
+	        return _eyeDropper_toggle != null
+	            && _eyeDropper_toggle.gameObject.activeInHierarchy
+	            && _eyeDropper_toggle.isOn;
 	    }
 
 	    // Detects conflicting actions that should disable eyedropper functionality
 	    // Excludes Alt key as it's used for temporary eyedropper activation
 	    bool IsDoingSomethingElse()
-	        => MainViewport_UI.instance.showing != MainViewport_UI.Showing.UsualView ||
+	        => MainViewport_UI.instance == null
+	           || MainViewport_UI.instance.showing != MainViewport_UI.Showing.UsualView ||
 	           KeyMousePenInput.isMMBpressed() || 
 	           KeyMousePenInput.isRMBpressed() || 
 	           KeyMousePenInput.isKey_Shift_pressed();
@@ -137,6 +140,7 @@ namespace spz {
 	    // Manages Alt key press/release, mouse interactions, and movement restrictions
 	    // Ensures eyedropper behaves correctly with both toggle and Alt key activations
 	    void Update(){
+	        if (_textureFetchHelper == null) return;
 	        _textureFetchHelper.CheckIfNewScreenResolution();
 	        bool isAltPressed = KeyMousePenInput.isKey_alt_pressed();
 
@@ -181,9 +185,11 @@ namespace spz {
 	    void Start(){
 	        _textureFetchHelper = new TextureFetchHelper(_magnify_pixels, _MagnificationPreview_scale, _magnificationBlit_shader, _CircleEdgeSmoothing);
 
-	        _eyeDropper_toggle.onValueChanged.AddListener(OnEyeDropperToggle);
-        
-	        _pickColor_crtn = Coroutines_MGR.instance.StartCoroutine(PickColor_crtn());//start on MGR, we might get disabled.
+	        if (_eyeDropper_toggle != null)
+	            _eyeDropper_toggle.onValueChanged.AddListener(OnEyeDropperToggle);
+
+	        if (Coroutines_MGR.instance != null)
+	            _pickColor_crtn = Coroutines_MGR.instance.StartCoroutine(PickColor_crtn());//start on MGR, we might get disabled.
 	        GlobalClickBlocker.Unlock_if_can(who_is_requesting:this);
 	    }
 

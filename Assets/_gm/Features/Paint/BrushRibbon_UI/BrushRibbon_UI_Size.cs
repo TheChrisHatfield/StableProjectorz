@@ -217,11 +217,12 @@ namespace spz {
 
 
 	    void OnBrushSize_sliderPressed()
-	        => Viewport_StatusText.instance.ShowStatusText("Shift + RightMouseDrag to change size easier :)", false, 2, false);
+	        => Viewport_StatusText.instance?.ShowStatusText("Shift + RightMouseDrag to change size easier :)", false, 2, false);
 
 	    void OnBrushSize_slider(float size)
 	    {
-	        _brushSize_text.text = Mathf.RoundToInt(size * 100).ToString();
+	        if (_brushSize_text != null)
+	            _brushSize_text.text = Mathf.RoundToInt(size * 100).ToString();
 	        OnBrushSizeChanged?.Invoke();
 	    }
 
