@@ -363,6 +363,7 @@ namespace spz {
 	            model = currModelName(),
 	            module = wire.module,
 	            union_control_type = wire.unionControlType,
+	            type_filter = wire.typeFilter,
 	            weight = _controlWeight_slider.value,
 	            guidance_start = _startingControl_step.value,
 	            guidance_end = _endingControl_step.value,

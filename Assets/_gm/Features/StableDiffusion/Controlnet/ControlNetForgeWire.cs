@@ -27,7 +27,12 @@ namespace spz {
 	    public struct WireResult {
 	        public WireFamily family;
 	        public string module;
-	        public string unionControlType; // null when not a Union weight
+	        public string unionControlType; // Mikubill A1111 field; Forge Neo ignores this
+	        /// <summary>
+	        /// Forge Neo Control Type radio (<c>ControlNetUnit.type_filter</c>). Union-Pro uses this
+	        /// as <c>convert_control_type</c> — <c>union_control_type</c> is dropped by Neo from_dict.
+	        /// </summary>
+	        public string typeFilter;
 	        public string note;
 	    }
 
@@ -131,27 +136,18 @@ namespace spz {
 	        var wire = Resolve(req);
 	        args.module = wire.module;
 	        args.union_control_type = wire.unionControlType;
+	        args.type_filter = wire.typeFilter;
 	    }
 
 	    static WireResult ResolveUnionMultimode(WhatImageToSend_CTRLNET whatToSend, string uiModule){
 	        // Viewport depth plate (same contract as SDXL): no server preprocessor; Union mode explicit.
 	        if (whatToSend == WhatImageToSend_CTRLNET.Depth){
-	            return new WireResult {
-	                family = WireFamily.UnionMultimode,
-	                module = "None",
-	                unionControlType = "Depth",
-	                note = "union_baked_depth",
-	            };
+	            return WithUnionMode("None", "Depth", "union_baked_depth");
 	        }
 
 	        if (whatToSend == WhatImageToSend_CTRLNET.Normals){
-	            // Union-Pro modes are canny/depth/pose/etc. — normals stay on classic preprocessor path.
-	            return new WireResult {
-	                family = WireFamily.UnionMultimode,
-	                module = string.IsNullOrEmpty(uiModule) || uiModule == "None" ? "normalbae" : uiModule,
-	                unionControlType = null,
-	                note = "union_normals_no_mode",
-	            };
+	            string nModule = string.IsNullOrEmpty(uiModule) || uiModule == "None" ? "normalbae" : uiModule;
+	            return WithUnionMode(nModule, "NormalMap", "union_normals");
 	        }
 
 	        string unionType = InferUnionTypeFromPreprocessor(uiModule);
@@ -162,20 +158,41 @@ namespace spz {
 	            string module = uiModule;
 	            if (string.IsNullOrEmpty(module) || module == "None")
 	                module = DefaultPreprocessorForUnionType(unionType);
-	            return new WireResult {
-	                family = WireFamily.UnionMultimode,
-	                module = module,
-	                unionControlType = unionType,
-	                note = "union_rgb_or_file",
-	            };
+	            return WithUnionMode(module, unionType, "union_rgb_or_file");
 	        }
 
+	        return WithUnionMode(uiModule, unionType, "union_default");
+	    }
+
+	    static WireResult WithUnionMode(string module, string unionType, string note){
 	        return new WireResult {
 	            family = WireFamily.UnionMultimode,
-	            module = uiModule,
+	            module = module,
 	            unionControlType = unionType,
-	            note = "union_default",
+	            typeFilter = ToForgeNeoTypeFilter(unionType),
+	            note = note,
 	        };
+	    }
+
+	    /// <summary>
+	    /// Forge Neo <c>convert_control_type</c> matches these as substrings of UNION_CONTROLNET_TYPES keys.
+	    /// </summary>
+	    public static string ToForgeNeoTypeFilter(string unionType){
+	        if (string.IsNullOrEmpty(unionType)) return "All";
+	        switch (unionType) {
+	            case "Depth": return "Depth";
+	            case "Canny":
+	            case "MLSD":
+	            case "Lineart": return unionType;
+	            case "OpenPose": return "OpenPose";
+	            case "SoftEdge":
+	            case "Scribble": return "SoftEdge";
+	            case "Tile": return "Tile";
+	            case "NormalMap":
+	            case "Normals": return "NormalMap";
+	            case "Inpaint": return "Inpaint";
+	            default: return unionType;
+	        }
 	    }
 
 	    static string DefaultPreprocessorForUnionType(string unionType){

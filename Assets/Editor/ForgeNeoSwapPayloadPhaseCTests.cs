@@ -487,7 +487,8 @@ public sealed class ForgeNeoSwapPayloadPhaseCTests {
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetForgeWire.cs"));
 		Assert.That(wire, Does.Contain("union_baked_depth"));
-		Assert.That(wire, Does.Contain("module = \"None\""));
+		Assert.That(wire, Does.Contain("WithUnionMode(\"None\", \"Depth\""));
+		Assert.That(wire, Does.Contain("typeFilter"));
 		Assert.That(unitUi, Does.Contain("WhatImageToSend_CTRLNET.Depth"));
 		Assert.That(unitUi, Does.Not.Contain("TrySelectPreprocessorByName(\"None\", out _, out _)"),
 			"Generate must not mutate preprocessor dropdown — payload override only");

@@ -36,6 +36,7 @@ namespace spz {
 	            { "family", ControlNetForgeWire.ClassifyFamily(checkpointName, arg.model).ToString() },
 	            { "module", arg.module ?? "" },
 	            { "union_control_type", arg.union_control_type ?? "" },
+	            { "type_filter", arg.type_filter ?? "" },
 	        };
 	        if (_lastSentAlways == null) _lastSentAlways = new List<Dictionary<string, object>>();
 	        _lastSentAlways.Add(row);

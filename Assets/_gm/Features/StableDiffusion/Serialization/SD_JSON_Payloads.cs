@@ -229,6 +229,12 @@ namespace spz {
 	    /// </summary>
 	    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 	    public string union_control_type;
+	    /// <summary>
+	    /// Forge Neo Control Type radio. Union-Pro depth is selected via this, not union_control_type
+	    /// (Neo ControlNetUnit.from_dict drops unknown keys).
+	    /// </summary>
+	    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+	    public string type_filter;
 	    public ControlNetUnit_NetworkArgs Clone() => (ControlNetUnit_NetworkArgs)this.MemberwiseClone();
 	}
 

@@ -15,6 +15,8 @@ public sealed class ControlNetForgeWireContractTests {
 		Assert.That(r.family, Is.EqualTo(ControlNetForgeWire.WireFamily.UnionMultimode));
 		Assert.That(r.module, Is.EqualTo("None"));
 		Assert.That(r.unionControlType, Is.EqualTo("Depth"));
+		Assert.That(r.typeFilter, Is.EqualTo("Depth"),
+			"Forge Neo convert_control_type reads type_filter, not union_control_type.");
 	}
 
 	[Test]
@@ -29,6 +31,7 @@ public sealed class ControlNetForgeWireContractTests {
 		Assert.That(r.family, Is.EqualTo(ControlNetForgeWire.WireFamily.ClassicSd15OrXl));
 		Assert.That(r.module, Is.EqualTo("depth_midas"));
 		Assert.That(r.unionControlType, Is.Null);
+		Assert.That(r.typeFilter, Is.Null);
 	}
 
 	[Test]
@@ -55,6 +58,7 @@ public sealed class ControlNetForgeWireContractTests {
 		};
 		var r = ControlNetForgeWire.Resolve(req);
 		Assert.That(r.unionControlType, Is.EqualTo("Depth"));
+		Assert.That(r.typeFilter, Is.EqualTo("Depth"));
 		Assert.That(r.module, Is.EqualTo("depth_anything_v2"));
 	}
 
@@ -70,6 +74,7 @@ public sealed class ControlNetForgeWireContractTests {
 		});
 		Assert.That(r.family, Is.EqualTo(ControlNetForgeWire.WireFamily.UnionMultimode));
 		Assert.That(r.unionControlType, Is.EqualTo("Depth"));
+		Assert.That(r.typeFilter, Is.EqualTo("Depth"));
 		Assert.That(r.module, Is.EqualTo("None"));
 	}
 
@@ -92,7 +97,22 @@ public sealed class ControlNetForgeWireContractTests {
 			"Assets", "_gm", "Features", "StableDiffusion", "Serialization", "SD_JSON_Payloads.cs");
 		string src = File.ReadAllText(path);
 		Assert.That(src, Does.Contain("union_control_type"));
+		Assert.That(src, Does.Contain("type_filter"));
 		Assert.That(src, Does.Contain("NullValueHandling.Ignore"));
+	}
+
+	[Test]
+	public void ApplyWireToArgs_FluxUnionDepth_SetsTypeFilter(){
+		var args = new ControlNetUnit_NetworkArgs { module = "depth_midas" };
+		ControlNetForgeWire.ApplyWireToArgs(args, new ControlNetForgeWire.WireRequest {
+			checkpointName = "flux1-dev-fp8.safetensors",
+			controlNetModelName = "FLUX.1-dev-ControlNet-Union-Pro",
+			whatToSend = WhatImageToSend_CTRLNET.Depth,
+			uiPreprocessorModule = "depth_midas",
+		});
+		Assert.That(args.module, Is.EqualTo("None"));
+		Assert.That(args.type_filter, Is.EqualTo("Depth"));
+		Assert.That(args.union_control_type, Is.EqualTo("Depth"));
 	}
 
 	[Test]
@@ -102,6 +122,7 @@ public sealed class ControlNetForgeWireContractTests {
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_UI.cs");
 		string src = File.ReadAllText(path);
 		Assert.That(src, Does.Contain("ControlNetForgeWire.Resolve"));
+		Assert.That(src, Does.Contain("type_filter = wire.typeFilter"));
 		Assert.That(src, Does.Not.Contain("forceUnionModuleNone"));
 	}
 }
