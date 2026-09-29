@@ -35,24 +35,39 @@ namespace spz {
 	    //
 	    // NOTICE: remember to destroy the Texture2D returned via onReady, when you no longer need them.
 	    public void RemoveBackground_Rembg( Rembg_arg arg ){
+	        if (arg == null || arg.input == null || arg.input.Count == 0) {
+	            Viewport_StatusText.instance?.ShowStatusText("Background Removal needs an image.", false, 4, true);
+	            return;
+	        }
+	        if (_repoInit == null) {
+	            Viewport_StatusText.instance?.ShowStatusText("Background Removal is not set up.", false, 4, true);
+	            return;
+	        }
 	        if (_repoInit.ShouldDownload()){
 	            _repoInit.ShowPanel();
 	            return;
 	        }
-	        SD_Neural_Models.instance.UnloadModelCheckpoint();
+	        if (SD_Neural_Models.instance != null)
+	            SD_Neural_Models.instance.UnloadModelCheckpoint();
 	        StartCoroutine( Rembg_crtn(arg) );
 	    }
 
     
 	    // runs the background removal workflow.
 	    IEnumerator Rembg_crtn( Rembg_arg arg ){
-	        // Ensure nothing else is generating:
-	        if (StableDiffusion_Hub.instance._isGeneratingWhat != Generate_RequestingWhat.nothing){
-	            string msg = "Cannot remove backgrounds while another generation is already in progress.";
-	            Viewport_StatusText.instance.ShowStatusText(msg, false, 4, true);
+	        var hub = StableDiffusion_Hub.instance;
+	        if (hub == null) {
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                "Cannot remove backgrounds until Stable Diffusion is connected.", false, 4, true);
 	            yield break;
 	        }
-	        bool isSuccess = StableDiffusion_Hub.instance.SubmitCustomWorkflow( Generate_RequestingWhat.rembg_backgroundRemoval, 
+	        // Ensure nothing else is generating:
+	        if (hub._isGeneratingWhat != Generate_RequestingWhat.nothing){
+	            string msg = "Cannot remove backgrounds while another generation is already in progress.";
+	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 4, true);
+	            yield break;
+	        }
+	        bool isSuccess = hub.SubmitCustomWorkflow( Generate_RequestingWhat.rembg_backgroundRemoval, 
 	                                                                            sendPayload: false);
 	        if (!isSuccess){ yield break; }
 
@@ -104,7 +119,7 @@ namespace spz {
 	        }
 
 	        string message = "Background Removal started. A black window may appear for background removal.";
-	        Viewport_StatusText.instance.ShowStatusText(message, false, 10, false);
+	        Viewport_StatusText.instance?.ShowStatusText(message, false, 10, false);
 
 	        bool ranOk = false;
 	        yield return StartCoroutine(RunCommand_crtn(rembgPath, fullCommand, isCanFinish, ok => ranOk = ok));
@@ -128,13 +143,14 @@ namespace spz {
 
 
 	    void OnCancelRembg_Button(){
-	        if (StableDiffusion_Hub.instance._isGeneratingWhat != Generate_RequestingWhat.rembg_backgroundRemoval){
+	        var hub = StableDiffusion_Hub.instance;
+	        if (hub == null || hub._isGeneratingWhat != Generate_RequestingWhat.rembg_backgroundRemoval){
 	            return;
 	        }
 	        KillActiveRembgProcess();
 	        StopAllCoroutines();
 	        GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled: true);
-	        StableDiffusion_Hub.instance.MarkCustomWorkflow_Done();
+	        hub.MarkCustomWorkflow_Done();
 	    }
 
 	    void KillActiveRembgProcess(){
@@ -154,8 +170,10 @@ namespace spz {
 	    // "inputDir" Path to the 'code/input/' folder in the rembg.
 	    int Prepare_InputTextures_into_Dir( List<Texture2D> inputTextures,  string inputDir){
 
+	        if (inputTextures == null) return 0;
 	        for (int i=0; i<inputTextures.Count; i++){
 	            Texture2D tex  = inputTextures[i];
+	            if (tex == null) continue;
 	            string texPath = Path.Combine(inputDir, i.ToString());
 	            TextureTools_SPZ.EncodeAndSaveTexture(tex, texPath);
 	        }
