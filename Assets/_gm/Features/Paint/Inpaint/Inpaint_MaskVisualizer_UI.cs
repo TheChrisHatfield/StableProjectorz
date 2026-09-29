@@ -42,17 +42,21 @@ namespace spz {
 
 
 	    void VisualizeScreenMask(){
+	        if (_show_ScreenMask_ui_image == null) return;
 	        if(MaskOpacity_FadeInOut() == false){ return; } //return if invisible
 	        //else, mask is still visible, so assign the remaining properties:
 	        var inp = Inpaint_MaskPainter.instance;
+	        if (inp == null) return;
 	        RenderTexture screenMask_ref = inp.ScreenMask_ContentRT_ref(withAntiEdge:true);
 
-	        if (screenMask_ref != null){//the aspectRatioFitter uses "FitInParent", so just update the ratio:
+	        if (screenMask_ref != null && _image_aspectRatioFitter != null){//the aspectRatioFitter uses "FitInParent", so just update the ratio:
 	            _image_aspectRatioFitter.aspectRatio =  screenMask_ref.width / (float)screenMask_ref.height;
 	        }
 	        Material mat = _show_ScreenMask_ui_image.materialForRendering;
+	        if (mat == null) return;
 	        mat.SetTexture("_MainTex", screenMask_ref);
-	        mat.SetTexture("_InfoTex", Inpaint_DummyTextMaker.instance.GetRenderTex_ref() );
+	        var infoTex = Inpaint_DummyTextMaker.instance != null ? Inpaint_DummyTextMaker.instance.GetRenderTex_ref() : null;
+	        mat.SetTexture("_InfoTex", infoTex );
 	        mat.SetVector("_InfoTex_ST", new Vector4(7, 7, 0, 0));
 
 	        Vector2 size = _show_ScreenMask_ui_image.rectTransform.rect.size;
@@ -63,11 +67,13 @@ namespace spz {
 
     
 	    bool MaskOpacity_FadeInOut(){
+	        if (_show_ScreenMask_ui_image == null) return false;
 	        bool isShow = CanVisualize_ScreenMask();
 	        _maskOpacity +=  Time.deltaTime*_maskFadeSpeed*(isShow? 1 : -1);
 	        _maskOpacity  =  Mathf.Clamp01(_maskOpacity);
 
 	        Material mat = _show_ScreenMask_ui_image.materialForRendering;
+	        if (mat == null) return false;
 	        Color c =  mat.GetColor("_TintColor");
 	            c.a = _maskOpacity;
 	        mat.SetColor("_TintColor", c);

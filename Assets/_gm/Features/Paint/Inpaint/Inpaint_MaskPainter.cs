@@ -936,7 +936,7 @@ namespace spz {
 
 
 	    public RenderTexture ScreenMask_ContentRT_ref(bool withAntiEdge)
-	        => _inpaintScreenMasker.ScreenMask_ContentRT_ref(withAntiEdge);
+	        => _inpaintScreenMasker != null ? _inpaintScreenMasker.ScreenMask_ContentRT_ref(withAntiEdge) : null;
 
 
 	    // Expensive, invoked when we need a texture to send to StableDiffusion.
@@ -944,11 +944,12 @@ namespace spz {
 	    // and with anti-edge (used internally in stableProjectorz during projections)
 	    public void GetDisposable_ScreenMask( bool forceFullWhite, out Texture2D skipAntiEdge_, out Texture2D withAntiEdge_ ){
 	        RenderUdims forMask = GetLayerCompositeOrFallback();
-	        if (forMask == null) { skipAntiEdge_ = null; withAntiEdge_ = null; return; }
+	        if (forMask == null || _inpaintScreenMasker == null) { skipAntiEdge_ = null; withAntiEdge_ = null; return; }
 	        _inpaintScreenMasker.RenderScreenMask_maybe(forMask, mustRender:true);
 
 	        RenderTexture skipAntiEdgeRT = ScreenMask_ContentRT_ref(withAntiEdge: false);
 	        RenderTexture antiEdgeRT     = ScreenMask_ContentRT_ref(withAntiEdge: true);
+	        if (skipAntiEdgeRT == null || antiEdgeRT == null) { skipAntiEdge_ = null; withAntiEdge_ = null; return; }
 	        skipAntiEdge_ =  TextureTools_SPZ.R_to_RGBA_Texture2D( skipAntiEdgeRT,  forceAlpha1:true,  forceFullWhite:forceFullWhite );
 	        withAntiEdge_ =  TextureTools_SPZ.R_to_RGBA_Texture2D( antiEdgeRT,  forceAlpha1:true,  forceFullWhite:forceFullWhite );
 	    }

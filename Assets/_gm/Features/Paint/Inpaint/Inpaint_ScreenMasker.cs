@@ -53,7 +53,11 @@ namespace spz {
 	    // but can be also called if user wants to generate with StableDiffusion.
 	    public void RenderScreenMask_maybe( RenderUdims objectUV_brushedColorRGBA, bool mustRender ){
 	        if (!mustRender && canSkipRenderingMask()){ return; }
-	        if (WorkflowRibbon_UI.instance.currentMode()==WorkflowRibbon_CurrMode.WhereEmpty){
+	        // mustRender (Stable Diffusion capture) skips the hover early-out, so the ribbon and both maskers still have to exist.
+	        var ribbon = WorkflowRibbon_UI.instance;
+	        if (ribbon == null || _masker_emptyNothing == null || _masker_original == null)
+	            return;
+	        if (ribbon.currentMode()==WorkflowRibbon_CurrMode.WhereEmpty){
 	            _masker_emptyNothing.RenderScreenMask( objectUV_brushedColorRGBA );
 	            return; 
 	        }
