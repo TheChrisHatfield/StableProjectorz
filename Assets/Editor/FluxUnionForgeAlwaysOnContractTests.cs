@@ -72,6 +72,17 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 	}
 
 	[Test]
+	public void Flux1_EmptyAlwaysOn_FailsClosedNotUnconstrained() {
+		string maker = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Generate_PayloadMaker.cs");
+		Assert.That(maker, Does.Contain("forgeControlNetAttachFailed"));
+		Assert.That(maker, Does.Contain("Union-Pro ControlNet did not attach"));
+		string helper = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_GenRequests_Helper.cs");
+		Assert.That(helper, Does.Contain("forgeControlNetAttachFailed"));
+		string payload = Read("Assets", "_gm", "Features", "StableDiffusion", "Serialization", "SD_JSON_Payloads.cs");
+		Assert.That(payload, Does.Contain("forgeControlNetAttachFailed"));
+	}
+
+	[Test]
 	public void CryptomatteShouldApply_StillNeverPostsComfy() {
 		Assert.That(CryptomatteComfyApply.ShouldApply(new SD_GenRequestArgs_byproducts()), Is.False);
 	}

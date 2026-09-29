@@ -167,7 +167,8 @@ namespace spz {
 	                yield break;
 	            }
 
-	            if (intermediates != null && intermediates.kleinStructureAttachFailed){
+	            if (intermediates != null && (intermediates.kleinStructureAttachFailed
+	                || intermediates.forgeControlNetAttachFailed)){
 	                intermediates.Dispose();
 	                _finalPreparations_beforeGen = false;
 	                _isGeneratingWhat = Generate_RequestingWhat.nothing;
@@ -229,7 +230,8 @@ namespace spz {
 	                yield break;
 	            }
 
-	            bool structureFailed = intermediates != null && intermediates.kleinStructureAttachFailed;
+	            bool structureFailed = intermediates != null && (intermediates.kleinStructureAttachFailed
+	                || intermediates.forgeControlNetAttachFailed);
 	            if (payload == null
 	                || payload.init_images == null
 	                || payload.init_images.Length == 0

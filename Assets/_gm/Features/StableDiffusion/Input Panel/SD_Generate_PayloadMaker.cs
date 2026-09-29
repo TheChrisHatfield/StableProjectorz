@@ -93,6 +93,14 @@ namespace spz {
 	                ? SD_ControlNetsList_UI.instance.GetArgs_forGenerationRequest(intermediates_) : null;
 	            if (ctrlNets_args != null && ctrlNets_args.args != null && ctrlNets_args.args.Length > 0) {
 	                payload_.alwayson_scripts.Add("controlnet", ctrlNets_args);//https://github.com/Mikubill/sd-webui-controlnet/wiki/API#examples-1
+	            } else if (!isMakingBackgrounds
+	                       && !Connection_MGR.is_cloud_inference
+	                       && SD_OptionsPacket.CheckpointLooksFlux1(
+	                           SD_InputPanel_UI.instance?.models?.selectedModel_name)) {
+	                intermediates_.forgeControlNetAttachFailed = true;
+	                Viewport_StatusText.instance?.ShowStatusText(
+	                    "FLUX.1 Gen Art aborted: Union-Pro ControlNet did not attach (Depth image / expanded unit).",
+	                    false, 6f, false);
 	            }
 	        } else {
 	            SD_ControlNetsList_UI.instance?.AppendCryptomatteSlotRoutes(intermediates_);
@@ -326,6 +334,15 @@ namespace spz {
 	                ? SD_ControlNetsList_UI.instance.GetArgs_forGenerationRequest(intermediates_) : null;
 	            if(ctrlNets_args != null && ctrlNets_args.args != null && ctrlNets_args.args.Length > 0){
 	                payload_.alwayson_scripts.Add("controlnet", ctrlNets_args);//https://github.com/Mikubill/sd-webui-controlnet/wiki/API#examples-1
+	            } else if (!isMakingBackgrounds
+	                       && SD_OptionsPacket.CheckpointLooksFlux1(
+	                           SD_InputPanel_UI.instance?.models?.selectedModel_name)
+	                       && (SD_WorkflowOptionsRibbon_UI.instance == null
+	                           || !SD_WorkflowOptionsRibbon_UI.instance.ignoreDepthOrNormals)) {
+	                intermediates_.forgeControlNetAttachFailed = true;
+	                Viewport_StatusText.instance?.ShowStatusText(
+	                    "FLUX.1 Gen Art aborted: Union-Pro ControlNet did not attach (Depth image / expanded unit).",
+	                    false, 6f, false);
 	            }
 	        } else {
 	            SD_ControlNetsList_UI.instance?.AppendCryptomatteSlotRoutes(intermediates_);

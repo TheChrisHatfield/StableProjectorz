@@ -374,6 +374,8 @@ namespace spz {
 	    public bool isScreenMask_forSoftInpaint = false; //was our 'screenSpaceMask_disposableTex' sent to SD for soft inpaint, or for usual.
 	    /// <summary>Klein Gen Art: set when mesh-depth structure channel failed to attach (fail closed).</summary>
 	    public bool kleinStructureAttachFailed = false;
+	    /// <summary>FLUX.1 Union: alwayson ControlNet packed no units after arm (fail closed, not unconstrained txt2img).</summary>
+	    public bool forgeControlNetAttachFailed = false;
 	    /// <summary>
 	    /// Klein txt2img inpaint bake: real screen mask + ContentCam were captured so projection /
 	    /// local Soft Inpaint / redo / isolation composite can protect prior regions (no img2img_req).
