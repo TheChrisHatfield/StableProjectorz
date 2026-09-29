@@ -170,9 +170,7 @@ namespace spz {
 	            if (intermediates != null && (intermediates.kleinStructureAttachFailed
 	                || intermediates.forgeControlNetAttachFailed)){
 	                intermediates.Dispose();
-	                _finalPreparations_beforeGen = false;
-	                _isGeneratingWhat = Generate_RequestingWhat.nothing;
-	                _activeRequestCrtn = null;
+	                AbortFailedPrep();
 	                yield break;
 	            }
 
@@ -238,15 +236,11 @@ namespace spz {
 	                || string.IsNullOrEmpty(payload.init_images[0])
 	                || structureFailed){
 	                intermediates?.Dispose();
-	                _finalPreparations_beforeGen = false;
-	                _isGeneratingWhat = Generate_RequestingWhat.nothing;
-	                if (SceneResolution_MGR.LastImg2imgWillAppliedPrep)
-		                SceneResolution_MGR.RevertImg2ImgAccumBoostIfPreRequestFailed();
+	                AbortFailedPrep();
 	                if (Viewport_StatusText.instance != null && !structureFailed)
 	                    Viewport_StatusText.instance.ShowStatusText(
 	                        "img2img aborted: missing init image (ContentCam/CustomFile capture failed).",
 	                        false, 5f, false);
-	                _activeRequestCrtn = null;
 	                yield break;
 	            }
 
@@ -535,6 +529,7 @@ namespace spz {
 	        // Keep ETA/progress UI updates above, and only gate preview texture updates here.
 	        if(progressResponse.current_image == null || progressResponse.current_image==""){ return; }
 	        if (progressResponse.state == null) { return; }
+	        if (LooksLikeFailedForgeImagePayload(progressResponse.current_image)){ return; }
 
 	        //using ? in case SD had exception
 	        _latestGenData?.Update_PendingImages( progressResponse.state.job_no,  progressResponse.current_image ); 
@@ -556,7 +551,6 @@ namespace spz {
 
 	        // Late HTTP after cancel must not bake Gen Art or report a successful finish.
 	        if (_cancelRequested){
-	            _latestGenData?.Complete_PendingImages(null);
 	            OnFinishTheInterrupt();
 	            return;
 	        }
@@ -582,7 +576,6 @@ namespace spz {
 
 	    void ApplyTxt2imgResponse(SD_txt2imgResponse response){
 	        if (_cancelRequested){
-	            _latestGenData?.Complete_PendingImages(null);
 	            OnFinishTheInterrupt();
 	            return;
 	        }
@@ -845,6 +838,17 @@ namespace spz {
 	        // New generate cleared _cancelRequested — do not tear down the live job.
 	        if (!_cancelRequested) yield break;
 	        OnFinishTheInterrupt();
+	    }
+
+
+	    /// <summary>CN/Klein attach or missing init — never created pending Art, but busy flags must clear with cooldown.</summary>
+	    void AbortFailedPrep(){
+	        _finalPreparations_beforeGen = false;
+	        _isGeneratingWhat = Generate_RequestingWhat.nothing;
+	        _activeRequestCrtn = null;
+	        _generationCooldownUntil = Time.unscaledTime + _generationCooldown;
+	        if (SceneResolution_MGR.LastImg2imgWillAppliedPrep)
+		        SceneResolution_MGR.RevertImg2ImgAccumBoostIfPreRequestFailed();
 	    }
 
 

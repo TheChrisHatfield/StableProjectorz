@@ -75,6 +75,8 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		Assert.That(gate, Does.Not.Contain("TryEnsureFlux1UnionDepthUnitArmed"));
 		Assert.That(gate, Does.Not.Contain("TryHealFamilyMismatchedModels"));
 		Assert.That(gate, Does.Contain("CheckpointLooksFlux1"));
+		Assert.That(gate, Does.Contain("HasFlux1AlwaysOnCandidate"));
+		Assert.That(list, Does.Contain("HasFlux1AlwaysOnCandidate"));
 	}
 
 	[Test]
@@ -93,6 +95,8 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		Assert.That(helper, Does.Contain("TruncateStatusPayload"));
 		Assert.That(helper, Does.Contain("LooksLikeFailedForgeImagePayload"));
 		Assert.That(helper, Does.Contain("generation returned an empty result"));
+		Assert.That(helper, Does.Contain("AbortFailedPrep"));
+		Assert.That(helper, Does.Contain("LooksLikeFailedForgeImagePayload(progressResponse.current_image)"));
 		string payload = Read("Assets", "_gm", "Features", "StableDiffusion", "Serialization", "SD_JSON_Payloads.cs");
 		Assert.That(payload, Does.Contain("forgeControlNetAttachFailed"));
 		Assert.That(payload, Does.Contain("public string error;"));
@@ -122,6 +126,7 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		Assert.That(loader, Does.Contain("using_forge_operations"));
 		Assert.That(loader, Does.Contain("Do not upcast the full residual"));
 		Assert.That(loader, Does.Contain("unet_offload_device"));
+		Assert.That(loader, Does.Contain("self.cond_hint = None"));
 		string fluxNn = Read("sd-webui-forge-neo", "backend", "nn", "flux.py");
 		Assert.That(fluxNn, Does.Contain("add.dtype != img.dtype"));
 	}

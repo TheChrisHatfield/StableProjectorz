@@ -97,6 +97,24 @@ namespace spz {
 	    }
 
 	    /// <summary>
+	    /// Poll-safe: Union-Pro / dedicated Flux.1 weights are assigned (unit may still be collapsed).
+	    /// isCanGenerate must not require isActivated — arm happens on Gen Art click, not every frame.
+	    /// </summary>
+	    public bool HasFlux1AlwaysOnCandidate(){
+	        if (_controlNet_units == null) return false;
+	        for (int i = 0; i < _controlNet_units.Count; i++){
+	            var u = _controlNet_units[i];
+	            if (u == null || u.is_currModel_none) continue;
+	            if (!IsUnitModelValidForActiveCheckpoint(u)) continue;
+	            string n = u.currModelName();
+	            if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(n)
+	                || ControlNetForgeWire.ControlNetModelLooksFluxDedicated(n))
+	                return true;
+	        }
+	        return false;
+	    }
+
+	    /// <summary>
 	    /// Model None is invalid for depth/normals gates. Family-mismatched weights (e.g. SD1.5 CN on
 	    /// Klein) are also invalid — GetArgs skips them, so the gate must not treat them as ready.
 	    /// </summary>
