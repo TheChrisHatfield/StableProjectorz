@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using NUnit.Framework;
 using spz;
@@ -125,8 +126,12 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		Assert.That(loader, Does.Contain("guidance.to(dtype=dtype)"));
 		Assert.That(loader, Does.Contain("using_forge_operations"));
 		Assert.That(loader, Does.Contain("Do not upcast the full residual"));
-		Assert.That(loader, Does.Contain("unet_offload_device"));
-		Assert.That(loader, Does.Contain("self.cond_hint = None"));
+		Assert.That(loader, Does.Contain("Device placement is owned"));
+		Assert.That(loader, Does.Not.Contain("item.to(x_noisy.dtype)"));
+		Assert.That(loader, Does.Not.Contain("self.control_model.to(device="));
+		int opsCtx = loader.IndexOf("with using_forge_operations", StringComparison.Ordinal);
+		int ctor = loader.IndexOf("model = InstantXFluxControlNet(", StringComparison.Ordinal);
+		Assert.That(ctor, Is.GreaterThan(opsCtx), "InstantX must be constructed inside using_forge_operations (plain Linears break lowvram weight swap).");
 		string fluxNn = Read("sd-webui-forge-neo", "backend", "nn", "flux.py");
 		Assert.That(fluxNn, Does.Contain("add.dtype != img.dtype"));
 	}
