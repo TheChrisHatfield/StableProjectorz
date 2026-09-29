@@ -349,7 +349,10 @@ namespace spz {
 	        string n = cnModelName.ToLowerInvariant().Replace('\\', '/');
 	        if (n.Equals("none")) return false;
 	        if (ControlNetModelLooksFlux2(cnModelName)) return false;
-	        bool unionPro = n.Contains("union-pro") || n.Contains("union_pro");
+	        // union_pro also appears in SDXL union_promax — require flux marker for underscore form.
+	        bool unionPro = n.Contains("union-pro")
+	            || (n.Contains("union_pro")
+	                && (n.Contains("flux.1") || n.Contains("flux1") || n.Contains("flux-1")));
 	        bool flux1Union = (n.Contains("flux.1") || n.Contains("flux1") || n.Contains("flux-1"))
 	            && n.Contains("union");
 	        return unionPro || flux1Union;

@@ -118,11 +118,12 @@ namespace spz {
 	            callbacks.onError?.Invoke("Server is not available");
 	            return;
 	        }
+	        // Do not stop/restart an in-flight job — that orphans the server worker and a second POST gets 503.
+	        if (isBusy || _submit_crtn != null || _progress_crtn != null) {
+	            callbacks.onError?.Invoke("3D generation already in progress. Wait or use Cancel.");
+	            return;
+	        }
 	        _cancelRequested = false;
-	        if(_gen_or_resume_crtn!=null){ StopCoroutine(_gen_or_resume_crtn);  }
-	        if(_progress_crtn!=null){ StopCoroutine(_progress_crtn); _progress_crtn = null; }
-	        if(_submit_crtn!=null){ StopCoroutine(_submit_crtn); _submit_crtn = null; }
-	        if(_download_crtn!=null){ StopCoroutine(_download_crtn); _download_crtn = null; }
 	        _gen_or_resume_crtn = StartCoroutine( Generate_crtn(what, inputs, callbacks) );
 	    }
 
@@ -177,12 +178,14 @@ namespace spz {
 	            _progress_crtn = null;
 	        }
 
+	        // /status can reach COMPLETE before the blocking POST body returns (Hunyuan 2.1 API).
+	        while (_submit_crtn != null && !_cancelRequested) { yield return null; }
+
 	        if (_cancelRequested) {
 	            yield break;
 	        }
 
 	        if (_generateResponse == null){
-	            // We might have had an error or something else
 	            callbacks.onError?.Invoke("No response from generation request");
 	            yield break;
 	        }
@@ -251,8 +254,12 @@ namespace spz {
 	            }
 
 	            if (www.result != UnityWebRequest.Result.Success){
-	                Debug.LogError($"Generation request failed: {www.error}");
-	                _generateResponse = null;
+	                string detail = FormatGen3DHttpError(www);
+	                Debug.LogError(detail);
+	                _generateResponse = new GenerationResponse {
+	                    status = TaskStatus.FAILED,
+	                    message = detail,
+	                };
 	                _generateStatus = TaskStatus.FAILED;
 	                _submit_crtn = null;
 	                yield break;
@@ -262,9 +269,11 @@ namespace spz {
 	                _generateStatus = _generateResponse.status;
 	            }catch (Exception e){
 	                Debug.LogError($"JSON parse failed: {e.Message}\n{www.downloadHandler.text}");
-	                _generateResponse = null;
 	                _generateStatus = TaskStatus.FAILED;
-	                _generateResponse = null;
+	                _generateResponse = new GenerationResponse {
+	                    status = TaskStatus.FAILED,
+	                    message = "Invalid response from 3D server: " + e.Message,
+	                };
 	            }
 	        }
 	        _submit_crtn = null;
@@ -314,6 +323,22 @@ namespace spz {
 	            yield return new WaitForSeconds(spacing_sec);
 	        }//end while
 	        _progress_crtn = null;
+	    }
+
+	    static string FormatGen3DHttpError(UnityWebRequest www) {
+	        string raw = www.downloadHandler != null ? www.downloadHandler.text : null;
+	        if (!string.IsNullOrEmpty(raw)) {
+	            try {
+	                var payload = JsonConvert.DeserializeObject<Dictionary<string, object>>(raw);
+	                if (payload != null && payload.TryGetValue("detail", out object detailObj) && detailObj != null) {
+	                    return $"Generation request failed: {detailObj}";
+	                }
+	            }
+	            catch (Exception) { /* fall through */ }
+	        }
+	        long code = www.responseCode;
+	        string codeSuffix = code > 0 ? $" (HTTP {code})" : "";
+	        return $"Generation request failed: {www.error}{codeSuffix}";
 	    }
 
 	    static bool TryParseGen3DStatus(string raw, out TaskStatus status){

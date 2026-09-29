@@ -457,7 +457,11 @@ namespace spz {
 	            var unit = _controlNet_units[i];
 	            if (unit == null) continue;
 	            ControlNetUnit_NetworkArgs arg = unit.GetArgs_forGenerationRequest(intermediates);
-	            if(arg!=null){ args_ofValid_units.Add(arg); }
+	            if(arg!=null){
+	                args_ofValid_units.Add(arg);
+	                ControlNetForgeTrace.RecordFromUnitArgs(i, arg,
+	                    SD_InputPanel_UI.instance?.models?.selectedModel_name);
+	            }
 	        }
 	        AppendCryptomatteSlotRoutes(intermediates);
 	        ControlNet_NetworkArgs cnArgs = new ControlNet_NetworkArgs{

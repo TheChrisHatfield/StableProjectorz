@@ -85,6 +85,7 @@ namespace spz {
 	                TextureTools_SPZ.CreateSolidColorRGBA32(tw, th, Color.white);
 	        }
        
+	        ControlNetForgeTrace.BeginRequest();
 	        // Flux.2 Klein Gen Art: mesh depth → ImageStitch structure (not Fun-Union CN).
 	        // Skip controlnet alwayson when Klein — CN models are None / family-mismatched.
 	        if (!kleinGenArt){
@@ -318,6 +319,7 @@ namespace spz {
 	                "Soft Inpaint skipped on Flux.2 Klein (Neo compatibility).", false, 3f, false);
 	        }
 	        bool kleinGenArt = !isMakingBackgrounds && StableDiffusion_Hub.IsActiveCheckpointKlein();
+	        ControlNetForgeTrace.BeginRequest();
 	        // Cloud shim has no ControlNet translator — do not attach alwayson (fal would 501).
 	        if (!kleinGenArt && !Connection_MGR.is_cloud_inference){
 	            ControlNet_NetworkArgs ctrlNets_args = SD_ControlNetsList_UI.instance != null

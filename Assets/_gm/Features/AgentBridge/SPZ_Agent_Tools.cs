@@ -1111,6 +1111,8 @@ namespace spz {
 	            { "klein_refcontrol_lora", SD_KleinStructureChannel.RefControlLoraName },
 	            { "klein_last_reject_reason", KleinStructureTrace.LastRejectReason },
 	            { "klein_structure_trace", KleinStructureTrace.SnapshotOrNull() },
+	            { "controlnet_forge_wire_last", ControlNetForgeTrace.LastSentSnapshotOrNull() },
+	            { "controlnet_forge_wire_trace", ControlNetForgeTrace.SnapshotOrNull() },
 	        };
 	    }
 

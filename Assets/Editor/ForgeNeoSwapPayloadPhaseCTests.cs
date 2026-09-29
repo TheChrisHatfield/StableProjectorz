@@ -235,8 +235,8 @@ public sealed class ForgeNeoSwapPayloadPhaseCTests {
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_UI.cs");
 		string src = File.ReadAllText(path);
-		Assert.That(src, Does.Contain("module = moduleName"));
-		Assert.That(src, Does.Contain("forceUnionModuleNone"));
+		Assert.That(src, Does.Contain("module = wire.module"));
+		Assert.That(src, Does.Contain("ControlNetForgeWire.Resolve"));
 	}
 
 	[Test]
@@ -482,11 +482,17 @@ public sealed class ForgeNeoSwapPayloadPhaseCTests {
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_UI.cs"));
 		Assert.That(unitUi, Does.Contain("no control image available for this unit"));
-		Assert.That(unitUi, Does.Contain("force None at payload time"));
-		Assert.That(unitUi, Does.Contain("forceUnionModuleNone"));
-		Assert.That(unitUi, Does.Contain("Outbound module must be None for Fun-Union"));
-		Assert.That(unitUi, Does.Contain("CheckpointLooksFlux2Dev(sdCkpt)"),
-			"Fun-Union preprocessor None force must target FLUX.2-dev (Klein mismatches earlier).");
+		Assert.That(unitUi, Does.Contain("ControlNetForgeWire.Resolve"));
+		string wire = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetForgeWire.cs"));
+		Assert.That(wire, Does.Contain("union_baked_depth"));
+		Assert.That(wire, Does.Contain("module = \"None\""));
+		Assert.That(unitUi, Does.Contain("WhatImageToSend_CTRLNET.Depth"));
+		Assert.That(unitUi, Does.Not.Contain("TrySelectPreprocessorByName(\"None\", out _, out _)"),
+			"Generate must not mutate preprocessor dropdown — payload override only");
+		Assert.That(wire, Does.Contain("UnionMultimode"),
+			"Fun-Union / Union-Pro wire lives in ControlNetForgeWire (not inline in unit UI).");
 		Assert.That(unitUi, Does.Contain("mesh-depth ImageStitch structure"));
 		string payload = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),

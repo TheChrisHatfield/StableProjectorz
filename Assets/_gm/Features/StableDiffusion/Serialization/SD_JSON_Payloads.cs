@@ -223,6 +223,12 @@ namespace spz {
 	    public string input_mode = "simple";
 	    public bool save_detected_map = true;
 	    public bool use_preview_as_input = false;
+	    /// <summary>
+	    /// Union ControlNet (SDXL / FLUX Union-Pro / Fun-Union): Forge expects explicit mode (e.g. Depth, Canny).
+	    /// Omitted when null — classic SD1.5/XL depth weights do not use this field.
+	    /// </summary>
+	    [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+	    public string union_control_type;
 	    public ControlNetUnit_NetworkArgs Clone() => (ControlNetUnit_NetworkArgs)this.MemberwiseClone();
 	}
 

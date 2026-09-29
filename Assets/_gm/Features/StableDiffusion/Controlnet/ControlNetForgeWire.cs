@@ -1,0 +1,224 @@
+using System;
+using System.Collections.Generic;
+
+namespace spz {
+
+	/// <summary>
+	/// Resolves ControlNet alwayson fields for Forge Neo across checkpoint families (SD1.5/XL, FLUX Union,
+	/// dedicated FLUX CN). Keeps viewport Depth behavior aligned with classic SDXL while supplying Union-only
+	/// API fields (e.g. <c>union_control_type</c>) that Mikubill/Forge expect for multi-mode weights.
+	/// </summary>
+	public static class ControlNetForgeWire {
+	    public enum WireFamily {
+	        ClassicSd15OrXl,
+	        /// <summary>FLUX Union-Pro, Fun-Union, SDXL Union/Promax — multi-mode weights.</summary>
+	        UnionMultimode,
+	        FluxDedicated,
+	        SkippedOtherPath, // Klein ImageStitch, etc.
+	    }
+
+	    public struct WireRequest {
+	        public string checkpointName;
+	        public string controlNetModelName;
+	        public WhatImageToSend_CTRLNET whatToSend;
+	        public string uiPreprocessorModule;
+	    }
+
+	    public struct WireResult {
+	        public WireFamily family;
+	        public string module;
+	        public string unionControlType; // null when not a Union weight
+	        public string note;
+	    }
+
+	    static readonly Dictionary<string, string> PreprocessorHintToUnionType =
+	        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+	            { "depth", "Depth" },
+	            { "canny", "Canny" },
+	            { "lineart", "Lineart" },
+	            { "line_art", "Lineart" },
+	            { "openpose", "OpenPose" },
+	            { "pose", "OpenPose" },
+	            { "dwpose", "OpenPose" },
+	            { "mlsd", "MLSD" },
+	            { "softedge", "SoftEdge" },
+	            { "hed", "SoftEdge" },
+	            { "scribble", "Scribble" },
+	            { "tile", "Tile" },
+	            { "gray", "Gray" },
+	            { "grey", "Gray" },
+	        };
+
+	    public static WireFamily ClassifyFamily(string checkpointName, string controlNetModelName){
+	        if (SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName))
+	            return WireFamily.SkippedOtherPath;
+	        string cn = controlNetModelName ?? "";
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(cn)
+	            || ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(cn)
+	            || ControlNetModelLooksSdxlUnion(cn))
+	            return WireFamily.UnionMultimode;
+	        if (ControlNetModelLooksFluxDedicated(cn))
+	            return WireFamily.FluxDedicated;
+	        return WireFamily.ClassicSd15OrXl;
+	    }
+
+	    /// <summary>SDXL Union / Promax (not FLUX Fun-Union).</summary>
+	    public static bool ControlNetModelLooksSdxlUnion(string cnModelName){
+	        if (string.IsNullOrEmpty(cnModelName)) return false;
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(cnModelName)) return false;
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(cnModelName)) return false;
+	        string n = cnModelName.ToLowerInvariant().Replace('\\', '/');
+	        if (n.Equals("none") || !n.Contains("union")) return false;
+	        return ControlNetUnit_Dropdowns.ControlNetModelLooksXl(cnModelName)
+	               || n.Contains("sdxl") || n.Contains("union_promax") || n.Contains("union-pro");
+	    }
+
+	    /// <summary>
+	    /// Single-purpose FLUX ControlNet (XLabs / Shakker depth-v3, canny, …) — not Union / Fun-Union.
+	    /// </summary>
+	    public static bool ControlNetModelLooksFluxDedicated(string cnModelName){
+	        if (string.IsNullOrEmpty(cnModelName)) return false;
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(cnModelName)) return false;
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(cnModelName)) return false;
+	        string n = cnModelName.ToLowerInvariant().Replace('\\', '/');
+	        if (n.Equals("none")) return false;
+	        bool fluxish = n.Contains("flux") || n.Contains("xlabs");
+	        if (!fluxish) return false;
+	        return n.Contains("depth") || n.Contains("canny") || n.Contains("pose")
+	               || n.Contains("fill") || n.Contains("redux");
+	    }
+
+	    public static WireResult Resolve(in WireRequest req){
+	        var family = ClassifyFamily(req.checkpointName, req.controlNetModelName);
+	        string uiModule = NormalizeModule(req.uiPreprocessorModule);
+
+	        switch (family) {
+	            case WireFamily.SkippedOtherPath:
+	                return new WireResult {
+	                    family = family,
+	                    module = uiModule,
+	                    unionControlType = null,
+	                    note = "klein_or_skip",
+	                };
+	            case WireFamily.ClassicSd15OrXl:
+	                return new WireResult {
+	                    family = family,
+	                    module = ResolveClassicModule(req.whatToSend, uiModule),
+	                    unionControlType = null,
+	                    note = "classic",
+	                };
+	            case WireFamily.FluxDedicated:
+	                return new WireResult {
+	                    family = family,
+	                    module = ResolveFluxDedicatedModule(req.whatToSend, uiModule),
+	                    unionControlType = null,
+	                    note = "flux_dedicated",
+	                };
+	            case WireFamily.UnionMultimode:
+	                return ResolveUnionMultimode(req.whatToSend, uiModule);
+	            default:
+	                return new WireResult {
+	                    family = WireFamily.ClassicSd15OrXl,
+	                    module = uiModule,
+	                    unionControlType = null,
+	                    note = "fallback",
+	                };
+	        }
+	    }
+
+	    public static void ApplyWireToArgs(ControlNetUnit_NetworkArgs args, in WireRequest req){
+	        if (args == null) return;
+	        var wire = Resolve(req);
+	        args.module = wire.module;
+	        args.union_control_type = wire.unionControlType;
+	    }
+
+	    static WireResult ResolveUnionMultimode(WhatImageToSend_CTRLNET whatToSend, string uiModule){
+	        // Viewport depth plate (same contract as SDXL): no server preprocessor; Union mode explicit.
+	        if (whatToSend == WhatImageToSend_CTRLNET.Depth){
+	            return new WireResult {
+	                family = WireFamily.UnionMultimode,
+	                module = "None",
+	                unionControlType = "Depth",
+	                note = "union_baked_depth",
+	            };
+	        }
+
+	        if (whatToSend == WhatImageToSend_CTRLNET.Normals){
+	            // Union-Pro modes are canny/depth/pose/etc. — normals stay on classic preprocessor path.
+	            return new WireResult {
+	                family = WireFamily.UnionMultimode,
+	                module = string.IsNullOrEmpty(uiModule) || uiModule == "None" ? "normalbae" : uiModule,
+	                unionControlType = null,
+	                note = "union_normals_no_mode",
+	            };
+	        }
+
+	        string unionType = InferUnionTypeFromPreprocessor(uiModule);
+	        if (whatToSend == WhatImageToSend_CTRLNET.ContentCam
+	            || whatToSend == WhatImageToSend_CTRLNET.CustomFile){
+	            if (string.IsNullOrEmpty(unionType))
+	                unionType = "Depth"; // Gen Art default when arming Depth on Union pick
+	            string module = uiModule;
+	            if (string.IsNullOrEmpty(module) || module == "None")
+	                module = DefaultPreprocessorForUnionType(unionType);
+	            return new WireResult {
+	                family = WireFamily.UnionMultimode,
+	                module = module,
+	                unionControlType = unionType,
+	                note = "union_rgb_or_file",
+	            };
+	        }
+
+	        return new WireResult {
+	            family = WireFamily.UnionMultimode,
+	            module = uiModule,
+	            unionControlType = unionType,
+	            note = "union_default",
+	        };
+	    }
+
+	    static string DefaultPreprocessorForUnionType(string unionType){
+	        if (string.IsNullOrEmpty(unionType)) return "None";
+	        switch (unionType) {
+	            case "Depth": return "depth_anything_v2";
+	            case "Canny": return "canny";
+	            case "OpenPose": return "dwpose";
+	            case "MLSD": return "mlsd";
+	            case "SoftEdge": return "softedge_hed";
+	            case "Lineart": return "lineart_standard";
+	            case "Tile": return "tile_resample";
+	            default: return "None";
+	        }
+	    }
+
+	    static string ResolveClassicModule(WhatImageToSend_CTRLNET whatToSend, string uiModule){
+	        if (whatToSend == WhatImageToSend_CTRLNET.Depth
+	            && (string.IsNullOrEmpty(uiModule) || uiModule == "None"))
+	            return "None";
+	        return uiModule;
+	    }
+
+	    static string ResolveFluxDedicatedModule(WhatImageToSend_CTRLNET whatToSend, string uiModule){
+	        if (whatToSend == WhatImageToSend_CTRLNET.Depth)
+	            return "None";
+	        return uiModule;
+	    }
+
+	    static string InferUnionTypeFromPreprocessor(string uiModule){
+	        if (string.IsNullOrEmpty(uiModule) || uiModule == "None") return null;
+	        string low = uiModule.ToLowerInvariant();
+	        foreach (var kv in PreprocessorHintToUnionType){
+	            if (low.Contains(kv.Key))
+	                return kv.Value;
+	        }
+	        return null;
+	    }
+
+	    static string NormalizeModule(string module){
+	        if (string.IsNullOrEmpty(module)) return "None";
+	        if (module.Equals("none", StringComparison.OrdinalIgnoreCase)) return "None";
+	        return module;
+	    }
+	}
+}

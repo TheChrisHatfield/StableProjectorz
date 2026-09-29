@@ -299,18 +299,6 @@ namespace spz {
 	            }
 	            return null;
 	        }
-		// Fun-Union / Union-Pro + viewport Depth: image is already a depth map — force None at payload time only.
-		// Do not rewrite the preprocessor dropdown here (users saw it snap to None on Generate).
-		// ContentCam / CustomFile still honor the chosen preprocessor (e.g. depth_anything_v2).
-		bool unionCn =
-		    (SD_OptionsPacket.CheckpointLooksFlux2Dev(sdCkpt)
-		        && ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(cnModel))
-		    || (SD_OptionsPacket.CheckpointLooksFlux1(sdCkpt)
-		        && ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(cnModel));
-		bool forceUnionModuleNone = unionCn
-		    && _imgsDisplay != null
-		    && _imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.Depth;
-
 	        if (isForInpaint()){
 	            var trib = WorkflowRibbon_UI.instance;
 	            if (trib == null) return null;
@@ -358,7 +346,13 @@ namespace spz {
 	            || _imgsDisplay._whatImageToSend==WhatImageToSend_CTRLNET.Cryptomatte?
 	                                                                            _imgsDisplay._customImg_howResize 
 	                                                                          : HowToResizeImg_CTRLNET.ScaleToFit_InnerFit;
-	        string moduleName = forceUnionModuleNone ? "None" : _preprocessor.currPreprocessorName();
+	        var wireReq = new ControlNetForgeWire.WireRequest {
+	            checkpointName = sdCkpt,
+	            controlNetModelName = cnModel,
+	            whatToSend = _imgsDisplay != null ? _imgsDisplay._whatImageToSend : WhatImageToSend_CTRLNET.None,
+	            uiPreprocessorModule = _preprocessor.currPreprocessorName(),
+	        };
+	        var wire = ControlNetForgeWire.Resolve(wireReq);
 	        return new ControlNetUnit_NetworkArgs {
 	            image = inputImgStr,
 	            resize_mode = ControlNetUnit_ImagesDisplay.HowToResizeImg_tostr(resizeMode),
@@ -367,12 +361,23 @@ namespace spz {
 	            threshold_a = _threshSliders.threshold_A,
 	            threshold_b = _threshSliders.threshold_B,
 	            model = currModelName(),
-	            module = moduleName,
+	            module = wire.module,
+	            union_control_type = wire.unionControlType,
 	            weight = _controlWeight_slider.value,
 	            guidance_start = _startingControl_step.value,
 	            guidance_end = _endingControl_step.value,
 	            control_mode = ControlMode_tostr(_controlMode),
 	        };
+	    }
+
+	    /// <summary>Resolve Forge wire fields for diagnostics (same path as generation payload).</summary>
+	    public ControlNetForgeWire.WireResult PeekForgeWireForDiagnostics(string checkpointName){
+	        return ControlNetForgeWire.Resolve(new ControlNetForgeWire.WireRequest {
+	            checkpointName = checkpointName,
+	            controlNetModelName = currModelName(),
+	            whatToSend = _imgsDisplay != null ? _imgsDisplay._whatImageToSend : WhatImageToSend_CTRLNET.None,
+	            uiPreprocessorModule = _preprocessor.currPreprocessorName(),
+	        });
 	    }
 
 	    /// <summary>

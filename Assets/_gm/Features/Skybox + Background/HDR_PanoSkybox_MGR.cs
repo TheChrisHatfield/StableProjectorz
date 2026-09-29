@@ -371,7 +371,9 @@ namespace spz {
 
 	        Vector2 widthHeight = new Vector2(depthWithSphere.width, depthWithSphere.height);
 
-	        return new ControlNetUnit_NetworkArgs {
+	        string ckpt = null;
+	        try { ckpt = SD_InputPanel_UI.instance?.models?.selectedModel_name; } catch { /* */ }
+	        var cnArgs = new ControlNetUnit_NetworkArgs {
 	            image = TextureTools_SPZ.TextureToBase64(depthWithSphere),
 	            resize_mode =  ControlNetUnit_ImagesDisplay.HowToResizeImg_tostr(howResize),
 	            low_vram    =  false,
@@ -385,6 +387,13 @@ namespace spz {
 	            guidance_end = 1,
 	            control_mode = ControlNetUnit_UI.ControlMode_tostr( ControlNetUnit_UI.ControlMode.Balanced ),
 	        };
+	        ControlNetForgeWire.ApplyWireToArgs(cnArgs, new ControlNetForgeWire.WireRequest {
+	            checkpointName = ckpt,
+	            controlNetModelName = _depthModel,
+	            whatToSend = WhatImageToSend_CTRLNET.Depth,
+	            uiPreprocessorModule = "None",
+	        });
+	        return cnArgs;
 	    }
 
 
