@@ -182,7 +182,7 @@ namespace spz {
             
 	        RememberSentVals_forDebug(intermediates,  isImg2Img:false );
 	        onRequested?.Invoke();
-	            yield return CoSendForgeGenerate(payload, null);
+	            yield return CoSendForgeGenerate(payload, null, intermediates);
 	            _activeRequestCrtn = null;
 	        } finally {
 	            UserCameras_Permissions.Force_KeepRenderingCameras(false);
@@ -255,7 +255,7 @@ namespace spz {
 
 	        RememberSentVals_forDebug(intermediates,  isImg2Img:true,  (InpaintingFill)payload.inpainting_fill );
 	        onRequested?.Invoke();
-	            yield return CoSendForgeGenerate(null, payload);
+	            yield return CoSendForgeGenerate(null, payload, intermediates);
 	            _activeRequestCrtn = null;
 	        } finally {
 	            UserCameras_Permissions.Force_KeepRenderingCameras(false);
@@ -540,7 +540,9 @@ namespace spz {
 
 
 
-	    IEnumerator CoSendForgeGenerate(SD_txt2img_payload t2i, SD_img2img_payload i2i){
+	    IEnumerator CoSendForgeGenerate(SD_txt2img_payload t2i, SD_img2img_payload i2i,
+	        SD_GenRequestArgs_byproducts intermediates = null){
+	        _ = intermediates;
 	        if (t2i != null)
 	            _generate_sender.Send_GenerateRequest(t2i, OnProgressResponse, OnGeneratedResult);
 	        else if (i2i != null)

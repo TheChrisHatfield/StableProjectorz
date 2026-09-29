@@ -4,9 +4,10 @@ using System.Collections.Generic;
 namespace spz {
 
 	/// <summary>
-	/// Resolves ControlNet alwayson fields for Forge Neo across checkpoint families (SD1.5/XL, FLUX Union,
-	/// dedicated FLUX CN). Keeps viewport Depth behavior aligned with classic SDXL while supplying Union-only
-	/// API fields (e.g. <c>union_control_type</c>) that Mikubill/Forge expect for multi-mode weights.
+	/// Resolves ControlNet alwayson fields for Forge (classic and Neo). FLUX.1 Union-Pro uses the
+	/// same alwayson unit shape as SDXL Union/Promax: baked viewport Depth, module None,
+	/// type_filter Depth. Gen Art always POSTs Forge /sdapi — not a separate ComfyUI server.
+	/// Neo convert_control_type(unit.type_filter) is how Union mode is selected.
 	/// </summary>
 	public static class ControlNetForgeWire {
 	    public enum WireFamily {

@@ -1,0 +1,78 @@
+using System.IO;
+using NUnit.Framework;
+using spz;
+
+/// <summary>
+/// FLUX.1 Union-Pro Gen Art uses the same Forge alwayson ControlNet path as SDXL Union:
+/// baked Depth image, module None, type_filter Depth. Not a separate ComfyUI server.
+/// </summary>
+public sealed class FluxUnionForgeAlwaysOnContractTests {
+
+	static string Read(params string[] parts) =>
+		File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), Path.Combine(parts)));
+
+	[Test]
+	public void Helper_SendsForgeAlwaysOn_NotComfyFluxUnion() {
+		string helper = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_GenRequests_Helper.cs");
+		Assert.That(helper, Does.Contain("Send_GenerateRequest"));
+		Assert.That(helper, Does.Not.Contain("FluxUnionComfyGenArt"));
+		Assert.That(helper, Does.Not.Contain("CryptomatteComfyApply.CoGenerate"));
+		Assert.That(helper, Does.Not.Contain("Comfy FLUX Union"));
+	}
+
+	[Test]
+	public void FluxUnion_WireMatchesSdxlBakedDepth() {
+		var flux = ControlNetForgeWire.Resolve(new ControlNetForgeWire.WireRequest {
+			checkpointName = "flux1-dev-fp8.safetensors",
+			controlNetModelName = "FLUX.1-dev-ControlNet-Union-Pro.safetensors",
+			whatToSend = WhatImageToSend_CTRLNET.Depth,
+			uiPreprocessorModule = "depth_midas",
+		});
+		var sdxl = ControlNetForgeWire.Resolve(new ControlNetForgeWire.WireRequest {
+			checkpointName = "juggernautXL_ragnarokBy.safetensors",
+			controlNetModelName = "controlnet_sdxl_union_promax",
+			whatToSend = WhatImageToSend_CTRLNET.Depth,
+			uiPreprocessorModule = "depth_midas",
+		});
+		Assert.That(flux.family, Is.EqualTo(ControlNetForgeWire.WireFamily.UnionMultimode));
+		Assert.That(sdxl.family, Is.EqualTo(ControlNetForgeWire.WireFamily.UnionMultimode));
+		Assert.That(flux.module, Is.EqualTo(sdxl.module));
+		Assert.That(flux.typeFilter, Is.EqualTo(sdxl.typeFilter));
+		Assert.That(flux.typeFilter, Is.EqualTo("Depth"));
+		Assert.That(flux.module, Is.EqualTo("None"));
+	}
+
+	[Test]
+	public void UnitArgs_IncludeEnabledAndTypeFilter() {
+		string unit = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_UI.cs");
+		Assert.That(unit, Does.Contain("type_filter = wire.typeFilter"));
+		Assert.That(unit, Does.Contain("enabled = true,"));
+	}
+
+	[Test]
+	public void Flux1_ArmUnionDepthOnGenerate_NotPerFrameGate() {
+		string list = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "SD_ControlNetsList_UI.cs");
+		Assert.That(list, Does.Contain("TryEnsureFlux1UnionDepthUnitArmed"));
+		Assert.That(list, Does.Contain("TryHealFamilyMismatchedModels();"));
+		int heal = list.IndexOf("TryHealFamilyMismatchedModels();");
+		int arm = list.IndexOf("TryEnsureFlux1UnionDepthUnitArmed();");
+		Assert.That(arm, Is.GreaterThan(heal));
+		string hub = Read("Assets", "_gm", "Features", "StableDiffusion", "StableDiffusion_Hub.cs");
+		Assert.That(hub, Does.Contain("TryEnsureFlux1UnionDepthUnitArmed"));
+		int gen = hub.IndexOf("void OnGenerateButton");
+		int deny = hub.IndexOf("DenyWithMessage_ifCantGenerate", gen);
+		int armHub = hub.IndexOf("TryEnsureFlux1UnionDepthUnitArmed", gen);
+		Assert.That(armHub, Is.GreaterThan(gen));
+		Assert.That(armHub, Is.LessThan(deny));
+		int gateAt = hub.IndexOf("bool has_Depth_or_Norm_or_RefOnly()");
+		int gateEnd = hub.IndexOf("public void Generate(", gateAt);
+		string gate = hub.Substring(gateAt, gateEnd - gateAt);
+		Assert.That(gate, Does.Not.Contain("TryEnsureFlux1UnionDepthUnitArmed"));
+		Assert.That(gate, Does.Not.Contain("TryHealFamilyMismatchedModels"));
+	}
+
+	[Test]
+	public void CryptomatteShouldApply_StillNeverPostsComfy() {
+		Assert.That(CryptomatteComfyApply.ShouldApply(new SD_GenRequestArgs_byproducts()), Is.False);
+	}
+}

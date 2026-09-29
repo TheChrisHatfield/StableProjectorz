@@ -426,6 +426,40 @@ namespace spz {
 	        return healed;
 	    }
 
+	    /// <summary>
+	    /// FLUX.1 Union-Pro only participates when the unit is expanded (isActivated).
+	    /// Collapse would skip alwayson and look like unconstrained txt2img. Arm on generate, not per-frame.
+	    /// </summary>
+	    public int TryEnsureFlux1UnionDepthUnitArmed(){
+	        if (_controlNet_units == null) return 0;
+	        string sdCkpt = null;
+	        try { sdCkpt = SD_InputPanel_UI.instance?.models?.selectedModel_name; } catch { /* */ }
+	        if (!SD_OptionsPacket.CheckpointLooksFlux1(sdCkpt)) return 0;
+	        if (SD_OptionsPacket.CheckpointNeedsKleinModules(sdCkpt)) return 0;
+
+	        ControlNetUnit_UI pick = null;
+	        for (int i = 0; i < _controlNet_units.Count; i++){
+	            var u = _controlNet_units[i];
+	            if (u == null || u.is_currModel_none) continue;
+	            if (!ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(u.currModelName()))
+	                continue;
+	            pick = u;
+	            break;
+	        }
+	        if (pick == null) {
+	            string[] models = _models != null ? _models.model_list : null;
+	            int ix = ControlNetUnit_Dropdowns.FindPreferredFlux1UnionModelIndex(models);
+	            if (ix < 0 || models == null) return 0;
+	            pick = GetUnit(0);
+	            if (pick == null || pick.dropdowns == null) return 0;
+	            if (!pick.dropdowns.TrySelectModelByName(models[ix], out _, out _)) return 0;
+	        }
+	        if (!pick.isActivated && !pick.TrySetActivated(true))
+	            return 0;
+	        pick.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false);
+	        return pick.isActivated ? 1 : 0;
+	    }
+
 	    // Provides a summary of the current settings for All ControlNet units,
 	    // so that we can send a Generate request to stable diffusion.
 	    // We can use what's already in 'intermediates' arg, or actually add stuff to it.
@@ -445,6 +479,7 @@ namespace spz {
 
 	        // Once per generate, not from the per-frame Gen Art gate (that snapped the dropdown).
 	        TryHealFamilyMismatchedModels();
+	        TryEnsureFlux1UnionDepthUnitArmed();
 
 	        var args_ofValid_units = new List<ControlNetUnit_NetworkArgs>();
 	        if (_controlNet_units == null){

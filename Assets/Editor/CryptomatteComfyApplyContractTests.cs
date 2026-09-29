@@ -18,6 +18,7 @@ public sealed class CryptomatteComfyApplyContractTests {
 	public void Helper_SendsForgeAlwaysOn_NotComfyUpload() {
 		string helper = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_GenRequests_Helper.cs");
 		Assert.That(helper, Does.Contain("CoSendForgeGenerate"));
+		Assert.That(helper, Does.Not.Contain("FluxUnionComfyGenArt"));
 		Assert.That(helper, Does.Not.Contain("CryptomatteComfyApply.CoGenerate"));
 		Assert.That(helper, Does.Not.Contain("AbortIfCryptomatteExrMissing"));
 		Assert.That(helper, Does.Not.Contain("Comfy Cryptomatte + Union (depth)"));
@@ -28,8 +29,8 @@ public sealed class CryptomatteComfyApplyContractTests {
 		string apply = Read("Assets", "_gm", "Features", "StableDiffusion", "Cryptomatte", "CryptomatteComfyApply.cs");
 		Assert.That(apply, Does.Contain("Gen Art never posts Comfy"));
 		Assert.That(apply, Does.Contain("return false"));
-		Assert.That(apply, Does.Not.Contain("yield return CoUploadPng"));
-		Assert.That(apply, Does.Not.Contain("yield return CoPostPrompt"));
+		Assert.That(apply, Does.Contain("CoUploadDepthPng"));
+		Assert.That(apply, Does.Contain("CoRunGraphToPng"));
 		string agent = Read("Assets", "_gm", "Features", "AgentBridge", "SPZ_Agent_Tools.cs");
 		Assert.That(agent, Does.Contain("Pick a Forge ControlNet model on the Cryptomatte unit"));
 		string list = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "SD_ControlNetsList_UI.cs");

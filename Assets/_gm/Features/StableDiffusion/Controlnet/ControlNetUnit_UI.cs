@@ -353,7 +353,8 @@ namespace spz {
 	            uiPreprocessorModule = _preprocessor != null ? _preprocessor.currPreprocessorName() : "None",
 	        };
 	        var wire = ControlNetForgeWire.Resolve(wireReq);
-	        return new ControlNetUnit_NetworkArgs {
+		return new ControlNetUnit_NetworkArgs {
+	            enabled = true,
 	            image = inputImgStr,
 	            resize_mode = ControlNetUnit_ImagesDisplay.HowToResizeImg_tostr(resizeMode),
 	            low_vram = _lowVRAM_toggle.isOn,

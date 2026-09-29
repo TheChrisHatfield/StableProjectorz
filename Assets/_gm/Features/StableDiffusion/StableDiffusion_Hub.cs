@@ -204,6 +204,8 @@ namespace spz {
 	    }
 
 	    void OnGenerateButton(bool isMakingBackgrounds){
+	        if (!isMakingBackgrounds && !IsActiveCheckpointKlein() && !Connection_MGR.is_cloud_inference)
+	            SD_ControlNetsList_UI.instance?.TryEnsureFlux1UnionDepthUnitArmed();
 	        if( DenyWithMessage_ifCantGenerate(allow_without_controlnets:isMakingBackgrounds) ){ return; }
 
 	        var workflow = WorkflowRibbon_UI.instance;

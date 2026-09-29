@@ -460,5 +460,27 @@ namespace spz {
 				}
 			}
 		}
+
+		/// <summary>Upload a depth PNG to Comfy input (shared by Cryptomatte Union and FLUX.1 Gen Art).</summary>
+		public static IEnumerator CoUploadDepthPng(Texture2D tex, Action<string> onName, Action<string> onErr) {
+			yield return CoUploadPng(tex, onName, onErr);
+		}
+
+		/// <summary>Upload a PNG (base64, optional data-URL prefix) as a Comfy input image.</summary>
+		public static IEnumerator CoUploadInitPngB64(string b64, Action<string> onName, Action<string> onErr) {
+			yield return CoUploadB64Png(b64, "spz_flux_union_init.png", onName, onErr);
+		}
+
+		/// <summary>POST /prompt then wait for SaveImage bytes as base64.</summary>
+		public static IEnumerator CoRunGraphToPng(JObject graph, Action<string> onB64, Action<string> onErr) {
+			string id = null;
+			string err = null;
+			yield return CoPostPrompt(graph, x => id = x, e => err = e);
+			if (!string.IsNullOrEmpty(err) || string.IsNullOrEmpty(id)) {
+				onErr?.Invoke(err ?? "Comfy /prompt failed.");
+				yield break;
+			}
+			yield return CoWaitImage(id, onB64, onErr);
+		}
 	}
 }
