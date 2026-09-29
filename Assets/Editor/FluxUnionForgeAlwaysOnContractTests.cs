@@ -47,6 +47,8 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		string unit = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_UI.cs");
 		Assert.That(unit, Does.Contain("type_filter = wire.typeFilter"));
 		Assert.That(unit, Does.Contain("enabled = true,"));
+		Assert.That(unit, Does.Contain("keepFlux1UnionDepth"));
+		Assert.That(unit, Does.Contain("ignoreDepthOrNormals"));
 	}
 
 	[Test]
@@ -76,6 +78,10 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		string maker = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Generate_PayloadMaker.cs");
 		Assert.That(maker, Does.Contain("forgeControlNetAttachFailed"));
 		Assert.That(maker, Does.Contain("Union-Pro ControlNet did not attach"));
+		int img2 = maker.IndexOf("Create_img2img_payload");
+		int failImg = maker.IndexOf("forgeControlNetAttachFailed = true", img2);
+		string img2fail = maker.Substring(failImg, 280);
+		Assert.That(img2fail, Does.Not.Contain("ignoreDepthOrNormals"));
 		string helper = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_GenRequests_Helper.cs");
 		Assert.That(helper, Does.Contain("forgeControlNetAttachFailed"));
 		string payload = Read("Assets", "_gm", "Features", "StableDiffusion", "Serialization", "SD_JSON_Payloads.cs");

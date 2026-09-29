@@ -279,15 +279,22 @@ namespace spz {
 	        // No CN weights selected — never send alwayson ControlNet (preprocessor alone is not enough).
 	        if (is_currModel_none){ return null; }
 
-	        var workflowOptions = SD_WorkflowOptionsRibbon_UI.instance;
-	        bool ignoreDepthOrNorms = workflowOptions != null && workflowOptions.ignoreDepthOrNormals;
-	        if(isForDepth() && ignoreDepthOrNorms){ return null; }
-	        if(isForNormals() && ignoreDepthOrNorms){ return null; }
-
-	        // Bail out before allocating disposable bitmaps (CustomFile copies are not stored in intermediates).
 	        string cnModel = currModelName();
 	        string sdCkpt = null;
 	        try { sdCkpt = SD_InputPanel_UI.instance?.models?.selectedModel_name; } catch { /* */ }
+
+	        var workflowOptions = SD_WorkflowOptionsRibbon_UI.instance;
+	        bool ignoreDepthOrNorms = workflowOptions != null && workflowOptions.ignoreDepthOrNormals;
+	        // FLUX.1 Union-Pro Gen Art is depth-conditioned; the SD "ignore depth" toggle must not
+	        // drop the alwayson unit (that is unconstrained Flux / fail-closed, depending on txt vs img2img).
+	        bool keepFlux1UnionDepth = SD_OptionsPacket.CheckpointLooksFlux1(sdCkpt)
+	            && ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(cnModel);
+	        if (!keepFlux1UnionDepth){
+	            if(isForDepth() && ignoreDepthOrNorms){ return null; }
+	            if(isForNormals() && ignoreDepthOrNorms){ return null; }
+	        }
+
+	        // Bail out before allocating disposable bitmaps (CustomFile copies are not stored in intermediates).
 	        if (ControlNetUnit_Dropdowns.IsControlNetCheckpointFamilyMismatch(cnModel, sdCkpt)){
 	            if (Viewport_StatusText.instance != null){
 	                string msg = SD_OptionsPacket.CheckpointNeedsKleinModules(sdCkpt)

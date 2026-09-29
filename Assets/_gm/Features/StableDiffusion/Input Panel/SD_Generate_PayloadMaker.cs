@@ -336,9 +336,7 @@ namespace spz {
 	                payload_.alwayson_scripts.Add("controlnet", ctrlNets_args);//https://github.com/Mikubill/sd-webui-controlnet/wiki/API#examples-1
 	            } else if (!isMakingBackgrounds
 	                       && SD_OptionsPacket.CheckpointLooksFlux1(
-	                           SD_InputPanel_UI.instance?.models?.selectedModel_name)
-	                       && (SD_WorkflowOptionsRibbon_UI.instance == null
-	                           || !SD_WorkflowOptionsRibbon_UI.instance.ignoreDepthOrNormals)) {
+	                           SD_InputPanel_UI.instance?.models?.selectedModel_name)) {
 	                intermediates_.forgeControlNetAttachFailed = true;
 	                Viewport_StatusText.instance?.ShowStatusText(
 	                    "FLUX.1 Gen Art aborted: Union-Pro ControlNet did not attach (Depth image / expanded unit).",
