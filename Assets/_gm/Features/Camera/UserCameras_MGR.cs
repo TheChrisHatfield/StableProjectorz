@@ -79,6 +79,22 @@ namespace spz {
 		    OrbitFreeLook = false;
 	    }
 
+	    /// <summary>
+	    /// After Generate, leave Multi View Z. Preset shots stay on the cameras.
+	    /// No-op when the add-on never armed a preset, so a normal generate is unchanged.
+	    /// </summary>
+	    public void ReleaseOrbitToTraditional() {
+		    if (!OrbitPresetArmed && !OrbitCaptureHidesExtraViews && !OrbitFreeLook && _orbitPresetHold == null)
+			    return;
+		    if (_orbitPresetHold != null && _viewCameras != null)
+			    ApplyHoldToLiveCameras();
+		    ClearOrbitPresetHold();
+		    OrbitPresetArmed = false;
+		    OrbitCaptureHidesExtraViews = false;
+		    CamerasMGR_PinsZone_UI.instance?.SetOrbitPinsHidden(false);
+		    SyncOrbitCaptureCameraEnabled();
+	    }
+
 	    /// <summary>Number pad: show that preset shot and let orbit/pan change it.</summary>
 	    public bool BeginOrbitShotEdit(int index) {
 		    if (!OrbitPresetArmed || _orbitPresetHold == null || index < 0 || index >= _orbitPresetHold.Count)
@@ -114,6 +130,7 @@ namespace spz {
 			    for (int i = 0; i < _viewCameras.Count; i++)
 				    _orbitLiveDuringCapture.Add(ReadLiveOrbitPose(i));
 			    ApplyHoldToLiveCameras();
+			    RefreshTightPlanesAfterPose();
 		    }
 		    _orbitCaptureDepth++;
 	    }
@@ -125,6 +142,23 @@ namespace spz {
 		    for (int i = 0; i < _viewCameras.Count && i < _orbitLiveDuringCapture.Count; i++)
 			    WriteOrbitPose(i, _orbitLiveDuringCapture[i]);
 		    _orbitLiveDuringCapture = null;
+		    RefreshTightPlanesAfterPose();
+	    }
+
+	    /// <summary>
+	    /// Contrast depth uses <c>tightNearPlane</c>, which was measured on the live camera.
+	    /// After a free-look zoom that plane is the zoomed distance. Recompute it once the
+	    /// preset poses are on the cameras, and again after the free-look pose returns.
+	    /// </summary>
+	    void RefreshTightPlanesAfterPose() {
+		    if (_viewCameras == null) return;
+		    for (int i = 0; i < _viewCameras.Count; i++) {
+			    var vc = _viewCameras[i];
+			    if (vc == null) continue;
+			    vc.OnUpdateParams();
+			    if (vc.depthCam != null) vc.depthCam.OnUpdateParams();
+			    if (vc.contentCam != null) vc.contentCam.OnUpdateParams();
+		    }
 	    }
 
 	    OrbitPoseHold ReadLiveOrbitPose(int i) {

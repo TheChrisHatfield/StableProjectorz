@@ -148,12 +148,16 @@ namespace spz {
 	    /// After an orbit Generate finishes, enter Blend Cams (edit / paint mode) the same way the button does.
 	    /// </summary>
 	    public void EnterBlendModeAfterOrbitGeneration(GenData2D gen) {
-		    if (!UserCameras_MGR.OrbitAutoBlendAfterGenerate) { return; }
-		    if (!UserCameras_MGR.OrbitPresetArmed && !UserCameras_MGR.OrbitCaptureHidesExtraViews) { return; }
-		    if (gen == null || gen.povInfos == null || gen.povInfos.numEnabled <= 1) { return; }
-		    if (_isEditingMode) { return; }
-		    UserCameras_MGR.instance?.SettleOrbitHoldOntoCameras();
-		    _wantedNumCams = 1;
+		    bool orbit = UserCameras_MGR.OrbitPresetArmed
+		        || UserCameras_MGR.OrbitCaptureHidesExtraViews
+		        || UserCameras_MGR.OrbitFreeLook;
+		    if (!orbit) { return; }
+		    bool blend = UserCameras_MGR.OrbitAutoBlendAfterGenerate
+		        && gen != null && gen.povInfos != null && gen.povInfos.numEnabled > 1
+		        && !_isEditingMode;
+		    UserCameras_MGR.instance?.ReleaseOrbitToTraditional();
+		    if (blend)
+			    _wantedNumCams = 1;
 	    }
 
 	    void OnOrderPins_Button(){
