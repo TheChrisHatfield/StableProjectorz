@@ -148,6 +148,12 @@ namespace spz {
 	                yield return null;
 	            }//give time for cameras to render the target textures.
 	            if (_cancelRequested){ AbortPrepAfterCancel(); yield break; }
+
+	            // FLUX Gen Art is txt2img; ControlNet depth is captured in Create_txt2img_payload.
+	            // Depth RT updates in LateUpdate (content_depthRender) — same ordering as img2img.
+	            Update_callbacks_MGR.content_depthRender?.Invoke();
+	            yield return new WaitForEndOfFrame();
+	            if (_cancelRequested){ AbortPrepAfterCancel(); yield break; }
             
 	            GenerationData_Kind genData_kind = isMakingBackgrounds? GenerationData_Kind.SD_Backgrounds 
 	                                                                  : GenerationData_Kind.SD_ProjTextures;
