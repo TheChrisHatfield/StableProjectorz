@@ -38,7 +38,8 @@ HELP = (
     "• Local connection · clear skybox · no background\n"
     "• Re-fit after FOV, orbit, pan, or image size\n"
     "• Cardinal, Orbit, and Trio follow the mesh shape\n"
-    "• Tap a lit number to edit that angle\n"
+    "• Look around orbits the model and leaves the preset cameras still\n"
+    "• Tap a lit number to edit that shot, then Look around to leave it\n"
     "• Blend after Generate is on unless you turn it off"
 )
 
@@ -46,6 +47,7 @@ _panel = None
 _el: Dict[str, Any] = {}
 _modules: List[str] = pose.default_modules()
 _locked = 0
+_shot_edit = False
 _layout = "orbit"
 
 _DIAL_ON = "#2F6F4E"
@@ -143,7 +145,7 @@ def _paint_dial() -> None:
     for i, element_id in enumerate(keys):
         if not element_id:
             continue
-        if i == _locked and i < n:
+        if _shot_edit and i == _locked and i < n:
             color = _DIAL_LOCKED
         elif i < n:
             color = _DIAL_ON
@@ -155,8 +157,24 @@ def _paint_dial() -> None:
             pass
 
 
+def look_around() -> None:
+    global _shot_edit
+    try:
+        ok = bool(_api().view_cameras.free_look())
+    except Exception:
+        ok = False
+    if not ok:
+        _show("Pick a preset first")
+        return
+    _shot_edit = False
+    _sync_dial()
+    msg = "Look around. This orbit does not move the preset cameras."
+    _set("status", msg)
+    _show(msg, duration=4.0)
+
+
 def _lock_camera(index: int) -> None:
-    global _locked
+    global _locked, _shot_edit
     if index < 0 or index >= len(_modules):
         _show(f"{index + 1} is not in this set")
         return
@@ -169,8 +187,9 @@ def _lock_camera(index: int) -> None:
         _show(f"Could not lock camera {index + 1}")
         return
     _locked = index
+    _shot_edit = True
     _sync_dial()
-    msg = f"Camera {index + 1}. Orbit or pan to change this angle."
+    msg = f"Camera {index + 1}. Orbit or pan to change this shot."
     _set("status", msg)
     _show(msg, duration=4.0)
 
@@ -307,7 +326,7 @@ def use_orbit() -> None:
 
 def reset_modules() -> None:
     """Turn off the orbit cameras and leave the normal single station camera."""
-    global _layout, _modules, _locked
+    global _layout, _modules, _locked, _shot_edit
     before_layout = _layout
     before = list(_modules)
     locked_before = _locked
@@ -320,6 +339,7 @@ def reset_modules() -> None:
     except Exception:
         ok = False
     if ok:
+        _shot_edit = False
         _sync_dial()
         msg = "One station camera. Extra views are off."
         _set("status", msg)
@@ -363,7 +383,7 @@ def _installed_slots(snap: dict):
 
 
 def apply_orbit() -> bool:
-    global _modules, _locked
+    global _modules, _locked, _shot_edit
     if not _modules:
         _set("status", "add a module")
         _show("Add a module first")
@@ -425,11 +445,8 @@ def apply_orbit() -> bool:
         msg = f"Wrote {len(_modules)} modules ({shape}). Press Generate Art."
         _set("status", msg)
         _show(msg, duration=4.0)
+        _shot_edit = False
         _sync_dial()
-        try:
-            _api().view_cameras.set_current(_locked)
-        except Exception:
-            pass
         return True
     _modules = modules_before
     _locked = locked_before
@@ -498,6 +515,11 @@ def register() -> None:
         for i in range(pose.MAX_SLOTS)
     ]
     _sync_dial()
+    _panel.add_button(
+        "Look around",
+        "look_around",
+        tooltip="Orbit the model without moving the preset cameras",
+    )
     _el["status"] = _panel.add_text_input("Status", "Orbit is ready. A preset writes the cameras.", read_only=True)
     help_fold = _panel.add_foldout("Before Generate", start_open=True)
     help_host = type(_panel)(_panel._client, help_fold, ADDON_ID) if help_fold else _panel

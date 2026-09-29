@@ -328,6 +328,11 @@ class ViewCamerasAPI:
         })
         return r.get("success", False)
 
+    def free_look(self):
+        """Orbit the viewport without moving the Multi View Z preset cameras."""
+        r = self._client._send_request("spz.cmd.orbit_free_look", {})
+        return r.get("success", False)
+
     def exit_to_station(self):
         """Leave Multi View Z quiet capture and keep one station camera."""
         r = self._client._send_request("spz.cmd.exit_orbit_to_station", {})

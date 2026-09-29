@@ -127,6 +127,7 @@ namespace spz {
 	    public void ExitOrbitToSingleStation() {
 		    UserCameras_MGR.OrbitPresetArmed = false;
 		    UserCameras_MGR.OrbitCaptureHidesExtraViews = false;
+		    UserCameras_MGR.instance?.ClearOrbitPresetHold();
 		    CamerasMGR_PinsZone_UI.instance?.SetOrbitPinsHidden(false);
 		    if (_isEditingMode)
 			    StopEditMode(MultiView_StopEdit_Args.Nothing, keepEdit_if_currIcon_has_1_POV: false);
@@ -151,6 +152,7 @@ namespace spz {
 		    if (!UserCameras_MGR.OrbitPresetArmed && !UserCameras_MGR.OrbitCaptureHidesExtraViews) { return; }
 		    if (gen == null || gen.povInfos == null || gen.povInfos.numEnabled <= 1) { return; }
 		    if (_isEditingMode) { return; }
+		    UserCameras_MGR.instance?.SettleOrbitHoldOntoCameras();
 		    _wantedNumCams = 1;
 	    }
 
@@ -232,6 +234,7 @@ namespace spz {
 
 	        int previousWanted = _prevSliderValue;
 	        UserCameras_MGR.OrbitPresetArmed = false;
+	        UserCameras_MGR.instance.ClearOrbitPresetHold();
 	        bool restoreScreenCameras = UserCameras_MGR.OrbitCaptureHidesExtraViews;
 	        if (restoreScreenCameras) {
 		        UserCameras_MGR.OrbitCaptureHidesExtraViews = false;

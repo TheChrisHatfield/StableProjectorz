@@ -49,6 +49,120 @@ namespace spz {
 	    public static bool OrbitPresetArmed;
 
 	    /// <summary>
+	    /// Multi View Z: the viewport can orbit without writing the preset cameras.
+	    /// Number-pad edit turns this off so that camera is the real shot.
+	    /// </summary>
+	    public static bool OrbitFreeLook;
+
+	    struct OrbitPoseHold {
+		    public Vector3 pos;
+		    public Quaternion rot;
+		    public float fov;
+		    public Vector2 center;
+	    }
+	    static List<OrbitPoseHold> _orbitPresetHold;
+	    static List<OrbitPoseHold> _orbitLiveDuringCapture;
+	    static int _orbitCaptureDepth;
+
+	    public void RememberOrbitPresetHold() {
+		    if (_viewCameras == null) return;
+		    _orbitPresetHold = new List<OrbitPoseHold>(_viewCameras.Count);
+		    for (int i = 0; i < _viewCameras.Count; i++)
+			    _orbitPresetHold.Add(ReadLiveOrbitPose(i));
+		    OrbitFreeLook = true;
+	    }
+
+	    public void ClearOrbitPresetHold() {
+		    _orbitPresetHold = null;
+		    _orbitLiveDuringCapture = null;
+		    _orbitCaptureDepth = 0;
+		    OrbitFreeLook = false;
+	    }
+
+	    /// <summary>Number pad: show that preset shot and let orbit/pan change it.</summary>
+	    public bool BeginOrbitShotEdit(int index) {
+		    if (!OrbitPresetArmed || _orbitPresetHold == null || index < 0 || index >= _orbitPresetHold.Count)
+			    return TrySetCurrentViewCameraIndex(index);
+		    if (OrbitFreeLook)
+			    ApplyHoldToLiveCameras();
+		    else
+			    WriteLiveIntoHold();
+		    ApplyHoldIndex(index);
+		    OrbitFreeLook = false;
+		    return TrySetCurrentViewCameraIndex(index);
+	    }
+
+	    /// <summary>Put the preset poses back on the cameras for Blend Cams.</summary>
+	    public void SettleOrbitHoldOntoCameras() {
+		    if (_orbitPresetHold == null || _viewCameras == null) return;
+		    ApplyHoldToLiveCameras();
+		    OrbitFreeLook = false;
+	    }
+
+	    /// <summary>Leave shot edit. Further orbit does not change the preset cameras.</summary>
+	    public void BeginOrbitFreeLook() {
+		    if (!OrbitPresetArmed || _orbitPresetHold == null) return;
+		    if (!OrbitFreeLook)
+			    WriteLiveIntoHold();
+		    OrbitFreeLook = true;
+	    }
+
+	    public void ApplyHoldForCapture() {
+		    if (!OrbitFreeLook || _orbitPresetHold == null || _viewCameras == null) return;
+		    if (_orbitCaptureDepth == 0) {
+			    _orbitLiveDuringCapture = new List<OrbitPoseHold>(_viewCameras.Count);
+			    for (int i = 0; i < _viewCameras.Count; i++)
+				    _orbitLiveDuringCapture.Add(ReadLiveOrbitPose(i));
+			    ApplyHoldToLiveCameras();
+		    }
+		    _orbitCaptureDepth++;
+	    }
+
+	    public void RestoreLiveAfterCapture() {
+		    if (_orbitCaptureDepth <= 0) return;
+		    _orbitCaptureDepth--;
+		    if (_orbitCaptureDepth > 0 || _orbitLiveDuringCapture == null || _viewCameras == null) return;
+		    for (int i = 0; i < _viewCameras.Count && i < _orbitLiveDuringCapture.Count; i++)
+			    WriteOrbitPose(i, _orbitLiveDuringCapture[i]);
+		    _orbitLiveDuringCapture = null;
+	    }
+
+	    OrbitPoseHold ReadLiveOrbitPose(int i) {
+		    var vc = _viewCameras[i];
+		    var pose = new OrbitPoseHold();
+		    if (vc == null) return pose;
+		    pose.pos = vc.transform.position;
+		    pose.rot = vc.transform.rotation;
+		    pose.fov = vc.fovMgr != null ? vc.fovMgr._trueCameraFov : 60f;
+		    pose.center = vc._projectionMat_center;
+		    return pose;
+	    }
+
+	    void WriteOrbitPose(int i, OrbitPoseHold pose) {
+		    var vc = _viewCameras[i];
+		    if (vc == null) return;
+		    vc.transform.SetPositionAndRotation(pose.pos, pose.rot);
+		    if (vc.fovMgr != null)
+			    vc.fovMgr.SetFieldOfView(pose.fov, compensateByDistanceOffset: false);
+		    vc.Set_ProjMat_center(pose.center);
+	    }
+
+	    void ApplyHoldToLiveCameras() {
+		    for (int i = 0; i < _viewCameras.Count && i < _orbitPresetHold.Count; i++)
+			    WriteOrbitPose(i, _orbitPresetHold[i]);
+	    }
+
+	    void ApplyHoldIndex(int index) {
+		    if (index < 0 || index >= _orbitPresetHold.Count) return;
+		    WriteOrbitPose(index, _orbitPresetHold[index]);
+	    }
+
+	    void WriteLiveIntoHold() {
+		    for (int i = 0; i < _viewCameras.Count && i < _orbitPresetHold.Count; i++)
+			    _orbitPresetHold[i] = ReadLiveOrbitPose(i);
+	    }
+
+	    /// <summary>
 	    /// Flux checkpoints capture SD depth full-frame at Gen Art width×height.
 	    /// Multi View Z keeps each preset camera on its column center. Forcing those
 	    /// cameras to 0.5 stacks every angle on the same frame.
@@ -426,8 +540,18 @@ namespace spz {
 		            continue;
 	            }
 	            bool isActive  =  (maxOneActive && atLeastOneWasActive)?  false : vcam.gameObject.activeInHierarchy;
-	            var camGenInfo =  new CameraPovInfo( isActive,  vcam.transform.position,  vcam.transform.rotation, 
-	                                                 vcam.fovMgr._trueCameraFov,  vcam._projectionMat_center );
+	            Vector3 pos = vcam.transform.position;
+	            Quaternion rot = vcam.transform.rotation;
+	            float fov = vcam.fovMgr._trueCameraFov;
+	            Vector2 center = vcam._projectionMat_center;
+	            if (OrbitFreeLook && _orbitPresetHold != null && i < _orbitPresetHold.Count) {
+		            OrbitPoseHold held = _orbitPresetHold[i];
+		            pos = held.pos;
+		            rot = held.rot;
+		            fov = held.fov;
+		            center = held.center;
+	            }
+	            var camGenInfo =  new CameraPovInfo( isActive, pos, rot, fov, center );
 	            infosList.Add(camGenInfo);
 	            atLeastOneWasActive |= isActive;
 	        }
@@ -693,6 +817,7 @@ namespace spz {
 	            return;
 	        }
 	        _camTextures.OnUpdate_SD_ContentDepth_Started(); //clears the depth textures, etc.
+	        ApplyHoldForCapture();
 	        CryptomatteCapture.BeginDepthLoop();
 	        _Act_WillRender_viewCamDepth_ids?.Invoke(true);
 	        try {
@@ -727,6 +852,7 @@ namespace spz {
 	        }
 	        }
 	        } finally {
+	        RestoreLiveAfterCapture();
 	            _Act_WillRender_viewCamDepth_ids?.Invoke(false);
 	            CryptomatteCapture.EndDepthLoop();
 	        }
@@ -787,6 +913,8 @@ namespace spz {
 	        Debug.Assert(dest_2d.dimension==TextureDimension.Tex2D, $"expected a usual 2d texture in {nameof(RenderContentCameras)}");
 
 	        TextureTools_SPZ.ClearRenderTexture(_camTextures._contentCam_RT_ref, Color.black); //MODIF is this needed? We render into dest_2d
+	        ApplyHoldForCapture();
+	        try {
 
 	        if(force_noWireframeMat){  //no need to disable meshes manually. But maybe ensure 'wireframe' isn't used:
 	            Objects_Renderer_MGR.instance?.TemporaryPreventWireframe_onSelected(isPreventWireframe: true);
@@ -803,6 +931,9 @@ namespace spz {
 	            vcam.contentCam.OnUpdateParams();
 	            vcam.contentCam.RenderWhatsVisible( dest_2d, flags, allowMSSA:allowMSSA );
 	            clear = false;
+	        }
+	        } finally {
+		        RestoreLiveAfterCapture();
 	        }
 	    }
 

@@ -191,6 +191,8 @@ namespace spz {
 			if (!_isInitialized) return false;
 			var mgr = UserCameras_MGR.instance;
 			if (mgr == null) return false;
+			if (UserCameras_MGR.OrbitPresetArmed)
+				return mgr.BeginOrbitShotEdit(index);
 			return mgr.TrySetCurrentViewCameraIndex(index);
 		}
 
@@ -466,6 +468,7 @@ namespace spz {
 			// The viewport shows only the current camera, centered, so the user sees one figure.
 			UserCameras_MGR.OrbitPresetArmed = true;
 			UserCameras_MGR.OrbitCaptureHidesExtraViews = true;
+			mgr.RememberOrbitPresetHold();
 			mgr.SyncOrbitCaptureCameraEnabled();
 			CamerasMGR_PinsZone_UI.instance?.SetOrbitPinsHidden(true);
 			UserCameras_MGR._Act_OnFovChanged?.Invoke(sharedFov);
