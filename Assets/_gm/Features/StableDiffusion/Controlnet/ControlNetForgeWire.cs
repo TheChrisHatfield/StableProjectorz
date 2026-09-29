@@ -165,6 +165,8 @@ namespace spz {
 	    }
 
 	    static WireResult WithUnionMode(string module, string unionType, string note){
+	        if (string.IsNullOrEmpty(unionType))
+	            unionType = "Depth";
 	        return new WireResult {
 	            family = WireFamily.UnionMultimode,
 	            module = module,
@@ -178,7 +180,7 @@ namespace spz {
 	    /// Forge Neo <c>convert_control_type</c> matches these as substrings of UNION_CONTROLNET_TYPES keys.
 	    /// </summary>
 	    public static string ToForgeNeoTypeFilter(string unionType){
-	        if (string.IsNullOrEmpty(unionType)) return "All";
+	        if (string.IsNullOrEmpty(unionType)) return "Depth";
 	        switch (unionType) {
 	            case "Depth": return "Depth";
 	            case "Canny":

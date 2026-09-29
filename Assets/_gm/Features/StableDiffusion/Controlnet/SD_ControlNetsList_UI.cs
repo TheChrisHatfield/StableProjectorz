@@ -471,6 +471,34 @@ namespace spz {
 	    }
 
 	    /// <summary>
+	    /// Live unit snapshot for agents (no generate). Includes resolved Forge Neo type_filter.
+	    /// </summary>
+	    public List<Dictionary<string, object>> CollectLiveUnitWirePreview(){
+	        var rows = new List<Dictionary<string, object>>();
+	        if (_controlNet_units == null) return rows;
+	        string ckpt = null;
+	        try { ckpt = SD_InputPanel_UI.instance?.models?.selectedModel_name; } catch { /* */ }
+	        for (int i = 0; i < _controlNet_units.Count; i++){
+	            var u = _controlNet_units[i];
+	            if (u == null) continue;
+	            var wire = u.PeekForgeWireForDiagnostics(ckpt);
+	            string what = u._whatImageToSend.ToString();
+	            rows.Add(new Dictionary<string, object> {
+	                { "unit", i },
+	                { "activated", u.isActivated },
+	                { "model", u.currModelName() ?? "None" },
+	                { "what_to_send", what },
+	                { "family", wire.family.ToString() },
+	                { "module", wire.module ?? "" },
+	                { "type_filter", wire.typeFilter ?? "" },
+	                { "union_control_type", wire.unionControlType ?? "" },
+	                { "would_send", u.isActivated && !u.is_currModel_none },
+	            });
+	        }
+	        return rows;
+	    }
+
+	    /// <summary>
 	    /// When Forge alwayson ControlNet is skipped (Klein / cloud), still record Cryptomatte slot routes.
 	    /// One Cryptomatte tap (any of the 5 slots) fans N camera EXRs into packs 1..6.
 	    /// </summary>

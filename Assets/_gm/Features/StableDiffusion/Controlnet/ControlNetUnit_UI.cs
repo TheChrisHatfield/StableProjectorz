@@ -350,7 +350,7 @@ namespace spz {
 	            checkpointName = sdCkpt,
 	            controlNetModelName = cnModel,
 	            whatToSend = _imgsDisplay != null ? _imgsDisplay._whatImageToSend : WhatImageToSend_CTRLNET.None,
-	            uiPreprocessorModule = _preprocessor.currPreprocessorName(),
+	            uiPreprocessorModule = _preprocessor != null ? _preprocessor.currPreprocessorName() : "None",
 	        };
 	        var wire = ControlNetForgeWire.Resolve(wireReq);
 	        return new ControlNetUnit_NetworkArgs {
@@ -377,7 +377,7 @@ namespace spz {
 	            checkpointName = checkpointName,
 	            controlNetModelName = currModelName(),
 	            whatToSend = _imgsDisplay != null ? _imgsDisplay._whatImageToSend : WhatImageToSend_CTRLNET.None,
-	            uiPreprocessorModule = _preprocessor.currPreprocessorName(),
+	            uiPreprocessorModule = _preprocessor != null ? _preprocessor.currPreprocessorName() : "None",
 	        });
 	    }
 

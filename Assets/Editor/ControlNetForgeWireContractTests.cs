@@ -116,6 +116,32 @@ public sealed class ControlNetForgeWireContractTests {
 	}
 
 	[Test]
+	public void Union_NullMode_DefaultsTypeFilterToDepth(){
+		Assert.That(ControlNetForgeWire.ToForgeNeoTypeFilter(null), Is.EqualTo("Depth"));
+		Assert.That(ControlNetForgeWire.ToForgeNeoTypeFilter(""), Is.EqualTo("Depth"));
+	}
+
+	[Test]
+	public void NetworkArgs_JsonIncludesTypeFilter_OmitsWhenNull(){
+		var with = new ControlNetUnit_NetworkArgs {
+			model = "FLUX.1-dev-ControlNet-Union-Pro",
+			module = "None",
+			type_filter = "Depth",
+			image = "abc",
+		};
+		string json = Newtonsoft.Json.JsonConvert.SerializeObject(with);
+		Assert.That(json, Does.Contain("\"type_filter\":\"Depth\""));
+		var classic = new ControlNetUnit_NetworkArgs {
+			model = "control_v11f1p_sd15_depth",
+			module = "depth_midas",
+			type_filter = null,
+			image = "abc",
+		};
+		string json2 = Newtonsoft.Json.JsonConvert.SerializeObject(classic);
+		Assert.That(json2, Does.Not.Contain("type_filter"));
+	}
+
+	[Test]
 	public void UnitUi_UsesControlNetForgeWire(){
 		string path = Path.Combine(
 			Directory.GetCurrentDirectory(),
@@ -124,5 +150,13 @@ public sealed class ControlNetForgeWireContractTests {
 		Assert.That(src, Does.Contain("ControlNetForgeWire.Resolve"));
 		Assert.That(src, Does.Contain("type_filter = wire.typeFilter"));
 		Assert.That(src, Does.Not.Contain("forceUnionModuleNone"));
+		string list = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "SD_ControlNetsList_UI.cs"));
+		Assert.That(list, Does.Contain("CollectLiveUnitWirePreview"));
+		string agent = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "AgentBridge", "SPZ_Agent_Tools.cs"));
+		Assert.That(agent, Does.Contain("controlnet_units"));
 	}
 }

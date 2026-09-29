@@ -1093,6 +1093,7 @@ namespace spz {
 	            { "positive_prompt", prompts != null ? prompts.positivePrompt : "" },
 	            { "negative_prompt", prompts != null ? prompts.negativePrompt : "" },
 	            { "controlnet_models", cnModels },
+	            { "controlnet_units", cnList != null ? cnList.CollectLiveUnitWirePreview() : new List<Dictionary<string, object>>() },
 	            { "can_gen_art", canArt },
 	            { "can_gen_bg", canBg },
 	            { "klein_checkpoint", SD_OptionsPacket.CheckpointNeedsKleinModules(ckpt) },
