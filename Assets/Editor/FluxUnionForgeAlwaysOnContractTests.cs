@@ -96,8 +96,10 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		Assert.That(loader, Does.Contain("vae.encode"));
 		Assert.That(loader, Does.Contain("instantx_mode_from_sdxl_union"));
 		string nn = Read("sd-webui-forge-neo", "backend", "nn", "flux_controlnet.py");
-		Assert.That(nn, Does.Contain("InstantX Flux Union-Pro uses depth=2"));
-		Assert.That(nn, Does.Contain("if num_modes >= 7 and control_type == 1:"));
+		Assert.That(nn, Does.Contain("SDXL_UNION_TO_INSTANTX_FLUX"));
+		Assert.That(nn, Does.Contain("1: 2"));
+		Assert.That(nn, Does.Contain("3: 0"));
+		Assert.That(nn, Does.Contain("control_type is not None and control_type != []"));
 		Assert.That(nn, Does.Contain("flux_cn_compute_dtype"));
 		Assert.That(loader, Does.Contain("flux_cn_compute_dtype"));
 		Assert.That(loader, Does.Contain("guidance.to(dtype=dtype)"));

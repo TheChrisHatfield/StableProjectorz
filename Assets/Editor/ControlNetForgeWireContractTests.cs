@@ -63,6 +63,13 @@ public sealed class ControlNetForgeWireContractTests {
 	}
 
 	[Test]
+	public void UnionTypeFilter_MatchesNeoConvertControlTypeSubstrings(){
+		Assert.That(ControlNetForgeWire.ToForgeNeoTypeFilter("Canny"), Is.EqualTo("Canny"));
+		Assert.That(ControlNetForgeWire.ToForgeNeoTypeFilter("OpenPose"), Is.EqualTo("OpenPose"));
+		Assert.That(ControlNetForgeWire.ToForgeNeoTypeFilter("Scribble"), Is.EqualTo("SoftEdge"));
+	}
+
+	[Test]
 	public void SdxlUnion_ViewportDepth_SetsUnionControlType(){
 		Assert.That(ControlNetForgeWire.ControlNetModelLooksSdxlUnion(
 			"controlnet_sdxl_union_promax"), Is.True);
