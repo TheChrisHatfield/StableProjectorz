@@ -178,9 +178,14 @@ namespace spz {
 	        if (workflow == null) return false;
 	        bool is_img2img = workflow.isMode_using_img2img();
 	        var workflowOptions = SD_WorkflowOptionsRibbon_UI.instance;
-	        // Ignore means GetArgs skips depth/normals — do not require a phantom inactive unit's model.
-	        if (is_img2img && workflowOptions != null && workflowOptions.ignoreDepthOrNormals)
-	            return true;
+	        // Ignore Depth skips classic SD depth/normals in GetArgs. FLUX.1 still sends Union/dedicated
+	        // depth alwayson — do not treat img2img ignore as "CN optional" or Gen Art clicks then fail-closes.
+	        if (is_img2img && workflowOptions != null && workflowOptions.ignoreDepthOrNormals){
+	            string sdCkpt = null;
+	            try { sdCkpt = SD_InputPanel_UI.instance?.models?.selectedModel_name; } catch { /* */ }
+	            if (!SD_OptionsPacket.CheckpointLooksFlux1(sdCkpt))
+	                return true;
+	        }
 
 	        // Valid model must be on an *active* depth/normals unit (same unit GetArgs will send).
 	        // onlyActive:false previously let inactive Fun-Union satisfy the gate while the active

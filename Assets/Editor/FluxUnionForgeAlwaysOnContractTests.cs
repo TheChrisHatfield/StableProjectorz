@@ -47,7 +47,8 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		string unit = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_UI.cs");
 		Assert.That(unit, Does.Contain("type_filter = wire.typeFilter"));
 		Assert.That(unit, Does.Contain("enabled = true,"));
-		Assert.That(unit, Does.Contain("keepFlux1UnionDepth"));
+		Assert.That(unit, Does.Contain("keepFlux1DepthControl"));
+		Assert.That(unit, Does.Contain("ControlNetModelLooksFluxDedicated"));
 		Assert.That(unit, Does.Contain("ignoreDepthOrNormals"));
 	}
 
@@ -71,6 +72,7 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		string gate = hub.Substring(gateAt, gateEnd - gateAt);
 		Assert.That(gate, Does.Not.Contain("TryEnsureFlux1UnionDepthUnitArmed"));
 		Assert.That(gate, Does.Not.Contain("TryHealFamilyMismatchedModels"));
+		Assert.That(gate, Does.Contain("CheckpointLooksFlux1"));
 	}
 
 	[Test]
