@@ -25,6 +25,7 @@ namespace spz {
 	    static string[] _dirCacheFullPaths;
 
 	    static int _modelListSig;
+	    static bool _modelListCacheValid;
 	    static bool _modelListHasFlux1Candidate;
 
 	    /// <summary>EditMode: inject keys as if the named weight were on disk (Krea, etc.).</summary>
@@ -36,7 +37,7 @@ namespace spz {
 	        string stem = Path.GetFileNameWithoutExtension(id);
 	        if (!string.IsNullOrEmpty(stem))
 	            _testOverrides[stem] = arch;
-	        _modelListSig = 0;
+	        _modelListCacheValid = false;
 	    }
 
 	    public static void ClearTestKeys(){
@@ -46,6 +47,7 @@ namespace spz {
 	        _dirCacheNames = null;
 	        _dirCacheFullPaths = null;
 	        _modelListSig = 0;
+	        _modelListCacheValid = false;
 	        _modelListHasFlux1Candidate = false;
 	    }
 
@@ -101,9 +103,10 @@ namespace spz {
 	                }
 	            }
 	        }
-	        if (sig == _modelListSig && _modelListSig != 0)
+	        if (_modelListCacheValid && sig == _modelListSig)
 	            return _modelListHasFlux1Candidate;
-	        _modelListSig = sig == 0 ? 1 : sig;
+	        _modelListCacheValid = true;
+	        _modelListSig = sig;
 	        bool found = false;
 	        if (modelList != null){
 	            for (int i = 0; i < modelList.Length; i++){
