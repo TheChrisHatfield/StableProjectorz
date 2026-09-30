@@ -107,11 +107,11 @@ namespace spz {
 	            if (u == null || u.is_currModel_none) continue;
 	            if (!IsUnitModelValidForActiveCheckpoint(u)) continue;
 	            string n = u.currModelName();
-	            if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(n)
-	                || ControlNetForgeWire.ControlNetModelLooksFluxDedicated(n))
+	            if (ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate(n))
 	                return true;
 	        }
-	        return false;
+	        return ControlNetArchitectureRouter.ModelListHasFlux1AlwaysOnCandidate(
+	            _models != null ? _models.model_list : null);
 	    }
 
 	    /// <summary>
@@ -427,7 +427,8 @@ namespace spz {
 	            bool wasDepth = modelName.IndexOf("depth", StringComparison.OrdinalIgnoreCase) >= 0;
 	            bool wasNorms = modelName.IndexOf("norm", StringComparison.OrdinalIgnoreCase) >= 0;
 	            bool wasFlux2 = ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(modelName);
-	            bool wasFlux1Union = ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(modelName);
+	            bool wasFlux1Union = ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(modelName)
+	                || ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate(modelName);
 	            if (!wasDepth && !wasNorms && !wasFlux2 && !wasFlux1Union) continue;
 	            // Keep explicit None — refreshes must not re-force Fun-Union and block disable.
 	            if (u.is_currModel_none) continue;
@@ -459,20 +460,10 @@ namespace spz {
 	        for (int i = 0; i < _controlNet_units.Count; i++){
 	            var u = _controlNet_units[i];
 	            if (u == null || u.is_currModel_none) continue;
-	            if (!ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(u.currModelName()))
+	            if (!ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate(u.currModelName()))
 	                continue;
 	            pick = u;
 	            break;
-	        }
-	        if (pick == null) {
-	            for (int i = 0; i < _controlNet_units.Count; i++){
-	                var u = _controlNet_units[i];
-	                if (u == null || u.is_currModel_none) continue;
-	                if (!ControlNetForgeWire.ControlNetModelLooksFluxDedicated(u.currModelName()))
-	                    continue;
-	                pick = u;
-	                break;
-	            }
 	        }
 	        if (pick == null) {
 	            string[] models = _models != null ? _models.model_list : null;
@@ -485,7 +476,7 @@ namespace spz {
 	        if (!pick.isActivated && !pick.TrySetActivated(true))
 	            return 0;
 	        string cnName = pick.currModelName() ?? "";
-	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(cnName)
+	        if (ControlNetArchitectureRouter.ShouldAutoArmDepth(cnName, sdCkpt)
 	            || cnName.ToLowerInvariant().Contains("depth"))
 	            pick.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false);
 	        return pick.isActivated ? 1 : 0;

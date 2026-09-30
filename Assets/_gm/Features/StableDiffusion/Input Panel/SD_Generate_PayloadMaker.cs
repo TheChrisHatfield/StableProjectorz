@@ -53,6 +53,7 @@ namespace spz {
 
 	            alwayson_scripts = new Dictionary<string,AlwaysOn_Value>(),
 	        };
+	        ApplyFlux1ForgeSamplingGuards(payload_, isMakingBackgrounds);
 
 	        // Projection bake needs a screen mask; unconstrained txt2img uses solid white (full plate).
 	        // Klein Gen Art stays txt2img (RefControl order) but every Inpaint workflow mode must keep the
@@ -122,8 +123,32 @@ namespace spz {
 	        }
 	    }
 
+	    void ApplyFlux1ForgeSamplingGuards(SD_txt2img_payload payload, bool isMakingBackgrounds){
+	        if (payload == null || isMakingBackgrounds) return;
+	        string ckpt = SD_InputPanel_UI.instance?.models?.selectedModel_name;
+	        int steps = payload.steps;
+	        float cfg = payload.cfg_scale;
+	        if (!SD_OptionsPacket.TryClampFlux1ForgeSampling(ckpt, ref steps, ref cfg)) return;
+	        payload.steps = steps;
+	        payload.cfg_scale = cfg;
+	        Viewport_StatusText.instance?.ShowStatusText(
+	            $"FLUX.1 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored).",
+	            false, 5f, false);
+	    }
 
-    
+	    void ApplyFlux1ForgeSamplingGuards(SD_img2img_payload payload, bool isMakingBackgrounds){
+	        if (payload == null || isMakingBackgrounds) return;
+	        string ckpt = SD_InputPanel_UI.instance?.models?.selectedModel_name;
+	        int steps = payload.steps;
+	        float cfg = payload.cfg_scale;
+	        if (!SD_OptionsPacket.TryClampFlux1ForgeSampling(ckpt, ref steps, ref cfg)) return;
+	        payload.steps = steps;
+	        payload.cfg_scale = cfg;
+	        Viewport_StatusText.instance?.ShowStatusText(
+	            $"FLUX.1 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored).",
+	            false, 5f, false);
+	    }
+
 	    /// <summary>Same payload path for traditional (single buffer) and layer system: prompt from UI, init = what's visible (composite), mask from same, denoising = redo slider. SD receives all of this and runs the full diffusion so the model generalizes from the prompt and init, not just copying the init.</summary>
 	    public void Create_img2img_payload( bool isMakingBackgrounds,  out SD_img2img_payload payload_, 
 	                                        out SD_GenRequestArgs_byproducts intermediates_ ){
@@ -297,14 +322,18 @@ namespace spz {
 
 	            inpainting_fill = (int)inpaint_fill,
 	        };
+	        ApplyFlux1ForgeSamplingGuards(payload_, isMakingBackgrounds);
 
 	        // Avoid softInpaint if rendering 'EntireShape' (when we have background active).
 	        // We will use LatentNothing, and soft inpaint doesn't work with it.
 	        // For more info - see comment inside img2img_GetTextures_andFill().
 	        // Klein/Neo: Soft Inpainting scripts often stall or inflate ETA — skip on Flux.2 Klein.
 	        // Cloud Inference (fal/Demo): Soft Inpaint is not translated — skip so fal does not 501 Gen Art.
+	        string fluxCkptForSoft = input.models != null ? input.models.selectedModel_name : null;
+	        bool skipSoftInpaintFlux1 = SD_OptionsPacket.CheckpointLooksFlux1(fluxCkptForSoft);
 	        SoftInpaintingArgs softInpaint_args =  WorkflowRibbon_UI.instance != null && WorkflowRibbon_UI.instance.is_allow_SoftInpaint()
 	            && !StableDiffusion_Hub.IsActiveCheckpointKlein()
+	            && !skipSoftInpaintFlux1
 	            && !Connection_MGR.is_cloud_inference
 	            && !isMakingBackgrounds
 	            && inpaint_fill != InpaintingFill.LatentNothing
@@ -325,6 +354,12 @@ namespace spz {
 	                   && Viewport_StatusText.instance != null){
 	            Viewport_StatusText.instance.ShowStatusText(
 	                "Soft Inpaint skipped on Flux.2 Klein (Neo compatibility).", false, 3f, false);
+	        } else if (skipSoftInpaintFlux1
+	                   && SD_WorkflowOptionsRibbon_UI.instance != null
+	                   && SD_WorkflowOptionsRibbon_UI.instance.isSoftInpaint
+	                   && Viewport_StatusText.instance != null){
+	            Viewport_StatusText.instance.ShowStatusText(
+	                "Soft Inpaint skipped on FLUX.1 (Union-Pro depth is txt2img).", false, 3f, false);
 	        }
 	        bool kleinGenArt = !isMakingBackgrounds && StableDiffusion_Hub.IsActiveCheckpointKlein();
 	        ControlNetForgeTrace.BeginRequest();

@@ -51,6 +51,38 @@ namespace spz {
 	        return n.Contains("flux.1") || n.Contains("flux1") || n.Contains("flux-1");
 	    }
 
+	    /// <summary>Distilled FLUX.1 schnell — Forge sampling must stay CFG 1 / few steps.</summary>
+	    public static bool CheckpointLooksFlux1Schnell(string checkpointName){
+	        if (!CheckpointLooksFlux1(checkpointName)) return false;
+	        return checkpointName.ToLowerInvariant().Contains("schnell");
+	    }
+
+	    /// <summary>
+	    /// InstantX Union-Pro + leftover SD1.5 sliders (CFG 7.5 / 30 steps) reconstructs the clay
+	    /// ContentCam instead of painting from the prompt. Schnell: CFG 1, steps 1–8. Dev: cap CFG if ≥5.
+	    /// </summary>
+	    public static bool TryClampFlux1ForgeSampling(string checkpointName, ref int steps, ref float cfgScale){
+	        if (!CheckpointLooksFlux1(checkpointName)) return false;
+	        bool changed = false;
+	        if (CheckpointLooksFlux1Schnell(checkpointName)){
+	            int clampedSteps = Mathf.Clamp(steps, 1, 8);
+	            if (clampedSteps != steps){
+	                steps = clampedSteps;
+	                changed = true;
+	            }
+	            if (Mathf.Abs(cfgScale - 1f) > 0.01f){
+	                cfgScale = 1f;
+	                changed = true;
+	            }
+	            return changed;
+	        }
+	        if (cfgScale >= 5f){
+	            cfgScale = 3.5f;
+	            changed = true;
+	        }
+	        return changed;
+	    }
+
 	    /// <summary>
 	    /// True Forge Neo <c>set_config</c> KeyErrors on unknown option keys.
 	    /// Only emit keys SPZ intentionally manages (forge-neo-swap).

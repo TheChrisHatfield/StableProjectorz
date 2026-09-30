@@ -235,7 +235,15 @@ namespace spz {
 	        // CustomFile/ContentCam belong in ImageStitch style (image1), never as img2img init.
 	        // Gen BG keeps normal img2img routing (no structure RefControl contract).
 	        bool kleinGenArt = !isMakingBackgrounds && IsActiveCheckpointKlein();
-	        if (kleinGenArt)
+	        // FLUX.1 Union-Pro Gen Art must stay txt2img + baked Depth alwayson.
+	        // Inpaint Color/No Color + Original fill sends ContentCam clay as init_images; InstantX
+	        // then reconstructs that orange silhouette instead of painting from the prompt.
+	        string fluxCkpt = null;
+	        try { fluxCkpt = SD_InputPanel_UI.instance?.models?.selectedModel_name; } catch { /* */ }
+	        bool flux1GenArt = !isMakingBackgrounds
+	            && !kleinGenArt
+	            && SD_OptionsPacket.CheckpointLooksFlux1(fluxCkpt);
+	        if (kleinGenArt || flux1GenArt)
 	            do_img2Img = false;
 
 	        if(do_img2Img){

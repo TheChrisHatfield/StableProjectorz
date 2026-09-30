@@ -50,7 +50,7 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		Assert.That(unit, Does.Contain("enabled = true,"));
 		Assert.That(unit, Does.Contain("keepFlux1DepthControl"));
 		Assert.That(unit, Does.Contain("low_vram = _lowVRAM_toggle.isOn || keepFlux1DepthControl"));
-		Assert.That(unit, Does.Contain("ControlNetModelLooksFluxDedicated"));
+		Assert.That(unit, Does.Contain("IsFlux1AlwaysOnCandidate(cnModel)"));
 		Assert.That(unit, Does.Contain("ignoreDepthOrNormals"));
 	}
 
@@ -58,7 +58,8 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 	public void Flux1_ArmUnionDepthOnGenerate_NotPerFrameGate() {
 		string list = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "SD_ControlNetsList_UI.cs");
 		Assert.That(list, Does.Contain("TryEnsureFlux1UnionDepthUnitArmed"));
-		Assert.That(list, Does.Contain("ControlNetModelLooksFluxDedicated"));
+		Assert.That(list, Does.Contain("ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate"));
+		Assert.That(list, Does.Contain("FindPreferredFlux1UnionModelIndex"));
 		Assert.That(list, Does.Contain("TryHealFamilyMismatchedModels();"));
 		int heal = list.IndexOf("TryHealFamilyMismatchedModels();");
 		int arm = list.IndexOf("TryEnsureFlux1UnionDepthUnitArmed();");
@@ -101,6 +102,34 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		string payload = Read("Assets", "_gm", "Features", "StableDiffusion", "Serialization", "SD_JSON_Payloads.cs");
 		Assert.That(payload, Does.Contain("forgeControlNetAttachFailed"));
 		Assert.That(payload, Does.Contain("public string error;"));
+	}
+
+	[Test]
+	public void Flux1_GenArtStaysTxt2img_NotClayImg2Img() {
+		string hub = Read("Assets", "_gm", "Features", "StableDiffusion", "StableDiffusion_Hub.cs");
+		Assert.That(hub, Does.Contain("bool flux1GenArt = !isMakingBackgrounds"));
+		Assert.That(hub, Does.Contain("if (kleinGenArt || flux1GenArt)"));
+		Assert.That(hub, Does.Contain("do_img2Img = false"));
+		Assert.That(hub, Does.Contain("ContentCam clay as init_images"));
+		string maker = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Generate_PayloadMaker.cs");
+		Assert.That(maker, Does.Contain("ApplyFlux1ForgeSamplingGuards"));
+		Assert.That(maker, Does.Contain("TryClampFlux1ForgeSampling"));
+		Assert.That(maker, Does.Contain("skipSoftInpaintFlux1"));
+		string opts = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Options_Fetcher.cs");
+		Assert.That(opts, Does.Contain("CheckpointLooksFlux1Schnell"));
+		int steps = 30;
+		float cfg = 7.5f;
+		Assert.That(SD_OptionsPacket.TryClampFlux1ForgeSampling("flux1-schnell-fp8.safetensors", ref steps, ref cfg), Is.True);
+		Assert.That(steps, Is.EqualTo(8));
+		Assert.That(cfg, Is.EqualTo(1f));
+		int devSteps = 20;
+		float devCfg = 7.5f;
+		Assert.That(SD_OptionsPacket.TryClampFlux1ForgeSampling("flux1-dev-fp8.safetensors", ref devSteps, ref devCfg), Is.True);
+		Assert.That(devSteps, Is.EqualTo(20));
+		Assert.That(devCfg, Is.EqualTo(3.5f));
+		int okSteps = 20;
+		float okCfg = 3.5f;
+		Assert.That(SD_OptionsPacket.TryClampFlux1ForgeSampling("flux1-dev-fp8.safetensors", ref okSteps, ref okCfg), Is.False);
 	}
 
 	[Test]

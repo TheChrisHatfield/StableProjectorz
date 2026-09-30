@@ -282,27 +282,14 @@ namespace spz {
 
 	    /// <summary>Prefer FLUX.1 Union-Pro (Forge alwayson depth), else any Flux.1 union name.</summary>
 	    public static int FindPreferredFlux1UnionModelIndex(string[] choices){
-	        if (choices == null || choices.Length == 0) return -1;
-	        int any = -1, bestPro = -1;
-	        for (int i = 0; i < choices.Length; i++){
-	            if (!ControlNetModelLooksFlux1Union(choices[i])) continue;
-	            if (any < 0) any = i;
-	            string n = (choices[i] ?? "").ToLowerInvariant();
-	            if (n.Contains("union-pro") || n.Contains("union_pro")){
-	                bestPro = i;
-	                break;
-	            }
-	        }
-	        return bestPro >= 0 ? bestPro : any;
+	        return ControlNetArchitectureRouter.FindPreferredFlux1Index(choices);
 	    }
 
 	    void MaybeArmDepthSendForFluxUnionPick(string pickName){
 	        if (_myUnit == null || string.IsNullOrEmpty(pickName)) return;
 	        string sd = null;
 	        try { sd = SD_InputPanel_UI.instance?.models?.selectedModel_name; } catch { /* */ }
-	        bool flux2 = ControlNetModelLooksFlux2(pickName) && SD_OptionsPacket.CheckpointLooksFlux2Dev(sd);
-	        bool flux1 = ControlNetModelLooksFlux1Union(pickName) && SD_OptionsPacket.CheckpointLooksFlux1(sd);
-	        if (!flux2 && !flux1) return;
+	        if (!ControlNetArchitectureRouter.ShouldAutoArmDepth(pickName, sd)) return;
 	        _myUnit.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false);
 	        TrySelectPreprocessorByName("None", out _, out _);
 	    }
@@ -360,21 +347,7 @@ namespace spz {
 
 	    /// <summary>True when CN weight family does not match active SD checkpoint (Neo crashes: y is None).</summary>
 	    public static bool IsControlNetCheckpointFamilyMismatch(string cnModelName, string checkpointName){
-	        if (string.IsNullOrEmpty(cnModelName) || cnModelName.Equals("None", StringComparison.OrdinalIgnoreCase))
-	            return false;
-	        if (string.IsNullOrEmpty(checkpointName)) return false;
-	        // Flux.2 Klein-4B: no alwayson ControlNet (Fun-Union ineffective). Structure via ImageStitch.
-	        if (SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName))
-	            return true;
-	        // Fun-Union / Flux2 CN pairs with FLUX.2-dev on Forge Neo.
-	        if (ControlNetModelLooksFlux2(cnModelName))
-	            return !SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName);
-	        if (ControlNetModelLooksFlux1Union(cnModelName))
-	            return !SD_OptionsPacket.CheckpointLooksFlux1(checkpointName);
-	        // FLUX.2-dev does not accept SD1.5/XL CN (both look "non-XL" under CheckpointLooksXl).
-	        if (SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName))
-	            return true;
-	        return ControlNetModelLooksXl(cnModelName) != CheckpointLooksXl(checkpointName);
+	        return ControlNetArchitectureRouter.IsFamilyMismatch(cnModelName, checkpointName);
 	    }
 
 

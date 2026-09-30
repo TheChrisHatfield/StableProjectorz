@@ -1,0 +1,292 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+
+namespace spz {
+
+	/// <summary>
+	/// Resolves a ControlNet dropdown name to a Forge family by sampling the file header
+	/// (same properties Forge uses). Filename heuristics are fallback only.
+	/// </summary>
+	public static class ControlNetArchitectureRouter {
+	    struct CacheEntry {
+	        public long writeTicks;
+	        public ControlNetArchitecture arch;
+	    }
+
+	    static readonly Dictionary<string, CacheEntry> _pathCache =
+	        new Dictionary<string, CacheEntry>(StringComparer.OrdinalIgnoreCase);
+	    static readonly Dictionary<string, ControlNetArchitecture> _testOverrides =
+	        new Dictionary<string, ControlNetArchitecture>(StringComparer.OrdinalIgnoreCase);
+
+	    static string _dirCacheFolder;
+	    static long _dirCacheTicks;
+	    static string[] _dirCacheNames;
+	    static string[] _dirCacheFullPaths;
+
+	    static int _modelListSig;
+	    static bool _modelListHasFlux1Candidate;
+
+	    /// <summary>EditMode: inject keys as if the named weight were on disk (Krea, etc.).</summary>
+	    public static void SetTestKeys(string modelListName, IReadOnlyList<string> keys){
+	        string id = NormalizeModelListName(modelListName);
+	        if (string.IsNullOrEmpty(id)) return;
+	        var arch = ControlNetArchitecture.ClassifyFromKeys(keys);
+	        _testOverrides[id] = arch;
+	        string stem = Path.GetFileNameWithoutExtension(id);
+	        if (!string.IsNullOrEmpty(stem))
+	            _testOverrides[stem] = arch;
+	        _modelListSig = 0;
+	    }
+
+	    public static void ClearTestKeys(){
+	        _testOverrides.Clear();
+	        _pathCache.Clear();
+	        _dirCacheFolder = null;
+	        _dirCacheNames = null;
+	        _dirCacheFullPaths = null;
+	        _modelListSig = 0;
+	        _modelListHasFlux1Candidate = false;
+	    }
+
+	    static bool TryGetOverride(string normalizedId, out ControlNetArchitecture arch){
+	        arch = default;
+	        if (string.IsNullOrEmpty(normalizedId)) return false;
+	        if (_testOverrides.TryGetValue(normalizedId, out arch)) return true;
+	        string stem = Path.GetFileNameWithoutExtension(normalizedId);
+	        if (!string.IsNullOrEmpty(stem) && _testOverrides.TryGetValue(stem, out arch))
+	            return true;
+	        return false;
+	    }
+
+	    public static ControlNetArchitecture Classify(string modelListName){
+	        if (string.IsNullOrEmpty(modelListName)
+	            || modelListName.Equals("None", StringComparison.OrdinalIgnoreCase))
+	            return new ControlNetArchitecture(ControlNetArchitecture.Kind.Unknown, "none");
+
+	        string id = NormalizeModelListName(modelListName);
+	        if (TryGetOverride(id, out var testArch))
+	            return testArch;
+
+	        if (TryFindLocalFile(modelListName, out string path)
+	            && TryClassifyFile(path, out var fromFile)
+	            && fromFile.kind != ControlNetArchitecture.Kind.Unknown)
+	            return fromFile;
+
+	        return GuessFromFileName(modelListName);
+	    }
+
+	    public static ControlNetForgeWire.WireFamily WireFamilyFor(
+	        string checkpointName, string controlNetModelName){
+	        if (SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName))
+	            return ControlNetForgeWire.WireFamily.SkippedOtherPath;
+	        var arch = Classify(controlNetModelName);
+	        if (arch.kind != ControlNetArchitecture.Kind.Unknown)
+	            return arch.ToWireFamily();
+	        return GuessWireFamilyFromFileName(controlNetModelName);
+	    }
+
+	    /// <summary>
+	    /// True if Forge's model_list contains a FLUX.1 InstantX/union candidate.
+	    /// Cached on list identity so Gen Art <c>isCanGenerate</c> does not re-sniff headers every frame.
+	    /// </summary>
+	    public static bool ModelListHasFlux1AlwaysOnCandidate(string[] modelList){
+	        int sig = 0;
+	        if (modelList != null){
+	            unchecked {
+	                sig = 17;
+	                for (int i = 0; i < modelList.Length; i++){
+	                    string n = modelList[i] ?? "";
+	                    sig = sig * 31 + StringComparer.OrdinalIgnoreCase.GetHashCode(n);
+	                }
+	            }
+	        }
+	        if (sig == _modelListSig && _modelListSig != 0)
+	            return _modelListHasFlux1Candidate;
+	        _modelListSig = sig == 0 ? 1 : sig;
+	        bool found = false;
+	        if (modelList != null){
+	            for (int i = 0; i < modelList.Length; i++){
+	                if (IsFlux1AlwaysOnCandidate(modelList[i])){
+	                    found = true;
+	                    break;
+	                }
+	            }
+	        }
+	        _modelListHasFlux1Candidate = found;
+	        return found;
+	    }
+	    public static bool IsFlux1AlwaysOnCandidate(string modelListName){
+	        if (string.IsNullOrEmpty(modelListName)
+	            || modelListName.Equals("None", StringComparison.OrdinalIgnoreCase))
+	            return false;
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(modelListName))
+	            return false;
+	        var arch = Classify(modelListName);
+	        if (arch.IsInstantXFlux) return true;
+	        return ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(modelListName)
+	               || ControlNetForgeWire.ControlNetModelLooksFluxDedicated(modelListName);
+	    }
+
+	    public static bool ShouldAutoArmDepth(string modelListName, string checkpointName){
+	        if (SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName))
+	            return false;
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(modelListName)
+	            && SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName))
+	            return true;
+	        if (SD_OptionsPacket.CheckpointLooksFlux1(checkpointName)
+	            && IsFlux1AlwaysOnCandidate(modelListName))
+	            return true;
+	        var arch = Classify(modelListName);
+	        return arch.IsUnionMultimode && SD_OptionsPacket.CheckpointLooksFlux1(checkpointName);
+	    }
+
+	    public static bool IsFamilyMismatch(string controlNetModelName, string checkpointName){
+	        if (string.IsNullOrEmpty(controlNetModelName)
+	            || controlNetModelName.Equals("None", StringComparison.OrdinalIgnoreCase))
+	            return false;
+	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	        if (SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName))
+	            return true;
+
+	        var arch = Classify(controlNetModelName);
+	        if (arch.IsInstantXFlux)
+	            return !SD_OptionsPacket.CheckpointLooksFlux1(checkpointName);
+
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(controlNetModelName))
+	            return !SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName);
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(controlNetModelName))
+	            return !SD_OptionsPacket.CheckpointLooksFlux1(checkpointName);
+	        if (SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName))
+	            return true;
+	        if (SD_OptionsPacket.CheckpointLooksFlux1(checkpointName) && arch.kind == ControlNetArchitecture.Kind.ClassicCldm)
+	            return true;
+	        return ControlNetUnit_Dropdowns.ControlNetModelLooksXl(controlNetModelName)
+	               != ControlNetUnit_Dropdowns.CheckpointLooksXl(checkpointName);
+	    }
+
+	    public static int FindPreferredFlux1Index(string[] choices){
+	        if (choices == null || choices.Length == 0) return -1;
+	        int bestUnion = -1, bestInstantX = -1, nameUnion = -1, nameDedicated = -1;
+	        for (int i = 0; i < choices.Length; i++){
+	            string c = choices[i];
+	            if (string.IsNullOrEmpty(c) || c.Equals("None", StringComparison.OrdinalIgnoreCase))
+	                continue;
+	            var arch = Classify(c);
+	            if (arch.kind == ControlNetArchitecture.Kind.InstantXFluxUnion && bestUnion < 0)
+	                bestUnion = i;
+	            if (arch.IsInstantXFlux && bestInstantX < 0)
+	                bestInstantX = i;
+	            if (nameUnion < 0 && ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(c))
+	                nameUnion = i;
+	            if (nameDedicated < 0 && ControlNetForgeWire.ControlNetModelLooksFluxDedicated(c))
+	                nameDedicated = i;
+	        }
+	        if (bestUnion >= 0) return bestUnion;
+	        if (bestInstantX >= 0) return bestInstantX;
+	        if (nameUnion >= 0) return nameUnion;
+	        return nameDedicated;
+	    }
+
+	    public static string NormalizeModelListName(string modelListName){
+	        if (string.IsNullOrEmpty(modelListName)) return "";
+	        string n = modelListName.Trim();
+	        int bracket = n.LastIndexOf('[');
+	        if (bracket > 0) n = n.Substring(0, bracket).TrimEnd();
+	        return n;
+	    }
+
+	    static ControlNetArchitecture GuessFromFileName(string modelListName){
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(modelListName))
+	            return new ControlNetArchitecture(ControlNetArchitecture.Kind.Unknown, "filename_flux2");
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(modelListName)
+	            || ControlNetForgeWire.ControlNetModelLooksSdxlUnion(modelListName))
+	            return new ControlNetArchitecture(ControlNetArchitecture.Kind.DiffusersUnion, "filename_union");
+	        if (ControlNetForgeWire.ControlNetModelLooksFluxDedicated(modelListName))
+	            return new ControlNetArchitecture(ControlNetArchitecture.Kind.InstantXFluxDedicated, "filename_flux_dedicated");
+	        return new ControlNetArchitecture(ControlNetArchitecture.Kind.Unknown, "filename_unknown");
+	    }
+
+	    static ControlNetForgeWire.WireFamily GuessWireFamilyFromFileName(string controlNetModelName){
+	        string cn = controlNetModelName ?? "";
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(cn)
+	            || ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(cn)
+	            || ControlNetForgeWire.ControlNetModelLooksSdxlUnion(cn))
+	            return ControlNetForgeWire.WireFamily.UnionMultimode;
+	        if (ControlNetForgeWire.ControlNetModelLooksFluxDedicated(cn))
+	            return ControlNetForgeWire.WireFamily.FluxDedicated;
+	        return ControlNetForgeWire.WireFamily.ClassicSd15OrXl;
+	    }
+
+	    static bool TryClassifyFile(string absolutePath, out ControlNetArchitecture arch){
+	        arch = default;
+	        try {
+	            long ticks = File.GetLastWriteTimeUtc(absolutePath).Ticks;
+	            if (_pathCache.TryGetValue(absolutePath, out var cached) && cached.writeTicks == ticks){
+	                arch = cached.arch;
+	                return arch.kind != ControlNetArchitecture.Kind.Unknown
+	                       || cached.arch.detectNote == "unrecognized_keys";
+	            }
+	            if (!string.Equals(Path.GetExtension(absolutePath), ".safetensors",
+	                    StringComparison.OrdinalIgnoreCase)){
+	                return false;
+	            }
+	            if (!ControlNetSafetensorsHeader.TryReadTensorNames(absolutePath, out var names, out _))
+	                return false;
+	            arch = ControlNetArchitecture.ClassifyFromKeys(names);
+	            _pathCache[absolutePath] = new CacheEntry { writeTicks = ticks, arch = arch };
+	            return true;
+	        } catch {
+	            return false;
+	        }
+	    }
+
+	    static bool TryFindLocalFile(string modelListName, out string absolutePath){
+	        absolutePath = "";
+	        if (!SD_SysInfo_MGR.TryResolveControlNetModelsDir(
+	                "/models/ControlNet/",
+	                "/extensions/sd-webui-controlnet/models/",
+	                out string dir, out _))
+	            return false;
+	        string folder = dir.Replace('/', Path.DirectorySeparatorChar).TrimEnd('\\', '/');
+	        if (!Directory.Exists(folder)) return false;
+
+	        string want = Path.GetFileName(NormalizeModelListName(modelListName));
+	        if (string.IsNullOrEmpty(want)) return false;
+	        string wantNoExt = Path.GetFileNameWithoutExtension(want);
+
+	        try {
+	            EnsureDirCache(folder);
+	            if (_dirCacheNames == null) return false;
+	            for (int i = 0; i < _dirCacheNames.Length; i++){
+	                string fn = _dirCacheNames[i];
+	                string stem = Path.GetFileNameWithoutExtension(fn);
+	                if (string.Equals(fn, want, StringComparison.OrdinalIgnoreCase)
+	                    || string.Equals(stem, wantNoExt, StringComparison.OrdinalIgnoreCase)
+	                    || string.Equals(stem, want, StringComparison.OrdinalIgnoreCase)){
+	                    absolutePath = _dirCacheFullPaths[i];
+	                    return true;
+	                }
+	            }
+	        } catch {
+	            return false;
+	        }
+	        return false;
+	    }
+
+	    static void EnsureDirCache(string folder){
+	        long ticks = Directory.GetLastWriteTimeUtc(folder).Ticks;
+	        if (_dirCacheFolder == folder && _dirCacheTicks == ticks && _dirCacheNames != null)
+	            return;
+	        string[] files = Directory.GetFiles(folder);
+	        _dirCacheFolder = folder;
+	        _dirCacheTicks = ticks;
+	        _dirCacheNames = new string[files.Length];
+	        _dirCacheFullPaths = new string[files.Length];
+	        for (int i = 0; i < files.Length; i++){
+	            _dirCacheFullPaths[i] = files[i];
+	            _dirCacheNames[i] = Path.GetFileName(files[i]);
+	        }
+	    }
+	}
+}

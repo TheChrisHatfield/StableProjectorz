@@ -288,8 +288,7 @@ namespace spz {
 	        // FLUX.1 Union-Pro Gen Art is depth-conditioned; the SD "ignore depth" toggle must not
 	        // drop the alwayson unit (that is unconstrained Flux / fail-closed, depending on txt vs img2img).
 	        bool keepFlux1DepthControl = SD_OptionsPacket.CheckpointLooksFlux1(sdCkpt)
-	            && (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(cnModel)
-	                || ControlNetForgeWire.ControlNetModelLooksFluxDedicated(cnModel));
+	            && ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate(cnModel);
 	        if (!keepFlux1DepthControl){
 	            if(isForDepth() && ignoreDepthOrNorms){ return null; }
 	            if(isForNormals() && ignoreDepthOrNorms){ return null; }
@@ -300,6 +299,8 @@ namespace spz {
 	            if (Viewport_StatusText.instance != null){
 	                string msg = SD_OptionsPacket.CheckpointNeedsKleinModules(sdCkpt)
 	                    ? "Skipped ControlNet: Flux.2 Klein uses mesh-depth ImageStitch structure (not Fun-Union / SD1.5/XL CN)."
+	                    : ControlNetArchitectureRouter.Classify(cnModel).IsInstantXFlux
+	                        ? "Skipped ControlNet: InstantX Flux ControlNet needs a FLUX.1 checkpoint."
 	                    : ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(cnModel)
 	                        ? "Skipped ControlNet: Fun-Union / Flux2 CN needs a FLUX.2-dev checkpoint (not SD1.5/XL)."
 	                        : "Skipped ControlNet: model family mismatch (use SD1.5 CN with SD1.5 checkpoint, XL CN with XL).";

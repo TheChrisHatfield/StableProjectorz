@@ -58,16 +58,7 @@ namespace spz {
 	        };
 
 	    public static WireFamily ClassifyFamily(string checkpointName, string controlNetModelName){
-	        if (SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName))
-	            return WireFamily.SkippedOtherPath;
-	        string cn = controlNetModelName ?? "";
-	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(cn)
-	            || ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(cn)
-	            || ControlNetModelLooksSdxlUnion(cn))
-	            return WireFamily.UnionMultimode;
-	        if (ControlNetModelLooksFluxDedicated(cn))
-	            return WireFamily.FluxDedicated;
-	        return WireFamily.ClassicSd15OrXl;
+	        return ControlNetArchitectureRouter.WireFamilyFor(checkpointName, controlNetModelName);
 	    }
 
 	    /// <summary>SDXL Union / Promax (not FLUX Fun-Union).</summary>
