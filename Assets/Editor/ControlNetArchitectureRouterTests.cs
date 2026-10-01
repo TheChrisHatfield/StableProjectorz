@@ -241,6 +241,7 @@ public sealed class ControlNetArchitectureRouterTests {
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_UI.cs"));
 		Assert.That(unit, Does.Contain("keepFlux1DepthControl"));
 		Assert.That(unit, Does.Contain("ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate(cnModel)"));
+		Assert.That(unit, Does.Contain("cnArch.IsInstantXFlux"));
 		Assert.That(unit, Does.Contain("InstantX Flux ControlNet needs a FLUX.1 checkpoint"));
 		Assert.That(unit, Does.Contain("XLabs Flux IP-Adapter is not mesh-depth InstantX"));
 		string more = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),

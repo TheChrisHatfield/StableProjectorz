@@ -41,6 +41,10 @@ public sealed class ControlNetCryptomatteSlotRouteContractTests {
 		Assert.That(list, Does.Contain("FanOutCameraPacks"));
 		Assert.That(list, Does.Contain("WrittenExrFilesStillOnDisk"));
 		Assert.That(list, Does.Contain("ArmKleinStructureIntentWithoutWipingCryptomatte"));
+		Assert.That(list, Does.Contain("if (u.IsCryptomatteWhatToSend()) continue"));
+		Assert.That(list, Does.Contain("FirstNonCryptomatteUnit"));
+		Assert.That(list, Does.Not.Contain("cryptoUnit.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth"),
+			"Flux heal must not steal Cryptomatte slots onto InstantX Depth");
 		Assert.That(list, Does.Contain("only the first"));
 		Assert.That(list, Does.Contain("intermediates.cryptomatteSlots = null"));
 		string fast = Read("Assets", "_gm", "Features", "AddonSystem", "FastPath_API.cs");

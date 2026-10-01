@@ -74,6 +74,17 @@ namespace spz {
 	        if (index < 0 || index >= _controlNet_units.Count) return null;
 	        return _controlNet_units[index];
 	    }
+
+	    ControlNetUnit_UI FirstNonCryptomatteUnit(){
+	        if (_controlNet_units == null) return null;
+	        for (int i = 0; i < _controlNet_units.Count; i++){
+	            var u = _controlNet_units[i];
+	            if (u != null && !u.IsCryptomatteWhatToSend())
+	                return u;
+	        }
+	        return null;
+	    }
+
 	    public bool Has_Active_Inpainting_CTRLUnit() =>  _controlNet_units.Any( u=> u.isActivated && u.isForInpaint() );
 
 	    public bool Has_Depth_CTRLUnit(bool onlyActive, bool only_if_validModel){
@@ -404,22 +415,10 @@ namespace spz {
 	            return 0;
 
 	        int healed = 0;
-	        bool fluxFamily = SD_OptionsPacket.CheckpointLooksFlux1(sdCkpt)
-	            || SD_OptionsPacket.CheckpointLooksFlux2Dev(sdCkpt);
-	        if (fluxFamily) {
-	            for (int i = 0; i < _controlNet_units.Count; i++) {
-	                var cryptoUnit = _controlNet_units[i];
-	                if (cryptoUnit == null || !cryptoUnit.isActivated || cryptoUnit.dropdowns == null)
-	                    continue;
-	                if (!cryptoUnit.IsCryptomatteWhatToSend()) continue;
-	                if (!cryptoUnit.dropdowns.TrySelectModelByName(replacement, out _, out _)) continue;
-	                cryptoUnit.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false);
-	                healed++;
-	            }
-	        }
 	        for (int i = 0; i < _controlNet_units.Count; i++){
 	            var u = _controlNet_units[i];
 	            if (u == null || !u.isActivated || u.dropdowns == null) continue;
+	            if (u.IsCryptomatteWhatToSend()) continue;
 	            // Only rewrite a depth, normals, or Flux2 weight. What-to-send Depth is the usual
 	            // image source and must not turn a canny/openpose/lineart pick into diffusers depth.
 	            // Capture role before model swap — Fun-Union names lack "depth"/"norm" substrings.
@@ -459,7 +458,7 @@ namespace spz {
 	        ControlNetUnit_UI pick = null;
 	        for (int i = 0; i < _controlNet_units.Count; i++){
 	            var u = _controlNet_units[i];
-	            if (u == null || u.is_currModel_none) continue;
+	            if (u == null || u.is_currModel_none || u.IsCryptomatteWhatToSend()) continue;
 	            if (!ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate(u.currModelName()))
 	                continue;
 	            pick = u;
@@ -469,7 +468,7 @@ namespace spz {
 	            string[] models = _models != null ? _models.model_list : null;
 	            int ix = ControlNetUnit_Dropdowns.FindPreferredFlux1UnionModelIndex(models);
 	            if (ix < 0 || models == null) return 0;
-	            pick = GetUnit(0);
+	            pick = FirstNonCryptomatteUnit();
 	            if (pick == null || pick.dropdowns == null) return 0;
 	            if (!pick.dropdowns.TrySelectModelByName(models[ix], out _, out _)) return 0;
 	        }

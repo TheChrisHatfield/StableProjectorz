@@ -60,6 +60,8 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		Assert.That(list, Does.Contain("TryEnsureFlux1UnionDepthUnitArmed"));
 		Assert.That(list, Does.Contain("ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate"));
 		Assert.That(list, Does.Contain("FindPreferredFlux1UnionModelIndex"));
+		Assert.That(list, Does.Contain("FirstNonCryptomatteUnit"));
+		Assert.That(list, Does.Contain("u.IsCryptomatteWhatToSend()) continue"));
 		Assert.That(list, Does.Contain("TryHealFamilyMismatchedModels();"));
 		int heal = list.IndexOf("TryHealFamilyMismatchedModels();");
 		int arm = list.IndexOf("TryEnsureFlux1UnionDepthUnitArmed();");

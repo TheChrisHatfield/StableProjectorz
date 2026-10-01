@@ -309,7 +309,7 @@ namespace spz {
 	            if (Viewport_StatusText.instance != null){
 	                string msg = SD_OptionsPacket.CheckpointNeedsKleinModules(sdCkpt)
 	                    ? "Skipped ControlNet: Flux.2 Klein uses mesh-depth ImageStitch structure (not Fun-Union / SD1.5/XL CN)."
-	                    : ControlNetArchitectureRouter.Classify(cnModel).IsInstantXFlux
+	                    : cnArch.IsInstantXFlux
 	                        ? "Skipped ControlNet: InstantX Flux ControlNet needs a FLUX.1 checkpoint."
 	                    : ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(cnModel)
 	                        ? "Skipped ControlNet: Fun-Union / Flux2 CN needs a FLUX.2-dev checkpoint (not SD1.5/XL)."
