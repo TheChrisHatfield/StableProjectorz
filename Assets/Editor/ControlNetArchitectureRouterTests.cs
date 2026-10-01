@@ -125,6 +125,16 @@ public sealed class ControlNetArchitectureRouterTests {
 	}
 
 	[Test]
+	public void NestedModelPrefix_ControlNetBlocks_StillInstantX(){
+		var arch = ControlNetArchitecture.ClassifyFromKeys(new[] {
+			"x_embedder.weight",
+			"transformer_blocks.0.attn.to_q.weight",
+			"model.controlnet_blocks.0.weight",
+		});
+		Assert.That(arch.kind, Is.EqualTo(ControlNetArchitecture.Kind.InstantXFluxDedicated));
+	}
+
+	[Test]
 	public void PosEmbedInputWithoutControlNetResiduals_IsNotInstantX(){
 		Assert.That(ControlNetArchitecture.LooksLikeInstantXFluxControlNet(new[] {
 			"pos_embed_input.weight",
@@ -232,6 +242,11 @@ public sealed class ControlNetArchitectureRouterTests {
 		Assert.That(unit, Does.Contain("keepFlux1DepthControl"));
 		Assert.That(unit, Does.Contain("ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate(cnModel)"));
 		Assert.That(unit, Does.Contain("InstantX Flux ControlNet needs a FLUX.1 checkpoint"));
+		Assert.That(unit, Does.Contain("XLabs Flux IP-Adapter is not mesh-depth InstantX"));
+		string more = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet",
+			"Controlnet Download More NeuralNets (Slide widget).prefab"));
+		Assert.That(more, Does.Contain("Shakker-Labs/FLUX.1-dev-ControlNet-Union-Pro"));
 	}
 
 	static void WriteTinySafetensorsHeader(string path, string[] tensorNames){

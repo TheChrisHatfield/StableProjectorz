@@ -295,6 +295,16 @@ namespace spz {
 	        }
 
 	        // Bail out before allocating disposable bitmaps (CustomFile copies are not stored in intermediates).
+	        var cnArch = ControlNetArchitectureRouter.Classify(cnModel);
+	        if (cnArch.kind == ControlNetArchitecture.Kind.FluxIpAdapter){
+	            if (Viewport_StatusText.instance != null){
+	                Viewport_StatusText.instance.ShowStatusText(
+	                    "Skipped ControlNet: XLabs Flux IP-Adapter is not mesh-depth InstantX (use InstantX Union-Pro for Gen Art depth).",
+	                    false, 4f, false);
+	            }
+	            return null;
+	        }
+
 	        if (ControlNetUnit_Dropdowns.IsControlNetCheckpointFamilyMismatch(cnModel, sdCkpt)){
 	            if (Viewport_StatusText.instance != null){
 	                string msg = SD_OptionsPacket.CheckpointNeedsKleinModules(sdCkpt)

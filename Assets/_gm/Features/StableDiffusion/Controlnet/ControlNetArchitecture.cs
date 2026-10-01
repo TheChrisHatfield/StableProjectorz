@@ -147,7 +147,11 @@ namespace spz {
 	    static bool HasPrefix(IReadOnlyList<string> keys, string prefix){
 	        for (int i = 0; i < keys.Count; i++){
 	            string k = keys[i];
-	            if (k != null && k.StartsWith(prefix, StringComparison.Ordinal))
+	            if (k == null) continue;
+	            if (k.StartsWith(prefix, StringComparison.Ordinal))
+	                return true;
+	            // Diffusers / wrapped dumps: "model.controlnet_blocks.0.weight"
+	            if (k.IndexOf("." + prefix, StringComparison.Ordinal) >= 0)
 	                return true;
 	        }
 	        return false;
