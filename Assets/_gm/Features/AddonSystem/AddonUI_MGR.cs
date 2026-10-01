@@ -837,6 +837,7 @@ namespace spz {
 			if (!_addonUIElements[StableProjectorzGoAddonId].Contains(panel))
 				_addonUIElements[StableProjectorzGoAddonId].Add(panel);
 			EnsureNativeSpzGoMissingWidgets(panelId, panel);
+			RefreshSpzGoPanelLayoutWhenShown();
 		}
 
 		void EnsureNativeSpzGoPanel() {

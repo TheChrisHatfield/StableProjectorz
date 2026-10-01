@@ -51,6 +51,14 @@ public sealed class SpzGoNativePanelSeedContractTests {
 		string body = ReadFallbackMethod(ReadAddonUiSource());
 		Assert.That(body, Does.Contain("EnsureSpzGoHostSectionsComplete()"),
 			"half-built Blender-only panels must gain ZBrush/Painter while :5557 is healthy");
+		string mgr = ReadAddonUiSource();
+		int completeFn = mgr.IndexOf("public void EnsureSpzGoHostSectionsComplete()", System.StringComparison.Ordinal);
+		int afterComplete = mgr.IndexOf("void EnsureNativeSpzGoPanel()", completeFn, System.StringComparison.Ordinal);
+		Assert.That(completeFn, Is.GreaterThan(0));
+		Assert.That(afterComplete, Is.GreaterThan(completeFn));
+		string completeBody = mgr.Substring(completeFn, afterComplete - completeFn);
+		Assert.That(completeBody, Does.Contain("RefreshSpzGoPanelLayoutWhenShown()"),
+			"completing hosts while the tab is already open must re-stretch the shell");
 		Assert.That(body, Does.Contain("StableProjectorzGoAddonId"),
 			"completion is SPZ GO specific, not a generic HTTP-off seed");
 		int complete = body.IndexOf("EnsureSpzGoHostSectionsComplete()", System.StringComparison.Ordinal);
