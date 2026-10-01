@@ -57,7 +57,7 @@ namespace spz {
 	                    "FLUX.2-dev: download Fun-Union-2602 into models/ControlNet, then restart SPZ.");
 	                return;
 	            }
-	            if (SD_OptionsPacket.CheckpointLooksFlux1(sd)){
+	            if (SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sd)){
 	                OpenControlNetHfPage(
 	                    "https://huggingface.co/Shakker-Labs/FLUX.1-dev-ControlNet-Union-Pro/tree/main",
 	                    "FLUX.1: download InstantX Union-Pro into models/ControlNet, then restart SPZ.");

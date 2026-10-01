@@ -21,6 +21,8 @@ namespace spz {
 	        FluxIpAdapter,
 	        /// <summary>Forge <c>ControlLLLiteAnimaPatcher</c> (<c>lllite_dit</c>), not generic LLLite.</summary>
 	        AnimaLlLite,
+	        /// <summary>Alibaba Fun-Union / Flux.2 ControlNet (<c>control_img_in</c>), not InstantX.</summary>
+	        Flux2FunUnion,
 	    }
 
 	    public readonly Kind kind;
@@ -39,12 +41,16 @@ namespace spz {
 	        IsInstantXFlux || kind == Kind.FluxIpAdapter;
 
 	    public bool IsUnionMultimode =>
-	        kind == Kind.InstantXFluxUnion || kind == Kind.DiffusersUnion;
+	        kind == Kind.InstantXFluxUnion || kind == Kind.DiffusersUnion
+	        || kind == Kind.Flux2FunUnion;
+
+	    public bool IsFlux2FunUnion => kind == Kind.Flux2FunUnion;
 
 	    public ControlNetForgeWire.WireFamily ToWireFamily(){
 	        switch (kind) {
 	            case Kind.InstantXFluxUnion:
 	            case Kind.DiffusersUnion:
+	            case Kind.Flux2FunUnion:
 	                return ControlNetForgeWire.WireFamily.UnionMultimode;
 	            case Kind.InstantXFluxDedicated:
 	                return ControlNetForgeWire.WireFamily.FluxDedicated;
@@ -117,6 +123,10 @@ namespace spz {
 
 	        if (HasExactOrSuffix(keys, "lora_controlnet") || KeyEquals(keys, "lora_controlnet"))
 	            return new ControlNetArchitecture(Kind.ControlLora, "lora_controlnet");
+
+	        // Fun-Union (VideoX-Fun / FLUX.2): Comfy+Forge loaders gate on control_img_in, not InstantX x_embedder.
+	        if (HasExactOrSuffix(keys, "control_img_in.weight"))
+	            return new ControlNetArchitecture(Kind.Flux2FunUnion, "control_img_in");
 
 	        if (LooksLikeXLabsFluxIpAdapter(keys))
 	            return new ControlNetArchitecture(Kind.FluxIpAdapter, "xlabs_flux_ip");

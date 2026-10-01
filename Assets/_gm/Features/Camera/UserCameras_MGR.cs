@@ -208,7 +208,7 @@ namespace spz {
 		    try {
 			    string sd = SD_InputPanel_UI.instance != null
 				    ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
-			    return SD_OptionsPacket.CheckpointLooksFlux1(sd)
+			    return SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sd)
 			        || SD_OptionsPacket.CheckpointLooksFlux2Dev(sd)
 			        || SD_OptionsPacket.CheckpointNeedsKleinModules(sd);
 		    } catch {

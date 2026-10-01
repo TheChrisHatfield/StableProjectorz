@@ -15,7 +15,7 @@ public sealed class MultiViewZFluxDepthContractTests {
 		string mgr = Read("Assets", "_gm", "Features", "Camera", "UserCameras_MGR.cs");
 		Assert.That(mgr, Does.Contain("SdDepthUsesIndependentFullFrame"));
 		Assert.That(mgr, Does.Contain("!OrbitCaptureHidesExtraViews && !OrbitPresetArmed && ActiveCheckpointWantsIndependentSdDepth()"));
-		Assert.That(mgr, Does.Contain("CheckpointLooksFlux1"));
+		Assert.That(mgr, Does.Contain("CheckpointLooksInstantXControlNetHost"));
 		string content = Read("Assets", "_gm", "Features", "Camera", "Content", "Content_UserCamera.cs");
 		Assert.That(content, Does.Contain("SdDepthUsesIndependentFullFrame"));
 		string verts = Read("Assets", "_gm", "Features", "Camera", "VertexColors", "VertexColors_UserCamera.cs");

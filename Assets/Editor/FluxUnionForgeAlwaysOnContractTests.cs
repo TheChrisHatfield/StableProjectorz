@@ -78,7 +78,7 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		string gate = hub.Substring(gateAt, gateEnd - gateAt);
 		Assert.That(gate, Does.Not.Contain("TryEnsureFlux1UnionDepthUnitArmed"));
 		Assert.That(gate, Does.Not.Contain("TryHealFamilyMismatchedModels"));
-		Assert.That(gate, Does.Contain("CheckpointLooksFlux1"));
+		Assert.That(gate, Does.Contain("CheckpointLooksInstantXControlNetHost"));
 		Assert.That(gate, Does.Contain("HasFlux1AlwaysOnCandidate"));
 		Assert.That(list, Does.Contain("HasFlux1AlwaysOnCandidate"));
 	}

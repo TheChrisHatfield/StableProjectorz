@@ -403,7 +403,7 @@ namespace spz {
 	        if (SD_OptionsPacket.CheckpointLooksFlux2Dev(sdCkpt)){
 	            int fluxIx = ControlNetUnit_Dropdowns.FindPreferredFlux2ModelIndex(models);
 	            if (fluxIx >= 0) replacement = models[fluxIx];
-	        } else if (SD_OptionsPacket.CheckpointLooksFlux1(sdCkpt)){
+	        } else if (SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sdCkpt)){
 	            int flux1Ix = ControlNetUnit_Dropdowns.FindPreferredFlux1UnionModelIndex(models);
 	            if (flux1Ix >= 0) replacement = models[flux1Ix];
 	        } else {
@@ -452,7 +452,7 @@ namespace spz {
 	        if (_controlNet_units == null) return 0;
 	        string sdCkpt = null;
 	        try { sdCkpt = SD_InputPanel_UI.instance?.models?.selectedModel_name; } catch { /* */ }
-	        if (!SD_OptionsPacket.CheckpointLooksFlux1(sdCkpt)) return 0;
+	        if (!SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sdCkpt)) return 0;
 	        if (SD_OptionsPacket.CheckpointNeedsKleinModules(sdCkpt)) return 0;
 
 	        ControlNetUnit_UI pick = null;

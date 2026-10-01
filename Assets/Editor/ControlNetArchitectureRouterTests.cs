@@ -10,6 +10,7 @@ public sealed class ControlNetArchitectureRouterTests {
 	[TearDown]
 	public void TearDown(){
 		ControlNetArchitectureRouter.ClearTestKeys();
+		ForgeNeoCheckpointRouter.ClearTestKeys();
 	}
 
 	[Test]
@@ -176,7 +177,7 @@ public sealed class ControlNetArchitectureRouterTests {
 			"controlnet_x_embedder.weight",
 			"controlnet_mode_embedder.weight",
 		});
-		Assert.That(ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2("FLUX.2-named-but-instantx.safetensors"), Is.True);
+		Assert.That(ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2("FLUX.2-named-but-instantx.safetensors"), Is.False);
 		Assert.That(ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate("FLUX.2-named-but-instantx.safetensors"), Is.True);
 		Assert.That(ControlNetArchitectureRouter.ShouldAutoArmDepth(
 			"FLUX.2-named-but-instantx.safetensors", "flux1-schnell-fp8.safetensors"), Is.True);
@@ -192,6 +193,30 @@ public sealed class ControlNetArchitectureRouterTests {
 			"FLUX.2-dev-Fun-Controlnet-Union.safetensors", "flux2-dev.safetensors"), Is.True);
 		Assert.That(ControlNetArchitectureRouter.ShouldAutoArmDepth(
 			"FLUX.2-dev-Fun-Controlnet-Union.safetensors", "flux1-schnell-fp8.safetensors"), Is.False);
+	}
+
+	[Test]
+	public void FunUnionControlImgInKeys_RouteWithoutFilename(){
+		ControlNetArchitectureRouter.SetTestKeys("renamed-fun.safetensors", new[] {
+			"control_img_in.weight",
+			"control_blocks.0.before_proj.weight",
+		});
+		Assert.That(ControlNetArchitecture.ClassifyFromKeys(new[] {
+			"control_img_in.weight",
+		}).kind, Is.EqualTo(ControlNetArchitecture.Kind.Flux2FunUnion));
+		Assert.That(ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2("renamed-fun.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate("renamed-fun.safetensors"), Is.False);
+		Assert.That(ControlNetArchitectureRouter.ShouldAutoArmDepth(
+			"renamed-fun.safetensors", "flux2-dev.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"renamed-fun.safetensors", "flux1-schnell-fp8.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"renamed-fun.safetensors", "flux2-dev.safetensors"), Is.False);
+		int ix = ControlNetUnit_Dropdowns.FindPreferredFlux2ModelIndex(new[] {
+			"control_v11f1p_sd15_depth.safetensors",
+			"renamed-fun.safetensors",
+		});
+		Assert.That(ix, Is.EqualTo(1));
 	}
 
 	[Test]
@@ -270,7 +295,7 @@ public sealed class ControlNetArchitectureRouterTests {
 		Assert.That(unit, Does.Contain("keepFlux1DepthControl"));
 		Assert.That(unit, Does.Contain("ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate(cnModel)"));
 		Assert.That(unit, Does.Contain("cnArch.IsInstantXFlux"));
-		Assert.That(unit, Does.Contain("InstantX Flux ControlNet needs a FLUX.1 checkpoint"));
+		Assert.That(unit, Does.Contain("InstantX Flux ControlNet needs a FLUX.1 / Chroma / SVDQ-Flux checkpoint"));
 		Assert.That(unit, Does.Contain("XLabs Flux IP-Adapter is not mesh-depth InstantX"));
 		Assert.That(unit, Does.Contain("InstantX mesh-depth is not sent from a Cryptomatte slot"));
 		string more = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
@@ -307,6 +332,45 @@ public sealed class ControlNetArchitectureRouterTests {
 		Assert.That(SD_OptionsPacket.CheckpointLooksInstantXControlNetHost("chroma.safetensors"), Is.True);
 		Assert.That(SD_OptionsPacket.CheckpointLooksInstantXControlNetHost("Krea-2-Raw.safetensors"), Is.False);
 		Assert.That(SD_OptionsPacket.CheckpointLooksAnima("animation-model.safetensors"), Is.False);
+	}
+
+	[Test]
+	public void CheckpointHeaderKeys_OverrideFilename_ForPairing(){
+		ForgeNeoCheckpointRouter.SetTestKeys("random-dump.safetensors", new[] {
+			"txtfusion.projector.weight",
+			"first.weight",
+			"blocks.0.attn.wq.weight",
+		});
+		Assert.That(ForgeNeoUnetArchitecture.ClassifyFromKeys(new[] {
+			"txtfusion.projector.weight",
+			"first.weight",
+			"blocks.0.attn.wq.weight",
+		}).kind, Is.EqualTo(ForgeNeoUnetArchitecture.Kind.Krea2));
+		Assert.That(SD_OptionsPacket.CheckpointLooksKrea2("random-dump.safetensors"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksInstantXControlNetHost("random-dump.safetensors"), Is.False);
+
+		ForgeNeoCheckpointRouter.SetTestKeys("also-random.safetensors", new[] {
+			"double_blocks.0.img_attn.norm.key_norm.weight",
+			"img_in.weight",
+			"distilled_guidance_layer.norms.0.scale",
+		});
+		ControlNetArchitectureRouter.SetTestKeys("Krea-2-depth-controlnet.safetensors", new[] {
+			"controlnet_x_embedder.weight",
+			"controlnet_mode_embedder.weight",
+		});
+		Assert.That(SD_OptionsPacket.CheckpointLooksInstantXControlNetHost("also-random.safetensors"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksChroma("also-random.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"Krea-2-depth-controlnet.safetensors", "also-random.safetensors"), Is.False);
+
+		ForgeNeoCheckpointRouter.SetTestKeys("mystery.safetensors", new[] {
+			"double_blocks.0.img_attn.norm.key_norm.weight",
+			"img_in.weight",
+			"txt_in.weight",
+		});
+		Assert.That(SD_OptionsPacket.CheckpointLooksFlux1("mystery.safetensors"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksInstantXControlNetHost("mystery.safetensors"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksKrea2("mystery.safetensors"), Is.False);
 	}
 
 	static void WriteTinySafetensorsHeader(string path, string[] tensorNames){

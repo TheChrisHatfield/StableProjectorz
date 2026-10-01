@@ -32,67 +32,107 @@ namespace spz {
 	        return hasKlein && hasFlux2;
 	    }
 
-	    /// <summary>
-	    /// FLUX.2-dev (or other non-Klein Flux.2) checkpoints — compatible with Fun-Union ControlNet on Neo.
-	    /// </summary>
-	    public static bool CheckpointLooksFlux2Dev(string checkpointName){
-	        if (string.IsNullOrEmpty(checkpointName)) return false;
-	        if (CheckpointNeedsKleinModules(checkpointName)) return false;
-	        string n = checkpointName.ToLowerInvariant();
-        return n.Contains("flux2") || n.Contains("flux-2") || n.Contains("flux.2");
-    }
-
-	    /// <summary>FLUX.1 / schnell / dev (not Flux.2, not Klein). Pairs with Union-Pro ControlNet on Forge.</summary>
+	    /// <summary>FLUX.1 / schnell / dev (not Flux.2, not Klein). Keys first, then filename.</summary>
 	    public static bool CheckpointLooksFlux1(string checkpointName){
 	        if (string.IsNullOrEmpty(checkpointName)) return false;
-	        if (CheckpointLooksFlux2Dev(checkpointName) || CheckpointNeedsKleinModules(checkpointName))
-	            return false;
+	        if (CheckpointNeedsKleinModules(checkpointName)) return false;
+	        var k = ForgeNeoCheckpointRouter.TryClassifyKeys(checkpointName);
+	        if (k == ForgeNeoUnetArchitecture.Kind.Flux2) return false;
+	        if (k == ForgeNeoUnetArchitecture.Kind.Flux1 || k == ForgeNeoUnetArchitecture.Kind.SvdqFlux)
+	            return true;
+	        if (k != ForgeNeoUnetArchitecture.Kind.Unknown) return false;
+	        if (CheckpointLooksFlux2DevByFileName(checkpointName)) return false;
+	        return CheckpointLooksFlux1ByFileName(checkpointName);
+	    }
+
+	    static bool CheckpointLooksFlux1ByFileName(string checkpointName){
 	        string n = checkpointName.ToLowerInvariant().Replace('\\', '/');
 	        return n.Contains("flux.1") || n.Contains("flux1") || n.Contains("flux-1");
 	    }
 
-	    /// <summary>
-	    /// Forge Neo <c>huggingface_guess.detection.detect_unet_config</c> families from
-	    /// <b>checkpoint filename</b> (same PresetArch list as Neo UI). Header sniff of 14B
-	    /// Wan / Lumina dumps is not required to pair ControlNet — InstantX used this same
-	    /// reverse-engineer-from-Forge-source approach.
-	    /// </summary>
+	    static bool CheckpointLooksFlux2DevByFileName(string checkpointName){
+	        string n = checkpointName.ToLowerInvariant();
+	        return n.Contains("flux2") || n.Contains("flux-2") || n.Contains("flux.2");
+	    }
+
+	    public static bool CheckpointLooksFlux2Dev(string checkpointName){
+	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	        if (CheckpointNeedsKleinModules(checkpointName)) return false;
+	        var k = ForgeNeoCheckpointRouter.TryClassifyKeys(checkpointName);
+	        if (k == ForgeNeoUnetArchitecture.Kind.Flux2) return true;
+	        if (k != ForgeNeoUnetArchitecture.Kind.Unknown) return false;
+	        return CheckpointLooksFlux2DevByFileName(checkpointName);
+	    }
+
+	    static bool KeyKindIs(string checkpointName, ForgeNeoUnetArchitecture.Kind want){
+	        return ForgeNeoCheckpointRouter.TryClassifyKeys(checkpointName) == want;
+	    }
+
+	    static bool KeyKindKnownNot(string checkpointName, ForgeNeoUnetArchitecture.Kind want){
+	        var k = ForgeNeoCheckpointRouter.TryClassifyKeys(checkpointName);
+	        return k != ForgeNeoUnetArchitecture.Kind.Unknown && k != want;
+	    }
+
 	    public static bool CheckpointLooksChroma(string checkpointName){
 	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	        if (KeyKindIs(checkpointName, ForgeNeoUnetArchitecture.Kind.Chroma)) return true;
+	        if (KeyKindKnownNot(checkpointName, ForgeNeoUnetArchitecture.Kind.Chroma)) return false;
 	        string n = checkpointName.ToLowerInvariant().Replace('\\', '/');
 	        if (n.Contains("chromatic")) return false;
 	        return n.Contains("chroma");
 	    }
 
-	    /// <summary>Nunchaku / SVDQ quantized Flux.1 (Forge <c>mlp_fc1.qweight</c>), not SVD video.</summary>
 	    public static bool CheckpointLooksSvdqFlux(string checkpointName){
 	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	        if (KeyKindIs(checkpointName, ForgeNeoUnetArchitecture.Kind.SvdqFlux)) return true;
+	        if (KeyKindKnownNot(checkpointName, ForgeNeoUnetArchitecture.Kind.SvdqFlux)) return false;
 	        string n = checkpointName.ToLowerInvariant();
 	        return n.Contains("svdq") || n.Contains("nunchaku");
 	    }
 
-	    /// <summary>InstantX Flux ControlNet host: Flux.1, Chroma, or SVDQ-Flux — not Krea2/Lumina/Wan DiT.</summary>
 	    public static bool CheckpointLooksInstantXControlNetHost(string checkpointName){
-	        return CheckpointLooksFlux1(checkpointName)
+	        var a = ForgeNeoCheckpointRouter.TryClassify(checkpointName);
+	        if (a.IsInstantXControlNetHost) return true;
+	        if (a.kind != ForgeNeoUnetArchitecture.Kind.Unknown) return false;
+	        return (CheckpointLooksFlux1ByFileName(checkpointName)
+	                && !CheckpointNeedsKleinModules(checkpointName)
+	                && !CheckpointLooksFlux2DevByFileName(checkpointName))
 	               || CheckpointLooksChroma(checkpointName)
 	               || CheckpointLooksSvdqFlux(checkpointName);
 	    }
 
 	    public static bool CheckpointLooksLumina2(string checkpointName){
 	        if (string.IsNullOrEmpty(checkpointName)) return false;
-	        if (CheckpointLooksZImage(checkpointName)) return false;
-	        string n = checkpointName.ToLowerInvariant();
-	        return n.Contains("lumina");
+	        if (KeyKindIs(checkpointName, ForgeNeoUnetArchitecture.Kind.Lumina2)
+	            && !CheckpointLooksZImageByFileName(checkpointName))
+	            return true;
+	        if (ForgeNeoCheckpointRouter.TryClassifyKeys(checkpointName) != ForgeNeoUnetArchitecture.Kind.Unknown
+	            && !KeyKindIs(checkpointName, ForgeNeoUnetArchitecture.Kind.Lumina2))
+	            return false;
+	        if (CheckpointLooksZImageByFileName(checkpointName)) return false;
+	        return checkpointName.ToLowerInvariant().Contains("lumina");
 	    }
 
-	    public static bool CheckpointLooksZImage(string checkpointName){
-	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	    static bool CheckpointLooksZImageByFileName(string checkpointName){
 	        string n = checkpointName.ToLowerInvariant().Replace('\\', '/');
 	        return n.Contains("z-image") || n.Contains("z_image") || n.Contains("zimage");
 	    }
 
+	    public static bool CheckpointLooksZImage(string checkpointName){
+	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	        if (KeyKindIs(checkpointName, ForgeNeoUnetArchitecture.Kind.Lumina2)
+	            && CheckpointLooksZImageByFileName(checkpointName))
+	            return true;
+	        if (ForgeNeoCheckpointRouter.TryClassifyKeys(checkpointName) != ForgeNeoUnetArchitecture.Kind.Unknown)
+	            return CheckpointLooksZImageByFileName(checkpointName)
+	                   && KeyKindIs(checkpointName, ForgeNeoUnetArchitecture.Kind.Lumina2);
+	        return CheckpointLooksZImageByFileName(checkpointName);
+	    }
+
 	    public static bool CheckpointLooksWan(string checkpointName){
 	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	        if (KeyKindIs(checkpointName, ForgeNeoUnetArchitecture.Kind.Wan)) return true;
+	        if (KeyKindKnownNot(checkpointName, ForgeNeoUnetArchitecture.Kind.Wan)) return false;
 	        string n = checkpointName.ToLowerInvariant().Replace('\\', '/');
 	        return n.Contains("wan2") || n.Contains("wan-2") || n.Contains("wan.2")
 	               || n.Contains("wan2.1") || n.Contains("wan2.2") || n.Contains("wan-ai");
@@ -100,6 +140,8 @@ namespace spz {
 
 	    public static bool CheckpointLooksAnima(string checkpointName){
 	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	        if (KeyKindIs(checkpointName, ForgeNeoUnetArchitecture.Kind.Anima)) return true;
+	        if (KeyKindKnownNot(checkpointName, ForgeNeoUnetArchitecture.Kind.Anima)) return false;
 	        string n = checkpointName.ToLowerInvariant();
 	        if (n.Contains("animation")) return false;
 	        return n.Contains("anima");
@@ -107,11 +149,15 @@ namespace spz {
 
 	    public static bool CheckpointLooksErnieImage(string checkpointName){
 	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	        if (KeyKindIs(checkpointName, ForgeNeoUnetArchitecture.Kind.Ernie)) return true;
+	        if (KeyKindKnownNot(checkpointName, ForgeNeoUnetArchitecture.Kind.Ernie)) return false;
 	        return checkpointName.ToLowerInvariant().Contains("ernie");
 	    }
 
 	    public static bool CheckpointLooksKrea2(string checkpointName){
 	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	        if (KeyKindIs(checkpointName, ForgeNeoUnetArchitecture.Kind.Krea2)) return true;
+	        if (KeyKindKnownNot(checkpointName, ForgeNeoUnetArchitecture.Kind.Krea2)) return false;
 	        string n = checkpointName.ToLowerInvariant().Replace('\\', '/');
 	        return n.Contains("krea-2") || n.Contains("krea2") || n.Contains("krea.2")
 	               || n.Contains("krea_2");
@@ -119,6 +165,8 @@ namespace spz {
 
 	    public static bool CheckpointLooksQwenImage(string checkpointName){
 	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	        if (KeyKindIs(checkpointName, ForgeNeoUnetArchitecture.Kind.QwenImage)) return true;
+	        if (KeyKindKnownNot(checkpointName, ForgeNeoUnetArchitecture.Kind.QwenImage)) return false;
 	        string n = checkpointName.ToLowerInvariant().Replace('\\', '/');
 	        if (n.Contains("qwen3")) return false;
 	        return n.Contains("qwen-image") || n.Contains("qwen_image") || n.Contains("qwenimage");
@@ -126,13 +174,17 @@ namespace spz {
 
 	    public static bool CheckpointLooksPiD(string checkpointName){
 	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	        if (KeyKindIs(checkpointName, ForgeNeoUnetArchitecture.Kind.PiD)) return true;
+	        if (KeyKindKnownNot(checkpointName, ForgeNeoUnetArchitecture.Kind.PiD)) return false;
 	        string n = checkpointName.ToLowerInvariant().Replace('\\', '/');
 	        return n.Contains("pid-") || n.Contains("pid_") || n.Contains("/pid/")
-	               || n.Contains("pid1") || n.Contains("nvidia") && n.Contains("pid");
+	               || n.Contains("pid1") || (n.Contains("nvidia") && n.Contains("pid"));
 	    }
 
-	    /// <summary>Neo DiT/video presets that are not InstantX Flux ControlNet hosts.</summary>
 	    public static bool CheckpointLooksForgeDitWithoutInstantXCn(string checkpointName){
+	        var a = ForgeNeoCheckpointRouter.TryClassify(checkpointName);
+	        if (a.IsDitWithoutInstantXCn) return true;
+	        if (a.kind != ForgeNeoUnetArchitecture.Kind.Unknown) return false;
 	        return CheckpointLooksLumina2(checkpointName)
 	               || CheckpointLooksZImage(checkpointName)
 	               || CheckpointLooksWan(checkpointName)

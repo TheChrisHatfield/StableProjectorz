@@ -96,7 +96,7 @@ namespace spz {
 	                payload_.alwayson_scripts.Add("controlnet", ctrlNets_args);//https://github.com/Mikubill/sd-webui-controlnet/wiki/API#examples-1
 	            } else if (!isMakingBackgrounds
 	                       && !Connection_MGR.is_cloud_inference
-	                       && SD_OptionsPacket.CheckpointLooksFlux1(
+	                       && SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(
 	                           SD_InputPanel_UI.instance?.models?.selectedModel_name)) {
 	                intermediates_.forgeControlNetAttachFailed = true;
 	                Viewport_StatusText.instance?.ShowStatusText(
@@ -330,7 +330,7 @@ namespace spz {
 	        // Klein/Neo: Soft Inpainting scripts often stall or inflate ETA — skip on Flux.2 Klein.
 	        // Cloud Inference (fal/Demo): Soft Inpaint is not translated — skip so fal does not 501 Gen Art.
 	        string fluxCkptForSoft = input.models != null ? input.models.selectedModel_name : null;
-	        bool skipSoftInpaintFlux1 = SD_OptionsPacket.CheckpointLooksFlux1(fluxCkptForSoft);
+	        bool skipSoftInpaintFlux1 = SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(fluxCkptForSoft);
 	        SoftInpaintingArgs softInpaint_args =  WorkflowRibbon_UI.instance != null && WorkflowRibbon_UI.instance.is_allow_SoftInpaint()
 	            && !StableDiffusion_Hub.IsActiveCheckpointKlein()
 	            && !skipSoftInpaintFlux1
@@ -370,7 +370,7 @@ namespace spz {
 	            if(ctrlNets_args != null && ctrlNets_args.args != null && ctrlNets_args.args.Length > 0){
 	                payload_.alwayson_scripts.Add("controlnet", ctrlNets_args);//https://github.com/Mikubill/sd-webui-controlnet/wiki/API#examples-1
 	            } else if (!isMakingBackgrounds
-	                       && SD_OptionsPacket.CheckpointLooksFlux1(
+	                       && SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(
 	                           SD_InputPanel_UI.instance?.models?.selectedModel_name)) {
 	                intermediates_.forgeControlNetAttachFailed = true;
 	                Viewport_StatusText.instance?.ShowStatusText(

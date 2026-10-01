@@ -64,7 +64,7 @@ namespace spz {
 	    /// <summary>SDXL Union / Promax (not FLUX Fun-Union).</summary>
 	    public static bool ControlNetModelLooksSdxlUnion(string cnModelName){
 	        if (string.IsNullOrEmpty(cnModelName)) return false;
-	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(cnModelName)) return false;
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2ByFileName(cnModelName)) return false;
 	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(cnModelName)) return false;
 	        string n = cnModelName.ToLowerInvariant().Replace('\\', '/');
 	        if (n.Equals("none") || !n.Contains("union")) return false;
@@ -77,7 +77,7 @@ namespace spz {
 	    /// </summary>
 	    public static bool ControlNetModelLooksFluxDedicated(string cnModelName){
 	        if (string.IsNullOrEmpty(cnModelName)) return false;
-	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(cnModelName)) return false;
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2ByFileName(cnModelName)) return false;
 	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(cnModelName)) return false;
 	        string n = cnModelName.ToLowerInvariant().Replace('\\', '/');
 	        if (n.Equals("none")) return false;

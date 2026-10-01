@@ -78,7 +78,7 @@ namespace spz {
 	                string sd = SD_InputPanel_UI.instance != null
 	                    ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
 	                flux2DevEmpty = SD_OptionsPacket.CheckpointLooksFlux2Dev(sd);
-	                flux1Empty = SD_OptionsPacket.CheckpointLooksFlux1(sd);
+	                flux1Empty = SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sd);
 	            } catch { /* */ }
 	            string msg = flux2DevEmpty
 	                ? "Can't Generate yet: FLUX.2-dev needs Fun-Union ControlNet.\nCTRL NETS → open a unit → Download More → Fun-Union (or the big download button)."
@@ -113,7 +113,7 @@ namespace spz {
 	                string sd = SD_InputPanel_UI.instance != null
 	                    ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
 	                flux2Dev = SD_OptionsPacket.CheckpointLooksFlux2Dev(sd);
-	                flux1 = SD_OptionsPacket.CheckpointLooksFlux1(sd);
+	                flux1 = SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sd);
 	            } catch { /* */ }
 	            string msg = flux2Dev
 	                ? "To generate with FLUX.2-dev you need Fun-Union ControlNet (Depth).\nCTRL NETS → Download More → Fun-Union, then assign Depth / restart after install."
@@ -182,14 +182,14 @@ namespace spz {
 	        try { sdCkpt = SD_InputPanel_UI.instance?.models?.selectedModel_name; } catch { /* */ }
 	        // Collapsed Union-Pro still has weights; Gen Art click expands/arms the unit.
 	        // Requiring onlyActive Depth made the button unclickable, so arm never ran.
-	        if (SD_OptionsPacket.CheckpointLooksFlux1(sdCkpt)
+	        if (SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sdCkpt)
 	            && !SD_OptionsPacket.CheckpointNeedsKleinModules(sdCkpt)
 	            && cnList.HasFlux1AlwaysOnCandidate())
 	            return true;
 	        // Ignore Depth skips classic SD depth/normals in GetArgs. FLUX.1 still sends Union/dedicated
 	        // depth alwayson — do not treat img2img ignore as "CN optional" or Gen Art clicks then fail-closes.
 	        if (is_img2img && workflowOptions != null && workflowOptions.ignoreDepthOrNormals){
-	            if (!SD_OptionsPacket.CheckpointLooksFlux1(sdCkpt))
+	            if (!SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sdCkpt))
 	                return true;
 	        }
 
@@ -242,7 +242,7 @@ namespace spz {
 	        try { fluxCkpt = SD_InputPanel_UI.instance?.models?.selectedModel_name; } catch { /* */ }
 	        bool flux1GenArt = !isMakingBackgrounds
 	            && !kleinGenArt
-	            && SD_OptionsPacket.CheckpointLooksFlux1(fluxCkpt);
+	            && SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(fluxCkpt);
 	        if (kleinGenArt || flux1GenArt)
 	            do_img2Img = false;
 

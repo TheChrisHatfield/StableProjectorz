@@ -126,8 +126,9 @@ namespace spz {
 	        var arch = Classify(modelListName);
 	        if (arch.kind == ControlNetArchitecture.Kind.FluxIpAdapter)
 	            return false;
+	        if (arch.IsFlux2FunUnion) return false;
 	        if (arch.IsInstantXFlux) return true;
-	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(modelListName))
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2ByFileName(modelListName))
 	            return false;
 	        return ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(modelListName)
 	               || ControlNetForgeWire.ControlNetModelLooksFluxDedicated(modelListName);
@@ -143,7 +144,9 @@ namespace spz {
 	            return false;
 	        if (arch.kind == ControlNetArchitecture.Kind.AnimaLlLite)
 	            return SD_OptionsPacket.CheckpointLooksAnima(checkpointName);
-	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(modelListName)
+	        if (arch.IsFlux2FunUnion)
+	            return SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName);
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2ByFileName(modelListName)
 	            && SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName))
 	            return true;
 	        if (SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName)
@@ -167,8 +170,10 @@ namespace spz {
 	            return !SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName);
 	        if (arch.kind == ControlNetArchitecture.Kind.AnimaLlLite)
 	            return !SD_OptionsPacket.CheckpointLooksAnima(checkpointName);
+	        if (arch.IsFlux2FunUnion)
+	            return !SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName);
 
-	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(controlNetModelName))
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2ByFileName(controlNetModelName))
 	            return !SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName);
 	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(controlNetModelName))
 	            return !SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName);
@@ -192,7 +197,8 @@ namespace spz {
 	            if (string.IsNullOrEmpty(c) || c.Equals("None", StringComparison.OrdinalIgnoreCase))
 	                continue;
 	            var arch = Classify(c);
-	            if (arch.kind == ControlNetArchitecture.Kind.FluxIpAdapter)
+	            if (arch.kind == ControlNetArchitecture.Kind.FluxIpAdapter
+	                || arch.IsFlux2FunUnion)
 	                continue;
 	            if (arch.kind == ControlNetArchitecture.Kind.InstantXFluxUnion && bestUnion < 0)
 	                bestUnion = i;
@@ -218,8 +224,8 @@ namespace spz {
 	    }
 
 	    static ControlNetArchitecture GuessFromFileName(string modelListName){
-	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(modelListName))
-	            return new ControlNetArchitecture(ControlNetArchitecture.Kind.Unknown, "filename_flux2");
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2ByFileName(modelListName))
+	            return new ControlNetArchitecture(ControlNetArchitecture.Kind.Flux2FunUnion, "filename_flux2");
 	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(modelListName)
 	            || ControlNetForgeWire.ControlNetModelLooksSdxlUnion(modelListName))
 	            return new ControlNetArchitecture(ControlNetArchitecture.Kind.DiffusersUnion, "filename_union");
@@ -230,7 +236,7 @@ namespace spz {
 
 	    static ControlNetForgeWire.WireFamily GuessWireFamilyFromFileName(string controlNetModelName){
 	        string cn = controlNetModelName ?? "";
-	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(cn)
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2ByFileName(cn)
 	            || ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(cn)
 	            || ControlNetForgeWire.ControlNetModelLooksSdxlUnion(cn))
 	            return ControlNetForgeWire.WireFamily.UnionMultimode;

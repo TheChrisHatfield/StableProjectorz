@@ -246,7 +246,7 @@ namespace spz {
 	        // FLUX.2-dev: prefer Fun-Union (or any Flux2 CN) on first populate / heal path.
 	        if (SD_OptionsPacket.CheckpointLooksFlux2Dev(sd))
 	            return FindPreferredFlux2ModelIndex(choices);
-	        if (SD_OptionsPacket.CheckpointLooksFlux1(sd))
+	        if (SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sd))
 	            return FindPreferredFlux1UnionModelIndex(choices);
 
 	        int anyDepth = -1, bestXl = -1, bestNonXl = -1;
@@ -263,13 +263,17 @@ namespace spz {
 	        return anyDepth;
 	    }
 
-	    /// <summary>Prefer Fun-Controlnet-Union (2602 if present), else any Flux2 ControlNet name.</summary>
+	    /// <summary>Prefer Fun-Controlnet-Union (2602 if present), else any Flux2 ControlNet (keys then name).</summary>
 	    public static int FindPreferredFlux2ModelIndex(string[] choices){
 	        if (choices == null || choices.Length == 0) return -1;
-	        int anyFlux = -1, bestFun = -1, bestFun2602 = -1;
+	        int anyFlux = -1, bestFun = -1, bestFun2602 = -1, bestKeys = -1;
 	        for (int i = 0; i < choices.Length; i++){
-	            if (!ControlNetModelLooksFlux2(choices[i])) continue;
+	            var arch = ControlNetArchitectureRouter.Classify(choices[i]);
+	            bool flux2 = arch.IsFlux2FunUnion || ControlNetModelLooksFlux2ByFileName(choices[i]);
+	            if (!flux2) continue;
+	            if (arch.IsInstantXFlux) continue;
 	            if (anyFlux < 0) anyFlux = i;
+	            if (arch.IsFlux2FunUnion && bestKeys < 0) bestKeys = i;
 	            string n = (choices[i] ?? "").ToLowerInvariant();
 	            if (n.Contains("fun-controlnet") || n.Contains("fun_controlnet")){
 	                if (n.Contains("2602")){ bestFun2602 = i; break; }
@@ -277,7 +281,9 @@ namespace spz {
 	            }
 	        }
 	        if (bestFun2602 >= 0) return bestFun2602;
-	        return bestFun >= 0 ? bestFun : anyFlux;
+	        if (bestFun >= 0) return bestFun;
+	        if (bestKeys >= 0) return bestKeys;
+	        return anyFlux;
 	    }
 
 	    /// <summary>Prefer FLUX.1 Union-Pro (Forge alwayson depth), else any Flux.1 union name.</summary>
@@ -320,14 +326,23 @@ namespace spz {
 	        return n.Contains("sdxl") || n.Contains("diffusers_xl") || n.Contains("_xl_") || n.Contains("-xl-");
 	    }
 
-	    /// <summary>Flux.2 / Fun-Controlnet weights (depth-capable). Requires flux2 or fun-controlnet marker.</summary>
-	    public static bool ControlNetModelLooksFlux2(string cnModelName){
+	    /// <summary>Filename markers only. Use <see cref="ControlNetModelLooksFlux2"/> for header-aware routing.</summary>
+	    public static bool ControlNetModelLooksFlux2ByFileName(string cnModelName){
 	        if (string.IsNullOrEmpty(cnModelName)) return false;
 	        string n = cnModelName.ToLowerInvariant().Replace('\\', '/');
 	        if (n.Equals("none")) return false;
-	        // Do not match bare "controlnet-union" — too broad vs InstantX / other unions.
 	        return n.Contains("flux.2") || n.Contains("flux2")
 	            || n.Contains("fun-controlnet") || n.Contains("fun_controlnet");
+	    }
+
+	    /// <summary>Flux.2 / Fun-Controlnet (depth-capable). Keys first, then filename.</summary>
+	    public static bool ControlNetModelLooksFlux2(string cnModelName){
+	        if (string.IsNullOrEmpty(cnModelName)) return false;
+	        var arch = ControlNetArchitectureRouter.Classify(cnModelName);
+	        if (arch.IsFlux2FunUnion) return true;
+	        if (arch.IsInstantXFlux || arch.kind == ControlNetArchitecture.Kind.FluxIpAdapter)
+	            return false;
+	        return ControlNetModelLooksFlux2ByFileName(cnModelName);
 	    }
 
 	    /// <summary>FLUX.1 Union-Pro (not Fun-Union / Flux.2).</summary>
@@ -335,7 +350,7 @@ namespace spz {
 	        if (string.IsNullOrEmpty(cnModelName)) return false;
 	        string n = cnModelName.ToLowerInvariant().Replace('\\', '/');
 	        if (n.Equals("none")) return false;
-	        if (ControlNetModelLooksFlux2(cnModelName)) return false;
+	        if (ControlNetModelLooksFlux2ByFileName(cnModelName)) return false;
 	        // union_pro also appears in SDXL union_promax — require flux marker for underscore form.
 	        bool unionPro = n.Contains("union-pro")
 	            || (n.Contains("union_pro")

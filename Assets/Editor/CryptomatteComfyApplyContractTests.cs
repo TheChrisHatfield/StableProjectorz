@@ -38,7 +38,7 @@ public sealed class CryptomatteComfyApplyContractTests {
 		Assert.That(list, Does.Contain("IsCryptomatteWhatToSend"));
 		string hub = Read("Assets", "_gm", "Features", "StableDiffusion", "StableDiffusion_Hub.cs");
 		Assert.That(hub, Does.Not.Contain("hasCryptomatteTap"));
-		Assert.That(hub, Does.Contain("CheckpointLooksFlux1"));
+		Assert.That(hub, Does.Contain("CheckpointLooksInstantXControlNetHost"));
 		Assert.That(hub, Does.Contain("TryHealFamilyMismatchedModels"));
 		Assert.That(apply, Does.Contain("if (!ShouldApply(intermediates)) return null"));
 	}

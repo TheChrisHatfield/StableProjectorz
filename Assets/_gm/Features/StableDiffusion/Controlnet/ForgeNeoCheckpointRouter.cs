@@ -1,0 +1,134 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+
+namespace spz {
+
+	/// <summary>
+	/// Checkpoint family from safetensors header (Forge detection prefixes). Filename is not used.
+	/// </summary>
+	public static class ForgeNeoCheckpointRouter {
+	    struct CacheEntry {
+	        public long writeTicks;
+	        public ForgeNeoUnetArchitecture arch;
+	    }
+
+	    static readonly Dictionary<string, CacheEntry> _pathCache =
+	        new Dictionary<string, CacheEntry>(StringComparer.OrdinalIgnoreCase);
+	    static readonly Dictionary<string, ForgeNeoUnetArchitecture> _testOverrides =
+	        new Dictionary<string, ForgeNeoUnetArchitecture>(StringComparer.OrdinalIgnoreCase);
+
+	    static string _dirCacheFolder;
+	    static long _dirCacheTicks;
+	    static string[] _dirCacheNames;
+	    static string[] _dirCacheFullPaths;
+
+	    public static void SetTestKeys(string checkpointListName, IReadOnlyList<string> keys){
+	        string id = ControlNetArchitectureRouter.NormalizeModelListName(checkpointListName);
+	        if (string.IsNullOrEmpty(id)) return;
+	        var arch = ForgeNeoUnetArchitecture.ClassifyFromKeys(keys);
+	        _testOverrides[id] = arch;
+	        string stem = Path.GetFileNameWithoutExtension(id);
+	        if (!string.IsNullOrEmpty(stem))
+	            _testOverrides[stem] = arch;
+	    }
+
+	    public static void ClearTestKeys(){
+	        _testOverrides.Clear();
+	        _pathCache.Clear();
+	        _dirCacheFolder = null;
+	        _dirCacheNames = null;
+	        _dirCacheFullPaths = null;
+	    }
+
+	    /// <summary>Header or test keys only. <see cref="ForgeNeoUnetArchitecture.Kind.Unknown"/> if not on disk.</summary>
+	    public static ForgeNeoUnetArchitecture.Kind TryClassifyKeys(string checkpointName){
+	        return TryClassify(checkpointName).kind;
+	    }
+
+	    public static ForgeNeoUnetArchitecture TryClassify(string checkpointName){
+	        if (string.IsNullOrEmpty(checkpointName)
+	            || checkpointName.Equals("None", StringComparison.OrdinalIgnoreCase))
+	            return new ForgeNeoUnetArchitecture(ForgeNeoUnetArchitecture.Kind.Unknown, "none");
+
+	        string id = ControlNetArchitectureRouter.NormalizeModelListName(checkpointName);
+	        if (_testOverrides.TryGetValue(id, out var ov)) return ov;
+	        string stem = Path.GetFileNameWithoutExtension(id);
+	        if (!string.IsNullOrEmpty(stem) && _testOverrides.TryGetValue(stem, out ov))
+	            return ov;
+
+	        if (TryFindLocalFile(checkpointName, out string path)
+	            && TryClassifyFile(path, out var fromFile)
+	            && fromFile.kind != ForgeNeoUnetArchitecture.Kind.Unknown)
+	            return fromFile;
+
+	        return new ForgeNeoUnetArchitecture(ForgeNeoUnetArchitecture.Kind.Unknown, "no_header");
+	    }
+
+	    static bool TryClassifyFile(string absolutePath, out ForgeNeoUnetArchitecture arch){
+	        arch = default;
+	        try {
+	            long ticks = File.GetLastWriteTimeUtc(absolutePath).Ticks;
+	            if (_pathCache.TryGetValue(absolutePath, out var cached) && cached.writeTicks == ticks){
+	                arch = cached.arch;
+	                return true;
+	            }
+	            if (!string.Equals(Path.GetExtension(absolutePath), ".safetensors",
+	                    StringComparison.OrdinalIgnoreCase))
+	                return false;
+	            if (!ControlNetSafetensorsHeader.TryReadTensorNames(absolutePath, out var names, out _))
+	                return false;
+	            arch = ForgeNeoUnetArchitecture.ClassifyFromKeys(names);
+	            _pathCache[absolutePath] = new CacheEntry { writeTicks = ticks, arch = arch };
+	            return true;
+	        } catch {
+	            return false;
+	        }
+	    }
+
+	    static bool TryFindLocalFile(string modelListName, out string absolutePath){
+	        absolutePath = "";
+	        if (!SD_SysInfo_MGR.TryResolveCheckpointModelsDir(out string dir, out _))
+	            return false;
+	        string folder = dir.Replace('/', Path.DirectorySeparatorChar).TrimEnd('\\', '/');
+	        if (!Directory.Exists(folder)) return false;
+
+	        string want = Path.GetFileName(ControlNetArchitectureRouter.NormalizeModelListName(modelListName));
+	        if (string.IsNullOrEmpty(want)) return false;
+	        string wantNoExt = Path.GetFileNameWithoutExtension(want);
+
+	        try {
+	            EnsureDirCache(folder);
+	            if (_dirCacheNames == null) return false;
+	            for (int i = 0; i < _dirCacheNames.Length; i++){
+	                string fn = _dirCacheNames[i];
+	                string st = Path.GetFileNameWithoutExtension(fn);
+	                if (string.Equals(fn, want, StringComparison.OrdinalIgnoreCase)
+	                    || string.Equals(st, wantNoExt, StringComparison.OrdinalIgnoreCase)
+	                    || string.Equals(st, want, StringComparison.OrdinalIgnoreCase)){
+	                    absolutePath = _dirCacheFullPaths[i];
+	                    return true;
+	                }
+	            }
+	        } catch {
+	            return false;
+	        }
+	        return false;
+	    }
+
+	    static void EnsureDirCache(string folder){
+	        long ticks = Directory.GetLastWriteTimeUtc(folder).Ticks;
+	        if (_dirCacheFolder == folder && _dirCacheTicks == ticks && _dirCacheNames != null)
+	            return;
+	        string[] files = Directory.GetFiles(folder);
+	        _dirCacheFolder = folder;
+	        _dirCacheTicks = ticks;
+	        _dirCacheNames = new string[files.Length];
+	        _dirCacheFullPaths = new string[files.Length];
+	        for (int i = 0; i < files.Length; i++){
+	            _dirCacheFullPaths[i] = files[i];
+	            _dirCacheNames[i] = Path.GetFileName(files[i]);
+	        }
+	    }
+	}
+}
