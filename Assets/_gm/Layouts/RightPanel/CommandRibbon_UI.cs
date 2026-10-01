@@ -2041,6 +2041,8 @@ namespace spz {
 		                Transform stripExisting = ResolveEffectiveTabStripTransform();
 		                if (stripExisting != null)
 			                RefreshRibbonTabStripLayout(stripExisting);
+		                if (AddonUI_MGR.instance != null)
+			                AddonUI_MGR.instance.RefreshAddonPanelLayoutWhenShown(addonId);
 		                UnityEngine.Debug.Log($"[CommandRibbon_UI] Returning existing panel for: {addonId}");
 		                return existing;
 	                }

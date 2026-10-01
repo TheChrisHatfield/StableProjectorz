@@ -102,5 +102,11 @@ public sealed class AddonCreatePanelParkedVisibilityContractTests {
 			"In-shell reload must recreate the add-on scroll after wiping widgets, then Nomad-theme it.");
 		Assert.That(src, Does.Contain("EnsureAddonPanelScrollForCreate("),
 			"SPZ GO reload must not get AddonScrollView beside SpzGoScrollView.");
+		int firstCreate = src.IndexOf("Creating panel content under", System.StringComparison.Ordinal);
+		int firstEnsure = src.IndexOf("EnsureAddonPanelScrollForCreate(addonId, panelObj)", firstCreate, System.StringComparison.Ordinal);
+		int firstApply = src.IndexOf("SpzUiThemeOps.ApplyToAddonUiRoot(panelObj)", firstCreate, System.StringComparison.Ordinal);
+		Assert.That(firstEnsure, Is.GreaterThan(firstCreate));
+		Assert.That(firstApply, Is.GreaterThan(firstEnsure),
+			"First create_panel must build the scroll before Nomad themes the root.");
 	}
 }

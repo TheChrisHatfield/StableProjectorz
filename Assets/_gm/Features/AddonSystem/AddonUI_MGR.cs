@@ -356,6 +356,7 @@ namespace spz {
 			if (Addon_MGR.instance != null) {
 				Addon_MGR.instance.RegisterAddonUI(addonId, panelObj);
 			}
+			EnsureAddonPanelScrollForCreate(addonId, panelObj);
 			SpzUiThemeOps.ApplyToAddonUiRoot(panelObj);
 
 			if (parkedPendingRibbon) {
@@ -1052,6 +1053,7 @@ namespace spz {
 				AddButton(NomadThemeAddonId, panelId, "Apply Scales", "apply_nomad_scales");
 			if (!PanelHasNamedControlPrefix(panel, "Button_Refresh Theme Status"))
 				AddButton(NomadThemeAddonId, panelId, "Refresh Theme Status", "refresh_nomad_theme_status");
+			RefreshAddonPanelLayoutWhenShown(NomadThemeAddonId);
 		}
 
 		bool HasLiveAddonPanelWithWidgets(string addonId) {
@@ -2651,7 +2653,9 @@ namespace spz {
 			le.preferredHeight = innerH;
 			le.flexibleHeight = 1f;
 			le.flexibleWidth = 1f;
-			if (innerW > 1f)
+			// Height fill is shared. Width: Nomad panel_width is a Texture Synthesis column.
+			// SPZ GO is the multi-host shell and must use the live ribbon inner width.
+			if (innerW > 1f && IsSpzGoAddonPanel(panel))
 				le.preferredWidth = innerW;
 
 			panelRt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, innerH);
@@ -2756,7 +2760,7 @@ namespace spz {
 					GameObject go = pair.Value[i];
 					if (go == null || !go.name.StartsWith("AddonPanel_", StringComparison.Ordinal))
 						continue;
-					if (go.transform.Find(SpzGoScrollViewName) != null)
+					if (IsSpzGoAddonPanel(go))
 						continue;
 					if (go.transform.Find(GenericScrollViewName) == null)
 						continue;

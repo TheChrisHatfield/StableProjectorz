@@ -78,6 +78,13 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 		string sizeNamedBody = src.Substring(sizeNamed, sizeNamedEnd - sizeNamed);
 		Assert.That(sizeNamedBody, Does.Contain("ExpandAddonPanelToFillShell("),
 			"SPZ GO and Texture Synthesis must both stretch AddonPanel to the ribbon shell.");
+		int expand = src.IndexOf("void ExpandAddonPanelToFillShell(", System.StringComparison.Ordinal);
+		Assert.That(expand, Is.GreaterThan(0));
+		string expandBody = src.Substring(expand, sizeNamed - expand);
+		Assert.That(expandBody, Does.Contain("IsSpzGoAddonPanel(panel)"),
+			"Nomad panel_width must survive tab show for Texture Synthesis; only SPZ GO forces inner width.");
+		Assert.That(src, Does.Contain("if (IsSpzGoAddonPanel(go))"),
+			"generic end-of-frame fill must not size a SPZ GO panel by leftover AddonScrollView.");
 		int inset = sizeNamedBody.LastIndexOf("viewport.offsetMax = new Vector2(-scrollbarWidth, 0f)", System.StringComparison.Ordinal);
 		int zeroSize = sizeNamedBody.LastIndexOf("viewport.sizeDelta = Vector2.zero", System.StringComparison.Ordinal);
 		Assert.That(inset, Is.GreaterThan(zeroSize),
@@ -105,6 +112,11 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 		string ribbon = Read("Assets", "_gm", "Layouts", "RightPanel", "CommandRibbon_UI.cs");
 		Assert.That(ribbon, Does.Contain("RefreshAddonPanelLayoutWhenShown(addonId)"),
 			"Every add-on tab show must refill layout, not only StableProjectorz GO.");
+		int retExisting = ribbon.IndexOf("Returning existing panel for", System.StringComparison.Ordinal);
+		Assert.That(retExisting, Is.GreaterThan(0));
+		int refreshExisting = ribbon.LastIndexOf("RefreshAddonPanelLayoutWhenShown(addonId)", retExisting, System.StringComparison.Ordinal);
+		Assert.That(refreshExisting, Is.GreaterThan(0).And.LessThan(retExisting),
+			"Reusing a live ribbon shell must refill layout, not only re-subscribe the tab.");
 		string py = Read("Assets", "StreamingAssets", "AddonSystem", "spz.py");
 		Assert.That(py, Does.Contain("def add_art_icon("));
 		Assert.That(py, Does.Contain("def add_art_icon_row("));
