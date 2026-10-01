@@ -245,6 +245,7 @@ namespace spz {
 		public void RefreshSpzGoPanelLayoutWhenShown() {
 			if (!TryGetLiveAddonPanel(StableProjectorzGoAddonId, out GameObject panel) || panel == null)
 				return;
+			ExpandAddonPanelToFillShell(panel);
 			EnsureSpzGoPanelScroll(panel);
 			RebuildLayoutChain(panel.transform);
 			if (isActiveAndEnabled)
@@ -255,6 +256,7 @@ namespace spz {
 			yield return null;
 			if (!TryGetLiveAddonPanel(StableProjectorzGoAddonId, out GameObject panel) || panel == null)
 				yield break;
+			ExpandAddonPanelToFillShell(panel);
 			EnsureSpzGoPanelScroll(panel);
 			RebuildLayoutChain(panel.transform);
 			var shell = panel.transform.parent as RectTransform;
@@ -266,6 +268,7 @@ namespace spz {
 
 		void EnsureSpzGoPanelScroll(GameObject panel) {
 			if (panel == null) return;
+			RetireGenericAddonScrollIfPresent(panel);
 
 			// Panel must fill the ribbon shell — PreferredSize fitters shrink to one host row and clip the mask.
 			var panelCsf = panel.GetComponent<ContentSizeFitter>();
@@ -287,23 +290,25 @@ namespace spz {
 			}
 
 			// Multi-host SPZ GO needs the full shell, not Nomad panel_width's preferred-width column.
+			// Height matches other add-ons: flexible + minHeight; ExpandAddonPanelToFillShell then
+			// writes preferredHeight from the live ribbon shell (preferredHeight=-1 stays content-tall).
 			var panelLe = panel.GetComponent<LayoutElement>();
 			if (panelLe == null)
 				panelLe = panel.AddComponent<LayoutElement>();
 			panelLe.preferredWidth = -1f;
 			panelLe.minWidth = -1f;
 			panelLe.flexibleWidth = 1f;
-			panelLe.preferredHeight = -1f;
-			panelLe.minHeight = -1f;
+			panelLe.minHeight = 80f;
 			panelLe.flexibleHeight = 1f;
+			panelLe.preferredHeight = -1f;
 
-			// Title stays fixed; scroll body flexes to the remaining ribbon height (R3e).
+			// Title stays fixed; only the scroll body takes leftover height (same as AddonScrollView).
 			var panelVlg = panel.GetComponent<VerticalLayoutGroup>();
 			if (panelVlg != null) {
 				panelVlg.childControlWidth = true;
 				panelVlg.childControlHeight = true;
 				panelVlg.childForceExpandWidth = true;
-				panelVlg.childForceExpandHeight = true;
+				panelVlg.childForceExpandHeight = false;
 			}
 			for (int i = 0; i < panel.transform.childCount; i++) {
 				var ch = panel.transform.GetChild(i);

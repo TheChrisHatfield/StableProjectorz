@@ -2284,7 +2284,9 @@ namespace spz {
 				rootImage.color = ResolvePanelShellColor();
 
 			// panel_width applies to the addon shell only — never every child control (blows up compact rows).
-			if (root.name.StartsWith("AddonPanel_", StringComparison.Ordinal))
+			// SPZ GO must fill the ribbon tab; Nomad panel_width would pin it to a 220–400 column.
+			if (root.name.StartsWith("AddonPanel_", StringComparison.Ordinal)
+				&& !root.name.StartsWith("AddonPanel_StableProjectorzGO", StringComparison.Ordinal))
 				ApplyPanelWidth(root.GetComponent<LayoutElement>());
 
 			foreach (var button in root.GetComponentsInChildren<Button>(true)) {

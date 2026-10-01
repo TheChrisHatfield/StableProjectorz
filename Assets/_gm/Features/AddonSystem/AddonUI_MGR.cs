@@ -273,7 +273,7 @@ namespace spz {
 				}
 				// Reload / second create_panel: clear widgets so add_button does not stack duplicates.
 				RecycleAddonPanelForPythonRebuild(go, title);
-				EnsureGenericAddonPanelScroll(go);
+				EnsureAddonPanelScrollForCreate(addonId, go);
 				SpzUiThemeOps.ApplyToAddonUiRoot(go);
 				if (!parkedPendingRibbon) {
 					PurgeParkedForAddon(addonId, go);
@@ -319,7 +319,8 @@ namespace spz {
 			var shellLe = panelObj.GetComponent<LayoutElement>();
 			if (shellLe == null)
 				shellLe = panelObj.AddComponent<LayoutElement>();
-			SpzUiThemeOps.ApplyPanelWidth(shellLe);
+			if (!string.Equals(addonId, StableProjectorzGoAddonId, StringComparison.Ordinal))
+				SpzUiThemeOps.ApplyPanelWidth(shellLe);
 			shellLe.flexibleWidth = 1f;
 			var titleText = panelObj.GetComponentInChildren<TextMeshProUGUI>();
 			if (titleText == null) {
@@ -418,7 +419,7 @@ namespace spz {
 				Addon_MGR.instance.RegisterAddonUI(addonId, best);
 			// Same rebuild as in-shell reuse: keep-alive must not preserve croissant Subject / LoRA widgets.
 			RecycleAddonPanelForPythonRebuild(best, title);
-			EnsureGenericAddonPanelScroll(best);
+			EnsureAddonPanelScrollForCreate(addonId, best);
 			SpzUiThemeOps.ApplyToAddonUiRoot(best);
 			ClearAddonShellWaitingPlaceholder(shell);
 			PurgeParkedForAddon(addonId, best);
@@ -784,7 +785,7 @@ namespace spz {
 					rt.sizeDelta = Vector2.zero;
 					rt.anchoredPosition = Vector2.zero;
 				}
-				EnsureGenericAddonPanelScroll(parked.panel);
+				EnsureAddonPanelScrollForCreate(parked.addonId, parked.panel);
 				SpzUiThemeOps.ApplyToAddonUiRoot(parked.panel);
 				ClearAddonShellWaitingPlaceholder(shell);
 				UnityEngine.Debug.Log($"[AddonUI_MGR] Migrated parked panel '{parked.panel.name}' onto ribbon shell {shell.name}");
@@ -872,6 +873,8 @@ namespace spz {
 					AddHostSection(StableProjectorzGoAddonId, panelId, host.Id);
 			}
 			EnsureSpzGoPanelScroll(panel);
+			ExpandAddonPanelToFillShell(panel);
+			SizeSpzGoScrollToFillPanel(panel);
 		}
 
 		/// <summary>
@@ -2379,7 +2382,7 @@ namespace spz {
 			if (host == null) return null;
 			if (!host.name.StartsWith("AddonPanel_", StringComparison.Ordinal))
 				return host;
-			if (host.transform.Find(SpzGoScrollViewName) != null)
+			if (IsSpzGoAddonPanel(host))
 				return host;
 			EnsureGenericAddonPanelScroll(host);
 			Transform content = host.transform.Find(GenericScrollViewName + "/Viewport/" + GenericScrollContentName);
@@ -2390,9 +2393,35 @@ namespace spz {
 		/// Texture Synthesis (and any tall add-on) overflows the ribbon body. Wheel-only clipping
 		/// hid Generate-all / map icons — ScrollRect + bar, Title stays pinned.
 		/// </summary>
+		void EnsureAddonPanelScrollForCreate(string addonId, GameObject panel) {
+			if (panel == null) return;
+			if (string.Equals(addonId, StableProjectorzGoAddonId, StringComparison.Ordinal)
+				|| IsSpzGoAddonPanel(panel)) {
+				EnsureSpzGoPanelScroll(panel);
+				return;
+			}
+			EnsureGenericAddonPanelScroll(panel);
+		}
+
+		static bool IsSpzGoAddonPanel(GameObject panel) {
+			if (panel == null) return false;
+			string n = panel.name;
+			if (!string.IsNullOrEmpty(n)
+				&& n.StartsWith("AddonPanel_" + StableProjectorzGoAddonId, StringComparison.Ordinal))
+				return true;
+			return panel.transform.Find(SpzGoScrollViewName) != null;
+		}
+
+		void RetireGenericAddonScrollIfPresent(GameObject panel) {
+			if (panel == null) return;
+			Transform generic = panel.transform.Find(GenericScrollViewName);
+			if (generic == null) return;
+			UnityEngine.Object.DestroyImmediate(generic.gameObject);
+		}
+
 		void EnsureGenericAddonPanelScroll(GameObject panel) {
 			if (panel == null) return;
-			if (panel.transform.Find(SpzGoScrollViewName) != null)
+			if (IsSpzGoAddonPanel(panel))
 				return;
 
 			bool createdScroll = panel.transform.Find(GenericScrollViewName) == null;
@@ -2621,6 +2650,8 @@ namespace spz {
 			le.preferredHeight = innerH;
 			le.flexibleHeight = 1f;
 			le.flexibleWidth = 1f;
+			if (innerW > 1f)
+				le.preferredWidth = innerW;
 
 			panelRt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, innerH);
 			if (innerW > 1f)
@@ -2633,9 +2664,9 @@ namespace spz {
 		/// </summary>
 		void SizeNamedAddonScrollToFillPanel(GameObject panel, string scrollViewName, float scrollbarWidth) {
 			if (panel == null || string.IsNullOrEmpty(scrollViewName)) return;
-			// SPZ GO sizes its own shell; stretching it here fights preferredHeight = -1.
-			if (string.Equals(scrollViewName, GenericScrollViewName, StringComparison.Ordinal))
-				ExpandAddonPanelToFillShell(panel);
+			// Texture Synthesis and SPZ GO share this: AddonPanel stays content-tall unless the
+			// ribbon shell VLG expands it. Stretch first, then pin the named ScrollRect below Title.
+			ExpandAddonPanelToFillShell(panel);
 			var panelRt = panel.transform as RectTransform;
 			var scrollT = panel.transform.Find(scrollViewName);
 			var scrollRt = scrollT as RectTransform;

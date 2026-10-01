@@ -39,12 +39,12 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 			"Unload must drop preview sprites.");
 		Assert.That(src, Does.Contain("ResolveAddonWidgetParent("),
 			"Tall add-on widgets must parent into a scroll content root.");
-		Assert.That(src, Does.Contain("EnsureGenericAddonPanelScroll(parked.panel)"),
+		Assert.That(src, Does.Contain("EnsureAddonPanelScrollForCreate(parked.addonId, parked.panel)"),
 			"Parked-then-migrated Texture Synthesis panels must gain the scroll after they land on the ribbon.");
 		int migrate = src.IndexOf("void TryMigrateParkedPanelsNow()", System.StringComparison.Ordinal);
 		int migrateEnd = src.IndexOf("static void ClearAddonShellWaitingPlaceholder(", migrate, System.StringComparison.Ordinal);
 		string migrateBody = src.Substring(migrate, migrateEnd - migrate);
-		int ensureParked = migrateBody.IndexOf("EnsureGenericAddonPanelScroll(parked.panel)", System.StringComparison.Ordinal);
+		int ensureParked = migrateBody.IndexOf("EnsureAddonPanelScrollForCreate(parked.addonId, parked.panel)", System.StringComparison.Ordinal);
 		int applyParked = migrateBody.IndexOf("SpzUiThemeOps.ApplyToAddonUiRoot(parked.panel)", System.StringComparison.Ordinal);
 		Assert.That(ensureParked, Is.GreaterThanOrEqualTo(0));
 		Assert.That(applyParked, Is.GreaterThan(ensureParked),
@@ -76,11 +76,8 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 		int sizeNamedEnd = src.IndexOf("void QueueGenericAddonScrollFill(", sizeNamed, System.StringComparison.Ordinal);
 		Assert.That(sizeNamedEnd, Is.GreaterThan(sizeNamed));
 		string sizeNamedBody = src.Substring(sizeNamed, sizeNamedEnd - sizeNamed);
-		Assert.That(sizeNamedBody, Does.Contain("GenericScrollViewName"));
-		Assert.That(
-			sizeNamedBody.IndexOf("ExpandAddonPanelToFillShell", System.StringComparison.Ordinal),
-			Is.GreaterThan(sizeNamedBody.IndexOf("GenericScrollViewName", System.StringComparison.Ordinal)),
-			"SPZ GO scroll sizing must not stretch its shell through the generic expand.");
+		Assert.That(sizeNamedBody, Does.Contain("ExpandAddonPanelToFillShell("),
+			"SPZ GO and Texture Synthesis must both stretch AddonPanel to the ribbon shell.");
 		int inset = sizeNamedBody.LastIndexOf("viewport.offsetMax = new Vector2(-scrollbarWidth, 0f)", System.StringComparison.Ordinal);
 		int zeroSize = sizeNamedBody.LastIndexOf("viewport.sizeDelta = Vector2.zero", System.StringComparison.Ordinal);
 		Assert.That(inset, Is.GreaterThan(zeroSize),
@@ -153,7 +150,7 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 			"Changing View phrase must not stack camera sentences in the live prompt.");
 		Assert.That(init, Does.Contain("VIEW_PHRASE_PRESETS"),
 			"View phrase dropdown options are a named template list.");
-		Assert.That(init, Does.Contain("add_foldout(\"Advanced\", start_open=True)"),
+		Assert.That(init, Does.Contain("add_foldout(\"Advanced\", start_open=True"),
 			"LoRA filename TMP must be parented while the Advanced drop-tab is still active.");
 		Assert.That(init, Does.Contain("collapse_foldout(adv)"),
 			"Advanced must collapse after seed so LoRA filename is not on the main strip.");

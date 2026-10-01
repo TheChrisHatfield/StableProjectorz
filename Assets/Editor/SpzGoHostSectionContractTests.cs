@@ -162,6 +162,22 @@ public sealed class SpzGoHostSectionContractTests {
 			"Assets", "_gm", "Features", "AddonSystem", "AddonUI_MGR.SpzGoSections.cs"));
 		Assert.That(scrollSrc, Does.Contain("SizeSpzGoScrollToFillPanel"),
 			"scroll must be sized to the live panel rect, not a fixed 320 stub");
+		Assert.That(scrollSrc, Does.Contain("ExpandAddonPanelToFillShell"),
+			"SPZ GO must fill the ribbon shell the same way other add-on panels do");
+		Assert.That(scrollSrc, Does.Contain("RetireGenericAddonScrollIfPresent"),
+			"create_panel recycle must not leave AddonScrollView splitting height with SpzGoScrollView");
+		string themeSrc = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "AddonSystem", "SpzUiThemeOps.cs"));
+		Assert.That(themeSrc, Does.Contain("AddonPanel_StableProjectorzGO"),
+			"Nomad panel_width must not pin SPZ GO to a theme column");
+		Assert.That(_panel.transform.Find("AddonScrollView"), Is.Null);
+		var leftover = new GameObject("AddonScrollView");
+		leftover.transform.SetParent(_panel.transform, false);
+		typeof(AddonUI_MGR).GetMethod("EnsureSpzGoPanelScroll",
+				BindingFlags.Instance | BindingFlags.NonPublic)
+			?.Invoke(_mgr, new object[] { _panel });
+		Assert.That(_panel.transform.Find("AddonScrollView"), Is.Null,
+			"generic AddonScrollView leftover from create_panel recycle must be destroyed");
 		Assert.That(scrollSrc, Does.Contain("CoRefreshSpzGoPanelLayoutEndOfFrame"),
 			"tab show must rebuild after the ribbon shell has a real height");
 		Assert.That(scrollSrc, Does.Not.Contain("preferredHeight = 320f"),
@@ -170,7 +186,8 @@ public sealed class SpzGoHostSectionContractTests {
 		var panelVlg = _panel.GetComponent<VerticalLayoutGroup>();
 		Assert.That(panelVlg, Is.Not.Null);
 		Assert.That(panelVlg.childControlHeight, Is.True);
-		Assert.That(panelVlg.childForceExpandHeight, Is.True);
+		Assert.That(panelVlg.childForceExpandHeight, Is.False,
+			"force-expand stretches Title instead of letting SpzGoScrollView fill leftover height");
 		var panelCsf = _panel.GetComponent<ContentSizeFitter>();
 		if (panelCsf != null) {
 			Assert.That(panelCsf.verticalFit, Is.EqualTo(ContentSizeFitter.FitMode.Unconstrained),

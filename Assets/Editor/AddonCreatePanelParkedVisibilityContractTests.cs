@@ -95,10 +95,12 @@ public sealed class AddonCreatePanelParkedVisibilityContractTests {
 		Assert.That(src, Does.Contain("void RecycleAddonPanelForPythonRebuild("));
 		Assert.That(src, Does.Contain("RecycleAddonPanelForPythonRebuild(go, title)"));
 		int recycleGo = src.IndexOf("RecycleAddonPanelForPythonRebuild(go, title)", System.StringComparison.Ordinal);
-		int ensureAfter = src.IndexOf("EnsureGenericAddonPanelScroll(go)", recycleGo, System.StringComparison.Ordinal);
+		int ensureAfter = src.IndexOf("EnsureAddonPanelScrollForCreate(addonId, go)", recycleGo, System.StringComparison.Ordinal);
 		int applyAfter = src.IndexOf("SpzUiThemeOps.ApplyToAddonUiRoot(go)", recycleGo, System.StringComparison.Ordinal);
 		Assert.That(ensureAfter, Is.GreaterThan(recycleGo));
 		Assert.That(applyAfter, Is.GreaterThan(ensureAfter),
-			"In-shell reload must recreate AddonScrollView after wiping widgets, then Nomad-theme it.");
+			"In-shell reload must recreate the add-on scroll after wiping widgets, then Nomad-theme it.");
+		Assert.That(src, Does.Contain("EnsureAddonPanelScrollForCreate("),
+			"SPZ GO reload must not get AddonScrollView beside SpzGoScrollView.");
 	}
 }
