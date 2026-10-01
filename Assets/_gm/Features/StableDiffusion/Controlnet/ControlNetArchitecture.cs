@@ -92,9 +92,11 @@ namespace spz {
 	            return false;
 	        for (int i = 0; i < keys.Count; i++){
 	            string k = keys[i];
-	            if (k != null
-	                && k.StartsWith("double_blocks.", StringComparison.Ordinal)
-	                && k.IndexOf("ip_adapter_double_stream_k_proj", StringComparison.Ordinal) >= 0)
+	            if (k == null) continue;
+	            if (k.IndexOf("ip_adapter_double_stream_k_proj", StringComparison.Ordinal) < 0)
+	                continue;
+	            if (k.StartsWith("double_blocks.", StringComparison.Ordinal)
+	                || k.IndexOf(".double_blocks.", StringComparison.Ordinal) >= 0)
 	                return true;
 	        }
 	        return false;

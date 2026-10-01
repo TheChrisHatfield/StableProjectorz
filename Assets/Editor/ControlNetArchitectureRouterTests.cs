@@ -102,6 +102,30 @@ public sealed class ControlNetArchitectureRouterTests {
 	}
 
 	[Test]
+	public void NestedModelPrefix_XLabsIpAdapter_StillIpNotInstantX(){
+		var arch = ControlNetArchitecture.ClassifyFromKeys(new[] {
+			"model.ip_adapter_proj_model.proj.weight",
+			"model.double_blocks.0.ip_adapter_double_stream_k_proj.weight",
+		});
+		Assert.That(arch.kind, Is.EqualTo(ControlNetArchitecture.Kind.FluxIpAdapter));
+		Assert.That(arch.IsInstantXFlux, Is.False);
+	}
+
+	[Test]
+	public void FluxReduxAndIpAdapterFilenames_AreNotFlux1AlwaysOnCandidates(){
+		Assert.That(ControlNetForgeWire.ControlNetModelLooksFluxDedicated(
+			"FLUX.1-Redux-dev.safetensors"), Is.False);
+		Assert.That(ControlNetForgeWire.ControlNetModelLooksFluxDedicated(
+			"flux-ip-adapter-depth.safetensors"), Is.False);
+		Assert.That(ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate(
+			"FLUX.1-Redux-dev.safetensors"), Is.False);
+		Assert.That(ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate(
+			"flux-ip-adapter-depth.safetensors"), Is.False);
+		Assert.That(ControlNetForgeWire.ControlNetModelLooksFluxDedicated(
+			"XLabs-AI/flux-controlnet-depth-v3"), Is.True);
+	}
+
+	[Test]
 	public void ClassicCldmKeys_AreNotFlux(){
 		var arch = ControlNetArchitecture.ClassifyFromKeys(new[] {
 			"zero_convs.0.0.weight",
@@ -244,6 +268,7 @@ public sealed class ControlNetArchitectureRouterTests {
 		Assert.That(unit, Does.Contain("cnArch.IsInstantXFlux"));
 		Assert.That(unit, Does.Contain("InstantX Flux ControlNet needs a FLUX.1 checkpoint"));
 		Assert.That(unit, Does.Contain("XLabs Flux IP-Adapter is not mesh-depth InstantX"));
+		Assert.That(unit, Does.Contain("InstantX mesh-depth is not sent from a Cryptomatte slot"));
 		string more = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet",
 			"Controlnet Download More NeuralNets (Slide widget).prefab"));

@@ -83,8 +83,12 @@ namespace spz {
 	        if (n.Equals("none")) return false;
 	        bool fluxish = n.Contains("flux") || n.Contains("xlabs");
 	        if (!fluxish) return false;
+	        // Redux / IP-Adapter filenames are Flux-adjacent but not InstantX mesh-depth ControlNet.
+	        if (n.Contains("redux") || n.Contains("ip-adapter") || n.Contains("ipadapter")
+	            || n.Contains("ip_adapter"))
+	            return false;
 	        return n.Contains("depth") || n.Contains("canny") || n.Contains("pose")
-	               || n.Contains("fill") || n.Contains("redux");
+	               || n.Contains("fill");
 	    }
 
 	    public static WireResult Resolve(in WireRequest req){

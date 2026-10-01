@@ -14,5 +14,7 @@ public sealed class ControlNetFlux1UnionPromaxParityContractTests {
 	public void Flux1UnionPro_StillDetected(){
 		Assert.That(ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(
 			"FLUX.1-dev-ControlNet-Union-Pro.safetensors"), Is.True);
+		Assert.That(ControlNetForgeWire.ControlNetModelLooksFluxDedicated(
+			"FLUX.1-Redux-dev.safetensors"), Is.False);
 	}
 }

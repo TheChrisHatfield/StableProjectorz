@@ -304,6 +304,14 @@ namespace spz {
 	            }
 	            return null;
 	        }
+	        if (cnArch.IsInstantXFlux && IsCryptomatteWhatToSend()){
+	            if (Viewport_StatusText.instance != null){
+	                Viewport_StatusText.instance.ShowStatusText(
+	                    "Skipped ControlNet: InstantX mesh-depth is not sent from a Cryptomatte slot.",
+	                    false, 4f, false);
+	            }
+	            return null;
+	        }
 
 	        if (ControlNetUnit_Dropdowns.IsControlNetCheckpointFamilyMismatch(cnModel, sdCkpt)){
 	            if (Viewport_StatusText.instance != null){

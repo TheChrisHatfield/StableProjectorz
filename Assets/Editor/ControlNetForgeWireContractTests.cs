@@ -49,6 +49,14 @@ public sealed class ControlNetForgeWireContractTests {
 	}
 
 	[Test]
+	public void FluxReduxAndIpAdapter_AreNotDedicatedControlNet(){
+		Assert.That(ControlNetForgeWire.ControlNetModelLooksFluxDedicated(
+			"FLUX.1-Redux-dev.safetensors"), Is.False);
+		Assert.That(ControlNetForgeWire.ControlNetModelLooksFluxDedicated(
+			"ip-adapter-flux.safetensors"), Is.False);
+	}
+
+	[Test]
 	public void FluxUnion_ContentCam_InfersDepthUnionAndPreprocessor(){
 		var req = new ControlNetForgeWire.WireRequest {
 			checkpointName = "flux1-dev-fp8.safetensors",
