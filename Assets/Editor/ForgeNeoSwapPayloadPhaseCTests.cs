@@ -457,12 +457,15 @@ public sealed class ForgeNeoSwapPayloadPhaseCTests {
 		Assert.That(list, Does.Contain("Capture role before model swap"));
 		Assert.That(list, Does.Contain("must not turn a canny/openpose/lineart pick into diffusers depth"));
 		Assert.That(list, Does.Contain("Refuse a \"heal\" that would still mismatch"));
+		Assert.That(list, Does.Contain("ClearFamilyMismatchedModelsToNone"));
 		Assert.That(list, Does.Contain("Ensure mesh depth structure RT"));
 		string dropdowns = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_Dropdowns.cs"));
 		Assert.That(dropdowns, Does.Contain("prefer Fun-Union"));
 		Assert.That(dropdowns, Does.Contain("onlySyntheticNone"));
+		Assert.That(dropdowns, Does.Contain("isNeedDownloadMandatoryModel_ = false"));
+		Assert.That(dropdowns, Does.Contain("CheckpointLooksForgeDitWithoutInstantXCn"));
 		Assert.That(dropdowns, Does.Contain("CheckpointLooksFlux2Dev(checkpointName)"));
 		Assert.That(dropdowns, Does.Contain("return FindPreferredFlux2ModelIndex(choices)"));
 		Assert.That(dropdowns, Does.Contain("MaybeArmDepthSendForFluxUnionPick"));

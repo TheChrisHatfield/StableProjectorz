@@ -173,6 +173,15 @@ namespace spz {
 
 	        _model_dropdown.gameObject.SetActive(!mustDownload);
 	        isNeedDownloadMandatoryModel_ = mustDownload;
+	        try {
+	            string sd = SD_InputPanel_UI.instance != null
+	                ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
+	            if (SD_OptionsPacket.CheckpointNeedsKleinModules(sd)
+	                || (SD_OptionsPacket.CheckpointLooksForgeDitWithoutInstantXCn(sd)
+	                    && !SD_OptionsPacket.CheckpointLooksAnima(sd)
+	                    && !SD_OptionsPacket.CheckpointLooksFlux2Dev(sd)))
+	                isNeedDownloadMandatoryModel_ = false;
+	        } catch { /* */ }
 	    }
 
 

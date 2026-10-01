@@ -148,13 +148,8 @@ namespace spz {
 	            if (ControlNetArchitectureRouter.IsAnimaLlLiteAlwaysOnCandidate(u.currModelName()))
 	                return true;
 	        }
-	        string[] list = _models != null ? _models.model_list : null;
-	        if (list == null) return false;
-	        for (int i = 0; i < list.Length; i++){
-	            if (ControlNetArchitectureRouter.IsAnimaLlLiteAlwaysOnCandidate(list[i]))
-	                return true;
-	        }
-	        return false;
+	        return ControlNetArchitectureRouter.ModelListHasAnimaLlLiteCandidate(
+	            _models != null ? _models.model_list : null);
 	    }
 
 	    /// <summary>
@@ -441,10 +436,11 @@ namespace spz {
 	        } else {
 	            replacement = ControlNetUnit_Dropdowns.FindPreferredDepthModelName(models, sdCkpt);
 	        }
-	        if (string.IsNullOrEmpty(replacement)) return 0;
+	        if (string.IsNullOrEmpty(replacement))
+	            return ClearFamilyMismatchedModelsToNone(sdCkpt);
 	        // Refuse a "heal" that would still mismatch (e.g. Klein with only SD1.5 depth installed).
 	        if (ControlNetUnit_Dropdowns.IsControlNetCheckpointFamilyMismatch(replacement, sdCkpt))
-	            return 0;
+	            return ClearFamilyMismatchedModelsToNone(sdCkpt);
 
 	        int healed = 0;
 	        for (int i = 0; i < _controlNet_units.Count; i++){
@@ -476,6 +472,25 @@ namespace spz {
 	            healed++;
 	        }
 	        return healed;
+	    }
+
+	    /// <summary>
+	    /// No compatible replacement (Krea/Wan/Lumina, empty InstantX/Fun-Union/Anima catalog):
+	    /// drop leftover weights so the dropdown matches skipped alwayson, don't leave SD1.5 selected.
+	    /// </summary>
+	    int ClearFamilyMismatchedModelsToNone(string sdCkpt){
+	        if (_controlNet_units == null) return 0;
+	        int cleared = 0;
+	        for (int i = 0; i < _controlNet_units.Count; i++){
+	            var u = _controlNet_units[i];
+	            if (u == null || u.dropdowns == null || u.is_currModel_none) continue;
+	            if (u.IsCryptomatteWhatToSend()) continue;
+	            if (!ControlNetUnit_Dropdowns.IsControlNetCheckpointFamilyMismatch(u.currModelName(), sdCkpt))
+	                continue;
+	            if (!u.dropdowns.TrySelectModelNone()) continue;
+	            cleared++;
+	        }
+	        return cleared;
 	    }
 
 	    /// <summary>

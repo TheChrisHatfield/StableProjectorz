@@ -288,6 +288,7 @@ public sealed class ControlNetArchitectureRouterTests {
 		Assert.That(list, Does.Contain("ControlNetArchitectureRouter.ShouldAutoArmDepth"));
 		Assert.That(list, Does.Contain("ModelListHasFlux1AlwaysOnCandidate"));
 		Assert.That(list, Does.Contain("ModelListHasFlux2FunCandidate"));
+		Assert.That(list, Does.Contain("ModelListHasAnimaLlLiteCandidate"));
 		Assert.That(list, Does.Contain("HasAnimaLlLiteAlwaysOnCandidate"));
 		string wire = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetForgeWire.cs"));
@@ -323,6 +324,10 @@ public sealed class ControlNetArchitectureRouterTests {
 			"anima-lllite.safetensors", "flux1-schnell-fp8.safetensors"), Is.True);
 		Assert.That(ControlNetArchitectureRouter.IsAnimaLlLiteAlwaysOnCandidate(
 			"foo_lllite_dit.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.ModelListHasAnimaLlLiteCandidate(new[] {
+			"control_v11f1p_sd15_depth.safetensors",
+			"foo_lllite_dit.safetensors",
+		}), Is.True);
 		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
 			"foo_lllite_dit.safetensors", "Anima-2B.safetensors"), Is.False);
 		ControlNetArchitectureRouter.SetTestKeys("anima-lllite.safetensors", new[] {

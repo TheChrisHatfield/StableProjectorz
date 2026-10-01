@@ -63,6 +63,24 @@ namespace spz {
 	                    "FLUX.1: download InstantX Union-Pro into models/ControlNet, then restart SPZ.");
 	                return;
 	            }
+	            if (SD_OptionsPacket.CheckpointNeedsKleinModules(sd)){
+	                Viewport_StatusText.instance?.ShowStatusText(
+	                    "Flux.2 Klein Gen Art uses mesh-depth ImageStitch, not a ControlNet weight. Skip the SD1.5 depth download.",
+	                    false, 8f, false);
+	                return;
+	            }
+	            if (SD_OptionsPacket.CheckpointLooksAnima(sd)){
+	                Viewport_StatusText.instance?.ShowStatusText(
+	                    "Anima needs an LLLite DiT ControlNet (lllite_dit), not SD1.5 depth. Put it in models/ControlNet and restart SPZ.",
+	                    false, 8f, false);
+	                return;
+	            }
+	            if (SD_OptionsPacket.CheckpointLooksForgeDitWithoutInstantXCn(sd)){
+	                Viewport_StatusText.instance?.ShowStatusText(
+	                    "This checkpoint has no mesh-depth ControlNet in Forge (Krea/Wan/Lumina/…). Gen Art does not need SD1.5 depth.",
+	                    false, 8f, false);
+	                return;
+	            }
 	        } catch { /* fall through to SD1.5 depth download */ }
 
 	        ControlNetUnit_DownloadHelper.isSomeUnit_downloadingModels = true;//will prevent other controlnet units from downloading.

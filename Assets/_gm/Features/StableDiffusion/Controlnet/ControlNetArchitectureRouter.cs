@@ -28,6 +28,7 @@ namespace spz {
 	    static bool _modelListCacheValid;
 	    static bool _modelListHasFlux1Candidate;
 	    static bool _modelListHasFlux2FunCandidate;
+	    static bool _modelListHasAnimaCandidate;
 
 	    /// <summary>EditMode: inject keys as if the named weight were on disk (Krea, etc.).</summary>
 	    public static void SetTestKeys(string modelListName, IReadOnlyList<string> keys){
@@ -51,6 +52,7 @@ namespace spz {
 	        _modelListCacheValid = false;
 	        _modelListHasFlux1Candidate = false;
 	        _modelListHasFlux2FunCandidate = false;
+	        _modelListHasAnimaCandidate = false;
 	    }
 
 	    static bool TryGetOverride(string normalizedId, out ControlNetArchitecture arch){
@@ -124,23 +126,41 @@ namespace spz {
 	        return _modelListHasFlux2FunCandidate;
 	    }
 
+	    public static bool ModelListHasAnimaLlLiteCandidate(string[] modelList){
+	        int sig = 0;
+	        if (modelList != null){
+	            unchecked {
+	                sig = 17;
+	                for (int i = 0; i < modelList.Length; i++){
+	                    string n = modelList[i] ?? "";
+	                    sig = sig * 31 + StringComparer.OrdinalIgnoreCase.GetHashCode(n);
+	                }
+	            }
+	        }
+	        EnsureModelListFamilyCache(modelList, sig);
+	        return _modelListHasAnimaCandidate;
+	    }
+
 	    static void EnsureModelListFamilyCache(string[] modelList, int sig){
 	        if (_modelListCacheValid && sig == _modelListSig)
 	            return;
 	        _modelListCacheValid = true;
 	        _modelListSig = sig;
-	        bool flux1 = false, flux2 = false;
+	        bool flux1 = false, flux2 = false, anima = false;
 	        if (modelList != null){
 	            for (int i = 0; i < modelList.Length; i++){
 	                if (!flux1 && IsFlux1AlwaysOnCandidate(modelList[i]))
 	                    flux1 = true;
 	                if (!flux2 && IsFlux2FunAlwaysOnCandidate(modelList[i]))
 	                    flux2 = true;
-	                if (flux1 && flux2) break;
+	                if (!anima && IsAnimaLlLiteAlwaysOnCandidate(modelList[i]))
+	                    anima = true;
+	                if (flux1 && flux2 && anima) break;
 	            }
 	        }
 	        _modelListHasFlux1Candidate = flux1;
 	        _modelListHasFlux2FunCandidate = flux2;
+	        _modelListHasAnimaCandidate = anima;
 	    }
 
 	    public static bool IsAnimaLlLiteAlwaysOnCandidate(string modelListName){
