@@ -123,10 +123,12 @@ namespace spz {
 	        if (string.IsNullOrEmpty(modelListName)
 	            || modelListName.Equals("None", StringComparison.OrdinalIgnoreCase))
 	            return false;
+	        var arch = Classify(modelListName);
+	        if (arch.kind == ControlNetArchitecture.Kind.FluxIpAdapter)
+	            return false;
+	        if (arch.IsInstantXFlux) return true;
 	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(modelListName))
 	            return false;
-	        var arch = Classify(modelListName);
-	        if (arch.IsInstantXFlux) return true;
 	        return ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(modelListName)
 	               || ControlNetForgeWire.ControlNetModelLooksFluxDedicated(modelListName);
 	    }
@@ -134,13 +136,17 @@ namespace spz {
 	    public static bool ShouldAutoArmDepth(string modelListName, string checkpointName){
 	        if (SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName))
 	            return false;
+	        var arch = Classify(modelListName);
+	        if (arch.IsInstantXFlux)
+	            return SD_OptionsPacket.CheckpointLooksFlux1(checkpointName);
+	        if (arch.kind == ControlNetArchitecture.Kind.FluxIpAdapter)
+	            return false;
 	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(modelListName)
 	            && SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName))
 	            return true;
 	        if (SD_OptionsPacket.CheckpointLooksFlux1(checkpointName)
 	            && IsFlux1AlwaysOnCandidate(modelListName))
 	            return true;
-	        var arch = Classify(modelListName);
 	        return arch.IsUnionMultimode && SD_OptionsPacket.CheckpointLooksFlux1(checkpointName);
 	    }
 
@@ -154,6 +160,8 @@ namespace spz {
 
 	        var arch = Classify(controlNetModelName);
 	        if (arch.IsInstantXFlux)
+	            return !SD_OptionsPacket.CheckpointLooksFlux1(checkpointName);
+	        if (arch.kind == ControlNetArchitecture.Kind.FluxIpAdapter)
 	            return !SD_OptionsPacket.CheckpointLooksFlux1(checkpointName);
 
 	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(controlNetModelName))
@@ -176,6 +184,8 @@ namespace spz {
 	            if (string.IsNullOrEmpty(c) || c.Equals("None", StringComparison.OrdinalIgnoreCase))
 	                continue;
 	            var arch = Classify(c);
+	            if (arch.kind == ControlNetArchitecture.Kind.FluxIpAdapter)
+	                continue;
 	            if (arch.kind == ControlNetArchitecture.Kind.InstantXFluxUnion && bestUnion < 0)
 	                bestUnion = i;
 	            if (arch.IsInstantXFlux && bestInstantX < 0)

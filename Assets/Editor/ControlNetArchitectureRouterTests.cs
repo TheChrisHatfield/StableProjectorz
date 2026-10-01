@@ -53,13 +53,124 @@ public sealed class ControlNetArchitectureRouterTests {
 	}
 
 	[Test]
-	public void ClassicCldmKeys_AreNotInstantX(){
+	public void DiffusersInstantXDump_WithoutLiteralXEmbedderGateKey_StillInstantX(){
+		var arch = ControlNetArchitecture.ClassifyFromKeys(new[] {
+			"x_embedder.weight",
+			"transformer_blocks.0.attn.to_q.weight",
+			"single_transformer_blocks.0.attn.to_q.weight",
+			"controlnet_mode_embedder.weight",
+			"controlnet_blocks.0.weight",
+		});
+		Assert.That(arch.kind, Is.EqualTo(ControlNetArchitecture.Kind.InstantXFluxUnion));
+		Assert.That(ControlNetArchitecture.LooksLikeInstantXFluxControlNet(new[] {
+			"pos_embed_input.weight",
+			"transformer_blocks.0.weight",
+			"controlnet_blocks.0.weight",
+		}), Is.True);
+	}
+
+	[Test]
+	public void FluxUnetWithoutControlNetResiduals_IsNotInstantX(){
+		var arch = ControlNetArchitecture.ClassifyFromKeys(new[] {
+			"x_embedder.weight",
+			"transformer_blocks.0.attn.to_q.weight",
+			"single_transformer_blocks.0.attn.to_q.weight",
+			"img_in.weight",
+		});
+		Assert.That(arch.IsInstantXFlux, Is.False);
+	}
+
+	[Test]
+	public void XLabsFluxIpAdapter_IsNotMeshDepthInstantX(){
+		var arch = ControlNetArchitecture.ClassifyFromKeys(new[] {
+			"ip_adapter_proj_model.proj.weight",
+			"double_blocks.0.ip_adapter_double_stream_k_proj.weight",
+		});
+		Assert.That(arch.kind, Is.EqualTo(ControlNetArchitecture.Kind.FluxIpAdapter));
+		Assert.That(arch.IsInstantXFlux, Is.False);
+		Assert.That(arch.IsForgeFluxControlNet, Is.True);
+		Assert.That(ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate("xlabs_flux_ip.safetensors"), Is.False);
+		ControlNetArchitectureRouter.SetTestKeys("xlabs_flux_ip.safetensors", new[] {
+			"ip_adapter_proj_model.proj.weight",
+			"double_blocks.0.ip_adapter_double_stream_k_proj.weight",
+		});
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"xlabs_flux_ip.safetensors", "flux1-schnell-fp8.safetensors"), Is.False);
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"xlabs_flux_ip.safetensors", "juggernautXL_ragnarokBy.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate("xlabs_flux_ip.safetensors"), Is.False);
+	}
+
+	[Test]
+	public void ClassicCldmKeys_AreNotFlux(){
 		var arch = ControlNetArchitecture.ClassifyFromKeys(new[] {
 			"zero_convs.0.0.weight",
 			"input_hint_block.0.weight",
 		});
 		Assert.That(arch.kind, Is.EqualTo(ControlNetArchitecture.Kind.ClassicCldm));
 		Assert.That(arch.IsInstantXFlux, Is.False);
+	}
+
+	[Test]
+	public void ConvertInstantXNativeDump_ImgInDoubleBlocksPlusResiduals_IsInstantX(){
+		var arch = ControlNetArchitecture.ClassifyFromKeys(new[] {
+			"img_in.weight",
+			"double_blocks.0.img_attn.qkv.weight",
+			"single_blocks.0.linear1.weight",
+			"pos_embed_input.weight",
+			"controlnet_blocks.0.weight",
+			"controlnet_single_blocks.0.weight",
+		});
+		Assert.That(arch.kind, Is.EqualTo(ControlNetArchitecture.Kind.InstantXFluxDedicated));
+	}
+
+	[Test]
+	public void PosEmbedInputWithoutControlNetResiduals_IsNotInstantX(){
+		Assert.That(ControlNetArchitecture.LooksLikeInstantXFluxControlNet(new[] {
+			"pos_embed_input.weight",
+			"transformer_blocks.0.weight",
+		}), Is.False);
+	}
+
+	[Test]
+	public void InstantXKeys_WinOverFlux2Filename_ForFlux1AlwaysOn(){
+		ControlNetArchitectureRouter.SetTestKeys("FLUX.2-named-but-instantx.safetensors", new[] {
+			"controlnet_x_embedder.weight",
+			"controlnet_mode_embedder.weight",
+		});
+		Assert.That(ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2("FLUX.2-named-but-instantx.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate("FLUX.2-named-but-instantx.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.ShouldAutoArmDepth(
+			"FLUX.2-named-but-instantx.safetensors", "flux1-schnell-fp8.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.ShouldAutoArmDepth(
+			"FLUX.2-named-but-instantx.safetensors", "flux2-dev.safetensors"), Is.False);
+	}
+
+	[Test]
+	public void FunUnionFilename_WithoutInstantXKeys_ArmsFlux2NotFlux1(){
+		Assert.That(ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate(
+			"FLUX.2-dev-Fun-Controlnet-Union.safetensors"), Is.False);
+		Assert.That(ControlNetArchitectureRouter.ShouldAutoArmDepth(
+			"FLUX.2-dev-Fun-Controlnet-Union.safetensors", "flux2-dev.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.ShouldAutoArmDepth(
+			"FLUX.2-dev-Fun-Controlnet-Union.safetensors", "flux1-schnell-fp8.safetensors"), Is.False);
+	}
+
+	[Test]
+	public void PreferredFlux1Index_SkipsXLabsIpAdapter(){
+		ControlNetArchitectureRouter.SetTestKeys("xlabs_flux_ip.safetensors", new[] {
+			"ip_adapter_proj_model.proj.weight",
+			"double_blocks.0.ip_adapter_double_stream_k_proj.weight",
+		});
+		ControlNetArchitectureRouter.SetTestKeys("Krea-2-depth-controlnet.safetensors", new[] {
+			"controlnet_x_embedder.weight",
+			"controlnet_mode_embedder.weight",
+		});
+		int ix = ControlNetArchitectureRouter.FindPreferredFlux1Index(new[] {
+			"xlabs_flux_ip.safetensors",
+			"Krea-2-depth-controlnet.safetensors",
+		});
+		Assert.That(ix, Is.EqualTo(1));
 	}
 
 	[Test]

@@ -122,6 +122,21 @@ public sealed class ControlNetDownloadGateReleaseContractTests {
 	}
 
 	[Test]
+	public void FluxCheckpoints_OpenMatchingControlNetHfInsteadOfSd15DepthPth() {
+		string src = DownloadHelperSrc();
+		int i = src.IndexOf("void OnDownload_MandatoryDepthModel_button()", StringComparison.Ordinal);
+		int end = src.IndexOf("void AbortDownloadGate(", StringComparison.Ordinal);
+		Assert.That(i, Is.GreaterThan(0));
+		string body = src.Substring(i, end - i);
+		Assert.That(body, Does.Contain("CheckpointLooksFlux2Dev"));
+		Assert.That(body, Does.Contain("CheckpointLooksFlux1"));
+		Assert.That(body, Does.Contain("alibaba-pai/FLUX.2-dev-Fun-Controlnet-Union"));
+		Assert.That(body, Does.Contain("Shakker-Labs/FLUX.1-dev-ControlNet-Union-Pro"));
+		Assert.That(body, Does.Not.Contain("control_v11f1p_sd15_depth.pth"),
+			"Flux empty-catalog CTA must not start the SD1.5 depth .pth pull");
+	}
+
+	[Test]
 	public void DestroyWhileDownloading_ReleasesGateOwnedByThisUnit() {
 		string src = DownloadHelperSrc();
 		Assert.That(src, Does.Contain("_downloadGateOwner"),

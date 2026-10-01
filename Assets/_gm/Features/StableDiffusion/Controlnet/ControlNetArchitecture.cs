@@ -17,6 +17,8 @@ namespace spz {
 	        ControlLora,
 	        LlLite,
 	        IpAdapter,
+	        /// <summary>XLabs FLUX IP-Adapter (CLIP tokens), not mesh-depth InstantX.</summary>
+	        FluxIpAdapter,
 	    }
 
 	    public readonly Kind kind;
@@ -30,6 +32,10 @@ namespace spz {
 	    public bool IsInstantXFlux =>
 	        kind == Kind.InstantXFluxUnion || kind == Kind.InstantXFluxDedicated;
 
+	    /// <summary>Forge can attach this as Flux.1 ControlNet (depth InstantX or XLabs IP).</summary>
+	    public bool IsForgeFluxControlNet =>
+	        IsInstantXFlux || kind == Kind.FluxIpAdapter;
+
 	    public bool IsUnionMultimode =>
 	        kind == Kind.InstantXFluxUnion || kind == Kind.DiffusersUnion;
 
@@ -40,6 +46,7 @@ namespace spz {
 	                return ControlNetForgeWire.WireFamily.UnionMultimode;
 	            case Kind.InstantXFluxDedicated:
 	                return ControlNetForgeWire.WireFamily.FluxDedicated;
+	            case Kind.FluxIpAdapter:
 	            case Kind.LlLite:
 	            case Kind.IpAdapter:
 	                return ControlNetForgeWire.WireFamily.ClassicSd15OrXl;
@@ -50,9 +57,47 @@ namespace spz {
 	        }
 	    }
 
-	    /// <summary>Same key gate Forge uses before InstantX construction.</summary>
-	    public static bool HasInstantXFluxEmbedder(IReadOnlyList<string> keys){
-	        return HasExactOrSuffix(keys, "controlnet_x_embedder.weight");
+	    /// <summary>
+	    /// InstantX / Shakker / Krea-class Flux ControlNet — the families Forge Neo
+	    /// actually loads: <c>ControlNetPatcher</c> gates on
+	    /// <c>controlnet_x_embedder.weight</c>, then
+	    /// <c>convert_instantx_flux_controlnet_state_dict</c> remaps Diffusers
+	    /// (<c>x_embedder</c>, <c>transformer_blocks</c>, <c>controlnet_*</c>)
+	    /// onto native InstantX (<c>pos_embed_input</c>, <c>double_blocks</c>).
+	    /// A Flux UNet without CN residuals is not ControlNet.
+	    /// </summary>
+	    public static bool LooksLikeInstantXFluxControlNet(IReadOnlyList<string> keys){
+	        if (HasExactOrSuffix(keys, "controlnet_x_embedder.weight"))
+	            return true;
+	        bool cnResidual = HasPrefix(keys, "controlnet_blocks.")
+	            || HasPrefix(keys, "controlnet_single_blocks.")
+	            || HasPrefix(keys, "controlnet_mode_embedder");
+	        if (!cnResidual)
+	            return false;
+	        // Native InstantX module dump (post-convert names).
+	        if (HasExactOrSuffix(keys, "pos_embed_input.weight"))
+	            return true;
+	        // Diffusers InstantX dump (pre-convert names convert_instantx consumes).
+	        bool fluxBackbone = HasExactOrSuffix(keys, "x_embedder.weight")
+	            && (HasPrefix(keys, "transformer_blocks.") || HasPrefix(keys, "single_transformer_blocks."));
+	        if (fluxBackbone)
+	            return true;
+	        bool nativeFluxBackbone = HasExactOrSuffix(keys, "img_in.weight")
+	            && (HasPrefix(keys, "double_blocks.") || HasPrefix(keys, "single_blocks."));
+	        return nativeFluxBackbone;
+	    }
+
+	    public static bool LooksLikeXLabsFluxIpAdapter(IReadOnlyList<string> keys){
+	        if (!HasExactOrSuffix(keys, "ip_adapter_proj_model.proj.weight"))
+	            return false;
+	        for (int i = 0; i < keys.Count; i++){
+	            string k = keys[i];
+	            if (k != null
+	                && k.StartsWith("double_blocks.", StringComparison.Ordinal)
+	                && k.IndexOf("ip_adapter_double_stream_k_proj", StringComparison.Ordinal) >= 0)
+	                return true;
+	        }
+	        return false;
 	    }
 
 	    public static ControlNetArchitecture ClassifyFromKeys(IReadOnlyList<string> keys){
@@ -65,15 +110,18 @@ namespace spz {
 	        if (HasExactOrSuffix(keys, "lora_controlnet") || KeyEquals(keys, "lora_controlnet"))
 	            return new ControlNetArchitecture(Kind.ControlLora, "lora_controlnet");
 
+	        if (LooksLikeXLabsFluxIpAdapter(keys))
+	            return new ControlNetArchitecture(Kind.FluxIpAdapter, "xlabs_flux_ip");
+
 	        // IP-Adapter image encoder / ipadapter keys — not mesh-depth InstantX.
 	        if (HasPrefix(keys, "image_proj.") || HasPrefix(keys, "ip_adapter."))
 	            return new ControlNetArchitecture(Kind.IpAdapter, "ip_adapter");
 
-	        if (HasInstantXFluxEmbedder(keys)){
+	        if (LooksLikeInstantXFluxControlNet(keys)){
 	            bool union = HasPrefix(keys, "controlnet_mode_embedder");
 	            return union
-	                ? new ControlNetArchitecture(Kind.InstantXFluxUnion, "controlnet_x_embedder+mode_embedder")
-	                : new ControlNetArchitecture(Kind.InstantXFluxDedicated, "controlnet_x_embedder");
+	                ? new ControlNetArchitecture(Kind.InstantXFluxUnion, "instantx_flux_union")
+	                : new ControlNetArchitecture(Kind.InstantXFluxDedicated, "instantx_flux");
 	        }
 
 	        if (HasExactOrSuffix(keys, "control_add_embedding.linear_1.bias")
