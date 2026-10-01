@@ -139,6 +139,24 @@ namespace spz {
 	            _models != null ? _models.model_list : null);
 	    }
 
+	    public bool HasAnimaLlLiteAlwaysOnCandidate(){
+	        if (_controlNet_units == null) return false;
+	        for (int i = 0; i < _controlNet_units.Count; i++){
+	            var u = _controlNet_units[i];
+	            if (u == null || u.is_currModel_none) continue;
+	            if (!IsUnitModelValidForActiveCheckpoint(u)) continue;
+	            if (ControlNetArchitectureRouter.IsAnimaLlLiteAlwaysOnCandidate(u.currModelName()))
+	                return true;
+	        }
+	        string[] list = _models != null ? _models.model_list : null;
+	        if (list == null) return false;
+	        for (int i = 0; i < list.Length; i++){
+	            if (ControlNetArchitectureRouter.IsAnimaLlLiteAlwaysOnCandidate(list[i]))
+	                return true;
+	        }
+	        return false;
+	    }
+
 	    /// <summary>
 	    /// Model None is invalid for depth/normals gates. Family-mismatched weights (e.g. SD1.5 CN on
 	    /// Klein) are also invalid — GetArgs skips them, so the gate must not treat them as ready.
@@ -529,11 +547,37 @@ namespace spz {
 	        return pick.isActivated ? 1 : 0;
 	    }
 
-	    // Provides a summary of the current settings for All ControlNet units,
-	    // so that we can send a Generate request to stable diffusion.
-	    // We can use what's already in 'intermediates' arg, or actually add stuff to it.
-	    // NOTICE: some unit might refuse to participate (if some conditions are not met). 
-	    // If so, the array inside the args will be shorter.
+	    public int TryEnsureAnimaLlLiteDepthUnitArmed(){
+	        if (_controlNet_units == null) return 0;
+	        string sdCkpt = null;
+	        try { sdCkpt = SD_InputPanel_UI.instance?.models?.selectedModel_name; } catch { /* */ }
+	        if (!SD_OptionsPacket.CheckpointLooksAnima(sdCkpt)) return 0;
+
+	        ControlNetUnit_UI pick = null;
+	        for (int i = 0; i < _controlNet_units.Count; i++){
+	            var u = _controlNet_units[i];
+	            if (u == null || u.is_currModel_none || u.IsCryptomatteWhatToSend()) continue;
+	            if (!ControlNetArchitectureRouter.IsAnimaLlLiteAlwaysOnCandidate(u.currModelName()))
+	                continue;
+	            pick = u;
+	            break;
+	        }
+	        if (pick == null) {
+	            string[] models = _models != null ? _models.model_list : null;
+	            int ix = ControlNetUnit_Dropdowns.FindPreferredAnimaLlLiteIndex(models);
+	            if (ix < 0 || models == null) return 0;
+	            pick = FirstNonCryptomatteUnit();
+	            if (pick == null || pick.dropdowns == null) return 0;
+	            if (!pick.dropdowns.TrySelectModelByName(models[ix], out _, out _)) return 0;
+	        }
+	        if (!pick.isActivated && !pick.TrySetActivated(true))
+	            return 0;
+	        string cnName = pick.currModelName() ?? "";
+	        if (ControlNetArchitectureRouter.ShouldAutoArmDepth(cnName, sdCkpt))
+	            pick.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false);
+	        return pick.isActivated ? 1 : 0;
+	    }
+
 	    public bool HasActivatedCryptomatteTap(){
 	        if (_controlNet_units == null) return false;
 	        for (int i = 0; i < _controlNet_units.Count; i++){
@@ -544,12 +588,18 @@ namespace spz {
 	        return false;
 	    }
 
+	    // Provides a summary of the current settings for All ControlNet units,
+	    // so that we can send a Generate request to stable diffusion.
+	    // We can use what's already in 'intermediates' arg, or actually add stuff to it.
+	    // NOTICE: some unit might refuse to participate (if some conditions are not met).
+	    // If so, the array inside the args will be shorter.
 	    public ControlNet_NetworkArgs GetArgs_forGenerationRequest( SD_GenRequestArgs_byproducts intermediates ){
 
 	        // Once per generate, not from the per-frame Gen Art gate (that snapped the dropdown).
 	        TryHealFamilyMismatchedModels();
 	        TryEnsureFlux1UnionDepthUnitArmed();
 	        TryEnsureFlux2FunUnionDepthUnitArmed();
+	        TryEnsureAnimaLlLiteDepthUnitArmed();
 
 	        var args_ofValid_units = new List<ControlNetUnit_NetworkArgs>();
 	        if (_controlNet_units == null){

@@ -74,20 +74,30 @@ namespace spz {
 	           && ControlNetUnit_UI.hasAtLeastSomeModel == false){
 	            bool flux2DevEmpty = false;
 	            bool flux1Empty = false;
+	            string sd = null;
 	            try {
-	                string sd = SD_InputPanel_UI.instance != null
+	                sd = SD_InputPanel_UI.instance != null
 	                    ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
 	                flux2DevEmpty = SD_OptionsPacket.CheckpointLooksFlux2Dev(sd);
 	                flux1Empty = SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sd);
 	            } catch { /* */ }
-	            string msg = flux2DevEmpty
-	                ? "Can't Generate yet: FLUX.2-dev needs Fun-Union ControlNet.\nCTRL NETS → open a unit → Download More → Fun-Union (or the big download button)."
-	                : flux1Empty
-	                    ? "Can't Generate yet: FLUX.1 needs Union-Pro ControlNet with Depth.\nCTRL NETS → pick FLUX.1-dev-ControlNet-Union-Pro and What-to-send Depth."
-	                    : "Can't Generate images yet. You need to download a Depth Control Net.\nGo to ControlNet tab, open unit, and download it.";
-	            CommandRibbon_UI.instance?.Attention_toCtrlNetButton();
-	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 5, true);
-	            return true;
+	            string msg = null;
+	            if (flux2DevEmpty)
+	                msg = "Can't Generate yet: FLUX.2-dev needs Fun-Union ControlNet.\nCTRL NETS → open a unit → Download More → Fun-Union (or the big download button).";
+	            else if (flux1Empty)
+	                msg = "Can't Generate yet: FLUX.1 needs Union-Pro ControlNet with Depth.\nCTRL NETS → pick FLUX.1-dev-ControlNet-Union-Pro and What-to-send Depth.";
+	            else if (SD_OptionsPacket.CheckpointLooksAnima(sd))
+	                msg = "Can't Generate yet: Anima needs an LLLite DiT ControlNet (lllite_dit), not SD1.5 depth.";
+	            else if (SD_OptionsPacket.CheckpointLooksForgeDitWithoutInstantXCn(sd)){
+	                // Krea-2 / Wan / Lumina / … : empty CN catalog is OK — Forge has no mesh-depth CN.
+	            } else {
+	                msg = "Can't Generate images yet. You need to download a Depth Control Net.\nGo to ControlNet tab, open unit, and download it.";
+	            }
+	            if (!string.IsNullOrEmpty(msg)){
+	                CommandRibbon_UI.instance?.Attention_toCtrlNetButton();
+	                Viewport_StatusText.instance?.ShowStatusText(msg, false, 5, true);
+	                return true;
+	            }
 	        }
 	        if (ControlNetUnit_DownloadHelper.isSomeUnit_downloadingModels){
 	            Viewport_StatusText.instance?.ShowStatusText("Can't Generate images while ControlNet downloads a model. Please wait.", false, 2, true);
@@ -109,8 +119,9 @@ namespace spz {
 	        if (!klein && !Connection_MGR.is_cloud_inference && has_Depth_or_Norm_or_RefOnly()==false){
 	            bool flux2Dev = false;
 	            bool flux1 = false;
+	            string sd = null;
 	            try {
-	                string sd = SD_InputPanel_UI.instance != null
+	                sd = SD_InputPanel_UI.instance != null
 	                    ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
 	                flux2Dev = SD_OptionsPacket.CheckpointLooksFlux2Dev(sd);
 	                flux1 = SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sd);
@@ -119,6 +130,8 @@ namespace spz {
 	                ? "To generate with FLUX.2-dev you need Fun-Union ControlNet (Depth).\nCTRL NETS → Download More → Fun-Union, then assign Depth / restart after install."
 	                : flux1
 	                    ? "To generate with FLUX.1 you need Union-Pro ControlNet and What-to-send Depth (Multi View Z uses gen-resolution depth, not screen tiles)."
+	                    : SD_OptionsPacket.CheckpointLooksAnima(sd)
+	                        ? "To generate with Anima you need an LLLite DiT ControlNet (lllite_dit), not SD1.5/XL depth."
 	                    : "To generate projections you need  a Depth or a Normals Control Net." +
 	                  "\nGo to ControlNet tab, open a unit and assign depth or normals";
 	            CommandRibbon_UI.instance?.Attention_toCtrlNetButton();
@@ -190,11 +203,20 @@ namespace spz {
 	            && !SD_OptionsPacket.CheckpointNeedsKleinModules(sdCkpt)
 	            && cnList.HasFlux2FunAlwaysOnCandidate())
 	            return true;
-	        // Ignore Depth skips classic SD depth/normals in GetArgs. InstantX / Fun-Union still send
+	        if (SD_OptionsPacket.CheckpointLooksAnima(sdCkpt)
+	            && cnList.HasAnimaLlLiteAlwaysOnCandidate())
+	            return true;
+	        // Krea-2 / Wan / Lumina / PiD / Qwen / Ernie: Forge has no mesh-depth CN (Flux.2 uses Fun-Union above).
+	        if (SD_OptionsPacket.CheckpointLooksForgeDitWithoutInstantXCn(sdCkpt)
+	            && !SD_OptionsPacket.CheckpointLooksAnima(sdCkpt)
+	            && !SD_OptionsPacket.CheckpointLooksFlux2Dev(sdCkpt))
+	            return true;
+	        // Ignore Depth skips classic SD depth/normals in GetArgs. InstantX / Fun-Union / Anima still send
 	        // depth alwayson — do not treat img2img ignore as "CN optional" or Gen Art clicks then fail-closes.
 	        if (is_img2img && workflowOptions != null && workflowOptions.ignoreDepthOrNormals){
 	            if (!SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sdCkpt)
-	                && !SD_OptionsPacket.CheckpointLooksFlux2Dev(sdCkpt))
+	                && !SD_OptionsPacket.CheckpointLooksFlux2Dev(sdCkpt)
+	                && !SD_OptionsPacket.CheckpointLooksAnima(sdCkpt))
 	                return true;
 	        }
 
@@ -223,6 +245,7 @@ namespace spz {
 	        if (!isMakingBackgrounds && !IsActiveCheckpointKlein() && !Connection_MGR.is_cloud_inference){
 	            SD_ControlNetsList_UI.instance?.TryEnsureFlux1UnionDepthUnitArmed();
 	            SD_ControlNetsList_UI.instance?.TryEnsureFlux2FunUnionDepthUnitArmed();
+	            SD_ControlNetsList_UI.instance?.TryEnsureAnimaLlLiteDepthUnitArmed();
 	        }
 	        if( DenyWithMessage_ifCantGenerate(allow_without_controlnets:isMakingBackgrounds) ){ return; }
 
@@ -253,7 +276,10 @@ namespace spz {
 	        bool flux2GenArt = !isMakingBackgrounds
 	            && !kleinGenArt
 	            && SD_OptionsPacket.CheckpointLooksFlux2Dev(fluxCkpt);
-	        if (kleinGenArt || flux1GenArt || flux2GenArt)
+	        bool animaGenArt = !isMakingBackgrounds
+	            && !kleinGenArt
+	            && SD_OptionsPacket.CheckpointLooksAnima(fluxCkpt);
+	        if (kleinGenArt || flux1GenArt || flux2GenArt || animaGenArt)
 	            do_img2Img = false;
 
 	        if(do_img2Img){

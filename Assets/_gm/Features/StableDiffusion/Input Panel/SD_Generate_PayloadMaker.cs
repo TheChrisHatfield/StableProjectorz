@@ -99,10 +99,12 @@ namespace spz {
 	                       && (SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(
 	                               SD_InputPanel_UI.instance?.models?.selectedModel_name)
 	                           || SD_OptionsPacket.CheckpointLooksFlux2Dev(
+	                               SD_InputPanel_UI.instance?.models?.selectedModel_name)
+	                           || SD_OptionsPacket.CheckpointLooksAnima(
 	                               SD_InputPanel_UI.instance?.models?.selectedModel_name))) {
 	                intermediates_.forgeControlNetAttachFailed = true;
 	                Viewport_StatusText.instance?.ShowStatusText(
-	                    "FLUX Gen Art aborted: ControlNet did not attach (Depth image / expanded unit).",
+	                    "Gen Art aborted: ControlNet did not attach (Depth image / expanded unit).",
 	                    false, 6f, false);
 	            }
 	        } else {
@@ -375,10 +377,12 @@ namespace spz {
 	                       && (SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(
 	                               SD_InputPanel_UI.instance?.models?.selectedModel_name)
 	                           || SD_OptionsPacket.CheckpointLooksFlux2Dev(
+	                               SD_InputPanel_UI.instance?.models?.selectedModel_name)
+	                           || SD_OptionsPacket.CheckpointLooksAnima(
 	                               SD_InputPanel_UI.instance?.models?.selectedModel_name))) {
 	                intermediates_.forgeControlNetAttachFailed = true;
 	                Viewport_StatusText.instance?.ShowStatusText(
-	                    "FLUX Gen Art aborted: ControlNet did not attach (Depth image / expanded unit).",
+	                    "Gen Art aborted: ControlNet did not attach (Depth image / expanded unit).",
 	                    false, 6f, false);
 	            }
 	        } else {

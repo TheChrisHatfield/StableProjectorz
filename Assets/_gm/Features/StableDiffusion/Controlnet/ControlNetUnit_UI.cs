@@ -291,7 +291,9 @@ namespace spz {
 	            (SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sdCkpt)
 	             && ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate(cnModel))
 	            || (SD_OptionsPacket.CheckpointLooksFlux2Dev(sdCkpt)
-	                && ControlNetArchitectureRouter.IsFlux2FunAlwaysOnCandidate(cnModel));
+	                && ControlNetArchitectureRouter.IsFlux2FunAlwaysOnCandidate(cnModel))
+	            || (SD_OptionsPacket.CheckpointLooksAnima(sdCkpt)
+	                && ControlNetArchitectureRouter.IsAnimaLlLiteAlwaysOnCandidate(cnModel));
 	        if (!keepFluxDepthControl){
 	            if(isForDepth() && ignoreDepthOrNorms){ return null; }
 	            if(isForNormals() && ignoreDepthOrNorms){ return null; }
@@ -325,6 +327,8 @@ namespace spz {
 	                    : cnArch.IsFlux2FunUnion
 	                        || ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(cnModel)
 	                        ? "Skipped ControlNet: Fun-Union / Flux2 CN needs a FLUX.2-dev checkpoint (not SD1.5/XL)."
+	                    : cnArch.kind == ControlNetArchitecture.Kind.AnimaLlLite
+	                        ? "Skipped ControlNet: Anima LLLite DiT needs an Anima checkpoint (not SD1.5/XL or FLUX.1)."
 	                        : "Skipped ControlNet: model family mismatch (use SD1.5 CN with SD1.5 checkpoint, XL CN with XL).";
 	                Viewport_StatusText.instance.ShowStatusText(msg, false, 4f, false);
 	            }

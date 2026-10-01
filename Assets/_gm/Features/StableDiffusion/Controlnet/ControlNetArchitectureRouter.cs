@@ -143,6 +143,13 @@ namespace spz {
 	        _modelListHasFlux2FunCandidate = flux2;
 	    }
 
+	    public static bool IsAnimaLlLiteAlwaysOnCandidate(string modelListName){
+	        if (string.IsNullOrEmpty(modelListName)
+	            || modelListName.Equals("None", StringComparison.OrdinalIgnoreCase))
+	            return false;
+	        return Classify(modelListName).kind == ControlNetArchitecture.Kind.AnimaLlLite;
+	    }
+
 	    public static bool IsFlux2FunAlwaysOnCandidate(string modelListName){
 	        if (string.IsNullOrEmpty(modelListName)
 	            || modelListName.Equals("None", StringComparison.OrdinalIgnoreCase))
@@ -260,6 +267,9 @@ namespace spz {
 	            return new ControlNetArchitecture(ControlNetArchitecture.Kind.DiffusersUnion, "filename_union");
 	        if (ControlNetForgeWire.ControlNetModelLooksFluxDedicated(modelListName))
 	            return new ControlNetArchitecture(ControlNetArchitecture.Kind.InstantXFluxDedicated, "filename_flux_dedicated");
+	        string n = (modelListName ?? "").ToLowerInvariant();
+	        if (n.Contains("lllite_dit"))
+	            return new ControlNetArchitecture(ControlNetArchitecture.Kind.AnimaLlLite, "filename_lllite_dit");
 	        return new ControlNetArchitecture(ControlNetArchitecture.Kind.Unknown, "filename_unknown");
 	    }
 

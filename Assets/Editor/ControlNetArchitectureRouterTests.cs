@@ -288,6 +288,7 @@ public sealed class ControlNetArchitectureRouterTests {
 		Assert.That(list, Does.Contain("ControlNetArchitectureRouter.ShouldAutoArmDepth"));
 		Assert.That(list, Does.Contain("ModelListHasFlux1AlwaysOnCandidate"));
 		Assert.That(list, Does.Contain("ModelListHasFlux2FunCandidate"));
+		Assert.That(list, Does.Contain("HasAnimaLlLiteAlwaysOnCandidate"));
 		string wire = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetForgeWire.cs"));
 		Assert.That(wire, Does.Contain("ControlNetArchitectureRouter.WireFamilyFor"));
@@ -299,6 +300,8 @@ public sealed class ControlNetArchitectureRouterTests {
 		Assert.That(unit, Does.Contain("InstantX Flux ControlNet needs a FLUX.1 / Chroma / SVDQ-Flux checkpoint"));
 		Assert.That(unit, Does.Contain("XLabs Flux IP-Adapter is not mesh-depth InstantX"));
 		Assert.That(unit, Does.Contain("InstantX / Fun-Union mesh-depth is not sent from a Cryptomatte slot"));
+		Assert.That(unit, Does.Contain("IsAnimaLlLiteAlwaysOnCandidate(cnModel)"));
+		Assert.That(unit, Does.Contain("Anima LLLite DiT needs an Anima checkpoint"));
 		string more = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet",
 			"Controlnet Download More NeuralNets (Slide widget).prefab"));
@@ -318,8 +321,10 @@ public sealed class ControlNetArchitectureRouterTests {
 			"anima-lllite.safetensors", "Anima-2B.safetensors"), Is.False);
 		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
 			"anima-lllite.safetensors", "flux1-schnell-fp8.safetensors"), Is.True);
-		Assert.That(ControlNetArchitectureRouter.ShouldAutoArmDepth(
-			"anima-lllite.safetensors", "Anima-2B.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.IsAnimaLlLiteAlwaysOnCandidate(
+			"foo_lllite_dit.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"foo_lllite_dit.safetensors", "Anima-2B.safetensors"), Is.False);
 		ControlNetArchitectureRouter.SetTestKeys("anima-lllite.safetensors", new[] {
 			"lllite_dit.blocks.0.weight",
 		});

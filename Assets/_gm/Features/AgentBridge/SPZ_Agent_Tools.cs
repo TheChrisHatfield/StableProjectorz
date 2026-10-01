@@ -541,6 +541,15 @@ namespace spz {
 	                return;
 	            }
 	            applied["model"] = resolved;
+	            string sdCkpt = null;
+	            try { sdCkpt = SD_InputPanel_UI.instance?.models?.selectedModel_name; } catch { /* */ }
+	            if (!resolved.Equals("None", StringComparison.OrdinalIgnoreCase)
+	                && ControlNetUnit_Dropdowns.IsControlNetCheckpointFamilyMismatch(resolved, sdCkpt)){
+	                unit.dropdowns.TrySelectModelNone();
+	                fail("ControlNet '" + resolved + "' does not match checkpoint '"
+	                     + (sdCkpt ?? "") + "' (Forge family mismatch).");
+	                return;
+	            }
 	        }
 	        if (HasNum(prms, "weight")){
 	            float w = prms["weight"].Value<float>();
