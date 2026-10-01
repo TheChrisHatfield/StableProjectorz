@@ -19,6 +19,8 @@ namespace spz {
 	        IpAdapter,
 	        /// <summary>XLabs FLUX IP-Adapter (CLIP tokens), not mesh-depth InstantX.</summary>
 	        FluxIpAdapter,
+	        /// <summary>Forge <c>ControlLLLiteAnimaPatcher</c> (<c>lllite_dit</c>), not generic LLLite.</summary>
+	        AnimaLlLite,
 	    }
 
 	    public readonly Kind kind;
@@ -46,6 +48,7 @@ namespace spz {
 	                return ControlNetForgeWire.WireFamily.UnionMultimode;
 	            case Kind.InstantXFluxDedicated:
 	                return ControlNetForgeWire.WireFamily.FluxDedicated;
+	            case Kind.AnimaLlLite:
 	            case Kind.FluxIpAdapter:
 	            case Kind.LlLite:
 	            case Kind.IpAdapter:
@@ -107,7 +110,10 @@ namespace spz {
 	            return new ControlNetArchitecture(Kind.Unknown, "no_keys");
 
 	        if (HasPrefix(keys, "lllite_dit"))
-	            return new ControlNetArchitecture(Kind.LlLite, "lllite_dit");
+	            return new ControlNetArchitecture(Kind.AnimaLlLite, "lllite_dit");
+
+	        if (HasPrefix(keys, "lllite"))
+	            return new ControlNetArchitecture(Kind.LlLite, "lllite");
 
 	        if (HasExactOrSuffix(keys, "lora_controlnet") || KeyEquals(keys, "lora_controlnet"))
 	            return new ControlNetArchitecture(Kind.ControlLora, "lora_controlnet");

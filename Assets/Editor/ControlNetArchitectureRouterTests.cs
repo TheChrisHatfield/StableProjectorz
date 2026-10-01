@@ -30,6 +30,10 @@ public sealed class ControlNetArchitectureRouterTests {
 			"Krea-2-depth-controlnet.safetensors", "flux1-schnell-fp8.safetensors"), Is.False);
 		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
 			"Krea-2-depth-controlnet.safetensors", "juggernautXL_ragnarokBy.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"Krea-2-depth-controlnet.safetensors", "chroma-unlocked.safetensors"), Is.False);
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"Krea-2-depth-controlnet.safetensors", "Krea-2-Raw.safetensors"), Is.True);
 
 		var r = ControlNetForgeWire.Resolve(new ControlNetForgeWire.WireRequest {
 			checkpointName = "flux1-dev-fp8.safetensors",
@@ -273,6 +277,36 @@ public sealed class ControlNetArchitectureRouterTests {
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet",
 			"Controlnet Download More NeuralNets (Slide widget).prefab"));
 		Assert.That(more, Does.Contain("Shakker-Labs/FLUX.1-dev-ControlNet-Union-Pro"));
+	}
+
+	[Test]
+	public void AnimaLlLiteDit_PairsWithAnimaCheckpointNotFlux1(){
+		var arch = ControlNetArchitecture.ClassifyFromKeys(new[] {
+			"lllite_dit.blocks.0.weight",
+		});
+		Assert.That(arch.kind, Is.EqualTo(ControlNetArchitecture.Kind.AnimaLlLite));
+		ControlNetArchitectureRouter.SetTestKeys("anima-lllite.safetensors", new[] {
+			"lllite_dit.blocks.0.weight",
+		});
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"anima-lllite.safetensors", "Anima-2B.safetensors"), Is.False);
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"anima-lllite.safetensors", "flux1-schnell-fp8.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.ShouldAutoArmDepth(
+			"anima-lllite.safetensors", "Anima-2B.safetensors"), Is.True);
+	}
+
+	[Test]
+	public void ForgeNeoFilenameFamilies_MatchPresetArchCatalog(){
+		Assert.That(SD_OptionsPacket.CheckpointLooksLumina2("Neta-Lumina-v1.safetensors"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksZImage("Z-Image-Turbo.safetensors"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksWan("Wan2.2-T2V.safetensors"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksQwenImage("Qwen-Image.safetensors"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksQwenImage("qwen3_4b_flux2_klein.safetensors"), Is.False);
+		Assert.That(SD_OptionsPacket.CheckpointLooksKrea2("Krea-2-Raw.safetensors"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksInstantXControlNetHost("chroma.safetensors"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksInstantXControlNetHost("Krea-2-Raw.safetensors"), Is.False);
+		Assert.That(SD_OptionsPacket.CheckpointLooksAnima("animation-model.safetensors"), Is.False);
 	}
 
 	static void WriteTinySafetensorsHeader(string path, string[] tensorNames){

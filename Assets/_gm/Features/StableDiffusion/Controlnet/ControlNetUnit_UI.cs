@@ -287,7 +287,7 @@ namespace spz {
 	        bool ignoreDepthOrNorms = workflowOptions != null && workflowOptions.ignoreDepthOrNormals;
 	        // FLUX.1 Union-Pro Gen Art is depth-conditioned; the SD "ignore depth" toggle must not
 	        // drop the alwayson unit (that is unconstrained Flux / fail-closed, depending on txt vs img2img).
-	        bool keepFlux1DepthControl = SD_OptionsPacket.CheckpointLooksFlux1(sdCkpt)
+	        bool keepFlux1DepthControl = SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sdCkpt)
 	            && ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate(cnModel);
 	        if (!keepFlux1DepthControl){
 	            if(isForDepth() && ignoreDepthOrNorms){ return null; }

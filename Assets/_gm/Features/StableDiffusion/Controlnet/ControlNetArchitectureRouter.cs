@@ -138,16 +138,18 @@ namespace spz {
 	            return false;
 	        var arch = Classify(modelListName);
 	        if (arch.IsInstantXFlux)
-	            return SD_OptionsPacket.CheckpointLooksFlux1(checkpointName);
+	            return SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName);
 	        if (arch.kind == ControlNetArchitecture.Kind.FluxIpAdapter)
 	            return false;
+	        if (arch.kind == ControlNetArchitecture.Kind.AnimaLlLite)
+	            return SD_OptionsPacket.CheckpointLooksAnima(checkpointName);
 	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(modelListName)
 	            && SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName))
 	            return true;
-	        if (SD_OptionsPacket.CheckpointLooksFlux1(checkpointName)
+	        if (SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName)
 	            && IsFlux1AlwaysOnCandidate(modelListName))
 	            return true;
-	        return arch.IsUnionMultimode && SD_OptionsPacket.CheckpointLooksFlux1(checkpointName);
+	        return arch.IsUnionMultimode && SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName);
 	    }
 
 	    public static bool IsFamilyMismatch(string controlNetModelName, string checkpointName){
@@ -160,17 +162,23 @@ namespace spz {
 
 	        var arch = Classify(controlNetModelName);
 	        if (arch.IsInstantXFlux)
-	            return !SD_OptionsPacket.CheckpointLooksFlux1(checkpointName);
+	            return !SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName);
 	        if (arch.kind == ControlNetArchitecture.Kind.FluxIpAdapter)
-	            return !SD_OptionsPacket.CheckpointLooksFlux1(checkpointName);
+	            return !SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName);
+	        if (arch.kind == ControlNetArchitecture.Kind.AnimaLlLite)
+	            return !SD_OptionsPacket.CheckpointLooksAnima(checkpointName);
 
 	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(controlNetModelName))
 	            return !SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName);
 	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(controlNetModelName))
-	            return !SD_OptionsPacket.CheckpointLooksFlux1(checkpointName);
+	            return !SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName);
 	        if (SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName))
 	            return true;
-	        if (SD_OptionsPacket.CheckpointLooksFlux1(checkpointName) && arch.kind == ControlNetArchitecture.Kind.ClassicCldm)
+	        if (SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName)
+	            && arch.kind == ControlNetArchitecture.Kind.ClassicCldm)
+	            return true;
+	        if (SD_OptionsPacket.CheckpointLooksForgeDitWithoutInstantXCn(checkpointName)
+	            && arch.kind == ControlNetArchitecture.Kind.ClassicCldm)
 	            return true;
 	        return ControlNetUnit_Dropdowns.ControlNetModelLooksXl(controlNetModelName)
 	               != ControlNetUnit_Dropdowns.CheckpointLooksXl(checkpointName);
