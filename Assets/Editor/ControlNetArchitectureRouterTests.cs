@@ -298,7 +298,7 @@ public sealed class ControlNetArchitectureRouterTests {
 		Assert.That(unit, Does.Contain("cnArch.IsInstantXFlux"));
 		Assert.That(unit, Does.Contain("InstantX Flux ControlNet needs a FLUX.1 / Chroma / SVDQ-Flux checkpoint"));
 		Assert.That(unit, Does.Contain("XLabs Flux IP-Adapter is not mesh-depth InstantX"));
-		Assert.That(unit, Does.Contain("InstantX mesh-depth is not sent from a Cryptomatte slot"));
+		Assert.That(unit, Does.Contain("InstantX / Fun-Union mesh-depth is not sent from a Cryptomatte slot"));
 		string more = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet",
 			"Controlnet Download More NeuralNets (Slide widget).prefab"));
@@ -382,6 +382,10 @@ public sealed class ControlNetArchitectureRouterTests {
 			"mystery-cn.safetensors", "Krea-2-Raw.safetensors"), Is.True);
 		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
 			"mystery-cn.safetensors", "realisticvisionv51_v51vae.safetensors"), Is.False);
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"controlnet_sdxl_union_promax", "flux1-schnell-fp8.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"controlnet_sdxl_union_promax", "juggernautXL_ragnarokBy.safetensors"), Is.False);
 	}
 
 	[Test]

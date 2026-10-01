@@ -209,11 +209,8 @@ namespace spz {
 	            return !SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName);
 	        if (SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName))
 	            return true;
-	        if (SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName)
-	            && (arch.kind == ControlNetArchitecture.Kind.ClassicCldm
-	                || arch.kind == ControlNetArchitecture.Kind.Unknown
-	                || arch.kind == ControlNetArchitecture.Kind.LlLite
-	                || arch.kind == ControlNetArchitecture.Kind.ControlLora))
+	        // Remaining InstantX-host leftovers (SDXL union_promax, unknown, LoRA, LLLite, CLDM).
+	        if (SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName))
 	            return true;
 	        if (SD_OptionsPacket.CheckpointLooksForgeDitWithoutInstantXCn(checkpointName))
 	            return true;

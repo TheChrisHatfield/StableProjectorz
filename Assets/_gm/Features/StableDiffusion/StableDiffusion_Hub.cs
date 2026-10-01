@@ -250,7 +250,10 @@ namespace spz {
 	        bool flux1GenArt = !isMakingBackgrounds
 	            && !kleinGenArt
 	            && SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(fluxCkpt);
-	        if (kleinGenArt || flux1GenArt)
+	        bool flux2GenArt = !isMakingBackgrounds
+	            && !kleinGenArt
+	            && SD_OptionsPacket.CheckpointLooksFlux2Dev(fluxCkpt);
+	        if (kleinGenArt || flux1GenArt || flux2GenArt)
 	            do_img2Img = false;
 
 	        if(do_img2Img){

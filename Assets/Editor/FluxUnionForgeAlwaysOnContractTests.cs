@@ -112,7 +112,7 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 	public void Flux1_GenArtStaysTxt2img_NotClayImg2Img() {
 		string hub = Read("Assets", "_gm", "Features", "StableDiffusion", "StableDiffusion_Hub.cs");
 		Assert.That(hub, Does.Contain("bool flux1GenArt = !isMakingBackgrounds"));
-		Assert.That(hub, Does.Contain("if (kleinGenArt || flux1GenArt)"));
+		Assert.That(hub, Does.Contain("if (kleinGenArt || flux1GenArt || flux2GenArt)"));
 		Assert.That(hub, Does.Contain("do_img2Img = false"));
 		Assert.That(hub, Does.Contain("ContentCam clay as init_images"));
 		string maker = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Generate_PayloadMaker.cs");

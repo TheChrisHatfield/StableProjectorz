@@ -439,7 +439,8 @@ namespace spz {
 	            string modelName = u.currModelName() ?? "";
 	            bool wasDepth = modelName.IndexOf("depth", StringComparison.OrdinalIgnoreCase) >= 0;
 	            bool wasNorms = modelName.IndexOf("norm", StringComparison.OrdinalIgnoreCase) >= 0;
-	            bool wasFlux2 = ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(modelName);
+	            bool wasFlux2 = ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2(modelName)
+	                || ControlNetArchitectureRouter.IsFlux2FunAlwaysOnCandidate(modelName);
 	            bool wasFlux1Union = ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(modelName)
 	                || ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate(modelName);
 	            if (!wasDepth && !wasNorms && !wasFlux2 && !wasFlux1Union) continue;
