@@ -320,6 +320,20 @@ public sealed class ControlNetArchitectureRouterTests {
 			"anima-lllite.safetensors", "flux1-schnell-fp8.safetensors"), Is.True);
 		Assert.That(ControlNetArchitectureRouter.ShouldAutoArmDepth(
 			"anima-lllite.safetensors", "Anima-2B.safetensors"), Is.True);
+		ControlNetArchitectureRouter.SetTestKeys("anima-lllite.safetensors", new[] {
+			"lllite_dit.blocks.0.weight",
+		});
+		Assert.That(ControlNetUnit_Dropdowns.FindPreferredDepthModelIndex(new[] {
+			"control_v11f1p_sd15_depth.safetensors",
+			"anima-lllite.safetensors",
+		}, "Anima-2B.safetensors"), Is.EqualTo(1));
+		Assert.That(ControlNetUnit_Dropdowns.FindPreferredDepthModelIndex(new[] {
+			"control_v11f1p_sd15_depth.safetensors",
+			"diffusers_xl_depth_full.safetensors",
+		}, "Krea-2-Raw.safetensors"), Is.EqualTo(-1));
+		Assert.That(ControlNetUnit_Dropdowns.FindPreferredDepthModelIndex(new[] {
+			"control_v11f1p_sd15_depth.safetensors",
+		}, "flux-2-klein-4b.safetensors"), Is.EqualTo(-1));
 	}
 
 	[Test]

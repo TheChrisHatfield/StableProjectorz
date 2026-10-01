@@ -421,7 +421,7 @@ namespace spz {
 	            int flux1Ix = ControlNetUnit_Dropdowns.FindPreferredFlux1UnionModelIndex(models);
 	            if (flux1Ix >= 0) replacement = models[flux1Ix];
 	        } else {
-	            replacement = ControlNetUnit_Dropdowns.FindPreferredDepthModelName(models);
+	            replacement = ControlNetUnit_Dropdowns.FindPreferredDepthModelName(models, sdCkpt);
 	        }
 	        if (string.IsNullOrEmpty(replacement)) return 0;
 	        // Refuse a "heal" that would still mismatch (e.g. Klein with only SD1.5 depth installed).

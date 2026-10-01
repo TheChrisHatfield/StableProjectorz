@@ -463,7 +463,7 @@ public sealed class ForgeNeoSwapPayloadPhaseCTests {
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_Dropdowns.cs"));
 		Assert.That(dropdowns, Does.Contain("prefer Fun-Union"));
 		Assert.That(dropdowns, Does.Contain("onlySyntheticNone"));
-		Assert.That(dropdowns, Does.Contain("CheckpointLooksFlux2Dev(sd))"));
+		Assert.That(dropdowns, Does.Contain("CheckpointLooksFlux2Dev(checkpointName)"));
 		Assert.That(dropdowns, Does.Contain("return FindPreferredFlux2ModelIndex(choices)"));
 		Assert.That(dropdowns, Does.Contain("MaybeArmDepthSendForFluxUnionPick"));
 		Assert.That(dropdowns, Does.Contain("bestFun2602"));
@@ -542,7 +542,7 @@ public sealed class ForgeNeoSwapPayloadPhaseCTests {
 		Assert.That(src, Does.Contain("pickDepth_ifWasNone &= string.IsNullOrEmpty(prevChoice)"));
 		Assert.That(src, Does.Contain("dropdown.IsExpanded) return"));
 		Assert.That(src, Does.Contain("dropdown.SetValueWithoutNotify(recovered >= 0 ? recovered : 0)"));
-		Assert.That(src, Does.Contain("CheckpointNeedsKleinModules(sd)"));
+		Assert.That(src, Does.Contain("CheckpointNeedsKleinModules(checkpointName)"));
 		Assert.That(src, Does.Contain("chosen.Equals(\"none\""));
 		Assert.That(src, Does.Not.Contain("Contains(\"none\") ? \"None\""));
 	}

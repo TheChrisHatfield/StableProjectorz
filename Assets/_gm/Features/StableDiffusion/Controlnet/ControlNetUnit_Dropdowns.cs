@@ -229,25 +229,33 @@ namespace spz {
 	    }
 
 
-	    /// <summary>Pick a depth ControlNet that matches the active SD checkpoint family (SDXL vs SD1.5 vs Flux2).</summary>
-	    static int FindPreferredDepthModelIndex(string[] choices){
-	        if (choices == null || choices.Length == 0) return -1;
-
-	        bool wantXl = false;
+	    /// <summary>Pick a depth ControlNet that matches the active SD checkpoint family.</summary>
+	    public static int FindPreferredDepthModelIndex(string[] choices){
 	        string sd = null;
 	        try {
 	            sd = SD_InputPanel_UI.instance != null ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
-	            wantXl = CheckpointLooksXl(sd);
 	        } catch { /* dropdown refresh can run before input panel is ready */ }
+	        return FindPreferredDepthModelIndex(choices, sd);
+	    }
+
+	    public static int FindPreferredDepthModelIndex(string[] choices, string checkpointName){
+	        if (choices == null || choices.Length == 0) return -1;
+
+	        bool wantXl = CheckpointLooksXl(checkpointName);
 
 	        // Klein-4B: Fun-Union / Flux2 CN does not lock geometry — ImageStitch structure instead.
-	        if (SD_OptionsPacket.CheckpointNeedsKleinModules(sd))
+	        if (SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName))
 	            return -1;
 	        // FLUX.2-dev: prefer Fun-Union (or any Flux2 CN) on first populate / heal path.
-	        if (SD_OptionsPacket.CheckpointLooksFlux2Dev(sd))
+	        if (SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName))
 	            return FindPreferredFlux2ModelIndex(choices);
-	        if (SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sd))
+	        if (SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName))
 	            return FindPreferredFlux1UnionModelIndex(choices);
+	        if (SD_OptionsPacket.CheckpointLooksAnima(checkpointName))
+	            return FindPreferredAnimaLlLiteIndex(choices);
+	        // Other Forge DiT (Krea-2, Wan, Lumina, …) have no InstantX/Fun-Union mesh-depth CN.
+	        if (SD_OptionsPacket.CheckpointLooksForgeDitWithoutInstantXCn(checkpointName))
+	            return -1;
 
 	        int anyDepth = -1, bestXl = -1, bestNonXl = -1;
 	        for (int i = 0; i < choices.Length; i++){
@@ -261,6 +269,24 @@ namespace spz {
 	        if (wantXl && bestXl >= 0) return bestXl;
 	        if (!wantXl && bestNonXl >= 0) return bestNonXl;
 	        return anyDepth;
+	    }
+
+	    public static int FindPreferredAnimaLlLiteIndex(string[] choices){
+	        if (choices == null || choices.Length == 0) return -1;
+	        int bestKeys = -1, nameHit = -1;
+	        for (int i = 0; i < choices.Length; i++){
+	            string c = choices[i];
+	            if (string.IsNullOrEmpty(c) || c.Equals("None", StringComparison.OrdinalIgnoreCase))
+	                continue;
+	            var arch = ControlNetArchitectureRouter.Classify(c);
+	            if (arch.kind == ControlNetArchitecture.Kind.AnimaLlLite && bestKeys < 0)
+	                bestKeys = i;
+	            string n = c.ToLowerInvariant();
+	            if (nameHit < 0 && n.Contains("lllite_dit"))
+	                nameHit = i;
+	        }
+	        if (bestKeys >= 0) return bestKeys;
+	        return nameHit;
 	    }
 
 	    /// <summary>Prefer Fun-Controlnet-Union (2602 if present), else any Flux2 ControlNet (keys then name).</summary>
@@ -301,7 +327,13 @@ namespace spz {
 	    }
 
 	    public static string FindPreferredDepthModelName(string[] choices){
-	        int ix = FindPreferredDepthModelIndex(choices);
+	        return FindPreferredDepthModelName(choices, null);
+	    }
+
+	    public static string FindPreferredDepthModelName(string[] choices, string checkpointName){
+	        int ix = string.IsNullOrEmpty(checkpointName)
+	            ? FindPreferredDepthModelIndex(choices)
+	            : FindPreferredDepthModelIndex(choices, checkpointName);
 	        return ix >= 0 && choices != null ? choices[ix] : null;
 	    }
 
