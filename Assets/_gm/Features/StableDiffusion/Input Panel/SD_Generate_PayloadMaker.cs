@@ -55,16 +55,16 @@ namespace spz {
 	        };
 	        ApplyFlux1ForgeSamplingGuards(payload_, isMakingBackgrounds);
 
-	        // Projection bake needs a screen mask; unconstrained txt2img uses solid white (full plate).
-	        // Klein Gen Art stays txt2img (RefControl order) but every Inpaint workflow mode must keep the
-	        // real screen mask so bake / Soft Inpaint / redo / isolation do not overwrite finished regions.
+	        // Forced-txt2img families (Klein / InstantX / Flux.2 / Anima) keep the real inpaint
+	        // screen mask so bake / Soft Inpaint / redo / isolation do not overwrite finished regions.
 	        int tw = payload_.width;
 	        int th = payload_.height;
 	        bool kleinGenArt = !isMakingBackgrounds && StableDiffusion_Hub.IsActiveCheckpointKlein();
 	        var workflow = WorkflowRibbon_UI.instance;
+	        string sdCkpt = input.models != null ? input.models.selectedModel_name : null;
 	        bool captureInpaintBakeMask = SD_KleinStructureChannel.ShouldCaptureInpaintBakeMaskForTxt2img(
 	            isMakingBackgrounds,
-	            kleinGenArt,
+	            sdCkpt,
 	            workflow != null && workflow.isMode_using_img2img(),
 	            workflow != null ? workflow.currentMode() : WorkflowRibbon_CurrMode.ProjectionsMasking);
 
@@ -76,7 +76,7 @@ namespace spz {
 	                intermediates_.kleinStructureAttachFailed = true;
 	                if (Viewport_StatusText.instance != null){
 	                    Viewport_StatusText.instance.ShowStatusText(
-	                        "Klein Gen Art aborted: inpaint bake mask unavailable.", false, 5f, false);
+	                        "Gen Art aborted: inpaint bake mask unavailable.", false, 5f, false);
 	                }
 	            }
 	        } else if (tw > 0 && th > 0){
@@ -134,13 +134,16 @@ namespace spz {
 	        float cfg = payload.cfg_scale;
 	        bool flux1 = SD_OptionsPacket.TryClampFlux1ForgeSampling(ckpt, ref steps, ref cfg);
 	        bool flux2 = !flux1 && SD_OptionsPacket.TryClampFlux2ForgeSampling(ckpt, ref steps, ref cfg);
-	        if (!flux1 && !flux2) return;
+	        bool anima = !flux1 && !flux2 && SD_OptionsPacket.TryClampAnimaForgeSampling(ckpt, ref steps, ref cfg);
+	        if (!flux1 && !flux2 && !anima) return;
 	        payload.steps = steps;
 	        payload.cfg_scale = cfg;
 	        Viewport_StatusText.instance?.ShowStatusText(
 	            flux1
 	                ? $"FLUX.1 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
-	                : $"FLUX.2 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored).",
+	                : flux2
+	                    ? $"FLUX.2 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
+	                    : $"Anima sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored).",
 	            false, 5f, false);
 	    }
 
@@ -151,13 +154,16 @@ namespace spz {
 	        float cfg = payload.cfg_scale;
 	        bool flux1 = SD_OptionsPacket.TryClampFlux1ForgeSampling(ckpt, ref steps, ref cfg);
 	        bool flux2 = !flux1 && SD_OptionsPacket.TryClampFlux2ForgeSampling(ckpt, ref steps, ref cfg);
-	        if (!flux1 && !flux2) return;
+	        bool anima = !flux1 && !flux2 && SD_OptionsPacket.TryClampAnimaForgeSampling(ckpt, ref steps, ref cfg);
+	        if (!flux1 && !flux2 && !anima) return;
 	        payload.steps = steps;
 	        payload.cfg_scale = cfg;
 	        Viewport_StatusText.instance?.ShowStatusText(
 	            flux1
 	                ? $"FLUX.1 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
-	                : $"FLUX.2 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored).",
+	                : flux2
+	                    ? $"FLUX.2 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
+	                    : $"Anima sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored).",
 	            false, 5f, false);
 	    }
 

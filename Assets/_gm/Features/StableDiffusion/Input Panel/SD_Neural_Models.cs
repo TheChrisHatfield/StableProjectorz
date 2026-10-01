@@ -432,6 +432,9 @@ namespace spz {
 	        _modelsDropdown.RefreshShownValue();
 	        resolvedName = GetSelectedModel_name();
 	        EnsureKleinSdVaeSelected(resolvedName);
+	        try {
+	            SD_ControlNetsList_UI.instance?.TryHealFamilyMismatchedModels();
+	        } catch { /* CN list may be unavailable during early boot */ }
 	        SD_Options_Fetcher.instance?.SubmitOptions_Asap();
 	        return true;
 	    }

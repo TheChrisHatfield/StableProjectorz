@@ -20,19 +20,21 @@ namespace spz {
 	    const int DefaultMaxSide = 1024;
 
 	    /// <summary>
-	    /// Klein Gen Art must stay txt2img (Neo prepends img2img ini_latent ahead of ImageStitch),
-	    /// but every Inpaint workflow mode still needs the real screen mask for projection bake and
-	    /// local Soft Inpaint / redo / isolation composite — not solid white.
+	    /// InstantX / Fun-Union / Anima / Klein Gen Art stay txt2img, but Inpaint workflow modes
+	    /// still need the real screen mask for projection bake and local Soft Inpaint / redo /
+	    /// isolation composite — not solid white.
 	    /// </summary>
 	    public static bool ShouldCaptureInpaintBakeMaskForTxt2img(
 	        bool isMakingBackgrounds,
-	        bool isKleinCheckpoint,
+	        string checkpointName,
 	        bool isImg2ImgWorkflowMode,
 	        WorkflowRibbon_CurrMode mode){
-	        if (isMakingBackgrounds || !isKleinCheckpoint) return false;
-	        if (!isImg2ImgWorkflowMode) return false;
+	        if (isMakingBackgrounds || !isImg2ImgWorkflowMode) return false;
 	        if (mode == WorkflowRibbon_CurrMode.ProjectionsMasking) return false;
-	        return true;
+	        return SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName)
+	            || SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName)
+	            || SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName)
+	            || SD_OptionsPacket.CheckpointLooksAnima(checkpointName);
 	    }
 
 	    /// <summary>

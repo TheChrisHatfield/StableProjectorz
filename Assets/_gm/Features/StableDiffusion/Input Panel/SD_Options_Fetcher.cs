@@ -237,6 +237,14 @@ namespace spz {
 	        return true;
 	    }
 
+	    /// <summary>Anima LLLite + leftover CFG 7.5 overfits the control plate. Cap like FLUX.1-dev.</summary>
+	    public static bool TryClampAnimaForgeSampling(string checkpointName, ref int steps, ref float cfgScale){
+	        if (!CheckpointLooksAnima(checkpointName)) return false;
+	        if (cfgScale < 5f) return false;
+	        cfgScale = 3.5f;
+	        return true;
+	    }
+
 	    /// <summary>
 	    /// True Forge Neo <c>set_config</c> KeyErrors on unknown option keys.
 	    /// Only emit keys SPZ intentionally manages (forge-neo-swap).

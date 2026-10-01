@@ -108,6 +108,9 @@ public sealed class AgentBridgeAddonContractTests {
 			"Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Neural_Models.cs")),
 			Does.Contain("TrySelectModelByName"));
 		Assert.That(File.ReadAllText(RepoPath(
+			"Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Neural_Models.cs")),
+			Does.Contain("TryHealFamilyMismatchedModels"));
+		Assert.That(File.ReadAllText(RepoPath(
 			"Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Samplers.cs")),
 			Does.Contain("TrySelectSamplerByName"));
 		Assert.That(File.ReadAllText(RepoPath(

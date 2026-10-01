@@ -90,44 +90,59 @@ public sealed class KleinStructureChannelContractTests {
 	public void InpaintBakeMask_CapturesBrushMaskOnKleinTxt2img() {
 		Assert.That(SD_KleinStructureChannel.ShouldCaptureInpaintBakeMaskForTxt2img(
 			isMakingBackgrounds: false,
-			isKleinCheckpoint: true,
+			checkpointName: "flux-2-klein-4b.safetensors",
 			isImg2ImgWorkflowMode: true,
 			mode: WorkflowRibbon_CurrMode.Inpaint_Color), Is.True);
 		Assert.That(SD_KleinStructureChannel.ShouldCaptureInpaintBakeMaskForTxt2img(
 			isMakingBackgrounds: false,
-			isKleinCheckpoint: true,
+			checkpointName: "flux-2-klein-4b.safetensors",
 			isImg2ImgWorkflowMode: true,
 			mode: WorkflowRibbon_CurrMode.Inpaint_NoColor), Is.True);
 		Assert.That(SD_KleinStructureChannel.ShouldCaptureInpaintBakeMaskForTxt2img(
 			isMakingBackgrounds: false,
-			isKleinCheckpoint: true,
+			checkpointName: "flux-2-klein-4b.safetensors",
 			isImg2ImgWorkflowMode: true,
 			mode: WorkflowRibbon_CurrMode.TotalObject), Is.True);
 		Assert.That(SD_KleinStructureChannel.ShouldCaptureInpaintBakeMaskForTxt2img(
 			isMakingBackgrounds: false,
-			isKleinCheckpoint: true,
+			checkpointName: "flux-2-klein-4b.safetensors",
 			isImg2ImgWorkflowMode: true,
 			mode: WorkflowRibbon_CurrMode.WhereEmpty), Is.True);
 		Assert.That(SD_KleinStructureChannel.ShouldCaptureInpaintBakeMaskForTxt2img(
 			isMakingBackgrounds: true,
-			isKleinCheckpoint: true,
+			checkpointName: "flux-2-klein-4b.safetensors",
 			isImg2ImgWorkflowMode: true,
 			mode: WorkflowRibbon_CurrMode.Inpaint_Color), Is.False);
 		Assert.That(SD_KleinStructureChannel.ShouldCaptureInpaintBakeMaskForTxt2img(
 			isMakingBackgrounds: false,
-			isKleinCheckpoint: false,
+			checkpointName: "realisticvisionv51_v51vae.safetensors",
 			isImg2ImgWorkflowMode: true,
 			mode: WorkflowRibbon_CurrMode.Inpaint_Color), Is.False);
 		Assert.That(SD_KleinStructureChannel.ShouldCaptureInpaintBakeMaskForTxt2img(
 			isMakingBackgrounds: false,
-			isKleinCheckpoint: true,
+			checkpointName: "flux-2-klein-4b.safetensors",
 			isImg2ImgWorkflowMode: true,
 			mode: WorkflowRibbon_CurrMode.ProjectionsMasking), Is.False);
 		Assert.That(SD_KleinStructureChannel.ShouldCaptureInpaintBakeMaskForTxt2img(
 			isMakingBackgrounds: false,
-			isKleinCheckpoint: true,
+			checkpointName: "flux-2-klein-4b.safetensors",
 			isImg2ImgWorkflowMode: false,
 			mode: WorkflowRibbon_CurrMode.Inpaint_Color), Is.False);
+		Assert.That(SD_KleinStructureChannel.ShouldCaptureInpaintBakeMaskForTxt2img(
+			isMakingBackgrounds: false,
+			checkpointName: "flux1-schnell-fp8.safetensors",
+			isImg2ImgWorkflowMode: true,
+			mode: WorkflowRibbon_CurrMode.Inpaint_Color), Is.True);
+		Assert.That(SD_KleinStructureChannel.ShouldCaptureInpaintBakeMaskForTxt2img(
+			isMakingBackgrounds: false,
+			checkpointName: "FLUX.2-dev.safetensors",
+			isImg2ImgWorkflowMode: true,
+			mode: WorkflowRibbon_CurrMode.Inpaint_Color), Is.True);
+		Assert.That(SD_KleinStructureChannel.ShouldCaptureInpaintBakeMaskForTxt2img(
+			isMakingBackgrounds: false,
+			checkpointName: "Anima-2B.safetensors",
+			isImg2ImgWorkflowMode: true,
+			mode: WorkflowRibbon_CurrMode.Inpaint_Color), Is.True);
 
 		string payload = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Generate_PayloadMaker.cs");
 		Assert.That(payload, Does.Contain("CaptureKleinTxt2imgInpaintBakeMask"));
