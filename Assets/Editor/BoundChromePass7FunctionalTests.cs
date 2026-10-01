@@ -199,6 +199,8 @@ public sealed class BoundChromePass7FunctionalTests {
 		Assert.That(src, Does.Contain("TryGetAuthoredGraphicColor"));
 		Assert.That(src, Does.Contain("DestroyImmediate(t.gameObject)"),
 			"TearDown must DestroyImmediate dock rows so same-frame rebuild cannot reclaim doomed GO");
+		Assert.That(src, Does.Contain("DestroyImmediate(rowImg)"),
+			"Reusable FULL/SRN rows must DestroyImmediate legacy face components, not defer them");
 		Assert.That(src, Does.Contain("FindDirectChildIncludingInactive(vlgRoot, MenuRowName)"));
 		Assert.That(src, Does.Contain("CollectNamedFullViewRowRoots"));
 		int collectIdx = src.IndexOf("static void CollectNamedFullViewRowRoots", System.StringComparison.Ordinal);

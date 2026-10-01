@@ -1526,16 +1526,18 @@ namespace spz {
 			}
 			var rowImg = rowRt.GetComponent<Image>();
 			if (rowImg != null) {
-				Destroy(rowImg);
+				// Deferred Destroy leaves the legacy Image/Button on the row until end of frame.
+				// Same-frame reuse then binds the doomed component and the button vanishes after rebuild.
+				DestroyImmediate(rowImg);
 			}
 			var rowBtn = rowRt.GetComponent<Button>();
 			if (rowBtn != null) {
-				Destroy(rowBtn);
+				DestroyImmediate(rowBtn);
 			}
 			for (int i = rowRt.childCount - 1; i >= 0; i--) {
 				var ch = rowRt.GetChild(i);
 				if (ch != faceRt) {
-					Destroy(ch.gameObject);
+					DestroyImmediate(ch.gameObject);
 				}
 			}
 		}
