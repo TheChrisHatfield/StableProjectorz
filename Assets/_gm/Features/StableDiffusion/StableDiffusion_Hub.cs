@@ -186,10 +186,15 @@ namespace spz {
 	            && !SD_OptionsPacket.CheckpointNeedsKleinModules(sdCkpt)
 	            && cnList.HasFlux1AlwaysOnCandidate())
 	            return true;
-	        // Ignore Depth skips classic SD depth/normals in GetArgs. FLUX.1 still sends Union/dedicated
+	        if (SD_OptionsPacket.CheckpointLooksFlux2Dev(sdCkpt)
+	            && !SD_OptionsPacket.CheckpointNeedsKleinModules(sdCkpt)
+	            && cnList.HasFlux2FunAlwaysOnCandidate())
+	            return true;
+	        // Ignore Depth skips classic SD depth/normals in GetArgs. InstantX / Fun-Union still send
 	        // depth alwayson — do not treat img2img ignore as "CN optional" or Gen Art clicks then fail-closes.
 	        if (is_img2img && workflowOptions != null && workflowOptions.ignoreDepthOrNormals){
-	            if (!SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sdCkpt))
+	            if (!SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sdCkpt)
+	                && !SD_OptionsPacket.CheckpointLooksFlux2Dev(sdCkpt))
 	                return true;
 	        }
 
@@ -215,8 +220,10 @@ namespace spz {
 	    }
 
 	    void OnGenerateButton(bool isMakingBackgrounds){
-	        if (!isMakingBackgrounds && !IsActiveCheckpointKlein() && !Connection_MGR.is_cloud_inference)
+	        if (!isMakingBackgrounds && !IsActiveCheckpointKlein() && !Connection_MGR.is_cloud_inference){
 	            SD_ControlNetsList_UI.instance?.TryEnsureFlux1UnionDepthUnitArmed();
+	            SD_ControlNetsList_UI.instance?.TryEnsureFlux2FunUnionDepthUnitArmed();
+	        }
 	        if( DenyWithMessage_ifCantGenerate(allow_without_controlnets:isMakingBackgrounds) ){ return; }
 
 	        var workflow = WorkflowRibbon_UI.instance;

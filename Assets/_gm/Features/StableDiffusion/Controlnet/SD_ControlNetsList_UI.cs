@@ -125,6 +125,20 @@ namespace spz {
 	            _models != null ? _models.model_list : null);
 	    }
 
+	    /// <summary>Poll-safe Fun-Union catalog / assigned unit (may still be collapsed).</summary>
+	    public bool HasFlux2FunAlwaysOnCandidate(){
+	        if (_controlNet_units == null) return false;
+	        for (int i = 0; i < _controlNet_units.Count; i++){
+	            var u = _controlNet_units[i];
+	            if (u == null || u.is_currModel_none) continue;
+	            if (!IsUnitModelValidForActiveCheckpoint(u)) continue;
+	            if (ControlNetArchitectureRouter.IsFlux2FunAlwaysOnCandidate(u.currModelName()))
+	                return true;
+	        }
+	        return ControlNetArchitectureRouter.ModelListHasFlux2FunCandidate(
+	            _models != null ? _models.model_list : null);
+	    }
+
 	    /// <summary>
 	    /// Model None is invalid for depth/normals gates. Family-mismatched weights (e.g. SD1.5 CN on
 	    /// Klein) are also invalid — GetArgs skips them, so the gate must not treat them as ready.
@@ -481,6 +495,39 @@ namespace spz {
 	        return pick.isActivated ? 1 : 0;
 	    }
 
+	    public int TryEnsureFlux2FunUnionDepthUnitArmed(){
+	        if (_controlNet_units == null) return 0;
+	        string sdCkpt = null;
+	        try { sdCkpt = SD_InputPanel_UI.instance?.models?.selectedModel_name; } catch { /* */ }
+	        if (!SD_OptionsPacket.CheckpointLooksFlux2Dev(sdCkpt)) return 0;
+	        if (SD_OptionsPacket.CheckpointNeedsKleinModules(sdCkpt)) return 0;
+
+	        ControlNetUnit_UI pick = null;
+	        for (int i = 0; i < _controlNet_units.Count; i++){
+	            var u = _controlNet_units[i];
+	            if (u == null || u.is_currModel_none || u.IsCryptomatteWhatToSend()) continue;
+	            if (!ControlNetArchitectureRouter.IsFlux2FunAlwaysOnCandidate(u.currModelName()))
+	                continue;
+	            pick = u;
+	            break;
+	        }
+	        if (pick == null) {
+	            string[] models = _models != null ? _models.model_list : null;
+	            int ix = ControlNetUnit_Dropdowns.FindPreferredFlux2ModelIndex(models);
+	            if (ix < 0 || models == null) return 0;
+	            pick = FirstNonCryptomatteUnit();
+	            if (pick == null || pick.dropdowns == null) return 0;
+	            if (!pick.dropdowns.TrySelectModelByName(models[ix], out _, out _)) return 0;
+	        }
+	        if (!pick.isActivated && !pick.TrySetActivated(true))
+	            return 0;
+	        string cnName = pick.currModelName() ?? "";
+	        if (ControlNetArchitectureRouter.ShouldAutoArmDepth(cnName, sdCkpt)
+	            || cnName.ToLowerInvariant().Contains("depth"))
+	            pick.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false);
+	        return pick.isActivated ? 1 : 0;
+	    }
+
 	    // Provides a summary of the current settings for All ControlNet units,
 	    // so that we can send a Generate request to stable diffusion.
 	    // We can use what's already in 'intermediates' arg, or actually add stuff to it.
@@ -501,6 +548,7 @@ namespace spz {
 	        // Once per generate, not from the per-frame Gen Art gate (that snapped the dropdown).
 	        TryHealFamilyMismatchedModels();
 	        TryEnsureFlux1UnionDepthUnitArmed();
+	        TryEnsureFlux2FunUnionDepthUnitArmed();
 
 	        var args_ofValid_units = new List<ControlNetUnit_NetworkArgs>();
 	        if (_controlNet_units == null){

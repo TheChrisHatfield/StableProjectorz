@@ -48,8 +48,8 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		string unit = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_UI.cs");
 		Assert.That(unit, Does.Contain("type_filter = wire.typeFilter"));
 		Assert.That(unit, Does.Contain("enabled = true,"));
-		Assert.That(unit, Does.Contain("keepFlux1DepthControl"));
-		Assert.That(unit, Does.Contain("low_vram = _lowVRAM_toggle.isOn || keepFlux1DepthControl"));
+		Assert.That(unit, Does.Contain("keepFluxDepthControl"));
+		Assert.That(unit, Does.Contain("low_vram = _lowVRAM_toggle.isOn || keepFluxDepthControl"));
 		Assert.That(unit, Does.Contain("IsFlux1AlwaysOnCandidate(cnModel)"));
 		Assert.That(unit, Does.Contain("ignoreDepthOrNormals"));
 	}
@@ -58,6 +58,7 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 	public void Flux1_ArmUnionDepthOnGenerate_NotPerFrameGate() {
 		string list = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "SD_ControlNetsList_UI.cs");
 		Assert.That(list, Does.Contain("TryEnsureFlux1UnionDepthUnitArmed"));
+		Assert.That(list, Does.Contain("TryEnsureFlux2FunUnionDepthUnitArmed"));
 		Assert.That(list, Does.Contain("ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate"));
 		Assert.That(list, Does.Contain("FindPreferredFlux1UnionModelIndex"));
 		Assert.That(list, Does.Contain("FirstNonCryptomatteUnit"));
@@ -80,6 +81,7 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		Assert.That(gate, Does.Not.Contain("TryHealFamilyMismatchedModels"));
 		Assert.That(gate, Does.Contain("CheckpointLooksInstantXControlNetHost"));
 		Assert.That(gate, Does.Contain("HasFlux1AlwaysOnCandidate"));
+		Assert.That(gate, Does.Contain("HasFlux2FunAlwaysOnCandidate"));
 		Assert.That(list, Does.Contain("HasFlux1AlwaysOnCandidate"));
 	}
 
@@ -87,7 +89,7 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 	public void Flux1_EmptyAlwaysOn_FailsClosedNotUnconstrained() {
 		string maker = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Generate_PayloadMaker.cs");
 		Assert.That(maker, Does.Contain("forgeControlNetAttachFailed"));
-		Assert.That(maker, Does.Contain("Union-Pro ControlNet did not attach"));
+		Assert.That(maker, Does.Contain("FLUX Gen Art aborted: ControlNet did not attach"));
 		int img2 = maker.IndexOf("Create_img2img_payload");
 		int failImg = maker.IndexOf("forgeControlNetAttachFailed = true", img2);
 		string img2fail = maker.Substring(failImg, 280);

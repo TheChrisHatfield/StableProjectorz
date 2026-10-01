@@ -287,9 +287,12 @@ namespace spz {
 	        bool ignoreDepthOrNorms = workflowOptions != null && workflowOptions.ignoreDepthOrNormals;
 	        // FLUX.1 Union-Pro Gen Art is depth-conditioned; the SD "ignore depth" toggle must not
 	        // drop the alwayson unit (that is unconstrained Flux / fail-closed, depending on txt vs img2img).
-	        bool keepFlux1DepthControl = SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sdCkpt)
-	            && ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate(cnModel);
-	        if (!keepFlux1DepthControl){
+	        bool keepFluxDepthControl =
+	            (SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sdCkpt)
+	             && ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate(cnModel))
+	            || (SD_OptionsPacket.CheckpointLooksFlux2Dev(sdCkpt)
+	                && ControlNetArchitectureRouter.IsFlux2FunAlwaysOnCandidate(cnModel));
+	        if (!keepFluxDepthControl){
 	            if(isForDepth() && ignoreDepthOrNorms){ return null; }
 	            if(isForNormals() && ignoreDepthOrNorms){ return null; }
 	        }
@@ -386,7 +389,7 @@ namespace spz {
 	            image = inputImgStr,
 	            resize_mode = ControlNetUnit_ImagesDisplay.HowToResizeImg_tostr(resizeMode),
 	            // InstantX Flux Union + Flux.1 fill 16GB; LOW VRAM / sequential CN load is required.
-	            low_vram = _lowVRAM_toggle.isOn || keepFlux1DepthControl,
+	            low_vram = _lowVRAM_toggle.isOn || keepFluxDepthControl,
 	            processor_res = _preprocessor.get_processor_res(),
 	            threshold_a = _threshSliders.threshold_A,
 	            threshold_b = _threshSliders.threshold_B,

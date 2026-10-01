@@ -287,12 +287,13 @@ public sealed class ControlNetArchitectureRouterTests {
 		Assert.That(list, Does.Contain("ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate"));
 		Assert.That(list, Does.Contain("ControlNetArchitectureRouter.ShouldAutoArmDepth"));
 		Assert.That(list, Does.Contain("ModelListHasFlux1AlwaysOnCandidate"));
+		Assert.That(list, Does.Contain("ModelListHasFlux2FunCandidate"));
 		string wire = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetForgeWire.cs"));
 		Assert.That(wire, Does.Contain("ControlNetArchitectureRouter.WireFamilyFor"));
 		string unit = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_UI.cs"));
-		Assert.That(unit, Does.Contain("keepFlux1DepthControl"));
+		Assert.That(unit, Does.Contain("keepFluxDepthControl"));
 		Assert.That(unit, Does.Contain("ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate(cnModel)"));
 		Assert.That(unit, Does.Contain("cnArch.IsInstantXFlux"));
 		Assert.That(unit, Does.Contain("InstantX Flux ControlNet needs a FLUX.1 / Chroma / SVDQ-Flux checkpoint"));
@@ -371,6 +372,29 @@ public sealed class ControlNetArchitectureRouterTests {
 		Assert.That(SD_OptionsPacket.CheckpointLooksFlux1("mystery.safetensors"), Is.True);
 		Assert.That(SD_OptionsPacket.CheckpointLooksInstantXControlNetHost("mystery.safetensors"), Is.True);
 		Assert.That(SD_OptionsPacket.CheckpointLooksKrea2("mystery.safetensors"), Is.False);
+	}
+
+	[Test]
+	public void UnknownControlNet_MismatchesInstantXHostAndDitWithout(){
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"mystery-cn.safetensors", "flux1-schnell-fp8.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"mystery-cn.safetensors", "Krea-2-Raw.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"mystery-cn.safetensors", "realisticvisionv51_v51vae.safetensors"), Is.False);
+	}
+
+	[Test]
+	public void FunUnionCatalog_IsFlux2AlwaysOnNotFlux1(){
+		Assert.That(ControlNetArchitectureRouter.IsFlux2FunAlwaysOnCandidate(
+			"FLUX.2-dev-Fun-Controlnet-Union.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.ModelListHasFlux2FunCandidate(new[] {
+			"control_v11f1p_sd15_depth.safetensors",
+			"FLUX.2-dev-Fun-Controlnet-Union.safetensors",
+		}), Is.True);
+		Assert.That(ControlNetArchitectureRouter.ModelListHasFlux1AlwaysOnCandidate(new[] {
+			"FLUX.2-dev-Fun-Controlnet-Union.safetensors",
+		}), Is.False);
 	}
 
 	static void WriteTinySafetensorsHeader(string path, string[] tensorNames){

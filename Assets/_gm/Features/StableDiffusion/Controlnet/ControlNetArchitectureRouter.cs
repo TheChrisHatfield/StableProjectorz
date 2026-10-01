@@ -27,6 +27,7 @@ namespace spz {
 	    static int _modelListSig;
 	    static bool _modelListCacheValid;
 	    static bool _modelListHasFlux1Candidate;
+	    static bool _modelListHasFlux2FunCandidate;
 
 	    /// <summary>EditMode: inject keys as if the named weight were on disk (Krea, etc.).</summary>
 	    public static void SetTestKeys(string modelListName, IReadOnlyList<string> keys){
@@ -49,6 +50,7 @@ namespace spz {
 	        _modelListSig = 0;
 	        _modelListCacheValid = false;
 	        _modelListHasFlux1Candidate = false;
+	        _modelListHasFlux2FunCandidate = false;
 	    }
 
 	    static bool TryGetOverride(string normalizedId, out ControlNetArchitecture arch){
@@ -103,21 +105,49 @@ namespace spz {
 	                }
 	            }
 	        }
-	        if (_modelListCacheValid && sig == _modelListSig)
-	            return _modelListHasFlux1Candidate;
-	        _modelListCacheValid = true;
-	        _modelListSig = sig;
-	        bool found = false;
+	        EnsureModelListFamilyCache(modelList, sig);
+	        return _modelListHasFlux1Candidate;
+	    }
+
+	    public static bool ModelListHasFlux2FunCandidate(string[] modelList){
+	        int sig = 0;
 	        if (modelList != null){
-	            for (int i = 0; i < modelList.Length; i++){
-	                if (IsFlux1AlwaysOnCandidate(modelList[i])){
-	                    found = true;
-	                    break;
+	            unchecked {
+	                sig = 17;
+	                for (int i = 0; i < modelList.Length; i++){
+	                    string n = modelList[i] ?? "";
+	                    sig = sig * 31 + StringComparer.OrdinalIgnoreCase.GetHashCode(n);
 	                }
 	            }
 	        }
-	        _modelListHasFlux1Candidate = found;
-	        return found;
+	        EnsureModelListFamilyCache(modelList, sig);
+	        return _modelListHasFlux2FunCandidate;
+	    }
+
+	    static void EnsureModelListFamilyCache(string[] modelList, int sig){
+	        if (_modelListCacheValid && sig == _modelListSig)
+	            return;
+	        _modelListCacheValid = true;
+	        _modelListSig = sig;
+	        bool flux1 = false, flux2 = false;
+	        if (modelList != null){
+	            for (int i = 0; i < modelList.Length; i++){
+	                if (!flux1 && IsFlux1AlwaysOnCandidate(modelList[i]))
+	                    flux1 = true;
+	                if (!flux2 && IsFlux2FunAlwaysOnCandidate(modelList[i]))
+	                    flux2 = true;
+	                if (flux1 && flux2) break;
+	            }
+	        }
+	        _modelListHasFlux1Candidate = flux1;
+	        _modelListHasFlux2FunCandidate = flux2;
+	    }
+
+	    public static bool IsFlux2FunAlwaysOnCandidate(string modelListName){
+	        if (string.IsNullOrEmpty(modelListName)
+	            || modelListName.Equals("None", StringComparison.OrdinalIgnoreCase))
+	            return false;
+	        return Classify(modelListName).IsFlux2FunUnion;
 	    }
 	    public static bool IsFlux1AlwaysOnCandidate(string modelListName){
 	        if (string.IsNullOrEmpty(modelListName)
@@ -180,10 +210,12 @@ namespace spz {
 	        if (SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName))
 	            return true;
 	        if (SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName)
-	            && arch.kind == ControlNetArchitecture.Kind.ClassicCldm)
+	            && (arch.kind == ControlNetArchitecture.Kind.ClassicCldm
+	                || arch.kind == ControlNetArchitecture.Kind.Unknown
+	                || arch.kind == ControlNetArchitecture.Kind.LlLite
+	                || arch.kind == ControlNetArchitecture.Kind.ControlLora))
 	            return true;
-	        if (SD_OptionsPacket.CheckpointLooksForgeDitWithoutInstantXCn(checkpointName)
-	            && arch.kind == ControlNetArchitecture.Kind.ClassicCldm)
+	        if (SD_OptionsPacket.CheckpointLooksForgeDitWithoutInstantXCn(checkpointName))
 	            return true;
 	        return ControlNetUnit_Dropdowns.ControlNetModelLooksXl(controlNetModelName)
 	               != ControlNetUnit_Dropdowns.CheckpointLooksXl(checkpointName);
