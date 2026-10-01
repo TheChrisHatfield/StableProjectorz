@@ -159,6 +159,8 @@ public sealed class BoundChromePass7FunctionalTests {
 		Assert.That(src, Does.Contain("MeasureDimModeOverlapDeficitLocalPx"));
 		Assert.That(src, Does.Contain("MainChoiceVisualRect"));
 		Assert.That(src, Does.Contain("MinAdaptiveBottomGapPx"));
+		Assert.That(src, Does.Contain("_bottomGapDeferredUntilDimReady"),
+			"FULL/SRN must not park a 152px spacer before the DimensionMode disc exists");
 		Assert.That(src, Does.Contain("SuppressGenerateButtonsColumnFrame"));
 		Assert.That(src, Does.Contain("EnsureAdaptiveFaceBorder"));
 		Assert.That(src, Does.Contain("DockFaceBorder"));

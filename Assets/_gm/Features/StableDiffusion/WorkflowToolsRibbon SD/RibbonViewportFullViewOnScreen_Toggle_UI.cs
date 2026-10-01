@@ -89,6 +89,7 @@ namespace spz {
 		RectTransform _builtRowRt;
 		RectTransform _spacerRowRt;
 		float _appliedBottomGapPx = -1f;
+		bool _bottomGapDeferredUntilDimReady;
 		float _appliedFacePx = -1f;
 		int _adaptClearanceFrame = -1;
 		bool _lastDimChoicesFanOpen;
@@ -436,6 +437,7 @@ namespace spz {
 			_openRightLineIcon = null;
 			_built = false;
 			_appliedBottomGapPx = -1f;
+			_bottomGapDeferredUntilDimReady = false;
 			_appliedFacePx = -1f;
 			_adaptClearanceFrame = -1;
 			_lastDimChoicesFanOpen = false;
@@ -1613,7 +1615,18 @@ namespace spz {
 
 			// Only the first fit (or after TearDown resets _appliedBottomGapPx) starts from max.
 			// force:true used to reset to ExtraBottomGap every RefreshActiveFill → one-frame climb under SD.
-			float gap = _appliedBottomGapPx < 0f ? ExtraBottomGapPx : _appliedBottomGapPx;
+			// Before DimensionMode exists, 152px is an empty hole under FULL/SRN. Park at the floor and
+			// run one force fit once the SD disc can be measured.
+			bool dimReady = IsDimModeClearanceTargetReady();
+			float gap = _appliedBottomGapPx < 0f
+				? (dimReady ? ExtraBottomGapPx : MinAdaptiveBottomGapPx)
+				: _appliedBottomGapPx;
+			if (!dimReady)
+				_bottomGapDeferredUntilDimReady = true;
+			else if (_bottomGapDeferredUntilDimReady) {
+				_bottomGapDeferredUntilDimReady = false;
+				force = true;
+			}
 			int spacerIndex = ResolveSpacerSiblingIndex(vlgRoot);
 			_spacerRowRt = EnsureSpacerRow(vlgRoot, spacerIndex, gap, _builtRowRt.gameObject.layer);
 			LayoutRebuilder.ForceRebuildLayoutImmediate(vlgRoot);
@@ -1631,7 +1644,7 @@ namespace spz {
 					_spacerRowRt = EnsureSpacerRow(vlgRoot, spacerIndex, gap, _builtRowRt.gameObject.layer);
 					LayoutRebuilder.ForceRebuildLayoutImmediate(vlgRoot);
 				}
-			} else if (force && gap < ExtraBottomGapPx - 0.5f) {
+			} else if (force && dimReady && gap < ExtraBottomGapPx - 0.5f) {
 				// Grow only on force (rebuild / OPEN RIGHT). Periodic Update trying ExtraBottomGap
 				// every 8 frames caused climb-under-SD → shrink thrash when clearance was tight.
 				float tryGap = ExtraBottomGapPx;
@@ -1648,6 +1661,12 @@ namespace spz {
 				}
 			}
 			_appliedBottomGapPx = gap;
+		}
+
+		static bool IsDimModeClearanceTargetReady() {
+			var dimMgr = DimensionMode_MGR.instance;
+			var dim = dimMgr != null ? dimMgr.MainChoiceVisualRect : null;
+			return dim != null && dim.gameObject.activeInHierarchy;
 		}
 
 		float MeasureDimModeOverlapDeficitLocalPx() {
