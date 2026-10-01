@@ -2052,6 +2052,7 @@ namespace spz {
 	            StripAddonTabPanelShowHandler(addonId, tabOnStrip, tabGoFromDict);
 	            DestroyAddonStripDivider(addonId);
 	            // Salvage AddonPanel_* content before destroying the shell — AddonUI_MGR still tracks those GOs.
+	            bool wasShowing = panelOk && existing.gameObject.activeInHierarchy;
 	            var salvagedContent = new List<Transform>();
 	            if (panelOk) {
 	                for (int ci = existing.childCount - 1; ci >= 0; ci--) {
@@ -2114,6 +2115,12 @@ namespace spz {
 	                    rt.anchoredPosition = Vector2.zero;
 	                }
 	            }
+	            // CreateFreshAddonShellAndTab starts inactive. Recreating a visible SPZ GO / Texture
+	            // Synthesis shell would otherwise leave a blank tab until the user clicks away and back.
+	            if (wasShowing)
+		            ShowOnePanel(recreated.gameObject);
+	            else if (AddonUI_MGR.instance != null)
+		            AddonUI_MGR.instance.RefreshAddonPanelLayoutWhenShown(addonId);
 	            return recreated;
 	        }
 	        Transform tabStrip = ResolveEffectiveTabStripTransform();

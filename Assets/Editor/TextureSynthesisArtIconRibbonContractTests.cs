@@ -117,6 +117,8 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 		int refreshExisting = ribbon.LastIndexOf("RefreshAddonPanelLayoutWhenShown(addonId)", retExisting, System.StringComparison.Ordinal);
 		Assert.That(refreshExisting, Is.GreaterThan(0).And.LessThan(retExisting),
 			"Reusing a live ribbon shell must refill layout, not only re-subscribe the tab.");
+		Assert.That(ribbon, Does.Contain("ShowOnePanel(recreated.gameObject)"),
+			"Recreating a visible add-on shell must not leave CreateFresh's SetActive(false) blank tab.");
 		string py = Read("Assets", "StreamingAssets", "AddonSystem", "spz.py");
 		Assert.That(py, Does.Contain("def add_art_icon("));
 		Assert.That(py, Does.Contain("def add_art_icon_row("));
