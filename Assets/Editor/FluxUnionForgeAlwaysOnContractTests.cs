@@ -122,7 +122,9 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		string maker = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Generate_PayloadMaker.cs");
 		Assert.That(maker, Does.Contain("ApplyFlux1ForgeSamplingGuards"));
 		Assert.That(maker, Does.Contain("TryClampFlux1ForgeSampling"));
+		Assert.That(maker, Does.Contain("TryClampFlux2ForgeSampling"));
 		Assert.That(maker, Does.Contain("skipSoftInpaintFlux1"));
+		Assert.That(maker, Does.Contain("CheckpointLooksAnima"));
 		string opts = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Options_Fetcher.cs");
 		Assert.That(opts, Does.Contain("CheckpointLooksFlux1Schnell"));
 		int steps = 30;
@@ -138,6 +140,14 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		int okSteps = 20;
 		float okCfg = 3.5f;
 		Assert.That(SD_OptionsPacket.TryClampFlux1ForgeSampling("flux1-dev-fp8.safetensors", ref okSteps, ref okCfg), Is.False);
+		int f2Steps = 20;
+		float f2Cfg = 7.5f;
+		Assert.That(SD_OptionsPacket.TryClampFlux2ForgeSampling("FLUX.2-dev.safetensors", ref f2Steps, ref f2Cfg), Is.True);
+		Assert.That(f2Steps, Is.EqualTo(20));
+		Assert.That(f2Cfg, Is.EqualTo(3.5f));
+		int kleinSteps = 20;
+		float kleinCfg = 7.5f;
+		Assert.That(SD_OptionsPacket.TryClampFlux2ForgeSampling("flux-2-klein-4b.safetensors", ref kleinSteps, ref kleinCfg), Is.False);
 	}
 
 	[Test]

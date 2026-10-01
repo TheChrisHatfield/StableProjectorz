@@ -490,6 +490,7 @@ public sealed class ForgeNeoSwapPayloadPhaseCTests {
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetForgeWire.cs"));
 		Assert.That(wire, Does.Contain("union_baked_depth"));
+		Assert.That(wire, Does.Contain("anima_baked_depth"));
 		Assert.That(wire, Does.Contain("WithUnionMode(\"None\", \"Depth\""));
 		Assert.That(wire, Does.Contain("typeFilter"));
 		Assert.That(unitUi, Does.Contain("WhatImageToSend_CTRLNET.Depth"));

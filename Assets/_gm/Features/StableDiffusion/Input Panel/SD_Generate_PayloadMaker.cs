@@ -132,11 +132,15 @@ namespace spz {
 	        string ckpt = SD_InputPanel_UI.instance?.models?.selectedModel_name;
 	        int steps = payload.steps;
 	        float cfg = payload.cfg_scale;
-	        if (!SD_OptionsPacket.TryClampFlux1ForgeSampling(ckpt, ref steps, ref cfg)) return;
+	        bool flux1 = SD_OptionsPacket.TryClampFlux1ForgeSampling(ckpt, ref steps, ref cfg);
+	        bool flux2 = !flux1 && SD_OptionsPacket.TryClampFlux2ForgeSampling(ckpt, ref steps, ref cfg);
+	        if (!flux1 && !flux2) return;
 	        payload.steps = steps;
 	        payload.cfg_scale = cfg;
 	        Viewport_StatusText.instance?.ShowStatusText(
-	            $"FLUX.1 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored).",
+	            flux1
+	                ? $"FLUX.1 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
+	                : $"FLUX.2 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored).",
 	            false, 5f, false);
 	    }
 
@@ -145,11 +149,15 @@ namespace spz {
 	        string ckpt = SD_InputPanel_UI.instance?.models?.selectedModel_name;
 	        int steps = payload.steps;
 	        float cfg = payload.cfg_scale;
-	        if (!SD_OptionsPacket.TryClampFlux1ForgeSampling(ckpt, ref steps, ref cfg)) return;
+	        bool flux1 = SD_OptionsPacket.TryClampFlux1ForgeSampling(ckpt, ref steps, ref cfg);
+	        bool flux2 = !flux1 && SD_OptionsPacket.TryClampFlux2ForgeSampling(ckpt, ref steps, ref cfg);
+	        if (!flux1 && !flux2) return;
 	        payload.steps = steps;
 	        payload.cfg_scale = cfg;
 	        Viewport_StatusText.instance?.ShowStatusText(
-	            $"FLUX.1 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored).",
+	            flux1
+	                ? $"FLUX.1 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
+	                : $"FLUX.2 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored).",
 	            false, 5f, false);
 	    }
 
@@ -334,7 +342,9 @@ namespace spz {
 	        // Klein/Neo: Soft Inpainting scripts often stall or inflate ETA — skip on Flux.2 Klein.
 	        // Cloud Inference (fal/Demo): Soft Inpaint is not translated — skip so fal does not 501 Gen Art.
 	        string fluxCkptForSoft = input.models != null ? input.models.selectedModel_name : null;
-	        bool skipSoftInpaintFlux1 = SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(fluxCkptForSoft);
+	        bool skipSoftInpaintFlux1 = SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(fluxCkptForSoft)
+	            || SD_OptionsPacket.CheckpointLooksFlux2Dev(fluxCkptForSoft)
+	            || SD_OptionsPacket.CheckpointLooksAnima(fluxCkptForSoft);
 	        SoftInpaintingArgs softInpaint_args =  WorkflowRibbon_UI.instance != null && WorkflowRibbon_UI.instance.is_allow_SoftInpaint()
 	            && !StableDiffusion_Hub.IsActiveCheckpointKlein()
 	            && !skipSoftInpaintFlux1
@@ -363,7 +373,7 @@ namespace spz {
 	                   && SD_WorkflowOptionsRibbon_UI.instance.isSoftInpaint
 	                   && Viewport_StatusText.instance != null){
 	            Viewport_StatusText.instance.ShowStatusText(
-	                "Soft Inpaint skipped on FLUX.1 (Union-Pro depth is txt2img).", false, 3f, false);
+	                "Soft Inpaint skipped on FLUX / Anima (mesh-depth Gen Art is txt2img).", false, 3f, false);
 	        }
 	        bool kleinGenArt = !isMakingBackgrounds && StableDiffusion_Hub.IsActiveCheckpointKlein();
 	        ControlNetForgeTrace.BeginRequest();

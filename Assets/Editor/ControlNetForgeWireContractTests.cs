@@ -78,6 +78,26 @@ public sealed class ControlNetForgeWireContractTests {
 	}
 
 	[Test]
+	public void AnimaLlLite_Depth_ForcesNoneModule(){
+		try {
+			ControlNetArchitectureRouter.SetTestKeys("anima-lllite.safetensors", new[] {
+				"lllite_dit.blocks.0.weight",
+			});
+			var r = ControlNetForgeWire.Resolve(new ControlNetForgeWire.WireRequest {
+				checkpointName = "Anima-2B.safetensors",
+				controlNetModelName = "anima-lllite.safetensors",
+				whatToSend = WhatImageToSend_CTRLNET.Depth,
+				uiPreprocessorModule = "depth_midas",
+			});
+			Assert.That(r.family, Is.EqualTo(ControlNetForgeWire.WireFamily.ClassicSd15OrXl));
+			Assert.That(r.module, Is.EqualTo("None"));
+			Assert.That(r.note, Is.EqualTo("anima_baked_depth"));
+		} finally {
+			ControlNetArchitectureRouter.ClearTestKeys();
+		}
+	}
+
+	[Test]
 	public void SdxlUnion_ViewportDepth_SetsUnionControlType(){
 		Assert.That(ControlNetForgeWire.ControlNetModelLooksSdxlUnion(
 			"controlnet_sdxl_union_promax"), Is.True);

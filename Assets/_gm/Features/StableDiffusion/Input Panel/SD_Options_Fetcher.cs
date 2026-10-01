@@ -228,6 +228,16 @@ namespace spz {
 	    }
 
 	    /// <summary>
+	    /// Fun-Union + leftover SD1.5 CFG 7.5 reconstructs the depth plate. Cap CFG like FLUX.1-dev.
+	    /// </summary>
+	    public static bool TryClampFlux2ForgeSampling(string checkpointName, ref int steps, ref float cfgScale){
+	        if (!CheckpointLooksFlux2Dev(checkpointName)) return false;
+	        if (cfgScale < 5f) return false;
+	        cfgScale = 3.5f;
+	        return true;
+	    }
+
+	    /// <summary>
 	    /// True Forge Neo <c>set_config</c> KeyErrors on unknown option keys.
 	    /// Only emit keys SPZ intentionally manages (forge-neo-swap).
 	    /// </summary>

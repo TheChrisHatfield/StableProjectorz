@@ -94,6 +94,16 @@ namespace spz {
 	    public static WireResult Resolve(in WireRequest req){
 	        var family = ClassifyFamily(req.checkpointName, req.controlNetModelName);
 	        string uiModule = NormalizeModule(req.uiPreprocessorModule);
+	        var arch = ControlNetArchitectureRouter.Classify(req.controlNetModelName);
+	        if (arch.kind == ControlNetArchitecture.Kind.AnimaLlLite
+	            && req.whatToSend == WhatImageToSend_CTRLNET.Depth){
+	            return new WireResult {
+	                family = WireFamily.ClassicSd15OrXl,
+	                module = "None",
+	                unionControlType = null,
+	                note = "anima_baked_depth",
+	            };
+	        }
 
 	        switch (family) {
 	            case WireFamily.SkippedOtherPath:
