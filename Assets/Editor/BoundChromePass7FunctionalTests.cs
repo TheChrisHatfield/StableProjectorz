@@ -174,6 +174,12 @@ public sealed class BoundChromePass7FunctionalTests {
 			"OPEN RIGHT must use the same Gen Art face insets as FULL/SRN");
 		Assert.That(src, Does.Not.Contain("preferredHeight = 52f"),
 			"OPEN RIGHT menu/row height must track Gen Art face height, not hardcoded 52");
+		Assert.That(src, Does.Contain("TryMeasureSettledGenArtFaceHeightPx"),
+			"FULL/SRN must ignore a pre-layout Gen Art rect instead of clamping it to 96");
+		Assert.That(src, Does.Contain("SyncBuiltFaceHeightToGenArt"),
+			"Dock slot height must catch up once Gen Art layout settles after startup");
+		Assert.That(src, Does.Not.Contain("Mathf.Clamp(h, 32f, 96f)"),
+			"Startup face height must not clamp an unlaid-out stretch rect to 96");
 		int onDestroy = src.IndexOf("void OnDestroy()", System.StringComparison.Ordinal);
 		Assert.That(onDestroy, Is.GreaterThan(0));
 		string destroyBody = src.Substring(onDestroy, System.Math.Min(500, src.Length - onDestroy));

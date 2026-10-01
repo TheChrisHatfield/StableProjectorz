@@ -29,6 +29,10 @@ namespace spz {
 		const float DimModeClearancePx = 10f;
 		/// <summary>FULL/SRN + OPEN RIGHT label design size (Nomad BoundChrome seed).</summary>
 		const float DockLabelBasePt = 13f;
+		/// <summary>Prefab Gen Art face when the LayoutElement preferred height is not in the authored band.</summary>
+		const float DesignedGenArtFacePx = 64f;
+		/// <summary>Live rects farther than this from the authored face are pre-layout stretch, not a real button.</summary>
+		const float SettledFaceSlackPx = 18f;
 
 		static readonly Color FallbackFill = new Color(217f / 255f, 144f / 255f, 88f / 255f, 1f);
 
@@ -85,6 +89,7 @@ namespace spz {
 		RectTransform _builtRowRt;
 		RectTransform _spacerRowRt;
 		float _appliedBottomGapPx = -1f;
+		float _appliedFacePx = -1f;
 		int _adaptClearanceFrame = -1;
 		bool _lastDimChoicesFanOpen;
 		bool _haveLastFullViewSessionUi;
@@ -324,6 +329,7 @@ namespace spz {
 				: SpzUiThemeOps.FindDirectChildIncludingInactive(_builtRowRt, "DockButtonFace") as RectTransform;
 			if (face != null)
 				ApplyFaceRectLayout(face, genArt, genRefImg);
+			SyncBuiltFaceHeightToGenArt();
 			if (_fullViewMenuRt != null) {
 				var openRt = SpzUiThemeOps.FindDirectChildIncludingInactive(_fullViewMenuRt, "OpenRightDock") as RectTransform;
 				SyncOpenRightDockLayout(openRt, genRefImg);
@@ -430,6 +436,7 @@ namespace spz {
 			_openRightLineIcon = null;
 			_built = false;
 			_appliedBottomGapPx = -1f;
+			_appliedFacePx = -1f;
 			_adaptClearanceFrame = -1;
 			_lastDimChoicesFanOpen = false;
 			_haveLastFullViewSessionUi = false;
@@ -805,15 +812,36 @@ namespace spz {
 			return genRoot.GetComponentInChildren<Image>(true);
 		}
 
-		static float GetClampedGenArtButtonHeightPx(RectTransform genArt) {
-			if (genArt == null) {
-				return 56f;
+		/// <summary>
+		/// Authored Gen Art face (~64). Ignores a LayoutElement that theme square-lock crushed
+		/// (preferred width -1 becomes a 30px square) and ignores a pre-layout rect.
+		/// </summary>
+		static float DesignedFaceReferencePx(RectTransform genArt) {
+			if (genArt != null) {
+				var le = genArt.GetComponent<LayoutElement>();
+				if (le != null && le.preferredHeight >= 48f && le.preferredHeight <= 80f)
+					return le.preferredHeight;
 			}
-			var srcLe = genArt.GetComponent<LayoutElement>();
-			float genArtH = srcLe != null && srcLe.preferredHeight > 1f
-				? srcLe.preferredHeight
-				: (genArt.rect.height > 1f ? genArt.rect.height : 56f);
-			return Mathf.Clamp(genArtH, 40f, 96f);
+			return DesignedGenArtFacePx;
+		}
+
+		/// <summary>
+		/// True only when the Gen Art target-graphic rect is near the authored face.
+		/// Before the canvas lays out, that stretch rect reports a near-canvas height; clamping it
+		/// to 96 locked FULL/SRN (and OPEN RIGHT) at the wrong size until a later rebuild.
+		/// </summary>
+		static bool TryMeasureSettledGenArtFaceHeightPx(RectTransform genArt, Image genRefImg, out float heightPx) {
+			heightPx = 0f;
+			if (genRefImg == null || genRefImg.rectTransform == null)
+				return false;
+			float h = genRefImg.rectTransform.rect.height;
+			if (h <= 8f)
+				return false;
+			float reference = DesignedFaceReferencePx(genArt);
+			if (Mathf.Abs(h - reference) > SettledFaceSlackPx)
+				return false;
+			heightPx = h;
+			return true;
 		}
 
 		/// <summary>
@@ -830,15 +858,15 @@ namespace spz {
 			return FallbackFill;
 		}
 
-		/// <summary>Prefer actual GEN ART target-graphic rect height (visual face), then fall back to clamped root height.</summary>
+		/// <summary>
+		/// Settled GEN ART target-graphic height, otherwise the authored ~64 face.
+		/// Does not clamp a pre-layout stretch rect into 96 — that stuck the dock button
+		/// at the wrong size for the whole session.
+		/// </summary>
 		static float GetVisualGenArtFaceHeightPx(RectTransform genArt, Image genRefImg) {
-			if (genRefImg != null && genRefImg.rectTransform != null) {
-				float h = genRefImg.rectTransform.rect.height;
-				if (h > 1f) {
-					return Mathf.Clamp(h, 32f, 96f);
-				}
-			}
-			return GetClampedGenArtButtonHeightPx(genArt);
+			if (TryMeasureSettledGenArtFaceHeightPx(genArt, genRefImg, out float settled))
+				return settled;
+			return DesignedFaceReferencePx(genArt);
 		}
 
 		/// <summary>
@@ -1451,6 +1479,46 @@ namespace spz {
 			faceRt.offsetMax = new Vector2(insetR, 0f);
 		}
 
+		static void ApplySlotHeight(RectTransform row, float heightPx) {
+			if (row == null || heightPx <= 1f)
+				return;
+			row.sizeDelta = new Vector2(0f, heightPx);
+			var le = row.GetComponent<LayoutElement>();
+			if (le == null)
+				return;
+			le.preferredHeight = heightPx;
+			le.minHeight = heightPx;
+		}
+
+		/// <summary>
+		/// First build can run before the Gen Art column has a real height (add-on scene still coming up).
+		/// That pass uses the authored ~64 face. Once the graphic rect settles, rewrite the dock slot
+		/// so FULL/SRN does not stay at the startup size.
+		/// </summary>
+		void SyncBuiltFaceHeightToGenArt() {
+			if (!_built || _builtRowRt == null)
+				return;
+			var genArt = ResolveGenerateButtonsMain()?.GenArtButtonRectTransform;
+			Image genRefImg = FindGenArtReferenceImage(genArt);
+			if (!TryMeasureSettledGenArtFaceHeightPx(genArt, genRefImg, out float heightPx))
+				return;
+			if (_appliedFacePx >= 0f && Mathf.Abs(_appliedFacePx - heightPx) < 1.5f)
+				return;
+			_appliedFacePx = heightPx;
+			ApplySlotHeight(_builtRowRt, heightPx);
+			var face = _dockButton != null
+				? _dockButton.transform as RectTransform
+				: SpzUiThemeOps.FindDirectChildIncludingInactive(_builtRowRt, "DockButtonFace") as RectTransform;
+			if (face != null)
+				ApplyFaceRectLayout(face, genArt, genRefImg);
+			if (_fullViewMenuRt != null) {
+				var openRt = SpzUiThemeOps.FindDirectChildIncludingInactive(_fullViewMenuRt, "OpenRightDock") as RectTransform;
+				SyncOpenRightDockLayout(openRt, genRefImg);
+			}
+			if (_builtRowRt.parent is RectTransform vlgRoot)
+				LayoutRebuilder.ForceRebuildLayoutImmediate(vlgRoot);
+		}
+
 		/// <summary>Remove legacy visuals outside DockButtonFace so frame/fill cannot split onto different rects.</summary>
 		static void NormalizeReusableRow(RectTransform rowRt, RectTransform faceRt) {
 			if (rowRt == null || faceRt == null) {
@@ -1839,6 +1907,8 @@ namespace spz {
 				} else if ((Time.frameCount & 7) == 0) {
 					// Layout can settle a frame after Gen Art / DimensionMode hover scale; keep clear of SD disc.
 					ApplyAdaptiveBottomGap(force: false);
+					// Gen Art face height is wrong until the column lays out — correct a startup slot.
+					SyncBuiltFaceHeightToGenArt();
 				}
 			}
 			if (!_fullViewMenuOpen || _fullViewMenuRt == null) {
@@ -1971,6 +2041,7 @@ namespace spz {
 					ApplyThemeTokens();
 					RefreshActiveFill();
 					ApplyAdaptiveBottomGap(force: true);
+					SyncBuiltFaceHeightToGenArt();
 					return true;
 				}
 				DestroyImmediate(_builtRowRt.gameObject);
@@ -2009,6 +2080,7 @@ namespace spz {
 			ApplyThemeTokens();
 			RefreshActiveFill();
 			ApplyAdaptiveBottomGap(force: true);
+			SyncBuiltFaceHeightToGenArt();
 			return true;
 		}
 
