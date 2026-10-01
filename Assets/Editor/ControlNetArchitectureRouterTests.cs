@@ -299,7 +299,7 @@ public sealed class ControlNetArchitectureRouterTests {
 		Assert.That(unit, Does.Contain("cnArch.IsInstantXFlux"));
 		Assert.That(unit, Does.Contain("InstantX Flux ControlNet needs a FLUX.1 / Chroma / SVDQ-Flux checkpoint"));
 		Assert.That(unit, Does.Contain("XLabs Flux IP-Adapter is not mesh-depth InstantX"));
-		Assert.That(unit, Does.Contain("InstantX / Fun-Union mesh-depth is not sent from a Cryptomatte slot"));
+		Assert.That(unit, Does.Contain("InstantX / Fun-Union / Anima mesh-depth is not sent from a Cryptomatte slot"));
 		Assert.That(unit, Does.Contain("IsAnimaLlLiteAlwaysOnCandidate(cnModel)"));
 		Assert.That(unit, Does.Contain("Anima LLLite DiT needs an Anima checkpoint"));
 		string more = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),

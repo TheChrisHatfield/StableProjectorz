@@ -461,13 +461,14 @@ namespace spz {
 	                || ControlNetArchitectureRouter.IsFlux2FunAlwaysOnCandidate(modelName);
 	            bool wasFlux1Union = ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(modelName)
 	                || ControlNetArchitectureRouter.IsFlux1AlwaysOnCandidate(modelName);
-	            if (!wasDepth && !wasNorms && !wasFlux2 && !wasFlux1Union) continue;
+	            bool wasAnima = ControlNetArchitectureRouter.IsAnimaLlLiteAlwaysOnCandidate(modelName);
+	            if (!wasDepth && !wasNorms && !wasFlux2 && !wasFlux1Union && !wasAnima) continue;
 	            // Keep explicit None — refreshes must not re-force Fun-Union and block disable.
 	            if (u.is_currModel_none) continue;
 	            if (!ControlNetUnit_Dropdowns.IsControlNetCheckpointFamilyMismatch(u.currModelName(), sdCkpt))
 	                continue;
 	            if (!u.dropdowns.TrySelectModelByName(replacement, out _, out _)) continue;
-	            if (wasDepth || wasFlux2 || wasFlux1Union){
+	            if (wasDepth || wasFlux2 || wasFlux1Union || wasAnima){
 	                u.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false);
 	            } else if (wasNorms){
 	                u.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Normals, allowOpenFileDialog: false);

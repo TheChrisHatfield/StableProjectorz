@@ -309,10 +309,12 @@ namespace spz {
 	            }
 	            return null;
 	        }
-	        if ((cnArch.IsInstantXFlux || cnArch.IsFlux2FunUnion) && IsCryptomatteWhatToSend()){
+	        if ((cnArch.IsInstantXFlux || cnArch.IsFlux2FunUnion
+	             || cnArch.kind == ControlNetArchitecture.Kind.AnimaLlLite)
+	            && IsCryptomatteWhatToSend()){
 	            if (Viewport_StatusText.instance != null){
 	                Viewport_StatusText.instance.ShowStatusText(
-	                    "Skipped ControlNet: InstantX / Fun-Union mesh-depth is not sent from a Cryptomatte slot.",
+	                    "Skipped ControlNet: InstantX / Fun-Union / Anima mesh-depth is not sent from a Cryptomatte slot.",
 	                    false, 4f, false);
 	            }
 	            return null;

@@ -31,7 +31,7 @@ public sealed class ControlNetCryptomatteSlotRouteContractTests {
 		Assert.That(unit, Does.Contain("GetCryptomattePreview_disposableCpy"));
 		Assert.That(unit, Does.Contain("WhatImageToSend_CTRLNET.Cryptomatte"));
 		Assert.That(unit, Does.Contain("IsCryptomatteWhatToSend"));
-		Assert.That(unit, Does.Contain("InstantX / Fun-Union mesh-depth is not sent from a Cryptomatte slot"));
+		Assert.That(unit, Does.Contain("InstantX / Fun-Union / Anima mesh-depth is not sent from a Cryptomatte slot"));
 		Assert.That(unit, Does.Contain("RefreshSlotHeader"));
 		Assert.That(unit, Does.Contain(" · Cryptomatte"));
 		Assert.That(unit, Does.Contain("!IsCryptomatteWhatToSend()"));
