@@ -210,6 +210,7 @@ namespace spz {
 				    ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
 			    return SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sd)
 			        || SD_OptionsPacket.CheckpointLooksFlux2Dev(sd)
+			        || SD_OptionsPacket.CheckpointLooksAnima(sd)
 			        || SD_OptionsPacket.CheckpointNeedsKleinModules(sd);
 		    } catch {
 			    return false;
