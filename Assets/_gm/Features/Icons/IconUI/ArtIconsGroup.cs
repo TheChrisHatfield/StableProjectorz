@@ -115,6 +115,7 @@ namespace spz {
 	    }
 
 	    public void DeleteAllIcons_ExceptChosen(bool deleteEvenSelected_maybe){
+	        if (icons == null) return;
 	        for(int i=0; i<icons.Length; ++i){
 	            if(icons[i]==null){ continue; }
 	            if(icons[i]==chosenIcon){ continue; }
@@ -124,19 +125,22 @@ namespace spz {
 	        // for some kinds of generations, there can only be 1 icon PER ALL GENERATIONS.
 	        // So some generations (maybe ours) isn't selected, and we need to actually destroy everything:
 	        if(deleteEvenSelected_maybe == false){ return; }
+	        if (myGenData == null || chosenIcon == null) return;
 	        bool deleteEvenSelected = false;
 	        switch (myGenData.kind){
 	            case GenerationData_Kind.Unknown: break;
 	            case GenerationData_Kind.SD_ProjTextures: break;
 	            case GenerationData_Kind.SD_Backgrounds:
-	                deleteEvenSelected =  SkyboxBackground_MGR.instance.isObserving_IconUI(chosenIcon)==false;
+	                deleteEvenSelected = SkyboxBackground_MGR.instance != null
+	                    && SkyboxBackground_MGR.instance.isObserving_IconUI(chosenIcon)==false;
 	                break;
 	            default:
 	                break;
 	        }
 	        if(!deleteEvenSelected){  return;}
 	        chosenIcon.DestroySelf();
-	        myList.OnIconGroup_WillDestroySelf(this);
+	        if (myList != null)
+	            myList.OnIconGroup_WillDestroySelf(this);
 	        Dispose();
 	    }
 

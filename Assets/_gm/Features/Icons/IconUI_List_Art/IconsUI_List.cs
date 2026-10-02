@@ -211,13 +211,16 @@ namespace spz {
 
 	    void OnDell_AllIcons_Button(){
 	        if(!isAllowed_deleteIcons()){ return; }
+	        if (ConfirmPopup_UI.instance == null) return;
 	        ConfirmPopup_UI.instance.Show("Delete <b><color=#FF5C66>ALL ICONS</color></b>.\nCareful, there is no CTRL+Z!", onYes, onNo:null);
 	        void onYes(){ 
 	            List<Guid> guidKeys = _genGUID_to_iconGroup.Keys.ToList();
 	            foreach(Guid guid in guidKeys){
 	                ArtIconsGroup iconsGrp = _genGUID_to_iconGroup[guid];
+	                if (iconsGrp == null) continue;
 	                iconsGrp.DeleteAllIcons_ExceptChosen( deleteEvenSelected_maybe:true);
-	                GenData2D_Archive.instance.DisposeGenerationData(guid);
+	                if (GenData2D_Archive.instance != null)
+	                    GenData2D_Archive.instance.DisposeGenerationData(guid);
 	            }
 	            _hovered_icon = null;
 	        }
@@ -230,11 +233,13 @@ namespace spz {
 	            List<Guid> guidKeys = _genGUID_to_iconGroup.Keys.ToList();
 	            foreach(Guid guid in guidKeys){
 	                ArtIconsGroup iconsGrp = _genGUID_to_iconGroup[guid];
-	                iconsGrp.DeleteAllIcons_ExceptChosen( deleteEvenSelected_maybe:true);
-	                //NOTICE: don't dispose the group. It still contains 1 icon inside it, and is valid.
+	                if (iconsGrp == null) continue;
+	                iconsGrp.DeleteAllIcons_ExceptChosen( deleteEvenSelected_maybe:false);
+	                // Keep the chosen icon. true would also drop backgrounds that are not on the skybox.
 	            }
 	            _hovered_icon = null;
 	        }
+	        if (ConfirmPopup_UI.instance == null) return;
 	        ConfirmPopup_UI.instance.Show("Delete all non-selected icons.\nCareful, there is no CTRL+Z!", onYes, onNo:null);
 	    }
 
@@ -245,12 +250,14 @@ namespace spz {
 	            List<Guid> guidKeys = _genGUID_to_iconGroup.Keys.ToList();
 	            foreach(Guid guid in guidKeys){
 	                ArtIconsGroup iconsGrp = _genGUID_to_iconGroup[guid];
-	                if (iconsGrp.hideMyIcons_please == false){ continue; }//not hidden, skip
+	                if (iconsGrp == null || iconsGrp.hideMyIcons_please == false){ continue; }//not hidden, skip
 	                iconsGrp.DeleteAllIcons_ExceptChosen( deleteEvenSelected_maybe:true);
-	                GenData2D_Archive.instance.DisposeGenerationData(guid);
+	                if (GenData2D_Archive.instance != null)
+	                    GenData2D_Archive.instance.DisposeGenerationData(guid);
 	            }
 	            _hovered_icon = null;
 	        }
+	        if (ConfirmPopup_UI.instance == null) return;
 	        ConfirmPopup_UI.instance.Show("Delete all <b>Hidden</b> icons.\nCareful, there is no CTRL+Z!", onYes, onNo:null);
 	    }
 
@@ -258,7 +265,7 @@ namespace spz {
 	    bool isAllowed_deleteIcons(){
 	        if(StableDiffusion_Hub.instance != null && StableDiffusion_Hub.instance._generating){
 	            string msg = "Can't remove icons while stable diffusion is still generating and reports progres";
-	            Viewport_StatusText.instance.ShowStatusText(msg, textIsETA_number: false, textVisibleDur:1, progressVisibility:true); 
+	            Viewport_StatusText.instance?.ShowStatusText(msg, textIsETA_number: false, textVisibleDur:1, progressVisibility:true); 
 	            return false; 
 	        }
 	        return true;
