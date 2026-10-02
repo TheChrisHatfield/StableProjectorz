@@ -75,9 +75,13 @@ namespace spz {
 	        if(sd == null || sd._finalPreparations_beforeGen || sd._generating){ return; }//avoid collapsing with progress textures.
 
 	        string msg = $"Merge <b>ALL ICONS</b>\nCareful, there is no CTRL+Z!";
+	        if (ConfirmPopup_UI.instance == null) return;
 	        ConfirmPopup_UI.instance.Show(msg, onYes, onNo:null);
         
-	        void onYes() => Save_MGR.instance.MergeIcons( onHaveAlbedo );
+	        void onYes(){
+	            if (Save_MGR.instance == null) return;
+	            Save_MGR.instance.MergeIcons( onHaveAlbedo );
+	        }
 
 	        void onHaveAlbedo( Dictionary<Texture2D,UDIM_Sector> albedoDict_withoutOwner){
 	            if(albedoDict_withoutOwner == null || albedoDict_withoutOwner.Count == 0){ return; }
