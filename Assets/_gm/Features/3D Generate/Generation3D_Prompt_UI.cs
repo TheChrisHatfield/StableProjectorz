@@ -25,7 +25,7 @@ namespace spz {
 	    protected bool _isLoading = false; //are we currently loading from a save-file.
 	    int _recentToggle_ix = 0;
 
-	    public string prompt => StripColorTags(_txt_input.text);
+	    public string prompt => _txt_input == null ? "" : StripColorTags(_txt_input.text);
 
 
 	    public void Set_IsPositive(bool isPositive){
@@ -41,15 +41,20 @@ namespace spz {
 
 
 	    protected virtual void Awake(){
-	        _txt_input.onValueChanged.AddListener((txt) => OnTextChanged(txt));
-	        _txt_input.onValidateInput += OnValidateNewText;
-
-	        for (int i=0; i<_presetToggles.Count; ++i) {
-	            int i_cpy = i;
-	            _presetToggles[i_cpy].onValueChanged.AddListener( (isOn)=>OnPresetToggle(i_cpy,isOn,true) );
-	            _prompts.Add("");
+	        if (_txt_input != null){
+	            _txt_input.onValueChanged.AddListener((txt) => OnTextChanged(txt));
+	            _txt_input.onValidateInput += OnValidateNewText;
 	        }
-	        _recentToggle_ix = _presetToggles.FindIndex(t=>t.isOn);
+
+	        if (_presetToggles != null){
+	            for (int i=0; i<_presetToggles.Count; ++i) {
+	                int i_cpy = i;
+	                if (_presetToggles[i_cpy] != null)
+	                    _presetToggles[i_cpy].onValueChanged.AddListener( (isOn)=>OnPresetToggle(i_cpy,isOn,true) );
+	                _prompts.Add("");
+	            }
+	            _recentToggle_ix = _presetToggles.FindIndex(t => t != null && t.isOn);
+	        }
 	        SpzUiThemeOps.ThemeChanged += ApplyThemeTokens;
 	        ApplyThemeTokens();
 	    }
@@ -201,16 +206,20 @@ namespace spz {
 
 	    //invoked at the end of the Update
 	    void ColorText(bool isPositive){
-	        int ixOfActive = _presetToggles.FindIndex(t => t.isOn);
+	        if (_txt_input == null || _presetToggles == null || _prompts == null) return;
+	        int ixOfActive = _presetToggles.FindIndex(t => t != null && t.isOn);
+	        if (ixOfActive < 0 || ixOfActive >= _prompts.Count) return;
 
-	        string txt = _txt_input.text;
+	        string txt = _txt_input.text ?? "";
 	        string strippedText = StripColorTags(txt);
 
 	        // Store the stripped text (without any tags) in prompts
 	        _prompts[ixOfActive] = strippedText;
 
+	        if (SD_Prompt_NounHighlighter.instance == null) return;
 	        // Apply noun highlighting
 	        string highlightedText = SD_Prompt_NounHighlighter.instance.HighlightNouns(strippedText, isPositive);
+	        if (highlightedText == null) return;
 
 	        int carPos = _txt_input.caretPosition; // Ignoring any existing rich-text tags.
 	        int ix = 0;
@@ -240,40 +249,49 @@ namespace spz {
 
 	        string msg = _tooltips_hint + (string.IsNullOrEmpty(_prompts[ixOfActive]) ? "." : _prompts[ixOfActive]);
 	        msg = TooltipsPrettier(msg);
-	        _presetToggles[ixOfActive].GetComponent<CanShowTooltip_UI>()?.set_overrideMessage(msg);
+	        if (_presetToggles[ixOfActive] != null)
+	            _presetToggles[ixOfActive].GetComponent<CanShowTooltip_UI>()?.set_overrideMessage(msg);
 	    }
 
 
 	    public static string StripColorTags(string text){
+	        if (string.IsNullOrEmpty(text)) return "";
 	        return Regex.Replace(text, @"<color[^>]*>|</color>", string.Empty);
 	    }
 
 
 	    protected void OnPresetToggle(int ix, bool isOn, bool isPositive){
 	        if(!isOn){ return; }
+	        if (_txt_input == null || _prompts == null || _presetToggles == null) return;
+	        if (ix < 0 || ix >= _prompts.Count || ix >= _presetToggles.Count) return;
 
 	        _txt_input.Select();//important, otherwise selection changes onto the toggle.
 
 	        _txt_changed_thisFrame = true;//will re-color on next LateUpdate.
 
 	        if (KeyMousePenInput.isKey_CtrlOrCommand_pressed()==false || _isLoading){
-	            _txt_input.SetTextWithoutNotify(_prompts[ix]);
+	            _txt_input.SetTextWithoutNotify(_prompts[ix] ?? "");
 	            _recentToggle_ix = ix; 
 	            RefreshPresetChrome();
 	            return;
 	        }//otherwise, append inside the prompt, where the cursor is:
 
 	        // Make sure the previous toggle remains enabled, despite that we clicked the ix:
-	        _presetToggles[_recentToggle_ix].SetIsOnWithoutNotify(true);
-	        _presetToggles[ix].SetIsOnWithoutNotify(false);
+	        if (_recentToggle_ix < 0 || _recentToggle_ix >= _presetToggles.Count) return;
+	        if (_presetToggles[_recentToggle_ix] != null)
+	            _presetToggles[_recentToggle_ix].SetIsOnWithoutNotify(true);
+	        if (_presetToggles[ix] != null)
+	            _presetToggles[ix].SetIsOnWithoutNotify(false);
 	        RefreshPresetChrome();
 
 	        string currText   = StripColorTags(_txt_input.text);
 	        int caretPosition = _txt_input.caretPosition;
 
 	        // Insert the prompt text at the current caret position
-	        _txt_input.text = currText.Insert(caretPosition, " " + _prompts[ix]);
-	        _txt_input.caretPosition = caretPosition + _prompts[ix].Length + 1;
+	        string insert = _prompts[ix] ?? "";
+	        int caret = Mathf.Clamp(caretPosition, 0, currText.Length);
+	        _txt_input.text = currText.Insert(caret, " " + insert);
+	        _txt_input.caretPosition = caret + insert.Length + 1;
 	    }
 
 
