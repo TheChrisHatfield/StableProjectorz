@@ -152,20 +152,24 @@ namespace spz {
 	    }
 
 	    public void Load( StableProjectorz_SL spz ){
-	        if (spz.sd_genSettingsInput == null) return;
-	        models.Load(spz.sd_genSettingsInput);
-	        samplers.Load(spz.sd_genSettingsInput);
-	        sd_upscaler.Load(spz.sd_genSettingsInput);
-	        _sampleSteps_slider.SetSliderValue(spz.sd_genSettingsInput.sampleSteps, true);
-	        _CFG_scale_slider.SetSliderValue(spz.sd_genSettingsInput.cfg_scale, true);
-        
-	        _seed_intField.SetValue( spz.sd_genSettingsInput.seed.ToString() );
-
-	        _width_input.SetValue( spz.sd_genSettingsInput.width.ToString() );
-	        _height_input.SetValue( spz.sd_genSettingsInput.height.ToString() );
-
-	        _batch_count_input.SetValue( spz.sd_genSettingsInput.batch_count.ToString() );
-	        _batch_size_input.SetValue( spz.sd_genSettingsInput.batch_size.ToString() );
+	        if (spz == null || spz.sd_genSettingsInput == null) return;
+	        models?.Load(spz.sd_genSettingsInput);
+	        samplers?.Load(spz.sd_genSettingsInput);
+	        sd_upscaler?.Load(spz.sd_genSettingsInput);
+	        if (_sampleSteps_slider != null)
+	            _sampleSteps_slider.SetSliderValue(spz.sd_genSettingsInput.sampleSteps, true);
+	        if (_CFG_scale_slider != null)
+	            _CFG_scale_slider.SetSliderValue(spz.sd_genSettingsInput.cfg_scale, true);
+	        if (_seed_intField != null)
+	            _seed_intField.SetValue( spz.sd_genSettingsInput.seed.ToString() );
+	        if (_width_input != null)
+	            _width_input.SetValue( spz.sd_genSettingsInput.width.ToString() );
+	        if (_height_input != null)
+	            _height_input.SetValue( spz.sd_genSettingsInput.height.ToString() );
+	        if (_batch_count_input != null)
+	            _batch_count_input.SetValue( spz.sd_genSettingsInput.batch_count.ToString() );
+	        if (_batch_size_input != null)
+	            _batch_size_input.SetValue( spz.sd_genSettingsInput.batch_size.ToString() );
 	    }
 
 
