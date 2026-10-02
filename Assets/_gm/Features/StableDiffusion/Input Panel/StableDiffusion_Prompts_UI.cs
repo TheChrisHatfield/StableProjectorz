@@ -256,7 +256,7 @@ namespace spz {
 
 
 	    void LateUpdate(){
-	        if(_posChanged_thisFrame){
+	        if(_posChanged_thisFrame && _positive_input != null){
 	            string currentNegText = _positive_input.text;
 	            _positive_input.SetTextWithoutNotify( CleanNewlines(currentNegText) );
 	            ColorText(isPositive:true);
@@ -273,6 +273,7 @@ namespace spz {
 	    }
 
 	    void CopyIntoBuffer_maybe(){//in late update.
+	        if (EventSystem.current == null || _positive_input == null) return;
 	        TMP_InputField input = null;
 	        if(EventSystem.current.currentSelectedGameObject == _positive_input.gameObject){  input = _positive_input; }
 	        if(_negative_input != null){ 
@@ -287,22 +288,19 @@ namespace spz {
 	        // Handle tab switching between prompts
 	        if(Input.GetKeyDown(KeyCode.Tab)==false){ 
 	            return; }
+	        if (EventSystem.current == null || _positive_input == null) return;
 
 	        GameObject currentSelected = EventSystem.current.currentSelectedGameObject;
 
 	        bool isPositive =  currentSelected == _positive_input.gameObject;
-	        bool isNegative =  currentSelected == _negative_input.gameObject;
+	        bool isNegative =  _negative_input != null && currentSelected == _negative_input.gameObject;
 	        if (!isPositive && !isNegative){ return; }
 
-	        if(isPositive && _negative_input!=null){//swap  positive--> negative
-	            _negative_input.Select();
-	            _negative_input.ActivateInputField();
-	            _negative_input.caretPosition = _negative_input.text.Length-1;
-	        }else{
-	            _positive_input.Select();
-	            _positive_input.ActivateInputField();
-	            _positive_input.caretPosition =  _positive_input.text.Length-1;
-	        }
+	        TMP_InputField dest = (isPositive && _negative_input != null) ? _negative_input : _positive_input;
+	        dest.Select();
+	        dest.ActivateInputField();
+	        string text = dest.text ?? "";
+	        dest.caretPosition = text.Length;
 	    }
 
 	    //invoked at the end of the Update
