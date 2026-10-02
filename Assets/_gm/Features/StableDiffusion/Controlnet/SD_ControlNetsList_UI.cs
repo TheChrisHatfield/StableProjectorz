@@ -701,17 +701,22 @@ namespace spz {
 
 
 	    public void DoForEvery_CtrlUnit( Action<ControlNetUnit_UI,int> act_unitAndIndex ){
+	        if (_controlNet_units == null || act_unitAndIndex == null) return;
 	        for(int i=0; i<_controlNet_units.Count; ++i){
 	            ControlNetUnit_UI unit = _controlNet_units[i];
+	            if (unit == null) continue;
 	            act_unitAndIndex( unit, i);
 	        }
 	    }
 
 	    public void Save(StableProjectorz_SL spz){
+	        if (spz == null) return;
 	        spz.controlNetUnits_panel = new ControlNetUnits_Panel_SL();
 	        spz.controlNetUnits_panel.ctrl_units = new List<ControlNetUnit_SL>();
+	        if (_controlNet_units == null) return;
 
 	        for(int i=0; i<_controlNet_units.Count; ++i){
+	            if (_controlNet_units[i] == null) continue;
 	            var unit_sl = new ControlNetUnit_SL();
 	            _controlNet_units[i].Save(i, unit_sl, spz.filepath_dataDir);
 	            spz.controlNetUnits_panel.ctrl_units.Add(unit_sl);
@@ -731,7 +736,9 @@ namespace spz {
 	        // A project that saved extras keeps that count; the host must not append more until the user adds.
 	        _userSlotCeiling = loadedCount > DefaultDisplayedControlNetUnitCount ? loadedCount : -1;
 
-	        for (int i=0; i<loadedCount; ++i){
+	        if (_controlNet_units == null) return;
+	        for (int i=0; i<loadedCount && i<_controlNet_units.Count; ++i){
+	             if (_controlNet_units[i] == null || unitsSL[i] == null) continue;
 	             _controlNet_units[i].Load(unitsSL[i], spz.filepath_dataDir);
 	        }
 	    }
