@@ -71,7 +71,7 @@ namespace spz {
 	            Coroutines_MGR.instance.StopCoroutine(_openClose_crtn);
 	        }
 	        _openClose_crtn = null;
-	        if (dur <= 0f){
+	        if (dur <= 0f || Coroutines_MGR.instance == null){
 	            ApplyOpenCloseInstant(isOpen);
 	            return;
 	        }
@@ -112,8 +112,7 @@ namespace spz {
 	    public void Set_MaxOpenHeight(Vector2 minAndPreferred_height, float dur=0.2f){
 	        _opened_minAndPreferred_height = minAndPreferred_height;
 	        if(!_isExpanded){ return; }
-	        if(_openClose_crtn != null){  Coroutines_MGR.instance.StopCoroutine(_openClose_crtn);  }
-	        _openClose_crtn =  Coroutines_MGR.instance.StartCoroutine( ExpandShrink_crtn(_isExpanded, dur) );
+	        BeginOpenClose(true, dur);
 	    }
     
 
@@ -121,7 +120,10 @@ namespace spz {
 	        yield return null;
 	        yield return null;
 
-	        if (_update_textString){
+	        if (_myLayoutElement == null || _contents == null || _contentsCanvGroup == null)
+	            yield break;
+
+	        if (_update_textString && _mainHeaderText != null){
 	            _mainHeaderText.text =  isOpen ? _opened_headerText : _closed_headerText;
 	        }
 
@@ -136,7 +138,8 @@ namespace spz {
 	        var contentStartScale = _contentsCanvGroup.transform.localScale;
 	        var contentEndScale = isOpen? new Vector3(1,1,1) : new Vector3(1,0.001f,1);
 
-	        var headerTxt_startColor = _mainHeaderText.color;
+	        bool tintHeader = _mainHeaderText != null;
+	        var headerTxt_startColor = tintHeader ? _mainHeaderText.color : Color.clear;
 	        var headerTxt_endColor =  isOpen ? _headerText_openColor : _headerText_closedColor;
 
 	        var header_startColor = _mainHeaderImage_optional?.color ?? Color.clear;
@@ -153,14 +156,18 @@ namespace spz {
 	            _contentsCanvGroup.alpha =  Mathf.Lerp(contentStartAlpha, contentEndAlpha, elapsed01);
 	            _contentsCanvGroup.transform.localScale = Vector3.Lerp(contentStartScale, contentEndScale, elapsed01);
 
-	            _mainHeaderText.color =  Color.Lerp( headerTxt_startColor,  headerTxt_endColor,  elapsed01);
-	            _additional_headerText.ForEach( t => t.color=_mainHeaderText.color );
+	            if (tintHeader){
+	                _mainHeaderText.color =  Color.Lerp( headerTxt_startColor,  headerTxt_endColor,  elapsed01);
+	                if (_additional_headerText != null)
+	                    _additional_headerText.ForEach( t => { if (t != null) t.color=_mainHeaderText.color; } );
+	            }
 
 	            if(_mainHeaderImage_optional != null){ 
 	                _mainHeaderImage_optional.color = Color.Lerp(header_startColor,  header_endColor,  elapsed01);
 	            }
 	            //we might overlap other elements without it:
-	            LayoutRebuilder.MarkLayoutForRebuild( transform.parent as RectTransform );
+	            if (transform.parent is RectTransform parentRt)
+	                LayoutRebuilder.MarkLayoutForRebuild( parentRt );
 
 	            if (elapsed01 == 1.0f){ break; }
 	            yield return null;
@@ -172,6 +179,7 @@ namespace spz {
 	    void Start(){
 	        if (!_always_controled_by_other_script){ 
             
+	            if (_headerRibbon_button != null)
 	            _headerRibbon_button.onClick.AddListener( ()=>{ 
 	                onClicked?.Invoke();  
 	                OpenCloseSelf(); 
