@@ -361,6 +361,7 @@ namespace spz {
 	    }
 
 	    public static string StripColorTags(string text){
+	        if (string.IsNullOrEmpty(text)) return "";
 	        return Regex.Replace(text, @"<color[^>]*>|</color>", string.Empty);
 	    }
 
@@ -371,13 +372,15 @@ namespace spz {
 	        List<string> prompts = isPositive ? _positive_prompts : _negative_prompts;
 	        List<Toggle> toggles = isPositive ? _positive_presetToggles : _negative_presetToggles;
 	        int recentIx = isPositive ? _recentPositiveToggle_ix : _recentNegativeToggle_ix;
+	        if (input == null || prompts == null || toggles == null) return;
+	        if (ix < 0 || ix >= prompts.Count || ix >= toggles.Count) return;
 
 	        input.Select();//important, otherwise selection changes onto the toggle.
 
 	        _posChanged_thisFrame = _negChanged_thisFrame = true;//will re-color on next LateUpdate.
 
 	        if (KeyMousePenInput.isKey_CtrlOrCommand_pressed()==false || _isLoading){
-	            input.SetTextWithoutNotify(prompts[ix]);
+	            input.SetTextWithoutNotify(prompts[ix] ?? "");
 	            if(isPositive){ _recentPositiveToggle_ix = ix; }
 	            else{ _recentNegativeToggle_ix = ix; }
 	            SD_InputPanel_UI.instance?.RefreshPromptPresetChrome();
@@ -385,15 +388,17 @@ namespace spz {
 	        }//otherwise, append inside the prompt, where the cursor is:
 
 	        // Make sure the previous toggle remains enabled, despite that we clicked the ix:
+	        if (recentIx < 0 || recentIx >= toggles.Count || toggles[recentIx] == null || toggles[ix] == null) return;
 	        toggles[recentIx].SetIsOnWithoutNotify(true);
 	        toggles[ix].SetIsOnWithoutNotify(false);
 
 	        string currText   = StripColorTags(input.text);
-	        int caretPosition = input.caretPosition;
+	        int caretPosition = Mathf.Clamp(input.caretPosition, 0, currText.Length);
+	        string insert = prompts[ix] ?? "";
 
 	        // Insert the prompt text at the current caret position
-	        input.text = currText.Insert(caretPosition, " " + prompts[ix]);
-	        input.caretPosition = caretPosition + prompts[ix].Length + 1;
+	        input.text = currText.Insert(caretPosition, " " + insert);
+	        input.caretPosition = caretPosition + insert.Length + 1;
 	        SD_InputPanel_UI.instance?.RefreshPromptPresetChrome();
 	    }
 
