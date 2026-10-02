@@ -170,7 +170,9 @@ namespace spz {
 
 
 	    void Update(){
+	        if (_movableRectTransform == null) return;
 	        var movableParent = _movableRectTransform.parent as RectTransform;
+	        if (movableParent == null) return;
 	        float widthDifference = _movableRectTransform.rect.width - movableParent.rect.width;
 	        if(Mathf.Abs(widthDifference) < 0.01f){ return; }//to avoid frequent layout recalculations
 
@@ -203,13 +205,18 @@ namespace spz {
 	    }
 
 	    void Start(){
-	        _resolutionPreset_512.onClick.AddListener( ()=>OnResolutionPresetButton(512) );
-	        _resolutionPreset_768.onClick.AddListener( ()=>OnResolutionPresetButton(768) );
-	        _resolutionPreset_1024.onClick.AddListener( ()=>OnResolutionPresetButton(1024) );
-	        _resolutionPreset_1536.onClick.AddListener( ()=>OnResolutionPresetButton(1536) );
-	        _resolutionPreset_2048.onClick.AddListener( ()=>OnResolutionPresetButton(2048) );
+	        WireResolutionPreset(_resolutionPreset_512, 512);
+	        WireResolutionPreset(_resolutionPreset_768, 768);
+	        WireResolutionPreset(_resolutionPreset_1024, 1024);
+	        WireResolutionPreset(_resolutionPreset_1536, 1536);
+	        WireResolutionPreset(_resolutionPreset_2048, 2048);
 	        TrySyncResolutionFromCurrentViewportMode();
 	        ApplyThemeTokens();
+	    }
+
+	    void WireResolutionPreset(Button button, int resolution){
+	        if (button == null) return;
+	        button.onClick.AddListener(() => OnResolutionPresetButton(resolution));
 	    }
 
 	    /// <summary>
