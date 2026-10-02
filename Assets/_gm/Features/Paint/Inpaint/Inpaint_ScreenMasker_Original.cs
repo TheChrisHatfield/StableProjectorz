@@ -407,6 +407,8 @@ namespace spz {
 
 
 	    Vector2 Calc_NewMask_Size(int originalWidth, int originalHeight){
+	        if (originalWidth <= 0 || originalHeight <= 0)
+	            return new Vector2(INPAINT_MASK_MAX_PX_SIZE, INPAINT_MASK_MAX_PX_SIZE);
 	        float aspect = originalWidth / (float)originalHeight;
 	        Vector2 newSize;
     

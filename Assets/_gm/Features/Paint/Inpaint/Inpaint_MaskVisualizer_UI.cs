@@ -49,7 +49,7 @@ namespace spz {
 	        if (inp == null) return;
 	        RenderTexture screenMask_ref = inp.ScreenMask_ContentRT_ref(withAntiEdge:true);
 
-	        if (screenMask_ref != null && _image_aspectRatioFitter != null){//the aspectRatioFitter uses "FitInParent", so just update the ratio:
+	        if (screenMask_ref != null && screenMask_ref.height > 0 && _image_aspectRatioFitter != null){//the aspectRatioFitter uses "FitInParent", so just update the ratio:
 	            _image_aspectRatioFitter.aspectRatio =  screenMask_ref.width / (float)screenMask_ref.height;
 	        }
 	        Material mat = _show_ScreenMask_ui_image.materialForRendering;
