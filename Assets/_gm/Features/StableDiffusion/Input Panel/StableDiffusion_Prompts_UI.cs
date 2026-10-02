@@ -35,11 +35,16 @@ namespace spz {
 	    }
 
 	    public void Load(SD_GenSettingsInput_UI fromThis){
+	        if (fromThis == null) return;
 	        _isLoading = true;
 
 	        // 1) Make sure we clean them here too, in case the .spz had many newlines
 	        fromThis.positivePrompt = CleanNewlines(fromThis.positivePrompt);
 	        fromThis.negativePrompt = CleanNewlines(fromThis.negativePrompt);
+	        if (fromThis.positivePromptPresets == null)
+	            fromThis.positivePromptPresets = new List<string>();
+	        if (fromThis.negativePromptPresets == null)
+	            fromThis.negativePromptPresets = new List<string>();
 	        for(int i=0; i<fromThis.positivePromptPresets.Count; i++){
 	            fromThis.positivePromptPresets[i] = CleanNewlines(fromThis.positivePromptPresets[i]);
 	        }
@@ -47,9 +52,18 @@ namespace spz {
 	            fromThis.negativePromptPresets[i] = CleanNewlines(fromThis.negativePromptPresets[i]);
 	        }
 
-	        _positive_input.text = SD_Prompt_NounHighlighter.instance.HighlightNouns(fromThis.positivePrompt, true);
+	        if (_positive_input == null){
+	            _isLoading = false;
+	            return;
+	        }
+	        SD_Prompt_NounHighlighter highlighter = SD_Prompt_NounHighlighter.instance;
+	        _positive_input.text = highlighter != null
+	            ? highlighter.HighlightNouns(fromThis.positivePrompt, true)
+	            : fromThis.positivePrompt;
 	        if(_negative_input!=null){
-	            _negative_input.text = SD_Prompt_NounHighlighter.instance.HighlightNouns(fromThis.negativePrompt, false);
+	            _negative_input.text = highlighter != null
+	                ? highlighter.HighlightNouns(fromThis.negativePrompt, false)
+	                : fromThis.negativePrompt;
 	        }
 	        _posChanged_thisFrame = _negChanged_thisFrame = true;//will re-color on next LateUpdate.
 
@@ -65,8 +79,17 @@ namespace spz {
 	            for(int i=0; i<notEnoughNegative; ++i){ _negative_prompts.Add(""); }
 	        }
 
-	        int pos_ix = Mathf.Min(fromThis.positivePromptPreset_ix, _positive_presetToggles.Count-1);
-	        int neg_ix = Mathf.Min(fromThis.negativePromptPreset_ix, _negative_presetToggles.Count-1);
+	        if (_positive_presetToggles == null || _positive_presetToggles.Count == 0){
+	            _isLoading = false;
+	            return;
+	        }
+	        int pos_ix = Mathf.Clamp(fromThis.positivePromptPreset_ix, 0, _positive_presetToggles.Count - 1);
+	        int neg_ix = (_negative_presetToggles == null || _negative_presetToggles.Count == 0)
+	            ? 0
+	            : Mathf.Clamp(fromThis.negativePromptPreset_ix, 0, _negative_presetToggles.Count - 1);
+	        while (_positive_prompts.Count <= pos_ix) _positive_prompts.Add("");
+	        if (_negative_input != null)
+	            while (_negative_prompts.Count <= neg_ix) _negative_prompts.Add("");
 	        LoadPresets(fromThis, pos_ix, neg_ix);
 
 	        //manually invoke callback, in case if the toggle was already on, and wouldn't invoke callback.
@@ -81,25 +104,30 @@ namespace spz {
 
 
 	    void LoadPresets(SD_GenSettingsInput_UI fromThis, int pos_ix, int neg_ix){
-	        _positive_presetToggles[pos_ix].isOn = true;
-	        _negative_presetToggles[neg_ix].isOn = true;
-	        // Manually set remaining toggles as off if we are Inactive right now,
-	        // and ToggleGroup won't update them yet.
-	        for (int i=0; i<_positive_presetToggles.Count-1; ++i){
-	            _positive_presetToggles[i].isOn = i==pos_ix;
+	        if (_positive_presetToggles == null) return;
+	        // ToggleGroup does not update while the panel is inactive, so set every slot explicitly.
+	        for (int i=0; i<_positive_presetToggles.Count; ++i){
+	            if (_positive_presetToggles[i] != null)
+	                _positive_presetToggles[i].isOn = i==pos_ix;
 	        }
-	        if(_negative_input != null){ 
-	            for (int i=0; i<_negative_presetToggles.Count-1; ++i){
-	                _negative_presetToggles[i].isOn = i==pos_ix;
+	        if(_negative_input != null && _negative_presetToggles != null){
+	            for (int i=0; i<_negative_presetToggles.Count; ++i){
+	                if (_negative_presetToggles[i] != null)
+	                    _negative_presetToggles[i].isOn = i==neg_ix;
 	            }
 	        }
 	    }
 
 	    void LoadTooltips(List<Toggle> toggles, List<string> prompts){
+	        if (toggles == null || prompts == null) return;
 	        for(int i=0; i<toggles.Count; ++i){
-	            string msg =  _tooltips_hint + (string.IsNullOrEmpty(prompts[i])?"." : prompts[i]);
+	            if (toggles[i] == null) continue;
+	            string prompt = i < prompts.Count ? prompts[i] : "";
+	            string msg =  _tooltips_hint + (string.IsNullOrEmpty(prompt)?"." : prompt);
 	            msg = TooltipsPrettier(msg);
-	            toggles[i].GetComponent<CanShowTooltip_UI>().set_overrideMessage(msg);
+	            CanShowTooltip_UI tip = toggles[i].GetComponent<CanShowTooltip_UI>();
+	            if (tip != null)
+	                tip.set_overrideMessage(msg);
 	        }
 	    }
 
@@ -284,7 +312,9 @@ namespace spz {
 
 	        List<Toggle> toggles = isPositive ? _positive_presetToggles : _negative_presetToggles;
 	        List<string> prompts = isPositive ? _positive_prompts : _negative_prompts;
-	        int ixOfActive = toggles.FindIndex(t => t.isOn);
+	        if (toggles == null || prompts == null) return;
+	        int ixOfActive = toggles.FindIndex(t => t != null && t.isOn);
+	        if (ixOfActive < 0 || ixOfActive >= prompts.Count) return;
 
 	        string txt = inputField.text;
 	        string strippedText = StripColorTags(txt);
