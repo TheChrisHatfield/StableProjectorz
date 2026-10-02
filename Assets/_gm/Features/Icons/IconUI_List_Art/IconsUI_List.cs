@@ -441,7 +441,7 @@ namespace spz {
 	        IconUI hovered = GetHoveredIconUI(_graphicRaycaster);
 
 	        //stops hovering if we were overing during previous frames:
-	        if(Keyboard.current.altKey.isPressed){ hovered = null; }
+	        if(KeyMousePenInput.isKey_alt_pressed()){ hovered = null; }
         
 	        if(hovered != _hovered_icon){  
 	            _hovered_icon?.hovers.OnHoverStopped();  
@@ -453,6 +453,7 @@ namespace spz {
 
         
 	    IconUI GetHoveredIconUI( GraphicRaycaster raycaster2D ){
+	        if (EventSystem.current == null) return null;
 	        PointerEventData eventData = new PointerEventData( EventSystem.current );
 	        eventData.position = Input.mousePosition;
 
@@ -464,7 +465,7 @@ namespace spz {
 	        EventSystem.current.RaycastAll(eventData, results);
 
 	        foreach (var result in results){
-	            if(result.gameObject.tag != IconUI.IconUI_tag){ continue; }
+	            if(result.gameObject == null || result.gameObject.tag != IconUI.IconUI_tag){ continue; }
 
 	            IconUI uiComponent = result.gameObject.GetComponentInParent<IconUI>();
 	            if (uiComponent != null){
