@@ -52,12 +52,17 @@ namespace spz {
     
 
 	    public override Vector2 getViewportSize(){
+	        if (MainViewport_UI.instance == null || MainViewport_UI.instance.mainViewportRect == null)
+	            return Vector2.one;
 	        return MainViewport_UI.instance.mainViewportRect.rect.size;
 	    }
 
 	    public override Vector2 getViewportCursorPos01(bool forceMainViewport = false){
+	        var viewport = MainViewport_UI.instance;
+	        if (viewport == null || viewport.innerViewportRect == null)
+	            return new Vector2(0.5f, 0.5f);
 	        // 1) Get actual pixel dimensions (or rect) of the viewport UI
-	        Rect viewRect = MainViewport_UI.instance.innerViewportRect.rect;
+	        Rect viewRect = viewport.innerViewportRect.rect;
 	        //    For example:   viewRect.width, viewRect.height
 
 	        // 2) Get the mask's resolution (or something that tells you the mask's width/height)
@@ -65,12 +70,11 @@ namespace spz {
 	        //    For example:   maskRes.x = maskWidth, maskRes.y = maskHeight
 
 	        // 3) Calculate aspect ratios
+	        Vector2 pos = viewport.cursorInnerViewportPos01;
+	        if (viewRect.height <= 0.0001f || maskRes.y == 0)
+	            return pos;
 	        float viewAspect = viewRect.width / (float)viewRect.height;     // e.g. 16/9 = ~1.7777
 	        float maskAspect = maskRes.x / (float)maskRes.y;                // e.g. 1 (square) or 2 or 0.5, etc.
-
-	        // 4) Current 01 position inside the viewport
-	        //    i.e., pos = (0,0) means bottom-left corner of *viewport*, not the mask
-	        Vector2 pos = MainViewport_UI.instance.cursorInnerViewportPos01;
 
 	        // 5) We'll define a scale and offset so we can map the viewport's (0..1) coordinates 
 	        //    into the mask's (0..1) coordinates, accounting for letterbox/pillarbox.
@@ -121,6 +125,7 @@ namespace spz {
 	    protected override float getBrushStrength(){//strength [0,1] --> [-1,1]}
 	        var orib = Gen3D_WorkflowOptionsRibbon_UI.instance;
 	        float strength = 1.0f; //Always 100% to avoid semi-transparency. (bad for 3d generations)
+	        if (orib == null) return strength;
 	        return strength * (orib._brush_isPositive?1:-1);
 	    }
 
@@ -170,10 +175,13 @@ namespace spz {
 	    // It will depend on how taller the background is, beyond the main viewport.
 	    // Because ultimatelly it's the background which receives the painting.
 	    protected override float getBrushExtraScaling_due_viewport(){
-	        Rect rectOutter = MainViewport_UI.instance.mainViewportRect.rect;
-	        float aspect_outter = rectOutter.width / (float)rectOutter.height;
+	        var viewport = MainViewport_UI.instance;
 	        RectTransform bgRect = getBackgroundRect();
-	        return rectOutter.height/bgRect.rect.height;
+	        if (viewport == null || viewport.mainViewportRect == null || bgRect == null)
+	            return 1f;
+	        float bgHeight = bgRect.rect.height;
+	        if (bgHeight <= 0.0001f) return 1f;
+	        return viewport.mainViewportRect.rect.height / bgHeight;
 	    }
 
 	    // Each frame we paint the "current stroke" into the `_currBrushPath_R8`.
@@ -188,15 +196,17 @@ namespace spz {
 	        RenderUdims masks = current_BG_MaskRenderUdim();
 	        if(masks == null){ return; }
 
+	        if (BrushRibbon_UI.instance == null || BrushRibbon_UI.instance.brushHardnessUI == null || _brushMaterial == null)
+	            return;
 	        Texture2D hardTex   = BrushRibbon_UI.instance.brushHardnessUI.readSpecificHardnessTex(2);//aways hard.
 	        float brushStrength = Mathf.Sign(suggested_brushStrength);//always -1 or 1, to avoid semi-transparent alphas.
 
 	        _brushMaterial.SetTexture("_PrevBrushPathTex", prevBrushStroke_R8);
 	        _brushMaterial.SetTexture("_BrushStamp", hardTex);
 	        _brushMaterial.SetVector("_BrushStrength", new Vector4(brushStrength,brushStrength,0,0) );
-	        Rect viewRect = MainViewport_UI.instance.innerViewportRect.rect;
 
 	        Vector2Int mask_wh = masks.widthHeight;
+	        if (mask_wh.y == 0) return;
 	        float mask_aspect = mask_wh.x / (float)mask_wh.y;
 	        _brushMaterial.SetFloat( "_ScreenAspectRatio", mask_aspect);
 
