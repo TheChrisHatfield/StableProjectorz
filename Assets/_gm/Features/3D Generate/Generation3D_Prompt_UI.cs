@@ -164,6 +164,7 @@ namespace spz {
 
 
 	    void LateUpdate(){
+	        if (_txt_input == null) return;
 	        if(_txt_changed_thisFrame){
 	            string currentNegText = _txt_input.text;
 	            _txt_input.SetTextWithoutNotify( CleanNewlines(currentNegText) );
@@ -175,6 +176,7 @@ namespace spz {
 	    }
 
 	    void CopyIntoBuffer_maybe(){//in late update.
+	        if (EventSystem.current == null || _txt_input == null) return;
 	        if(EventSystem.current.currentSelectedGameObject != _txt_input.gameObject){ return; }
 	        if(KeyMousePenInput.isKey_CtrlOrCommand_pressed()==false){ return; }
 	        if(Input.GetKeyDown(KeyCode.C) == false){ return; }
