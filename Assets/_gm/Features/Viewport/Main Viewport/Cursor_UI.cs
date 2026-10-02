@@ -68,6 +68,7 @@ namespace spz {
 
 
 	    public void SetCursorThickness(float brushSize01){
+	        if (_brushCursor_mat == null) return;
 	        //we will sample the cursor texture 3 times, shrinking towards center each time.
 	        //When cursor is small, having 3 circles makes it thicker and more visible
 	        float strengthA = 1;
