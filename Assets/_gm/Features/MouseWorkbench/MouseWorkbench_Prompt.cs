@@ -20,8 +20,10 @@ namespace spz {
 	    void Awake(){
 	        _rectTransform = (RectTransform)transform;
 	        _initialHeight = _rectTransform.rect.height;
-	        _inputField.onValueChanged.AddListener(OnMyTextTyped);
-	        _inputField.onValidateInput += OnValidateNewText;
+	        if (_inputField != null){
+	            _inputField.onValueChanged.AddListener(OnMyTextTyped);
+	            _inputField.onValidateInput += OnValidateNewText;
+	        }
 	    }
 
 	    void OnEnable(){
@@ -46,21 +48,29 @@ namespace spz {
 	    }
 
 	    void ColorText(){
-	        if(SD_Prompt_NounHighlighter.instance==null){ return; } //we are in Awake(), will hide soon.
-	        string txt = _inputField.text;
+	        if(_inputField == null || SD_Prompt_NounHighlighter.instance==null){ return; } //we are in Awake(), will hide soon.
+	        string txt = _inputField.text ?? "";
 	        string strippedText = StripColorTags(txt);
 
 	        // Apply noun highlighting
 	        string highlightedText = SD_Prompt_NounHighlighter.instance.HighlightNouns(strippedText, _isPositivePrompt);
+	        if (highlightedText == null) return;
 
 	        int carPos = _inputField.caretPosition;//ignoring any existing rich-text tags.
 	        int ix = 0;
 	        for (int i=0; i < highlightedText.Length; ++i)
 	        {
 	            char c = highlightedText[i];
-	            if(c == '<'){ i = highlightedText.IndexOf('>', i); continue; }
-	            if(i == -1 ){ carPos = i; break; }
-	            if(c == '>'){ continue; }
+	            if(c == '<'){
+	                int tagEnd = highlightedText.IndexOf('>', i);
+	                if(tagEnd != -1){
+	                    string tag = highlightedText.Substring(i, tagEnd - i + 1);
+	                    if(tag.StartsWith("<color=") || tag == "</color>"){
+	                        i = tagEnd;
+	                        continue;
+	                    }
+	                }
+	            }
 	            ix++;
 	            if(ix == carPos){ carPos = i+1; break; }
 	        }
@@ -73,6 +83,7 @@ namespace spz {
 	    }
 
 	    string StripColorTags(string text){
+	        if (string.IsNullOrEmpty(text)) return "";
 	        return Regex.Replace(text, @"<color[^>]*>|</color>", string.Empty);
 	    }
 	}
