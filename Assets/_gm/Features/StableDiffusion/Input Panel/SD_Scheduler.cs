@@ -97,6 +97,7 @@ namespace spz {
 	    }
 
 	    public void Load(SD_GenSettingsInput_UI from_this){
+	        if (from_this == null || from_this.scheduler == null || _schedulers_dropdown == null) return;
 	        SD_InputSchedulers_SL s = from_this.scheduler;
 	        int newIndex = _schedulers_dropdown.options.FindIndex(opt => opt.text == s.selectedScheduler_name);
 	        if(newIndex == -1){

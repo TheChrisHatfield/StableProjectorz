@@ -116,6 +116,7 @@ namespace spz {
 	    }
 
 	    public void Load(SD_GenSettingsInput_UI from_this){
+	        if (from_this == null || from_this.neural_models == null || _modelsDropdown == null) return;
 	        SD_InputNeuralModels_SL m = from_this.neural_models;
 	        int newIndex = FindIndex_inDropdown( m.selectedModel_name );
 	        if(newIndex == -1){

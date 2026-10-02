@@ -112,6 +112,7 @@ namespace spz {
 	    }
 
 	    public void Load(SD_GenSettingsInput_UI from_this){
+	        if (from_this == null || from_this.samplers == null || _samplers_dropdown == null) return;
 	        SD_InputSamplers_SL s = from_this.samplers;
 	        int newIndex =  _samplers_dropdown.options.FindIndex( opt => opt.text==s.selectedSampler_name );
 	        if(newIndex == -1){

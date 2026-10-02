@@ -72,6 +72,7 @@ namespace spz {
 	    }
 
 	    public void Load(SD_GenSettingsInput_UI from_this){
+	        if (from_this == null || from_this.neural_vae == null || _vaeDropdown == null) return;
 	        SD_NeuralVAE_SL v = from_this.neural_vae;
 	        int newIndex = Find_index_inDropdown( v.selectedVAE_name );
 	        if(newIndex == -1){
