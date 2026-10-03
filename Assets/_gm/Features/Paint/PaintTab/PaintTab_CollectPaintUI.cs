@@ -1480,7 +1480,7 @@ namespace spz {
 			if (ColorPalette_MGR.instance.ReloadCurrentPalette() && Viewport_StatusText.instance != null)
 				Viewport_StatusText.instance?.ShowStatusText("Palette reloaded: " + ColorPalette_MGR.instance.CurrentPaletteName, false, 2f, false);
 			else if (Viewport_StatusText.instance != null)
-				Viewport_StatusText.instance.ShowStatusText(ColorPalette_MGR.instance.HasPalette ? "Reload failed (file missing or invalid?)" : "No palette loaded to refresh", false, 2f, false);
+				Viewport_StatusText.instance?.ShowStatusText(ColorPalette_MGR.instance.HasPalette ? "Reload failed (file missing or invalid?)" : "No palette loaded to refresh", false, 2f, false);
 		});
 		AddPaletteButton(rowTransform, "Load ASE/ACO/GPL…", new Color(0.35f, 0.45f, 0.5f, 1f), () =>
 		{
