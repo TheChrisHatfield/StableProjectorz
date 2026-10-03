@@ -134,8 +134,11 @@ namespace spz {
 	            _wholePanel_go.SetActive(false);
 	            return;
 	        }//else was downloading:
-	        foreach (var download in _downloads){
-	            foreach (var url in download.Mirrors){  Download_MGR.instance.CancelDownload(url); }
+	        if (_downloads != null && Download_MGR.instance != null) {
+	            foreach (var download in _downloads){
+	                if (download.Mirrors == null) continue;
+	                foreach (var url in download.Mirrors){  Download_MGR.instance.CancelDownload(url); }
+	            }
 	        }
 	        _isDownloading = false;
 	        _wholePanel_go.SetActive(false);
@@ -171,6 +174,10 @@ namespace spz {
 
 	    protected virtual IEnumerator DownloadAndExtractAll(){
 	        // Each file gets an equal slice of progress [0..1].
+	        if (_downloads == null || _downloads.Length == 0) {
+	            _isDownloading = false;
+	            yield break;
+	        }
 	        float portionSize = 1f / _downloads.Length;
 	        bool isSuccess = true;
     
