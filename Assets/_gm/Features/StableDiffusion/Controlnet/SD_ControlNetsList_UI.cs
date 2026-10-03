@@ -686,7 +686,7 @@ namespace spz {
 	        if (donors.Count == 0) return;
 	        string[] exrs = CryptomatteCapture.WrittenExrFilesStillOnDisk() ?? Array.Empty<string>();
 	        if (exrs.Length > CryptomatteSlotRoute.MaxPacksOnOneNode && Viewport_StatusText.instance != null) {
-	            Viewport_StatusText.instance.ShowStatusText(
+	            Viewport_StatusText.instance?.ShowStatusText(
 	                "Cryptomatte: only the first " + CryptomatteSlotRoute.MaxPacksOnOneNode
 	                + " camera EXRs attach as C=6 packs (crypto_c6 … crypto_c6_6).",
 	                false, 5f, false);
