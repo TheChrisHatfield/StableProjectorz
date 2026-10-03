@@ -159,7 +159,7 @@ namespace spz {
 	    void ClearSdLoadingNotification(string readyOrFailMsg, bool ok) {
 	        if (Viewport_StatusText.instance == null) return;
 	        Viewport_StatusText.instance?.StopStickyMsg(SdLoadingStickyMsg);
-	        Viewport_StatusText.instance.ShowStatusText(readyOrFailMsg, false, ok ? 4f : 8f, false);
+	        Viewport_StatusText.instance?.ShowStatusText(readyOrFailMsg, false, ok ? 4f : 8f, false);
 	    }
 
 	    IEnumerator WaitForWebUiReadyCoroutine() {
