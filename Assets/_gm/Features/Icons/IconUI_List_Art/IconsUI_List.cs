@@ -407,7 +407,7 @@ namespace spz {
 	            ArtIconsGroup group = Load_Make_IconGroup(genData, grpSL);
 	        }
 	        var autoScroll = _container.GetComponentInParent<ScrollRect_AutoScroll>(includeInactive:true);
-	        autoScroll.ScrollToEnd(0.4f, isScrollDown:true);
+	        autoScroll?.ScrollToEnd(0.4f, isScrollDown:true);
 	        _iconsListSL = null;
 	    }
 
