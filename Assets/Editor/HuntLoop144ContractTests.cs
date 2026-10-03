@@ -6,8 +6,12 @@ public sealed class HuntLoop144ContractTests {
 		File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), Path.Combine(parts)));
 
 	[Test]
-	public void LeftColumnSd_WaitsForDimensionModeMgr() {
-		string src = Read("Assets", "_gm", "Layouts", "LeftPanel", "Left_Column_SD_Placement_UI.cs");
-		Assert.That(src, Does.Contain("if (DimensionMode_MGR.instance == null) return;"));
+	public void DeleteLast_GuardsMissingArchiveBeforeLatestGuid() {
+		string src = Read("Assets", "_gm", "Features", "StableDiffusion", "StableDiffusion_Hub.cs");
+		int i = src.IndexOf("void OnDeleteLast_Button()", System.StringComparison.Ordinal);
+		Assert.That(i, Is.GreaterThanOrEqualTo(0));
+		string body = src.Substring(i, System.Math.Min(420, src.Length - i));
+		Assert.That(body, Does.Contain("var archive = GenData2D_Archive.instance"));
+		Assert.That(body, Does.Contain("if (archive == null) return"));
 	}
 }
