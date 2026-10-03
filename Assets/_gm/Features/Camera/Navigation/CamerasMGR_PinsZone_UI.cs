@@ -444,7 +444,8 @@ namespace spz {
 	        // LMB is for paint / mesh tools / screenshots in these modes — pin drag used MMB (same idea as dim_gen_3d).
 	        if(isLMBpressed && is_dimension_3d){ return; }
 	        if(isLMBpressed && is_dimension_sd && !isMultiViewEditing){ return; }
-	        if(is_dimension_uv){ return; }//no draggnig of pins during inspection of UV.
+	        if(isLMBpressed && is_dimension_uv){ return; }// LMB paints on UV layout (same as SD inpaint).
+	        if(isMMBpressed && is_dimension_uv){ return; }// MMB pans via Camera_UV_NavigateHelper.
 	        // MMB and LMB both require cursor near the digit — LMB previously grabbed any nearest pin
 	        // across the whole viewport and stole paint / mesh clicks.
 	        if ((KeyMousePenInput.isMMBpressedThisFrame() || KeyMousePenInput.isLMBpressedThisFrame())
