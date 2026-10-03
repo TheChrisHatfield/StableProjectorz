@@ -238,7 +238,7 @@ namespace spz {
 	                intermediates?.Dispose();
 	                AbortFailedPrep();
 	                if (Viewport_StatusText.instance != null && !structureFailed)
-	                    Viewport_StatusText.instance.ShowStatusText(
+	                    Viewport_StatusText.instance?.ShowStatusText(
 	                        "img2img aborted: missing init image (ContentCam/CustomFile capture failed).",
 	                        false, 5f, false);
 	                yield break;
@@ -445,8 +445,8 @@ namespace spz {
 	        } catch (System.Exception e) {
 	            UnityEngine.Debug.LogWarning("[SD_GenRequests_Helper] XL advice skipped: " + e.Message);
 	        }
-	        Viewport_StatusText.instance.ReportProgress(0);
-	        Viewport_StatusText.instance.ShowStatusText(statusMsg, false, 999999, progressVisibility:true );
+	        Viewport_StatusText.instance?.ReportProgress(0);
+	        Viewport_StatusText.instance?.ShowStatusText(statusMsg, false, 999999, progressVisibility:true );
 
 	        GenerateButtons_UI.OnConfirmed_StartedGenerate();
 
@@ -646,12 +646,12 @@ namespace spz {
 	            && !string.IsNullOrEmpty(response.info)
 	            && Viewport_StatusText.instance != null){
 	            if (response.info.IndexOf("negative_prompt_ignored", StringComparison.Ordinal) >= 0){
-	                Viewport_StatusText.instance.ShowStatusText(
+	                Viewport_StatusText.instance?.ShowStatusText(
 	                    "Cloud Inference: negative prompt was ignored (FLUX has no negatives).",
 	                    false, 5f, false);
 	            } else if (response.info.IndexOf("sampler_ignored", StringComparison.Ordinal) >= 0
 	                       || response.info.IndexOf("steps_clamped", StringComparison.Ordinal) >= 0){
-	                Viewport_StatusText.instance.ShowStatusText(
+	                Viewport_StatusText.instance?.ShowStatusText(
 	                    "Cloud Inference: sampler/steps were adjusted for fal (see generation info).",
 	                    false, 4f, false);
 	            }
@@ -675,7 +675,7 @@ namespace spz {
 	                                                       : "Generation Completed";
 	        PlayerPrefs.SetInt("numArtGenerated", numGenerations+1);
 	        PlayerPrefs.Save();
-	        Viewport_StatusText.instance.ShowStatusText(genCompleted_text, false, 4, progressVisibility:false);
+	        Viewport_StatusText.instance?.ShowStatusText(genCompleted_text, false, 4, progressVisibility:false);
 
 	        _isGeneratingWhat = Generate_RequestingWhat.nothing;
 	    }
@@ -819,7 +819,7 @@ namespace spz {
 	            // No server job to interrupt — do not arm a 10s FinishTheInterrupt that can kill the next gen.
 	            _cancelRequested = false;
 	            GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
-	            Viewport_StatusText.instance.ShowStatusText("Cancelled before request was sent.", false, 3, progressVisibility: false);
+	            Viewport_StatusText.instance?.ShowStatusText("Cancelled before request was sent.", false, 3, progressVisibility: false);
 	            return;
 	        }
 	        _generate_sender.Send_StopGenerateRequest(() => {
@@ -831,7 +831,7 @@ namespace spz {
 	        _finishTheInterrupt_ifStuck_crtn = StartCoroutine( FinishTheInterrupt_ifStuck(gracePeriod) );
 	        // Do not call OnConfirmed_FinishedGenerate here: that re-enabled Gen Art while the old
 	        // job could still be finishing. UI stays busy until OnFinishTheInterrupt.
-	        Viewport_StatusText.instance.ShowStatusText("Cancelling the generation...", false, gracePeriod, progressVisibility: false);
+	        Viewport_StatusText.instance?.ShowStatusText("Cancelling the generation...", false, gracePeriod, progressVisibility: false);
 	    }
 
 	    IEnumerator ReRenderAgainAfterFrames(int frames){
@@ -898,7 +898,7 @@ namespace spz {
 	        _cancelRequested = false;
 	        _generationCooldownUntil = Time.unscaledTime + _generationCooldown;
 	        GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
-	        Viewport_StatusText.instance.ShowStatusText("Interrupted the generation.", false, 3, progressVisibility: false);
+	        Viewport_StatusText.instance?.ShowStatusText("Interrupted the generation.", false, 3, progressVisibility: false);
 	    }
 
 	}
