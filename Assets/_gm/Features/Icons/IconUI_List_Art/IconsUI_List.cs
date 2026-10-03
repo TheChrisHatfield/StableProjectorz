@@ -81,7 +81,7 @@ namespace spz {
 	    // See if user wants to make the group be shown on its own, or be hidden.
 	    // This will be useful during rendering stage.
 	    public void ChangeVisibility_of_IconGroup(IconUI iconOfGroup, ArtIconsGroup.GroupVisibility visibil){
-	        Objects_Renderer_MGR.instance.ReRenderAll_soon();
+	        Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 
 	        ArtIconsGroup iconGrp = iconOfGroup._myIconGroup;
 	        switch (visibil) {
