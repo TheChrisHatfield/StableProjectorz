@@ -1061,7 +1061,7 @@ namespace spz {
 	                Viewport_StatusText.instance?.ShowStatusText(
 	                    "Switching CUDA GPU. WebUI is restarting; Stable Projectorz stays open.", false, 4f, false);
 	        } else if (Viewport_StatusText.instance != null)
-	            Viewport_StatusText.instance.ShowStatusText("GPU preference saved. Launch WebUI from the menu to apply.", false, 3f, false);
+	            Viewport_StatusText.instance?.ShowStatusText("GPU preference saved. Launch WebUI from the menu to apply.", false, 3f, false);
 	    }
 
 	    /// <summary>Runtime VSync / paint-undo toggles: matches in-scene settings toggles (sliced sprites) when assigned on this component.</summary>
