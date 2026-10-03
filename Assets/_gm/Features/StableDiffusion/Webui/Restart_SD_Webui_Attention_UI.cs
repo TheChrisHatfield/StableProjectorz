@@ -8,7 +8,7 @@ namespace spz {
 	// This hints the user they can press it to launch a CMD server-window.
 	public class Restart_SD_Webui_Attention_UI : ServerRestartButton_Attention_UI{
 	   protected override bool isAttentionAnim(){
-	        if(DimensionMode_MGR.instance._dimensionMode != DimensionMode.dim_sd){ return false; }
+	        if(DimensionMode_MGR.instance == null || DimensionMode_MGR.instance._dimensionMode != DimensionMode.dim_sd){ return false; }
 	        if(Connection_MGR.is_sd_connected){ return false; }//already established connection to Trellis Server.
 	        if(base.isAttentionAnim()==false){ return false; }
 	        if(Time.time < 25){ 
