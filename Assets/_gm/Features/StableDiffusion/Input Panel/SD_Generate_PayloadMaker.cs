@@ -217,7 +217,7 @@ namespace spz {
 	                alwayson_scripts = new Dictionary<string,AlwaysOn_Value>(),
 	            };
 	            if (Viewport_StatusText.instance != null)
-	                Viewport_StatusText.instance.ShowStatusText(
+	                Viewport_StatusText.instance?.ShowStatusText(
 	                    "img2img aborted: SD input panel not ready.", false, 5f, false);
 	            return;
 	        }
