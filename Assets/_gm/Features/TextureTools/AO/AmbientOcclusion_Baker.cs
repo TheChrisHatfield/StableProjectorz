@@ -326,6 +326,7 @@ namespace spz {
 	    void On_Will_Import_3dModel(ModelsHandler_ImporingInfo info){
 	        if(info.isKeep_AO_Icons){ return; }
 	        var genDict = GenData2D_Archive.instance;
+	        if (genDict == null) return;
 	        List<GenData2D> ao_genData = genDict.FindAll_GenData_ofKind( GenerationData_Kind.AmbientOcclusion );
 	        ao_genData.ForEach(d=>genDict.DisposeGenerationData(d.total_GUID));
 	    }
