@@ -86,6 +86,9 @@ namespace spz {
 	        string checkpointName, string controlNetModelName){
 	        if (SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName))
 	            return ControlNetForgeWire.WireFamily.SkippedOtherPath;
+	        if (IsKrea2DepthLoRACandidate(controlNetModelName)
+	            && SD_OptionsPacket.CheckpointLooksKrea2(checkpointName))
+	            return ControlNetForgeWire.WireFamily.SkippedOtherPath;
 	        var arch = Classify(controlNetModelName);
 	        if (arch.kind != ControlNetArchitecture.Kind.Unknown)
 	            return arch.ToWireFamily();
@@ -191,10 +194,21 @@ namespace spz {
 	               || ControlNetForgeWire.ControlNetModelLooksFluxDedicated(modelListName);
 	    }
 
+	    public static bool IsKrea2DepthLoRACandidate(string modelListName){
+	        if (string.IsNullOrEmpty(modelListName)
+	            || modelListName.Equals("None", StringComparison.OrdinalIgnoreCase))
+	            return false;
+	        if (Classify(modelListName).kind == ControlNetArchitecture.Kind.Krea2DepthLoRA)
+	            return true;
+	        return ControlNetUnit_Dropdowns.ControlNetModelLooksKrea2DepthLoRA(modelListName);
+	    }
+
 	    public static bool ShouldAutoArmDepth(string modelListName, string checkpointName){
 	        if (SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName))
 	            return false;
 	        var arch = Classify(modelListName);
+	        if (arch.kind == ControlNetArchitecture.Kind.Krea2DepthLoRA)
+	            return SD_OptionsPacket.CheckpointLooksKrea2(checkpointName);
 	        if (arch.IsInstantXFlux)
 	            return SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName);
 	        if (arch.kind == ControlNetArchitecture.Kind.FluxIpAdapter)
@@ -221,6 +235,8 @@ namespace spz {
 	            return true;
 
 	        var arch = Classify(controlNetModelName);
+	        if (arch.kind == ControlNetArchitecture.Kind.Krea2DepthLoRA)
+	            return !SD_OptionsPacket.CheckpointLooksKrea2(checkpointName);
 	        if (arch.IsInstantXFlux)
 	            return !SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName);
 	        if (arch.kind == ControlNetArchitecture.Kind.FluxIpAdapter)
@@ -290,6 +306,8 @@ namespace spz {
 	        string n = (modelListName ?? "").ToLowerInvariant();
 	        if (n.Contains("lllite_dit"))
 	            return new ControlNetArchitecture(ControlNetArchitecture.Kind.AnimaLlLite, "filename_lllite_dit");
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksKrea2DepthLoRA(modelListName))
+	            return new ControlNetArchitecture(ControlNetArchitecture.Kind.Krea2DepthLoRA, "filename_krea2_depth_lora");
 	        return new ControlNetArchitecture(ControlNetArchitecture.Kind.Unknown, "filename_unknown");
 	    }
 

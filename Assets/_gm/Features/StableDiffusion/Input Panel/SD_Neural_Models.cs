@@ -506,8 +506,19 @@ namespace spz {
 	                payload.sd_vae = vaeName;
 	            else
 	                payload.sd_vae = SD_OptionsPacket.KleinVaeModule;
+	        } else if (SD_OptionsPacket.CheckpointNeedsKrea2Modules(selectedModel_name)){
+	            payload.forge_additional_modules = new[] {
+	                SD_OptionsPacket.Krea2TextEncoderModule,
+	                SD_OptionsPacket.Krea2VaeModule,
+	            };
+	            string vaeName = SD_VAE.instance != null ? SD_VAE.instance.selectedVAE_name : null;
+	            if (!string.IsNullOrEmpty(vaeName)
+	                && vaeName.IndexOf("qwen_image_vae", StringComparison.OrdinalIgnoreCase) >= 0)
+	                payload.sd_vae = vaeName;
+	            else
+	                payload.sd_vae = SD_OptionsPacket.Krea2VaeModule;
 	        } else {
-	            // Leaving Klein without clearing modules leaves Qwen3/VAE stuck on SD1.5/XL loads.
+	            // Leaving Klein/Krea modules without clearing sticks on SD1.5/XL loads.
 	            payload.forge_additional_modules = System.Array.Empty<string>();
 	        }
 	    }

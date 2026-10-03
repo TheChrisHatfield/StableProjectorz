@@ -22,6 +22,8 @@ namespace spz {
 	        if (!isMakingBackgrounds && StableDiffusion_Hub.IsActiveCheckpointKlein()){
 	            KleinStructureTrace.BeginRequest();
 	            SD_KleinStructureChannel.AppendRefControlToPrompt(ref positivePrompt);
+	        } else if (!isMakingBackgrounds && StableDiffusion_Hub.IsKrea2DepthGenArt()){
+	            SD_Krea2DepthChannel.AppendDepthLoRAToPrompt(ref positivePrompt);
 	        }
 
 	        payload_ = new SD_txt2img_payload{
@@ -268,6 +270,8 @@ namespace spz {
 	        if (!isMakingBackgrounds && StableDiffusion_Hub.IsActiveCheckpointKlein()){
 	            KleinStructureTrace.BeginRequest();
 	            SD_KleinStructureChannel.AppendRefControlToPrompt(ref positivePrompt);
+	        } else if (!isMakingBackgrounds && StableDiffusion_Hub.IsKrea2DepthGenArt()){
+	            SD_Krea2DepthChannel.AppendDepthLoRAToPrompt(ref positivePrompt);
 	        }
 
 	        Texture2D encodeInit;
@@ -382,9 +386,11 @@ namespace spz {
 	                "Soft Inpaint skipped on FLUX / Anima (mesh-depth Gen Art is txt2img).", false, 3f, false);
 	        }
 	        bool kleinGenArt = !isMakingBackgrounds && StableDiffusion_Hub.IsActiveCheckpointKlein();
+	        bool krea2DepthGenArt = !isMakingBackgrounds && StableDiffusion_Hub.IsKrea2DepthGenArt();
 	        ControlNetForgeTrace.BeginRequest();
 	        // Cloud shim has no ControlNet translator — do not attach alwayson (fal would 501).
-	        if (!kleinGenArt && !Connection_MGR.is_cloud_inference){
+	        // Krea-2 depth is img2img init + LoRA, not a Forge ControlNet unit.
+	        if (!kleinGenArt && !krea2DepthGenArt && !Connection_MGR.is_cloud_inference){
 	            ControlNet_NetworkArgs ctrlNets_args = SD_ControlNetsList_UI.instance != null
 	                ? SD_ControlNetsList_UI.instance.GetArgs_forGenerationRequest(intermediates_) : null;
 	            if(ctrlNets_args != null && ctrlNets_args.args != null && ctrlNets_args.args.Length > 0){
@@ -539,10 +545,32 @@ namespace spz {
 	        // Depth is never pixel init (structure via SD_KleinStructureChannel / ImageStitch).
 	        int kleinUnitIx = -1;
 	        string kleinSrcLabel = "";
+	        bool krea2DepthGenArt = !forceFullWhiteMask && StableDiffusion_Hub.IsKrea2DepthGenArt();
 	        bool kleinFromCn = !forceFullWhiteMask
+	            && !krea2DepthGenArt
 	            && StableDiffusion_Hub.IsActiveCheckpointKlein()
 	            && SD_ControlNetsList_UI.instance != null
 	            && SD_ControlNetsList_UI.instance.TryPeekKleinImg2ImgInitSource(out kleinUnitIx, out kleinSrcLabel);
+
+	        if (krea2DepthGenArt){
+	            if (!SD_Krea2DepthChannel.TryCaptureMeshDepthDisposable(out viewTex_, out string depthFail)){
+	                if (Viewport_StatusText.instance != null){
+	                    Viewport_StatusText.instance.ShowStatusText(
+	                        $"img2img aborted: Krea-2 mesh depth unavailable ({depthFail}).", false, 5f, false);
+	                }
+	                return;
+	            }
+	            inpaint_fill_ = InpaintingFill.Original;
+	            float redo = SD_WorkflowOptionsRibbon_UI.instance != null
+	                ? SD_WorkflowOptionsRibbon_UI.instance.denoisingStrength
+	                : SD_Krea2DepthChannel.DefaultDepthImg2ImgDenoise;
+	            denoiseStrength_ = Mathf.Clamp(
+	                Mathf.Max(redo, 0.15f), 0.15f, 0.85f);
+	            bool projectionMask = WorkflowRibbon_UI.instance != null
+	                && WorkflowRibbon_UI.instance.currentMode() == WorkflowRibbon_CurrMode.ProjectionsMasking;
+	            painter.GetDisposable_ScreenMask(forceFullWhite: projectionMask || forceFullWhiteMask,
+	                out screenMask_skipAntiEdge_, out screenMask_withAntiEdge_);
+	        } else {
 	        // CustomFile only: dedicated bitmap. ContentCam uses the single post-Ensure capture below.
 	        bool kleinUsesDedicatedInit = kleinFromCn
 	            && string.Equals(kleinSrcLabel, "CustomFile", System.StringComparison.Ordinal);
@@ -567,20 +595,23 @@ namespace spz {
 		            Objects_Renderer_MGR.instance.EnsureInpaintColorLayerAppliedForCapture();
 	            viewTex_ = camerasMGR.camTextures.GetDisposable_ContentCamTexture();
 	        }
-
-	        painter.GetDisposable_ScreenMask( forceFullWhite:forceFullWhiteMask, 
-	                                          out screenMask_skipAntiEdge_, out screenMask_withAntiEdge_ );
-        
-	        inpaint_fill_ = WorkflowRibbon_UI.instance.Get_InpaintFill();
-        
-	        // Same as traditional: when Original (Color/NoColor), use redo slider so SD runs diffusion and uses the prompt. Enforce minimum >0 so we never send 0 (which would make SD return the init image unchanged).
-	        if (inpaint_fill_ == InpaintingFill.Original)
-	        {
-		        float redo = SD_WorkflowOptionsRibbon_UI.instance != null ? SD_WorkflowOptionsRibbon_UI.instance.denoisingStrength : 0.5f;
-		        denoiseStrength_ = Mathf.Max(redo, 0.01f);
 	        }
-	        else
-		        denoiseStrength_ = 1.0f;
+
+	        if (!krea2DepthGenArt){
+	            painter.GetDisposable_ScreenMask( forceFullWhite:forceFullWhiteMask, 
+	                                              out screenMask_skipAntiEdge_, out screenMask_withAntiEdge_ );
+        
+	            inpaint_fill_ = WorkflowRibbon_UI.instance.Get_InpaintFill();
+        
+	            // Same as traditional: when Original (Color/NoColor), use redo slider so SD runs diffusion and uses the prompt. Enforce minimum >0 so we never send 0 (which would make SD return the init image unchanged).
+	            if (inpaint_fill_ == InpaintingFill.Original)
+	            {
+		            float redo = SD_WorkflowOptionsRibbon_UI.instance != null ? SD_WorkflowOptionsRibbon_UI.instance.denoisingStrength : 0.5f;
+		            denoiseStrength_ = Mathf.Max(redo, 0.01f);
+	            }
+	            else
+		            denoiseStrength_ = 1.0f;
+	        }
 
 	        // Klein CN co-opt: Original + redo denoise so LatentNothing (ProjectionsMasking) does not wipe the ref.
 	        // ContentCam init is the single post-Ensure capture above — do not TryGet again.

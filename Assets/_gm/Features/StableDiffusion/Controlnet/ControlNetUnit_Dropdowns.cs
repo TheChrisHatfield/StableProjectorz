@@ -267,7 +267,9 @@ namespace spz {
 	            return FindPreferredFlux1UnionModelIndex(choices);
 	        if (SD_OptionsPacket.CheckpointLooksAnima(checkpointName))
 	            return FindPreferredAnimaLlLiteIndex(choices);
-	        // Other Forge DiT (Krea-2, Wan, Lumina, …) have no InstantX/Fun-Union mesh-depth CN.
+	        if (SD_OptionsPacket.CheckpointLooksKrea2(checkpointName))
+	            return FindPreferredKrea2DepthLoRAIndex(choices);
+	        // Other Forge DiT (Wan, Lumina, …) have no InstantX/Fun-Union mesh-depth CN.
 	        if (SD_OptionsPacket.CheckpointLooksForgeDitWithoutInstantXCn(checkpointName))
 	            return -1;
 
@@ -298,6 +300,31 @@ namespace spz {
 	            string n = c.ToLowerInvariant();
 	            if (nameHit < 0 && n.Contains("lllite_dit"))
 	                nameHit = i;
+	        }
+	        if (bestKeys >= 0) return bestKeys;
+	        return nameHit;
+	    }
+
+	    /// <summary>Filename only. Header classification must not call this (it calls Classify).</summary>
+	    public static bool ControlNetModelLooksKrea2DepthLoRA(string cnModelName){
+	        if (string.IsNullOrEmpty(cnModelName)) return false;
+	        string n = cnModelName.ToLowerInvariant().Replace('\\', '/');
+	        return n.Contains("depth-control-lora") || n.Contains("krea2/depth-control");
+	    }
+
+	    public static int FindPreferredKrea2DepthLoRAIndex(string[] choices){
+	        if (choices == null || choices.Length == 0) return -1;
+	        int bestKeys = -1, nameHit = -1;
+	        for (int i = 0; i < choices.Length; i++){
+	            string c = choices[i];
+	            if (string.IsNullOrEmpty(c) || c.Equals("None", StringComparison.OrdinalIgnoreCase))
+	                continue;
+	            if (ControlNetArchitectureRouter.Classify(c).kind
+	                == ControlNetArchitecture.Kind.Krea2DepthLoRA){
+	                if (bestKeys < 0) bestKeys = i;
+	            } else if (nameHit < 0 && ControlNetModelLooksKrea2DepthLoRA(c)) {
+	                nameHit = i;
+	            }
 	        }
 	        if (bestKeys >= 0) return bestKeys;
 	        return nameHit;

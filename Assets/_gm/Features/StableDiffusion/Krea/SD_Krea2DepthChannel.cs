@@ -1,0 +1,65 @@
+using System;
+using System.IO;
+using UnityEngine;
+
+namespace spz {
+
+	/// <summary>
+	/// Krea-2 mesh depth at generation resolution via Patil depth-control LoRA (not Union-Pro).
+	/// Per-view depth comes from <see cref="UserCameras_MGR"/> depth RT (same frustum as Multi View Z).
+	/// Forge applies the LoRA from <c>models/Lora</c>; weights are also kept under ControlNet/Krea2.
+	/// </summary>
+	public static class SD_Krea2DepthChannel {
+	    public const string DepthLoRAStem = "depth-control-lora";
+	    public const string DepthLoRAFileName = DepthLoRAStem + ".safetensors";
+	    public const float DefaultDepthLoRAWeight = 1f;
+	    /// <summary>Patil / SPZ probe default for depth-structure img2img (see compare notes).</summary>
+	    public const float DefaultDepthImg2ImgDenoise = 0.45f;
+
+	    public static bool IsDepthLoRAInstalled(){
+	        return TryResolveDepthLoRAPath(out _);
+	    }
+
+	    public static bool TryResolveDepthLoRAPath(out string absolutePath){
+	        absolutePath = "";
+	        if (TryResolveUnderForgeSubdir("ControlNet/Krea2", DepthLoRAFileName, out absolutePath))
+	            return true;
+	        if (TryResolveUnderForgeSubdir("Lora", DepthLoRAFileName, out absolutePath))
+	            return true;
+	        if (TryResolveUnderForgeSubdir("loras", DepthLoRAFileName, out absolutePath))
+	            return true;
+	        return false;
+	    }
+
+	    static bool TryResolveUnderForgeSubdir(string subRel, string fileName, out string absolutePath){
+	        absolutePath = "";
+	        if (!SD_SysInfo_MGR.TryGetSdDataPath(out string dataPath)) return false;
+	        string path = Path.Combine(
+	            dataPath.Replace('/', Path.DirectorySeparatorChar),
+	            subRel.Replace('/', Path.DirectorySeparatorChar),
+	            fileName);
+	        if (!File.Exists(path)) return false;
+	        absolutePath = path;
+	        return true;
+	    }
+
+	    public static void AppendDepthLoRAToPrompt(ref string positive, float weight = DefaultDepthLoRAWeight){
+	        if (positive == null) positive = "";
+	        string tag = $"<lora:{DepthLoRAStem}:{weight:0.##}>";
+	        if (positive.IndexOf("<lora:" + DepthLoRAStem, StringComparison.OrdinalIgnoreCase) >= 0)
+	            return;
+	        positive = $"{tag} {positive}".Trim();
+	    }
+
+	    public static bool CanCaptureMeshDepth() => SD_KleinStructureChannel.CanCaptureMeshDepth();
+
+	    public static bool TryCaptureMeshDepthDisposable(out Texture2D depthRgba, out string failReason){
+	        return SD_KleinStructureChannel.TryCaptureMeshDepthDisposable(out depthRgba, out failReason);
+	    }
+
+	    /// <summary>True when Krea-2 checkpoint + depth LoRA on disk can drive Gen Art from mesh depth.</summary>
+	    public static bool IsGenArtDepthRouteReady(string checkpointName){
+	        return SD_OptionsPacket.CheckpointLooksKrea2(checkpointName) && IsDepthLoRAInstalled();
+	    }
+	}
+}

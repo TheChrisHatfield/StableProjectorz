@@ -169,6 +169,25 @@ namespace spz {
 	        return false;
 	    }
 
+	    public static bool IsActiveCheckpointKrea2(){
+	        try {
+	            string sd = SD_InputPanel_UI.instance != null ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
+	            return SD_OptionsPacket.CheckpointLooksKrea2(sd);
+	        } catch {
+	            return false;
+	        }
+	    }
+
+	    /// <summary>Krea-2 + depth-control LoRA on disk — mesh depth drives img2img at gen resolution.</summary>
+	    public static bool IsKrea2DepthGenArt(){
+	        try {
+	            string sd = SD_InputPanel_UI.instance != null ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
+	            return SD_Krea2DepthChannel.IsGenArtDepthRouteReady(sd);
+	        } catch {
+	            return false;
+	        }
+	    }
+
 	    /// <summary>True when the SD dropdown is Flux.2 Klein — Gen Art may skip depth/normals CN.</summary>
 	    public static bool IsActiveCheckpointKlein(){
 	        try {
@@ -206,10 +225,13 @@ namespace spz {
 	        if (SD_OptionsPacket.CheckpointLooksAnima(sdCkpt)
 	            && cnList.HasAnimaLlLiteAlwaysOnCandidate())
 	            return true;
-	        // Krea-2 / Wan / Lumina / PiD / Qwen / Ernie: Forge has no mesh-depth CN (Flux.2 uses Fun-Union above).
-	        if (SD_OptionsPacket.CheckpointLooksForgeDitWithoutInstantXCn(sdCkpt)
-	            && !SD_OptionsPacket.CheckpointLooksAnima(sdCkpt)
-	            && !SD_OptionsPacket.CheckpointLooksFlux2Dev(sdCkpt))
+	        var meshRoute = SdGenArtMeshRouting.Resolve(sdCkpt);
+	        // LoRA route is ready when the weight is on disk. Depth RT is captured at payload time
+	        // (HasMeshDepthRt stays false until the first depth render, which Gen Art itself triggers).
+	        if (meshRoute.UsesKrea2DepthLoRA)
+	            return true;
+	        // DiT families without Forge mesh-depth CN (header-routed, not a static model list).
+	        if (meshRoute.BypassesForgeMeshControlNet)
 	            return true;
 	        // Ignore Depth skips classic SD depth/normals in GetArgs. InstantX / Fun-Union / Anima still send
 	        // depth alwayson — do not treat img2img ignore as "CN optional" or Gen Art clicks then fail-closes.
@@ -265,6 +287,7 @@ namespace spz {
 	        // CustomFile/ContentCam belong in ImageStitch style (image1), never as img2img init.
 	        // Gen BG keeps normal img2img routing (no structure RefControl contract).
 	        bool kleinGenArt = !isMakingBackgrounds && IsActiveCheckpointKlein();
+	        bool krea2DepthGenArt = !isMakingBackgrounds && IsKrea2DepthGenArt();
 	        // FLUX.1 Union-Pro Gen Art must stay txt2img + baked Depth alwayson.
 	        // Inpaint Color/No Color + Original fill sends ContentCam clay as init_images; InstantX
 	        // then reconstructs that orange silhouette instead of painting from the prompt.
@@ -281,6 +304,9 @@ namespace spz {
 	            && SD_OptionsPacket.CheckpointLooksAnima(fluxCkpt);
 	        if (kleinGenArt || flux1GenArt || flux2GenArt || animaGenArt)
 	            do_img2Img = false;
+	        // Krea-2 depth LoRA: depth plate as img2img init (per-view gen-res depth RT), not Union-Pro CN.
+	        if (krea2DepthGenArt)
+	            do_img2Img = true;
 
 	        if(do_img2Img){
 	            _Act_img2img_willRequest?.Invoke();

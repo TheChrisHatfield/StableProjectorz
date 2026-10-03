@@ -1,0 +1,90 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using spz;
+
+public sealed class SdGenArtMeshRoutingTests {
+
+	[TearDown]
+	public void TearDown(){
+		ControlNetArchitectureRouter.ClearTestKeys();
+		ForgeNeoCheckpointRouter.ClearTestKeys();
+	}
+
+	[Test]
+	public void Sdxl_IsSubjectScaleCoupled_WithClassicDepthPath(){
+		var p = SdGenArtMeshRouting.Resolve("juggernautXL_ragnarokBy.safetensors");
+		Assert.That(p.MeshDepthPath, Is.EqualTo(GenArtMeshDepthPath.SdxlClassicDepth));
+		Assert.That(p.SubjectScaleCoupledToViewport, Is.True);
+		Assert.That(p.IndependentSubjectScale, Is.False);
+		Assert.That(p.RequiresMeshControlNetCatalog, Is.True);
+	}
+
+	[Test]
+	public void Flux1Dev_IsIndependentSubjectScale_UnionPath(){
+		var p = SdGenArtMeshRouting.Resolve("flux1-dev-fp8.safetensors");
+		Assert.That(p.MeshDepthPath, Is.EqualTo(GenArtMeshDepthPath.Flux1UnionDepth));
+		Assert.That(p.SubjectScaleCoupledToViewport, Is.False);
+		Assert.That(p.IndependentSubjectScale, Is.True);
+		Assert.That(p.RequiresMeshControlNetCatalog, Is.True);
+	}
+
+	[Test]
+	public void Krea2_HeaderKeys_DiTWithoutMeshCn_NotSdxlCoupled(){
+		ForgeNeoCheckpointRouter.SetTestKeys("random-dump.safetensors", new List<string> {
+			"txtfusion.projector.weight",
+			"blocks.0.attn.wq.weight",
+		});
+		var p = SdGenArtMeshRouting.Resolve("random-dump.safetensors");
+		Assert.That(p.MeshDepthPath, Is.EqualTo(GenArtMeshDepthPath.DiTWithoutForgeMeshCn));
+		Assert.That(p.BypassesForgeMeshControlNet, Is.True);
+		Assert.That(p.SubjectScaleCoupledToViewport, Is.False);
+		Assert.That(p.UsesGenResolutionMeshDepth, Is.False);
+	}
+
+	[Test]
+	public void Krea2DepthLoRA_ClassifiesFromKeys_AndPairsWithKrea2Checkpoint(){
+		ControlNetArchitectureRouter.SetTestKeys("depth-control-lora.safetensors", new List<string> {
+			"blocks.0.attn.gate.A",
+			"blocks.0.attn.gate.B",
+		});
+		Assert.That(ControlNetArchitectureRouter.IsKrea2DepthLoRACandidate("depth-control-lora.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"depth-control-lora.safetensors", "Krea-2-Raw.safetensors"), Is.False);
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"depth-control-lora.safetensors", "flux1-dev-fp8.safetensors"), Is.True);
+	}
+
+	[Test]
+	public void Klein_StructureChannel_GenResWithoutUnionCn(){
+		var p = SdGenArtMeshRouting.Resolve("flux-2-klein-4b.safetensors");
+		Assert.That(p.MeshDepthPath, Is.EqualTo(GenArtMeshDepthPath.KleinStructureChannel));
+		Assert.That(p.UsesKleinStructureChannel, Is.True);
+		Assert.That(p.SubjectScaleCoupledToViewport, Is.False);
+		Assert.That(p.UsesGenResolutionMeshDepth, Is.True);
+	}
+
+	[Test]
+	public void Flux1_WithMismatchedCn_DisablesGenResDepthFlag(){
+		ControlNetArchitectureRouter.SetTestKeys("Krea-2-depth-controlnet.safetensors", new List<string> {
+			"controlnet_x_embedder.weight",
+			"controlnet_mode_embedder.weight",
+		});
+		var p = SdGenArtMeshRouting.Resolve(
+			"flux1-dev-fp8.safetensors",
+			"Krea-2-depth-controlnet.safetensors");
+		Assert.That(p.MeshDepthPath, Is.EqualTo(GenArtMeshDepthPath.Flux1UnionDepth));
+		Assert.That(p.UsesGenResolutionMeshDepth, Is.False);
+	}
+
+	[Test]
+	public void Flux1_WithUnionCn_EnablesGenResDepthFlag(){
+		ControlNetArchitectureRouter.SetTestKeys("FLUX.1-dev-ControlNet-Union-Pro.safetensors", new List<string> {
+			"controlnet_x_embedder.weight",
+			"controlnet_mode_embedder.weight",
+		});
+		var p = SdGenArtMeshRouting.Resolve(
+			"flux1-dev-fp8.safetensors",
+			"FLUX.1-dev-ControlNet-Union-Pro.safetensors");
+		Assert.That(p.UsesGenResolutionMeshDepth, Is.True);
+	}
+}

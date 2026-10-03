@@ -23,6 +23,8 @@ namespace spz {
 	        AnimaLlLite,
 	        /// <summary>Alibaba Fun-Union / Flux.2 ControlNet (<c>control_img_in</c>), not InstantX.</summary>
 	        Flux2FunUnion,
+	        /// <summary>Krea-2 Patil depth-control LoRA (<c>blocks.*.attn.*.A/B</c>), not InstantX.</summary>
+	        Krea2DepthLoRA,
 	    }
 
 	    public readonly Kind kind;
@@ -59,6 +61,8 @@ namespace spz {
 	            case Kind.LlLite:
 	            case Kind.IpAdapter:
 	                return ControlNetForgeWire.WireFamily.ClassicSd15OrXl;
+	            case Kind.Krea2DepthLoRA:
+	                return ControlNetForgeWire.WireFamily.SkippedOtherPath;
 	            case Kind.ControlLora:
 	            case Kind.ClassicCldm:
 	            default:
@@ -118,6 +122,9 @@ namespace spz {
 	        if (HasPrefix(keys, "lllite_dit"))
 	            return new ControlNetArchitecture(Kind.AnimaLlLite, "lllite_dit");
 
+	        if (LooksLikeKrea2DepthLoRA(keys))
+	            return new ControlNetArchitecture(Kind.Krea2DepthLoRA, "krea2_depth_lora");
+
 	        if (HasPrefix(keys, "lllite"))
 	            return new ControlNetArchitecture(Kind.LlLite, "lllite");
 
@@ -152,6 +159,11 @@ namespace spz {
 	            return new ControlNetArchitecture(Kind.ClassicCldm, "cldm_or_diffusers");
 
 	        return new ControlNetArchitecture(Kind.Unknown, "unrecognized_keys");
+	    }
+
+	    static bool LooksLikeKrea2DepthLoRA(IReadOnlyList<string> keys){
+	        return HasExactOrSuffix(keys, "blocks.0.attn.gate.A")
+	               && HasExactOrSuffix(keys, "blocks.0.attn.gate.B");
 	    }
 
 	    static bool KeyEquals(IReadOnlyList<string> keys, string exact){

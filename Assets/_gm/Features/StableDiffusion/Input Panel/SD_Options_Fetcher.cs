@@ -21,6 +21,15 @@ namespace spz {
 
 	    public const string KleinTextEncoderModule = "qwen3_4b_flux2_klein.safetensors";
 	    public const string KleinVaeModule = "flux2_klein_4b_vae.safetensors";
+	    public const string Krea2TextEncoderModule = "qwen3vl_4b_fp8_scaled.safetensors";
+	    public const string Krea2VaeModule = "qwen_image_vae.safetensors";
+
+	    public static bool CheckpointNeedsKrea2Modules(string checkpointName){
+	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	        if (KeyKindIs(checkpointName, ForgeNeoUnetArchitecture.Kind.Krea2)) return true;
+	        if (KeyKindKnownNot(checkpointName, ForgeNeoUnetArchitecture.Kind.Krea2)) return false;
+	        return CheckpointLooksKrea2(checkpointName);
+	    }
 
 	    public static bool CheckpointNeedsKleinModules(string checkpointName){
 	        if (string.IsNullOrEmpty(checkpointName)) return false;
