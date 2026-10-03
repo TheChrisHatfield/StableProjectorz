@@ -1222,8 +1222,18 @@ namespace spz {
 	    {
 		    slice = 0;
 		    px = py = 0;
-		    var cam = UserCameras_MGR.instance?._curr_viewCamera?.myCamera;
-		    if (cam == null) return false;
+		    var cams = UserCameras_MGR.instance;
+		    var viewCam = cams?._curr_viewCamera?.myCamera;
+		    if (cams != null && DimensionMode_MGR.instance?.allows_sd_viewport_paint == true
+		        && UvInspectViewportUtil.ShouldUseFlatUvSampling(cams.UvWarpIntoUv01)) {
+			    float invAspect = viewCam != null ? 1f / Mathf.Max(0.0001f, viewCam.aspect) : 1f;
+			    if (UvInspectViewportUtil.TryViewport01ToAccumTexel(viewport01, accum, invAspect, cams.InspectUvNavigate,
+				        out slice, out px, out py))
+				    return true;
+		    }
+
+		    if (viewCam == null) return false;
+		    var cam = viewCam;
 		    if (!PaintSymmetryMesh.TryPreferredRaycast(cam, viewport01, out RaycastHit hit)) return false;
 
 		    Vector2 uv = hit.textureCoord;

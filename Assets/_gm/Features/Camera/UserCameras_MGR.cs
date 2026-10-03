@@ -246,6 +246,9 @@ namespace spz {
 	    /// <summary>UV preview warp in [0,1]; when &gt; 0 the view pipeline uses single composite.</summary>
 	    public float UvWarpIntoUv01 => _uv_warp_helper != null ? _uv_warp_helper.warp_into_uv01 : 0f;
 
+	    public Vector4 InspectUvNavigate =>
+		    _uv_navigate_helper != null ? _uv_navigate_helper.vec4_InspectUV_Navigate : new Vector4(0f, 0f, 1f, 1f);
+
 	    /// <summary>UV inspect layout globals for preview + brush shaders (call before brushing — brushing runs before LateUpdate camera render).</summary>
 	    public void PushUvInspectShaderGlobals(float? warpIntoUv01Override = null) {
 		    float warp = warpIntoUv01Override ?? UvWarpIntoUv01;
