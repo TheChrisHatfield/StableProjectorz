@@ -279,10 +279,8 @@ namespace spz {
 			        string path_exported3D = Path.ChangeExtension( path, null );
 			        if( !_saveLoad_helper.Save_FinalCompositeTexture( OnReady1 ) ){
 				        _isSaving = false;
-				        if( Viewport_StatusText.instance!=null ){
-					        Viewport_StatusText.instance.ShowStatusText(
-						        "Export: busy composing textures — try again.", false, 5f, false );
-				        }
+				        Viewport_StatusText.instance?.ShowStatusText(
+					        "Export: busy composing textures — try again.", false, 5f, false );
 				        return;
 			        }
 			        void OnReady1() => StartCoroutine( WaitForRenderAll_crtn( skipAO_blit: true, OnReady2 ) );
@@ -363,10 +361,8 @@ namespace spz {
 				    TryWriteSpzGoExchangeReadyStamp( meshPathForStamp );
 			    } else {
 				    TryDeleteSpzGoExchangeReadyStamp( meshPathForStamp );
-				    if( Viewport_StatusText.instance!=null ){
-					    Viewport_StatusText.instance.ShowStatusText(
-						    "Export: mesh written, textures were not — not marking it ready.", false, 6f, false );
-				    }
+				    Viewport_StatusText.instance?.ShowStatusText(
+					    "Export: mesh written, textures were not — not marking it ready.", false, 6f, false );
 			    }
 			    _isSaving = false;
 		    }
