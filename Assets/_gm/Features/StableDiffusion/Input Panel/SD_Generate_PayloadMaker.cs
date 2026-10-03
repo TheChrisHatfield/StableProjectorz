@@ -604,7 +604,7 @@ namespace spz {
 	                kleinFromCn = false;
 	                viewTex_ = null;
 	                if (Viewport_StatusText.instance != null){
-	                    Viewport_StatusText.instance.ShowStatusText(
+	                    Viewport_StatusText.instance?.ShowStatusText(
 	                        $"img2img aborted: Klein {kleinSrcLabel} init unavailable.", false, 5f, false);
 	                }
 	                return;
