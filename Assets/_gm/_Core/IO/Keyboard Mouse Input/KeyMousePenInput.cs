@@ -138,7 +138,7 @@ namespace spz {
 	    // See https://discussions.unity.com/t/mouse-sensitivity-changes-between-editor-and-built-exe/20038
 	    public static Vector2 delta_cursor( bool normalizeByScreenDiagonal=true ){
 	        if (IsGlobalInputBlocked()) { return Vector2.zero; }
-	        float inv_screenDiagonal =  1.0f / Mathf.Sqrt(Screen.width*Screen.width + Screen.height*Screen.height);
+	        float inv_screenDiagonal = InvScreenDiagonalOrOne();
 	        Vector2 mouseDT =  Mouse.current!=null ?  Mouse.current.delta.ReadValue() : Vector2.zero;
 	        Vector2 penDT   =  Pen.current != null ?  Pen.current.delta.ReadValue() : Vector2.zero;
 	        mouseDT *= normalizeByScreenDiagonal? inv_screenDiagonal : 1;
@@ -152,7 +152,7 @@ namespace spz {
 	    // See https://discussions.unity.com/t/mouse-sensitivity-changes-between-editor-and-built-exe/20038
 	    public static Vector2 delta_while_LMBpressed( bool normalizeByScreenDiagonal=true ){
 	        if (IsGlobalInputBlocked()) { return Vector2.zero; }
-	        float inv_screenDiagonal =  1.0f / Mathf.Sqrt(Screen.width*Screen.width + Screen.height*Screen.height);
+	        float inv_screenDiagonal = InvScreenDiagonalOrOne();
 	        bool isMousePressed =  Mouse.current!=null  &&  Mouse.current.leftButton.isPressed;
 	        bool isPenTip   =  Pen.current != null  &&  Pen.current.tip.isPressed;
 	        bool isPenEraser = isPenEraserPressed();
@@ -175,7 +175,7 @@ namespace spz {
 	    // See https://discussions.unity.com/t/mouse-sensitivity-changes-between-editor-and-built-exe/20038
 	    public static Vector2 delta_while_RMBpressed( bool normalizeByScreenDiagonal=true ){
 	        if (IsGlobalInputBlocked()) { return Vector2.zero; }
-	        float inv_screenDiagonal =  1.0f / Mathf.Sqrt(Screen.width*Screen.width + Screen.height*Screen.height);
+	        float inv_screenDiagonal = InvScreenDiagonalOrOne();
 	        bool isMousePressed =  Mouse.current!=null  &&  Mouse.current.rightButton.isPressed;
 	        bool isPenPressed   =  Pen.current != null  &&  Pen.current.firstBarrelButton.isPressed;
 	        if (isPenPressed){
@@ -197,7 +197,7 @@ namespace spz {
 	    // See https://discussions.unity.com/t/mouse-sensitivity-changes-between-editor-and-built-exe/20038
 	    public static Vector2 delta_while_MMBpressed( bool normalizeByScreenDiagonal=true ){
 	        if (IsGlobalInputBlocked()) { return Vector2.zero; }
-	        float inv_screenDiagonal =  1.0f / Mathf.Sqrt(Screen.width*Screen.width + Screen.height*Screen.height);
+	        float inv_screenDiagonal = InvScreenDiagonalOrOne();
 	        bool isMousePressed =  Mouse.current!=null  &&  Mouse.current.middleButton.isPressed;
 	        bool isPenPressed   =  Pen.current != null  &&  Pen.current.secondBarrelButton.isPressed;
 	        if (isPenPressed){
@@ -263,17 +263,26 @@ namespace spz {
 	        return _haveLastPenOrHoverScreenPos ? _lastPenOrHoverScreenPos : Vector2.zero;
 	    }
 
+	    /// <summary>1/diagonal, or 1 when the window has no size yet (avoids a zero divide on the first frames).</summary>
+	    static float InvScreenDiagonalOrOne() {
+	        float diag = Mathf.Sqrt(Screen.width * (float)Screen.width + Screen.height * (float)Screen.height);
+	        return diag > 0.001f ? 1f / diag : 1f;
+	    }
+
 	    /// <summary>Normalized [0,1] over entire window. Same source as cursorScreenPos (pen when drawing, else mouse/pen).</summary>
 	    public static Vector2 cursorViewPos01(){//entire window (NOT MAIN VIEW) normalized in [0,1] range
 	        Vector2 screenPos = cursorScreenPos();
-	        screenPos /= new Vector2(Screen.width, Screen.height);
+	        screenPos.x /= Mathf.Max(1, Screen.width);
+	        screenPos.y /= Mathf.Max(1, Screen.height);
 	        return screenPos;
 	    }
 
 	    //rectangle inside the entire window.
 	    public static Vector2 cursorMainViewPos01(bool isInner_SD_view){
-	        return isInner_SD_view? MainViewport_UI.instance.cursorInnerViewportPos01
-	                              : MainViewport_UI.instance.cursorMainViewportPos01;
+	        var viewport = MainViewport_UI.instance;
+	        if (viewport == null) return Vector2.zero;
+	        return isInner_SD_view? viewport.cursorInnerViewportPos01
+	                              : viewport.cursorMainViewportPos01;
 	    }
 
 	    public static bool isKey_CtrlOrCommand_pressedThisFrame(){
