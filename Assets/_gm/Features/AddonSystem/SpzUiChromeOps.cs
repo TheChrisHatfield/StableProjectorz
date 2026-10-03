@@ -159,7 +159,7 @@ namespace spz {
 			if (message.Length > kMaxStatusChars)
 				message = message.Substring(0, kMaxStatusChars);
 			durationSec = Mathf.Clamp(durationSec, kMinStatusDur, kMaxStatusDur);
-			Viewport_StatusText.instance.ShowStatusText(message, textIsEta, durationSec, progressVisibility);
+			Viewport_StatusText.instance?.ShowStatusText(message, textIsEta, durationSec, progressVisibility);
 			return true;
 		}
 
