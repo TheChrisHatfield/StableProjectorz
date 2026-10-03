@@ -403,7 +403,7 @@ namespace spz {
 	        // Depth/ContentCam/etc. with a null capture would encode to "" and Neo often fails the whole job.
 	        if (imageToSend == null && !isForInpaint()){
 	            if (Viewport_StatusText.instance != null){
-	                Viewport_StatusText.instance.ShowStatusText(
+	                Viewport_StatusText.instance?.ShowStatusText(
 	                    "Skipped ControlNet: no control image available for this unit.", false, 4f, false);
 	            }
 	            return null;
