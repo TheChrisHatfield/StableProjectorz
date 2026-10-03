@@ -141,7 +141,7 @@ namespace spz {
 
 	        Action<string> onResultMessage = msg => {
 		        if( Viewport_StatusText.instance != null )
-			        Viewport_StatusText.instance.ShowStatusText(msg, false, 6, false);
+			        Viewport_StatusText.instance?.ShowStatusText(msg, false, 6, false);
 	        };
 	        _saveLoad_helper.SaveProject( filepath, onReady1, onResultMessage );
         
