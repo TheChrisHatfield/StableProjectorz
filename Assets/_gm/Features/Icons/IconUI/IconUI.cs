@@ -140,7 +140,7 @@ namespace spz {
 	    void OnMoveToLayerButton(){
 	        if (PaintLayerStack_MGR.instance == null){
 	            if (Viewport_StatusText.instance != null)
-	                Viewport_StatusText.instance.ShowStatusText("Paint layers not available. Add PaintLayerStack_MGR to the scene.", false, 4f, false);
+	                Viewport_StatusText.instance?.ShowStatusText("Paint layers not available. Add PaintLayerStack_MGR to the scene.", false, 4f, false);
 	            return;
 	        }
 	        if (PaintLayerStack_MGR.instance.AddLayerFromArtIcon(this)){
