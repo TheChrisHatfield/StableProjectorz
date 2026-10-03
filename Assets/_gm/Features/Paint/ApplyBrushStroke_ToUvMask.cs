@@ -69,7 +69,10 @@ namespace spz {
 		        _brushStroke_intoMask.SetFloat("_MaxPossibleBrushStrength01", maxPossibleBrushStrength01);
 		        _brushStroke_intoMask.SetTexture(kernel, "_PaintedMask", destin.texArray);
 
-		        RenderTexture chunksTex = Objects_Renderer_MGR.instance.chunksTexture_ref().texArray;
+		        var chunksRef = Objects_Renderer_MGR.instance != null ? Objects_Renderer_MGR.instance.chunksTexture_ref() : null;
+	        RenderTexture chunksTex = chunksRef != null ? chunksRef.texArray : null;
+	        if (chunksTex == null || currBrushStroke_R8.width < 1 || currBrushStroke_R8.height < 1)
+		        return false;
 		        _brushStroke_intoMask.SetTexture(kernel, "_UV_Chunks_R8", chunksTex);
 
 		        Vector4 chunks_scale = new Vector4(chunksTex.width/(float)currBrushStroke_R8.width, chunksTex.height/(float)currBrushStroke_R8.height, 0,0);
