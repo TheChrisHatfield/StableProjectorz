@@ -59,6 +59,17 @@ namespace spz {
 		public static byte ComplementMask(byte r) => (byte)(255 - r);
 
 		/// <summary>
+		/// Projection bakes where the with-anti-edge mask is white. That must be the side that still
+		/// holds the generated pixels. WebUI invert and the post-SD flip each swap that side.
+		/// <paramref name="flipAffectsResult"/> is false when classic strict isolation is off, because
+		/// the flip row then leaves the WebUI image unchanged.
+		/// </summary>
+		public static bool ProjectionMaskShouldComplement(bool webUiInpaintOutsideMask, bool flipInvertIsolationMask, bool flipAffectsResult) {
+			bool flipBake = flipAffectsResult && flipInvertIsolationMask;
+			return webUiInpaintOutsideMask ^ flipBake;
+		}
+
+		/// <summary>
 		/// CPU match of <c>Inpaint_UV_Mask_to_screenMask.shader</c>: Color is binary (any paint alpha → 255),
 		/// No Color keeps the paint alpha (smooth). Both modes still mean R&gt;0 = the brushed region.
 		/// </summary>

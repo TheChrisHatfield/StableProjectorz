@@ -44,6 +44,17 @@ namespace spz.EditorTests {
 		}
 
 		[Test]
+		public void ProjectionComplement_FollowsInvertXorFlip_OnlyWhenFlipRewritesTheImage() {
+			Assert.IsFalse(InpaintMaskIsolation.ProjectionMaskShouldComplement(false, false, true));
+			Assert.IsTrue(InpaintMaskIsolation.ProjectionMaskShouldComplement(true, false, true));
+			Assert.IsTrue(InpaintMaskIsolation.ProjectionMaskShouldComplement(false, true, true));
+			Assert.IsFalse(InpaintMaskIsolation.ProjectionMaskShouldComplement(true, true, true));
+			// Classic strict off: flip does not rewrite the WebUI image, so it must not move the bake.
+			Assert.IsFalse(InpaintMaskIsolation.ProjectionMaskShouldComplement(false, true, false));
+			Assert.IsTrue(InpaintMaskIsolation.ProjectionMaskShouldComplement(true, true, false));
+		}
+
+		[Test]
 		public void WebUiInvertFlag_StaysOffForBackgrounds_AndFollowsSettingOnViewport() {
 			Assert.AreEqual(0, InpaintMaskIsolation.WebUiInvertFlag(isMakingBackgrounds: true, inpaintOutsideBrush: true));
 			Assert.AreEqual(0, InpaintMaskIsolation.WebUiInvertFlag(isMakingBackgrounds: true, inpaintOutsideBrush: false));
@@ -259,10 +270,16 @@ namespace spz.EditorTests {
 			int payloadMethod = payload.IndexOf("public void Create_img2img_payload", StringComparison.Ordinal);
 			int kleinCapture = payload.IndexOf("void CaptureKleinTxt2imgInpaintBakeMask", payloadMethod, StringComparison.Ordinal);
 			string img2img = payload.Substring(payloadMethod, kleinCapture - payloadMethod);
-			Assert.That(img2img, Does.Not.Contain("FlipInvertIsolationMask"));
+			int flag = img2img.IndexOf("WebUiInvertFlag", StringComparison.Ordinal);
+			int flagEnd = img2img.IndexOf(";", flag, StringComparison.Ordinal);
+			Assert.That(img2img.Substring(flag, flagEnd - flag), Does.Not.Contain("Flip"),
+				"Flip stays off the WebUI inpainting_mask_invert request");
+			Assert.That(img2img, Does.Contain("ProjectionMaskShouldComplement"));
 			Assert.That(img2img, Does.Contain("InvertScreenMaskRgbInPlace(screenMask_withAntiEdge)"));
 			Assert.That(img2img, Does.Not.Contain("InvertScreenMaskRgbInPlace(screenMask_skipAntiEdge)"));
+			Assert.That(payload, Does.Contain("ProjectionMaskShouldComplement"));
 			string cn = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_UI.cs");
+			Assert.That(cn, Does.Contain("ProjectionMaskShouldComplement"));
 			Assert.That(cn, Does.Contain("SD_Generate_PayloadMaker.InvertScreenMaskRgbInPlace(withAntiEdge_)"));
 		}
 	}

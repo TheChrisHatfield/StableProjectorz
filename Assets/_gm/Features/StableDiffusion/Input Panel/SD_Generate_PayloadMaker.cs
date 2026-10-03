@@ -263,9 +263,12 @@ namespace spz {
 	            inpainting_mask_invert = inpaintMaskInvert01,
 	        };
 	        // Projection bakes where WE is white. The API mask stays the brush (NE + inpainting_mask_invert).
-	        // When SD is asked to change unmasked pixels, WE must be the complement or the mesh keeps the brush
-	        // and drops the pixels Stable Diffusion actually changed. Klein txt2img does this in its bake capture.
-	        if (inpaintMaskInvert01 != 0)
+	        // Complement WE when the generated pixels sit outside the brush (WebUI invert, or the post-SD flip
+	        // while strict isolation is actually rewriting the result).
+	        if (InpaintMaskIsolation.ProjectionMaskShouldComplement(
+	                inpaintMaskInvert01 != 0,
+	                PaintTab_StrictIsolationBrushOptions.FlipInvertIsolationMask,
+	                Settings_MGR.instance != null && Settings_MGR.instance.get_sd_strictMaskIsolation()))
 	            InvertScreenMaskRgbInPlace(screenMask_withAntiEdge);
         
 	        string positivePrompt = StableDiffusion_Prompts_UI.instance != null
@@ -487,6 +490,16 @@ namespace spz {
 
 	        byproducts.screenSpaceMask_NE_disposableTex = screenMask_skipAntiEdge_;
 	        byproducts.screenSpaceMask_WE_disposableTex = screenMask_withAntiEdge_;//so that we can use it later, during projections etc.
+	        // Same bake-side rule as img2img. Full-white projection masks stay uncomplemented.
+	        bool upscaleOutside = !forceFullWhite
+	            && Settings_MGR.instance != null
+	            && Settings_MGR.instance.get_sd_inpaintingMaskInvert();
+	        byproducts.inpainting_mask_invert = upscaleOutside ? 1 : 0;
+	        if (InpaintMaskIsolation.ProjectionMaskShouldComplement(
+	                upscaleOutside,
+	                PaintTab_StrictIsolationBrushOptions.FlipInvertIsolationMask,
+	                Settings_MGR.instance != null && Settings_MGR.instance.get_sd_strictMaskIsolation()))
+	            InvertScreenMaskRgbInPlace(screenMask_withAntiEdge_);
 	    }
 
 
@@ -696,11 +709,12 @@ namespace spz {
 	        intermediates_.kleinSoftInpaintBlend = softAllowed;
 	        intermediates_.kleinInpaintBlendStrength = strength;
 
-	        // Projection samples WE as "bake here". When invert=1 edit is *outside* the brush,
-	        // so WE must be the complement (soft edges preserved on the complement).
-	        // Do not binarize WE here: anti-edge gradients are for projection. Hard redo
-	        // binarizes the no-anti-edge brush mask in the composite instead.
-	        if (intermediates_.inpainting_mask_invert != 0)
+	        // Projection samples WE as "bake here". Klein always applies the flip in the local composite,
+	        // so the bake mask follows invert XOR flip. Do not binarize WE: anti-edge stays for projection.
+	        if (InpaintMaskIsolation.ProjectionMaskShouldComplement(
+	                intermediates_.inpainting_mask_invert != 0,
+	                PaintTab_StrictIsolationBrushOptions.FlipInvertIsolationMask,
+	                flipAffectsResult: true))
 	            InvertScreenMaskRgbInPlace(screenMask_withAntiEdge);
 
 	        KleinStructureTrace.Set("inpaint_bake_mask", true);

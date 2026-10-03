@@ -385,12 +385,16 @@ namespace spz {
 	                painter.GetDisposable_ScreenMask( forceFullWhite:false, out skipAntiEdge_, out withAntiEdge_ );
 	                intermediates.screenSpaceMask_NE_disposableTex = skipAntiEdge_;
 	                intermediates.screenSpaceMask_WE_disposableTex = withAntiEdge_;
-	                // Payload usually inverts WE before this. This branch only runs when NE was missing,
-	                // so the fresh mask is still "white = brush" and projection would bake the wrong side.
-	                if (Settings_MGR.instance != null && Settings_MGR.instance.get_sd_inpaintingMaskInvert()) {
-	                    SD_Generate_PayloadMaker.InvertScreenMaskRgbInPlace(withAntiEdge_);
+	                // Payload usually adjusts WE before this. This branch only runs when NE was missing,
+	                // so the fresh mask is still "white = brush".
+	                bool outsideBrush = Settings_MGR.instance != null && Settings_MGR.instance.get_sd_inpaintingMaskInvert();
+	                if (outsideBrush)
 	                    intermediates.inpainting_mask_invert = 1;
-	                }
+	                if (InpaintMaskIsolation.ProjectionMaskShouldComplement(
+	                        outsideBrush,
+	                        PaintTab_StrictIsolationBrushOptions.FlipInvertIsolationMask,
+	                        Settings_MGR.instance != null && Settings_MGR.instance.get_sd_strictMaskIsolation()))
+	                    SD_Generate_PayloadMaker.InvertScreenMaskRgbInPlace(withAntiEdge_);
 	            }
 	        }
 
