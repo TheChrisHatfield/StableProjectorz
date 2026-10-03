@@ -908,6 +908,7 @@ namespace spz {
 
    
 	    void Render_ViewCameras(){ //depth, normals, view
+	        if (_camTextures == null || _viewCameras == null) return;
 	        UserCameras_MGR_CamTextures ct = _camTextures;//for convenience.
 	        float warp_into_uv01 = UvWarpIntoUv01;
 
@@ -937,7 +938,8 @@ namespace spz {
 	            vcam.RenderImmediate(ct._viewCam_RT_ref, ignore_nonSelected_meshes:false, flags, 
 	                                 allowMSAA:true, dontFrustumCull:dontFrustumCull );
 
-	            vcam.vertexColorsCam.RenderVertexColors(ct._vertexColorsCam_RT_ref, flags);
+	            if (vcam.vertexColorsCam != null)
+	                vcam.vertexColorsCam.RenderVertexColors(ct._vertexColorsCam_RT_ref, flags);
 	            clear = false;
 	        }
         
