@@ -294,7 +294,7 @@ namespace spz {
 			}
 			Viewport_StatusText.instance?.ShowStatusText(msg, false, showProgress ? 12f : 4f, showProgress);
 			if (!showProgress)
-				Viewport_StatusText.instance.ReportProgress(1f);
+				Viewport_StatusText.instance?.ReportProgress(1f);
 		}
 
 		static void EnsurePump() {
