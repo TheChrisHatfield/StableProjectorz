@@ -1510,7 +1510,7 @@ namespace spz {
 				Color c = brushColors != null ? brushColors._brushColor : Color.gray;
 				ColorPalette_MGR.instance.AddSwatch(c);
 				if (Viewport_StatusText.instance != null)
-					Viewport_StatusText.instance.ShowStatusText("Swatch added", false, 1.5f, false);
+					Viewport_StatusText.instance?.ShowStatusText("Swatch added", false, 1.5f, false);
 			});
 			AddPaletteSquareButton(rowTransform, "−", new Color(0.5f, 0.25f, 0.25f, 1f), () =>
 			{
