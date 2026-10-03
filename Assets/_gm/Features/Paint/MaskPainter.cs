@@ -182,7 +182,9 @@ namespace spz {
 	            // Unity: WorldToViewportPoint().z is "world units from the camera" = linear distance.
 	            // Divide by farClipPlane to get linear 0–1 depth matching shader Linear01Depth().
 	            float distFromCam = cam.WorldToViewportPoint(hit.point).z;
-	            return Mathf.Clamp01(distFromCam / cam.farClipPlane);
+	            float far = cam.farClipPlane;
+	            if (far <= 0.0001f) return 0f;
+	            return Mathf.Clamp01(distFromCam / far);
 	        }
 	        return 0f;
 	    }
@@ -194,21 +196,27 @@ namespace spz {
 	        if (Pen.current == null){ return; }//no pen device (e.g. tablet not detected by Unity Input System).
 
 	        float penPressure01 = Pen.current.pressure.ReadValue();
+	        var pressureRibbon = SD_WorkflowOptionsRibbon_UI.instance;
+	        if (pressureRibbon == null) return;
 
-	        switch (SD_WorkflowOptionsRibbon_UI.instance.tabletPressureMode){
+	        switch (pressureRibbon.tabletPressureMode){
 	            case TabletPressureMode.AffectSize: 
-	                size_ *= _pressureBrushSizeCurve.Evaluate(penPressure01);
+	                if (_pressureBrushSizeCurve != null)
+	                    size_ *= _pressureBrushSizeCurve.Evaluate(penPressure01);
 	                if(KeyMousePenInput.isLMBreleasedThisFrame()){ size_ = 0; }
 	                break;
 
 	            case TabletPressureMode.AffectOpacity: 
-	                opacity_ *= _pressureOpacitySizeCurve.Evaluate(penPressure01);
+	                if (_pressureOpacitySizeCurve != null)
+	                    opacity_ *= _pressureOpacitySizeCurve.Evaluate(penPressure01);
 	                if(KeyMousePenInput.isLMBreleasedThisFrame()){ opacity_ = 0; }
 	                break;
 
 	            case TabletPressureMode.AffectBoth: 
-	                size_ *= _pressureBrushSizeCurve.Evaluate(penPressure01);
-	                opacity_ *= _pressureOpacitySizeCurve.Evaluate(penPressure01);
+	                if (_pressureBrushSizeCurve != null)
+	                    size_ *= _pressureBrushSizeCurve.Evaluate(penPressure01);
+	                if (_pressureOpacitySizeCurve != null)
+	                    opacity_ *= _pressureOpacitySizeCurve.Evaluate(penPressure01);
 	                if(KeyMousePenInput.isLMBreleasedThisFrame()){ size_=0;  opacity_ = 0; }
 	                break;
 
