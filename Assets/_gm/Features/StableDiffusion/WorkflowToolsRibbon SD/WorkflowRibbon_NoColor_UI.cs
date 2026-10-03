@@ -39,7 +39,7 @@ namespace spz {
 	        if(_num_hintsShown > 3){ return; }
 	        string msg = "No-Color-Inpaint:  GenArt will re-think the existing art,  according to the Re-do slider." +
 	                     "\nIt is a mask, but without a color.  Helps to fix the seams by 're-thinking' them";
-	        Viewport_StatusText.instance.ShowStatusText(msg, false, 6, false);
+	        Viewport_StatusText.instance?.ShowStatusText(msg, false, 6, false);
 	        _num_hintsShown++;
 	        _next_hintTime = Time.time + _hints_spacing*_num_hintsShown;
 	        _latestHintShown_frame = Time.frameCount;
