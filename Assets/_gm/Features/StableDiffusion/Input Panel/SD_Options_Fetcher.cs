@@ -316,6 +316,9 @@ namespace spz {
 	    IEnumerator FetchOptions(){
 	        //Don't send network request to webui if rendering, else it seems to stuck it sometimes.
 	        if(StableDiffusion_Hub.instance != null && StableDiffusion_Hub.instance._generating){ yield break; }
+	        // Restart paints the not-connected caption. Posting the previous options packet would
+	        // look like the old checkpoint is still live, and a bad body must not stick the poll.
+	        if (SdDisconnectPlaceholder.ShouldHoldCatalogs()) yield break;
 
 	        _isSendingReceiving = true;
 	        using (UnityWebRequest request = UnityWebRequest.Get(Connection_MGR.A1111_SD_API_URL + "/options")) {
@@ -326,10 +329,19 @@ namespace spz {
 	            _isSendingReceiving = false;
 	            yield break;
 	        }
-	        //else, all good:
-
-	        currentOptions = JsonUtility.FromJson<SD_OptionsPacket>(request.downloadHandler.text);
-	        Act_onOptionsRetrieved?.Invoke(currentOptions);
+	        string body = request.downloadHandler != null ? request.downloadHandler.text : null;
+	        SD_OptionsPacket parsed = null;
+	        if (!string.IsNullOrWhiteSpace(body)) {
+	            try { parsed = JsonUtility.FromJson<SD_OptionsPacket>(body); }
+	            catch { parsed = null; }
+	        }
+	        if (parsed == null) {
+	            _isSendingReceiving = false;
+	            yield break;
+	        }
+	        currentOptions = parsed;
+	        try { Act_onOptionsRetrieved?.Invoke(currentOptions); }
+	        catch (System.Exception e) { UnityEngine.Debug.LogException(e); }
 	        }// dispose before nested send — options polling is frequent
 
 	        if (_wantsToSend_Asap || _neverSentYet){// if never sent yet, send once.
@@ -339,6 +351,10 @@ namespace spz {
 	    }
 
 	    IEnumerator SendOptionsRequest(){
+	        if (currentOptions == null) {
+	            _isSendingReceiving = false;
+	            yield break;
+	        }
 	        _neverSentYet = false;
 	        _isSendingReceiving = true;
 	        _wantsToSend_Asap = false;
