@@ -1815,7 +1815,10 @@ namespace spz {
 	        Transform tabStrip = ResolveEffectiveTabStripTransform();
 	        if (tabStrip == null) return;
 	        // Only skip when BOTH panel and tab exist; if panel exists but tab does not, we must create the tab below so the panel is reachable.
-	        if (_Paint_Panel != null && _tabGroup.HasTab("paint")) return;
+	        if (_Paint_Panel != null && _tabGroup.HasTab("paint")) {
+		        _tabGroup.SubscribeForTab("paint", On_Paint_Toggle);
+		        return;
+	        }
 
 	        Transform panelsParent = GetRibbonTabBodiesParent(tabStrip);
 	        RectTransform newPanelRect = null;
@@ -1851,6 +1854,7 @@ namespace spz {
 	        if (_tabGroup.HasTab("paint")) {
 	            if (newPanelRect != null)
 	                _Paint_Panel = newPanelRect;
+	            _tabGroup.SubscribeForTab("paint", On_Paint_Toggle);
 	            return;
 	        }
 
@@ -1866,6 +1870,7 @@ namespace spz {
 		        return;
 	        }
 	        _tabGroup.AddTab(tabElem);
+	        _tabGroup.SubscribeForTab("paint", On_Paint_Toggle);
 	        if (newPanelRect != null)
 	            _Paint_Panel = newPanelRect;
 	        var stripRect = tabStrip as RectTransform;

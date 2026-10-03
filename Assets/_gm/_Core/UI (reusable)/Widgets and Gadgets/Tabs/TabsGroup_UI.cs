@@ -24,6 +24,7 @@ namespace spz {
 	            UnityEngine.Debug.LogWarning($"[TabsGroup_UI] SubscribeForTab: Tab '{tabName}' not found in list of {_tabs.Count} tabs");
 	            return false; 
 	        }
+	        tab.onClicked -= act;
 	        tab.onClicked += act;
 	        return true;
 	    }
@@ -32,7 +33,9 @@ namespace spz {
 	    public void AddTab(TabsGroupElem_UI tabElem){
 	        if(tabElem == null) return;
 	        if (_tabs == null) _tabs = new List<TabsGroupElem_UI>();
-	        _tabs.Add(tabElem);
+	        if (!_tabs.Contains(tabElem))
+		        _tabs.Add(tabElem);
+	        tabElem.onClicked -= OnTabClicked;
 	        tabElem.onClicked += OnTabClicked;
 	        ReorderTabsByStripSiblingIndex();
 	        UnityEngine.Debug.Log($"[TabsGroup_UI] Added runtime tab: {tabElem.title}. Total tabs: {_tabs.Count}");
@@ -41,6 +44,7 @@ namespace spz {
 	    /// <summary>Remove a tab from the group (e.g. when an addon is disabled). Call before destroying the tab GameObject.</summary>
 	    public void RemoveTab(TabsGroupElem_UI tabElem){
 	        if(tabElem == null || _tabs == null) return;
+	        tabElem.onClicked -= OnTabClicked;
 	        _tabs.Remove(tabElem);
 	        ReorderTabsByStripSiblingIndex();
 	    }
@@ -179,8 +183,10 @@ namespace spz {
 	    void Awake(){
 	        if (_tabs == null) return;
 	        for (int i=0; i<_tabs.Count; ++i){
-	            if (_tabs[i] != null)
+	            if (_tabs[i] != null) {
+	                _tabs[i].onClicked -= OnTabClicked;
 	                _tabs[i].onClicked += OnTabClicked;
+	            }
 	        }
 	        ReorderTabsByStripSiblingIndex();
 	    }

@@ -54,7 +54,7 @@ namespace spz {
 	    /// <summary>Init a tab created at runtime (title and button ref).</summary>
 	    public void InitForRuntime(string tabTitle, Button btn){
 	        _runtimeTitle = tabTitle;
-	        _button = btn;
+	        WireButton(btn);
 	    }
 
 	    /// <summary>Set the active-state highlight for a runtime-created tab (so it matches prefab tabs: selected = show this child).</summary>
@@ -62,10 +62,20 @@ namespace spz {
 	        _go_active = goActive;
 	    }
 
+	    void WireButton(Button btn){
+	        if (_button != null && _button != btn)
+		        _button.onClick.RemoveListener(OnClicked);
+	        _button = btn;
+	        if (_button == null) return;
+	        _button.onClick.RemoveListener(OnClicked);
+	        _button.onClick.AddListener(OnClicked);
+	    }
+
 	    void OnClicked() => Toggle(true);
 
 	    void Start(){
-	        if(_button != null) _button.onClick.AddListener( OnClicked );
+	        if (_button != null)
+		        WireButton(_button);
 	    }
 	}
 }//end namespace
