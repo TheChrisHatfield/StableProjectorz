@@ -341,7 +341,7 @@ namespace spz {
 			    _isSaving = false;
 			    TryDeleteSpzGoExchangeReadyStamp( meshFilePath );
 			    if( Viewport_StatusText.instance!=null ){
-				    Viewport_StatusText.instance.ShowStatusText(
+				    Viewport_StatusText.instance?.ShowStatusText(
 					    "Export: busy composing textures — try again.", false, 5f, false );
 			    }
 			    return false;
