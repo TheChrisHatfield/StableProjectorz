@@ -103,7 +103,7 @@ namespace spz {
 #if !UNITY_STANDALONE_WIN && !UNITY_EDITOR_WIN
 			failureKind = "unsupported";
 			if (showStatusIfNotFound && Viewport_StatusText.instance != null)
-				Viewport_StatusText.instance.ShowStatusText("Run with addons is only supported on Windows.", false, 3f, false);
+				Viewport_StatusText.instance?.ShowStatusText("Run with addons is only supported on Windows.", false, 3f, false);
 			return false;
 #else
 			string path = GetAddonsBatFilePath(logIfNotFound: true);
