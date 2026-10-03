@@ -259,8 +259,11 @@ namespace spz {
 	    void PrepareMagnifiedImage(RenderTexture tempScreenRT, Vector2 screenPos){
 	        Vector2 samplePos = screenPos;
 	        samplePos.y = SystemInfo.graphicsUVStartsAtTop ? Screen.height - samplePos.y : samplePos.y;
-	        int x = Mathf.Clamp((int)samplePos.x - _effectiveMagnifyPixels / 2, 0, Screen.width - _effectiveMagnifyPixels);
-	        int y = Mathf.Clamp((int)samplePos.y - _effectiveMagnifyPixels / 2, 0, Screen.height - _effectiveMagnifyPixels);
+	        if (Screen.width < 1 || Screen.height < 1 || _effectiveMagnifyPixels < 1) return;
+	        int maxX = Mathf.Max(0, Screen.width - _effectiveMagnifyPixels);
+	        int maxY = Mathf.Max(0, Screen.height - _effectiveMagnifyPixels);
+	        int x = Mathf.Clamp((int)samplePos.x - _effectiveMagnifyPixels / 2, 0, maxX);
+	        int y = Mathf.Clamp((int)samplePos.y - _effectiveMagnifyPixels / 2, 0, maxY);
 
 	        // Blit the area around the cursor into the magnifying texture
 	        Graphics.CopyTexture(tempScreenRT, 0, 0, x, y, _effectiveMagnifyPixels, _effectiveMagnifyPixels,
@@ -269,6 +272,8 @@ namespace spz {
 
 	    void CompositeWithMagnifiedImage(RenderTexture tempScreenRT, Vector2 screenPos)
 	    {
+	        if (_magnificationBlit_mat == null || tempScreenRT == null) return;
+	        if (Screen.width < 1 || Screen.height < 1) return;
 	        _magnificationBlit_mat.SetTexture("_MainTex", tempScreenRT);
 	        _magnificationBlit_mat.SetTexture("_MagnifiedTex", _magnifyingTexture);
 
