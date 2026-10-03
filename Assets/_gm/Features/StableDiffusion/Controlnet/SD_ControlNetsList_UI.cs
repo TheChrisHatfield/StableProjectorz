@@ -1052,8 +1052,9 @@ namespace spz {
 	        if (_controlNet_units != null) {
 	            for (int i = 0; i < _controlNet_units.Count; i++) {
 	                var u = _controlNet_units[i];
-	                if (u != null)
-	                    u.OnRefresh_WebuiInfo_Complete();
+	                if (u == null) continue;
+	                try { u.OnRefresh_WebuiInfo_Complete(); }
+	                catch (System.Exception ex) { UnityEngine.Debug.LogException(ex); }
 	            }
 	        }
 	    }

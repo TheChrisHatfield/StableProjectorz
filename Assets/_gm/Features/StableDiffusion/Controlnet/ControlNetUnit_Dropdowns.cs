@@ -188,15 +188,20 @@ namespace spz {
 	    void UpdateDropdown( TMP_Dropdown dropdown,  string[] choices,  bool pickDepth_ifWasNone,  ref string prefferedVal_via_Load_ ){
 	        // Host refresh runs every few seconds. Rebuilding while the list is open destroys the
 	        // popup under the pointer, so the click never lands and the caption snaps back.
-	        if (dropdown != null && dropdown.IsExpanded) return;
+	        if (dropdown == null || dropdown.IsExpanded) return;
+	        if (choices == null) choices = System.Array.Empty<string>();
 
-	        string prevChoice =  dropdown.options.Count==0 ? "" : dropdown.options[dropdown.value].text;
 	        int prevIx = dropdown.value;
+	        string prevChoice = "";
+	        if (dropdown.options.Count > 0) {
+	            int ix = Mathf.Clamp(prevIx, 0, dropdown.options.Count - 1);
+	            prevChoice = dropdown.options[ix].text ?? "";
+	        }
         
 	        //ensure 'none' option exists. Users might need it (for "ReferenceOnly"), and some webui don't return it explicitly.
 	        //NOTICE: A1111 uses lowercase 'none' ('None' isn't working).
-	        var newOptions = choices.Select(c=>new TMP_Dropdown.OptionData(c)).ToList();
-	        if(!newOptions.Exists(opt => opt.text.ToLower()=="none")){ newOptions.Insert(0, new TMP_Dropdown.OptionData("None")); }
+	        var newOptions = choices.Select(c=>new TMP_Dropdown.OptionData(c ?? "")).ToList();
+	        if(!newOptions.Exists(opt => opt.text != null && opt.text.ToLower()=="none")){ newOptions.Insert(0, new TMP_Dropdown.OptionData("None")); }
 
 	        dropdown.ClearOptions();
 	        dropdown.AddOptions(newOptions);
