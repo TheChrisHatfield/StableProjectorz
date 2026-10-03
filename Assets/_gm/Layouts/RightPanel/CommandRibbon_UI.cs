@@ -541,9 +541,9 @@ namespace spz {
 	        _attention_toCtrlNetButton_crtn = StartCoroutine( Attention_toCtrlNetButton_crtn() );
 	    }
 
-	    public void clickArtList_toggle_manual() { if (_tabGroup != null) _tabGroup.SwitchTab("art list"); }
-	    public void clickArtBGList_toggle_manual() { if (_tabGroup != null) _tabGroup.SwitchTab("art bg list"); }
-	    public void clickPaint_toggle_manual() { if (_tabGroup != null) _tabGroup.SwitchTab("paint"); }
+	    public void clickArtList_toggle_manual() { TrySwitchRibbonTabByTitle("art list"); }
+	    public void clickArtBGList_toggle_manual() { TrySwitchRibbonTabByTitle("art bg list"); }
+	    public void clickPaint_toggle_manual() { TrySwitchRibbonTabByTitle("paint"); }
 
 	    /// <summary>Add-on / automation: switch ribbon tab by <see cref="TabsGroupElem_UI.title"/> (e.g. <c>paint</c>, <c>addon_MyAddon</c>).</summary>
 	    public bool TrySwitchRibbonTabByTitle(string tabTitle) {
@@ -2521,6 +2521,8 @@ namespace spz {
 		        Transform strip = ResolveEffectiveTabStripTransform();
 		        if (strip != null)
 			        RefreshRibbonTabStripLayout(strip);
+		        if (addonTabWasSelected)
+			        RevealRibbonTabInStripScroll(_tabGroup.GetActiveTabOrNull());
 	        }
 	    }
 

@@ -51,6 +51,10 @@ public sealed class RibbonTabCycleShortcutContractTests {
 		Assert.That(ribbon, Does.Contain("KeyCode.Tab"));
 		Assert.That(ribbon, Does.Contain("TryCycleActiveTab"));
 		Assert.That(ribbon, Does.Contain("RevealRibbonTabInStripScroll(_tabGroup.GetActiveTabOrNull())"));
+		Assert.That(ribbon, Does.Contain("clickArtList_toggle_manual() { TrySwitchRibbonTabByTitle(\"art list\"); }"));
+		Assert.That(ribbon, Does.Contain("if (addonTabWasSelected)"));
+		Assert.That(ribbon, Does.Contain("RevealRibbonTabInStripScroll(_tabGroup.GetActiveTabOrNull())"));
+		Assert.That(ribbon, Does.Contain("clickArtList_toggle_manual() { TrySwitchRibbonTabByTitle(\"art list\"); }"));
 		Assert.That(ribbon, Does.Contain("TrySwitchRibbonTabByTitle"));
 		Assert.That(ribbon, Does.Contain("EnsureRibbonTabStripWheelCatcher"));
 		Assert.That(ribbon, Does.Contain("isSomeInputFieldActive"));
