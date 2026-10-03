@@ -91,7 +91,7 @@ namespace spz {
 	        if(wh.y <= 1024){ return; }
 	        if (Time.time < _nextWarnTime){ return; }
 	        if (Viewport_StatusText.instance != null)
-		        Viewport_StatusText.instance.ShowStatusText("Keeping blur as 0 might save performance.", false, 5, false);
+		        Viewport_StatusText.instance?.ShowStatusText("Keeping blur as 0 might save performance.", false, 5, false);
 	        _nextWarnTime = Time.time + 20*_numWarningsSoFar;
 	        _numWarningsSoFar++;
 	    }
