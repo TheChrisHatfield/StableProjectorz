@@ -142,7 +142,8 @@ namespace spz {
 
 	        Color startingColor =Color.clear; // alpha zero (users might want no black background during export)
 
-	        bool hasAO = null != GenData2D_Archive.instance.Find_GenData_ofKind(GenerationData_Kind.AmbientOcclusion, search_lastToFirst: true);
+	        var archive = GenData2D_Archive.instance;
+	        bool hasAO = archive != null && archive.Find_GenData_ofKind(GenerationData_Kind.AmbientOcclusion, search_lastToFirst: true) != null;
 	        if (hasAO && !_skip_AO_blit && ProjectorCameras_MGR.instance._showOrderOfProjections == false){
 	            startingColor = Color.white;
 	            startingColor.a = 1;//Notice, the uv islands/chunks will start with alpha 1.
