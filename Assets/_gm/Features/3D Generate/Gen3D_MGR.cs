@@ -371,7 +371,8 @@ namespace spz {
 	                {
 	                    yield return www.SendWebRequest();
 	                    if (www.result == UnityWebRequest.Result.Success){
-	                        On_UI_LayoutReady(www.downloadHandler.text);
+	                        string body = www.downloadHandler != null ? www.downloadHandler.text : null;
+	                        On_UI_LayoutReady(body);
 	                    }else{
 	                        //not connected or a network error. Check if the endpoint exists and VPN is off.
 	                    }
@@ -398,8 +399,12 @@ namespace spz {
 	        // NRE here propagates into GetLayoutUI_Looped_crtn and kills the poll loop for the
 	        // whole session. Skip (without recording _layout_str_prev) so a later pass retries.
 	        if(Gen3D_InputPanelBuilder_UI.instance == null){ return; }
-	        _known_inputs = Gen3D_InputPanelBuilder_UI.instance.MakeLayout_from_text(layout_str);
-	        _layout_str_prev = layout_str;
+	        try {
+	            _known_inputs = Gen3D_InputPanelBuilder_UI.instance.MakeLayout_from_text(layout_str);
+	            _layout_str_prev = layout_str;
+	        } catch (Exception e) {
+	            Debug.LogWarning("[Gen3D] UI layout parse failed; will retry. " + e.Message);
+	        }
 	    }
 
 
