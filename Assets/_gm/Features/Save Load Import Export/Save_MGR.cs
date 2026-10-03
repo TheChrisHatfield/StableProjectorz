@@ -104,7 +104,7 @@ namespace spz {
 	        // would invoke saveFinalTex(null) without ever clearing a flag we already set (self-deadlock).
 	        if( _isSaving ){
 		        if( Viewport_StatusText.instance != null ){
-			        Viewport_StatusText.instance.ShowStatusText(
+			        Viewport_StatusText.instance?.ShowStatusText(
 				        "Can't save project while an export/save is still writing textures.", false, 5f, false );
 		        }
 		        return;
