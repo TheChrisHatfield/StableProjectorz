@@ -120,7 +120,7 @@ namespace spz {
 	                if (Viewport_StatusText.instance != null
 	                    && !string.Equals(KleinStructureTrace.LastRejectReason, "style_ref_missing",
 	                        System.StringComparison.Ordinal)){
-	                    Viewport_StatusText.instance.ShowStatusText(
+	                    Viewport_StatusText.instance?.ShowStatusText(
 	                        "Klein Gen Art aborted: mesh depth structure channel unavailable.", false, 5f, false);
 	                }
 	            } else {
