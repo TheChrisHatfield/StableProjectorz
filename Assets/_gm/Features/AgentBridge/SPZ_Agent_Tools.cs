@@ -854,7 +854,7 @@ namespace spz {
 	        if (string.IsNullOrEmpty(text)){ fail("Missing required parameter 'text'."); return; }
 	        float dur = HasNum(prms, "duration") ? prms["duration"].Value<float>() : 3f;
 	        if (Viewport_StatusText.instance == null){ fail("Viewport_StatusText not ready."); return; }
-	        Viewport_StatusText.instance.ShowStatusText(text, false, dur, false);
+	        Viewport_StatusText.instance?.ShowStatusText(text, false, dur, false);
 	        ok(new Dictionary<string, object>{ { "shown", text }, { "duration", dur } });
 	    }
 
