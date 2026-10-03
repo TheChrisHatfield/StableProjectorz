@@ -69,6 +69,7 @@ namespace spz {
 	        _prevRaycastToSelf_rslt = false;
 
 	        foreach (var r in results){
+	            if (r.gameObject == null) continue;
 	            if(r.gameObject.GetComponentInParent<MainViewport_RaycastBlocker>()){
 	                _prevRaycastToSelf_rslt = false;
 	                return; //blocked by this component.
