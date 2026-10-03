@@ -995,7 +995,10 @@ namespace spz {
 	        bool success = false;
 	        System.Action<bool,string> onResult =  (isSuccess,text) => { 
 	            success=isSuccess;
-	            _models = CTRLnets_ModelList.CreateFromJSON(text);
+	            if (!isSuccess) return;
+	            var parsed = CTRLnets_ModelList.CreateFromJSON(text);
+	            if (parsed == null) { success = false; return; }
+	            _models = parsed;
 	        };
 	        yield return FetchData_crtn(API_URL+"/model_list?update=true", onResult);
 	        if (this == null) yield break;
@@ -1006,7 +1009,10 @@ namespace spz {
 	        success = false;
 	        onResult =  (isSuccess,text) => { 
 	            success=isSuccess;
-	            _preprocessors_list = CTRLnets_PreprocessorsList.CreateFromJSON(text);
+	            if (!isSuccess) return;
+	            var parsed = CTRLnets_PreprocessorsList.CreateFromJSON(text);
+	            if (parsed == null) { success = false; return; }
+	            _preprocessors_list = parsed;
 	        };
 	        yield return FetchData_crtn(API_URL+"/module_list?alias_names=false", onResult);
 	        if (this == null) yield break;
@@ -1069,8 +1075,9 @@ namespace spz {
 	                DEBUG_FetchData(1, request.error);
 	                onResult?.Invoke(false, "");
 	            }else{
-	                DEBUG_FetchData(2, request.downloadHandler.text + "\n\n");
-	                onResult?.Invoke(true, request.downloadHandler.text);
+	                string body = request.downloadHandler != null ? request.downloadHandler.text : null;
+	                DEBUG_FetchData(2, (body ?? "") + "\n\n");
+	                onResult?.Invoke(true, body);
 	            }
 	        } finally {
 	            request.Dispose();
@@ -1275,9 +1282,13 @@ namespace spz {
 	    public class CTRLnets_ModelList{
 	        public string[] model_list;
 	        public static CTRLnets_ModelList CreateFromJSON(string jsonString){
-	            // Use class-type information, to support inheritance of objects:
-	            var settings = new JsonSerializerSettings{ TypeNameHandling = TypeNameHandling.Auto, };
-	            return JsonConvert.DeserializeObject<CTRLnets_ModelList>(jsonString, settings);
+	            if (string.IsNullOrWhiteSpace(jsonString)) return null;
+	            try {
+	                var settings = new JsonSerializerSettings{ TypeNameHandling = TypeNameHandling.Auto, };
+	                return JsonConvert.DeserializeObject<CTRLnets_ModelList>(jsonString, settings);
+	            } catch {
+	                return null;
+	            }
 	        }
 	    }
 
@@ -1304,9 +1315,13 @@ namespace spz {
 	        public string[] module_list;
 	        public Dictionary<string, CTRLnets_ModuleDetail> module_detail;
 	        public static CTRLnets_PreprocessorsList CreateFromJSON(string jsonString){
-	            // Use class-type information, to support inheritance of objects:
-	            var settings = new JsonSerializerSettings{ TypeNameHandling = TypeNameHandling.Auto, };
-	            return JsonConvert.DeserializeObject<CTRLnets_PreprocessorsList>(jsonString, settings);
+	            if (string.IsNullOrWhiteSpace(jsonString)) return null;
+	            try {
+	                var settings = new JsonSerializerSettings{ TypeNameHandling = TypeNameHandling.Auto, };
+	                return JsonConvert.DeserializeObject<CTRLnets_PreprocessorsList>(jsonString, settings);
+	            } catch {
+	                return null;
+	            }
 	        }
 	    }
 
@@ -1353,9 +1368,13 @@ namespace spz {
 	        }
 
 	        public static CTRLnets_Settings CreateFromJSON(string jsonString){
-	            // Use class-type information, to support inheritance of objects:
-	            var settings = new JsonSerializerSettings{ TypeNameHandling = TypeNameHandling.Auto, };
-	            return JsonConvert.DeserializeObject<CTRLnets_Settings>(jsonString, settings);
+	            if (string.IsNullOrWhiteSpace(jsonString)) return null;
+	            try {
+	                var settings = new JsonSerializerSettings{ TypeNameHandling = TypeNameHandling.Auto, };
+	                return JsonConvert.DeserializeObject<CTRLnets_Settings>(jsonString, settings);
+	            } catch {
+	                return null;
+	            }
 	        }
 	    }
 }//end namespace

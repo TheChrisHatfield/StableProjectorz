@@ -110,8 +110,13 @@ namespace spz {
 	        bool success = false;
 	        Action<bool,string> onResult =  (isSuccess,text) => { 
 	            success=isSuccess;
-	            this.sysInfo = success? SD_SysInfo.CreateFromJSON(text) 
-	                                  : new SD_SysInfo();//error, so just an empty sysInfo.
+	            if (!isSuccess) {
+	                this.sysInfo = new SD_SysInfo();
+	                return;
+	            }
+	            var parsed = SD_SysInfo.CreateFromJSON(text);
+	            if (parsed == null) { success = false; return; }
+	            this.sysInfo = parsed;
 	        };
 	        yield return StartCoroutine( FetchData_crtn(INTERNAL_API_URL + "/sysinfo", onResult) );
 	        if (!success){ yield break; }
@@ -130,7 +135,8 @@ namespace spz {
 	            if (isBad){
 	                onResult?.Invoke(false, "");
 	            }else{
-	                onResult?.Invoke(true, request.downloadHandler.text);
+	                string body = request.downloadHandler != null ? request.downloadHandler.text : null;
+	                onResult?.Invoke(true, body);
 	            }
 	        } finally {
 	            request.Dispose();
@@ -156,9 +162,13 @@ namespace spz {
 	    public Config Config = new Config();
 
 	    public static SD_SysInfo CreateFromJSON(string jsonString){
-	        // Use class-type information, to support inheritance of objects:
-	        var settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto, };
-	        return JsonConvert.DeserializeObject<SD_SysInfo>(jsonString, settings);
+	        if (string.IsNullOrWhiteSpace(jsonString)) return null;
+	        try {
+	            var settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto, };
+	            return JsonConvert.DeserializeObject<SD_SysInfo>(jsonString, settings);
+	        } catch {
+	            return null;
+	        }
 	    }
 	}
 
