@@ -21,9 +21,11 @@ namespace spz {
 	    [SerializeField] RectTransform _myRectTransf;
 
 	    void EarlyUpdate(){
+	        if (_aspectFitter == null) return;
 	        float aspect;
-	        if (ViewportFullViewOnScreen_Driver.ShouldUseBetweenRibbonsMainViewportPlacement() && MainViewport_UI.instance != null) {
-		        var r = MainViewport_UI.instance.mainViewportRect.rect;
+	        var mainRect = MainViewport_UI.instance != null ? MainViewport_UI.instance.mainViewportRect : null;
+	        if (ViewportFullViewOnScreen_Driver.ShouldUseBetweenRibbonsMainViewportPlacement() && mainRect != null) {
+		        var r = mainRect.rect;
 		        aspect = r.height > 1e-4f ? r.width / r.height : 1f;
 	        } else {
 		        Vector2 sd_widthHeight = SD_InputPanel_UI.instance?.widthHeight() ?? new Vector2Int(512, 512);
@@ -40,6 +42,7 @@ namespace spz {
 	    }
 
 	    private void OnDestroy(){
+	        if (instance == this) instance = null;
 	        if (EarlyUpdate_callbacks_MGR.instance != null){
 	            EarlyUpdate_callbacks_MGR.instance.onEarlyUpdate3 -= EarlyUpdate;
 	        }

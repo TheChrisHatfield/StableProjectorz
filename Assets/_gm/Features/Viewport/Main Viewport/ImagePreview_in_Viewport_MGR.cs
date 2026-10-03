@@ -19,15 +19,18 @@ namespace spz {
 	    float _showImage_requestTime;
 
 	    public void ShowImage(Texture tex){
+	        if (_rawImg == null || _canvGroup == null || _aspectFitter == null) return;
 	        _showImage_requestTime = Time.time;
 	        _canvGroup.gameObject.SetActive(true);
 	        tex = tex ?? Texture2D.linearGrayTexture;
 	        _rawImg.texture = tex;
 	        _rawImg.color = Color.white;
-	        _aspectFitter.aspectRatio = tex.width/(float)tex.height;
+	        int h = Mathf.Max(1, tex.height);
+	        _aspectFitter.aspectRatio = tex.width / (float)h;
 	    }
 
 	    public void LateUpdate(){
+	        if (_canvGroup == null) return;
 	        float fadeDir =  _showImage_requestTime == Time.time? _FadeSpeed : -_FadeSpeed;
         
 	        if(fadeDir > 0){ _canvGroup.gameObject.SetActive(true); }
@@ -44,7 +47,12 @@ namespace spz {
 	        if(instance != null){ DestroyImmediate(this); return; }
 	        instance = this;
 
-	        _canvGroup.alpha = 0; //begin hidden.
+	        if (_canvGroup != null)
+		        _canvGroup.alpha = 0; //begin hidden.
+	    }
+
+	    void OnDestroy(){
+	        if (instance == this) instance = null;
 	    }
 	}
 }//end namespace
