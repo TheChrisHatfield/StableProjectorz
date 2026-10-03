@@ -768,7 +768,7 @@ namespace spz {
 
 		static void ShowFeedback(string msg) {
 			if (Viewport_StatusText.instance != null)
-				Viewport_StatusText.instance.ShowStatusText(msg, false, 1.4f, false);
+				Viewport_StatusText.instance?.ShowStatusText(msg, false, 1.4f, false);
 			else
 				Debug.Log("[Paint Tab] " + msg);
 		}
