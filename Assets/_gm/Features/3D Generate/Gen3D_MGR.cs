@@ -230,7 +230,7 @@ namespace spz {
 	        Debug.Log($"3d progress {val}");
 	        #endif
 	        if (Viewport_StatusText.instance != null)
-	            Viewport_StatusText.instance.ReportProgress(val);
+	            Viewport_StatusText.instance?.ReportProgress(val);
 	    }
 
 
