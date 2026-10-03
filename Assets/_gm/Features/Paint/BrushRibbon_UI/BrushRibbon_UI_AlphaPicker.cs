@@ -262,7 +262,7 @@ namespace spz {
 			{
 				RebuildGrid();
 				if (Viewport_StatusText.instance != null)
-					Viewport_StatusText.instance.ShowStatusText(
+					Viewport_StatusText.instance?.ShowStatusText(
 						deleteFilePermanently ? "Brush file deleted and removed from presets." : "Brush removed from presets.",
 						false, 2f, false);
 			}
