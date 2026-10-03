@@ -353,7 +353,7 @@ namespace spz {
 	        if(allowUdims  &&  numUdims > 1  &&  textures_withoutOwner.Count==1){
 	            string msg = $"Your model has {numUdims} UDIMs. You should import {numUdims} images together, one per udim sector."
 	                        +$"\nFilenames need to have suffix  _1001  _1002  and so on.";
-	            Viewport_StatusText.instance.ShowStatusText(msg, textIsETA_number:false, 12, false);
+	            Viewport_StatusText.instance?.ShowStatusText(msg, textIsETA_number:false, 12, false);
 	        }
 	    }
 
