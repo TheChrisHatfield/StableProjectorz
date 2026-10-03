@@ -386,6 +386,8 @@ namespace spz {
 	        }
 	        float bgWidth = Mathf.Max(2f, (maxX - minX));
 	        float bgHeight = Mathf.Max(2f, (maxY - minY));
+	        if (Screen.width < 1 || Screen.height < 1)
+	            return new Vector4(0, 0, 1, 1);
 
 	        // Convert to [0..1] in screen space
 	        float offsetX = minX / Screen.width;
