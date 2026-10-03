@@ -152,7 +152,8 @@ namespace spz {
 
 	             using (UnityWebRequest request = UnityWebRequest.Get(progressUrl)){
 	                yield return request.SendWebRequest();
-	                _onProgress?.Invoke(request);
+	                try { _onProgress?.Invoke(request); }
+	                catch (System.Exception ex) { UnityEngine.Debug.LogException(ex); }
 	                if(request.result == UnityWebRequest.Result.ConnectionError){ yield break; }
 	                if(request.result == UnityWebRequest.Result.ProtocolError){ yield break;  }
 	             }

@@ -497,8 +497,8 @@ namespace spz {
 	        Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 
 	        if (request.result == UnityWebRequest.Result.ConnectionError || request.result == UnityWebRequest.Result.ProtocolError){
-	            Viewport_StatusText.instance.ReportProgress(0);
-	            Viewport_StatusText.instance.ShowStatusText("Error fetching progress: "+request.error,  false,  5,  progressVisibility:false );
+	            Viewport_StatusText.instance?.ReportProgress(0);
+	            Viewport_StatusText.instance?.ShowStatusText("Error fetching progress: "+request.error,  false,  5,  progressVisibility:false );
 	            return;
 	        }
 	        // Deserialize the JSON response to the ProgressResponse class
@@ -515,7 +515,7 @@ namespace spz {
 
 
 	        float progressTotal = Mathf.Clamp01(progressResponse.progress);
-	        Viewport_StatusText.instance.ReportProgress( progressTotal );
+	        Viewport_StatusText.instance?.ReportProgress( progressTotal );
 
 	        int percent = Mathf.RoundToInt(progressTotal * 100f);
 	        int stepNow = progressResponse.state != null ? progressResponse.state.sampling_step : 0;
@@ -527,7 +527,7 @@ namespace spz {
 	            : $"Generating... {percent}%  ETA: {etaSec}s";
 
 	        bool isTextETA = false;
-	        Viewport_StatusText.instance.ShowStatusText(progressMsg, isTextETA, textVisibleDur:999999, progressVisibility:true );
+	        Viewport_StatusText.instance?.ShowStatusText(progressMsg, isTextETA, textVisibleDur:999999, progressVisibility:true );
 
 	        // Current preview frame can be empty for some backends at parts of generation.
 	        // Keep ETA/progress UI updates above, and only gate preview texture updates here.
