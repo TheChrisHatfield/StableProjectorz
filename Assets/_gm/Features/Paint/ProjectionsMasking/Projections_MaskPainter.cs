@@ -24,7 +24,7 @@ namespace spz {
 
 
 	    void OnMaskInvert_button(){
-	        if(MainViewport_UI.instance.showing != MainViewport_UI.Showing.UsualView){ return; }
+	        if (MainViewport_UI.instance == null || MainViewport_UI.instance.showing != MainViewport_UI.Showing.UsualView){ return; }
 	        // Match SD ribbon: invert applies to projection-gen UV masks only (Paint tab also fires this event).
 	        if (WorkflowRibbon_UI.instance == null
 	            || WorkflowRibbon_UI.instance.currentMode() != WorkflowRibbon_CurrMode.ProjectionsMasking) {
@@ -74,7 +74,7 @@ namespace spz {
 
 
 	    protected override void OnBucketFill_button(){
-	        if(MainViewport_UI.instance.showing != MainViewport_UI.Showing.UsualView){ return; }
+	        if (MainViewport_UI.instance == null || MainViewport_UI.instance.showing != MainViewport_UI.Showing.UsualView){ return; }
         
 	        GenData2D genData = getGenData_currentIcon();
 	        if(genData==null){ return; }
@@ -310,7 +310,7 @@ namespace spz {
 	        BrushRibbon_UI_DeleteButton.onClicked += OnDelete_button;
 
 	        if (Pen.current != null  &&  Pen.current.deviceId != Pen.InvalidDeviceId){
-	            Viewport_StatusText.instance.ShowStatusText($"Drawing Tablet '{Pen.current.displayName}' detected, "
+	            Viewport_StatusText.instance?.ShowStatusText($"Drawing Tablet '{Pen.current.displayName}' detected, "
 	                                                        +$"will use pressure when brushing.", false, 5, progressVisibility:false );
 	        }
 
