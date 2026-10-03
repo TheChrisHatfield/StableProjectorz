@@ -24,6 +24,7 @@ namespace spz {
 	            UiCanvasGroupModeStrip.Tick(_canvGrp, show: false, _fadeSpeed);
 	            return;
 	        }
+	        if (DimensionMode_MGR.instance == null) return;
 	        DimensionMode currMode = DimensionMode_MGR.instance._dimensionMode;
 	        bool show = currMode == DimensionMode.dim_gen_3d;
 	        if (show)
