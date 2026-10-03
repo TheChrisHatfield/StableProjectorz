@@ -61,6 +61,8 @@ namespace spz {
 	    //skipSamples_R_differenceOf For example 0.05  If we are bluring depth,
 	    //we might want to ignore sample if its much darker than the main texel (far along z):
 	    public void Blur_texture( BlurTextureArg a ){
+	        if (a == null || a.blurThis_then_outputHere == null) return;
+	        if (a.blurThis_then_outputHere.width < 1 || a.blurThis_then_outputHere.height < 1) return;
 	        CheckAsserts(a);
 
 	        bool madeMyOwnHelper = CreateHelperMaybe(a);
