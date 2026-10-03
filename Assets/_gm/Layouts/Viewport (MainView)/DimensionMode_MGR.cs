@@ -436,7 +436,7 @@ namespace spz {
 	            msg = "Inspect Texture Coords Mode"; //don't explain. Self evident and avoids distraction.
 	        }
 	        if (string.IsNullOrEmpty(msg) == false && Viewport_StatusText.instance != null){
-	            Viewport_StatusText.instance.ShowStatusText(msg, false, 3, false);
+	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 3, false);
 	        }
 	        if (_mainChoice_anim != null)
 	            _mainChoice_anim.Play();
