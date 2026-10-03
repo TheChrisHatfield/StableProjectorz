@@ -109,6 +109,8 @@ namespace spz {
 
 
 	    IEnumerator dilate_crtn( DilationArg a ){
+	        if (a == null || a.this_and_intoHere == null) yield break;
+	        if (a.this_and_intoHere.width < 1 || a.this_and_intoHere.height < 1) yield break;
 	        CheckAsserts(a);
 
 	        Vector4 tex_invSize;
