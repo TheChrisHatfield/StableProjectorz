@@ -348,7 +348,7 @@ namespace spz {
 	                }
 	                catch(Exception e){
 	                    Debug.LogException(e);
-	                    Viewport_StatusText.instance.ShowStatusText("Failed to export some Art images", false, 4, false);
+	                    Viewport_StatusText.instance?.ShowStatusText("Failed to export some Art images", false, 4, false);
 	                }
 	                finally { 
 	                    //cleanup
