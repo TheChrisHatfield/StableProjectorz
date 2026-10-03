@@ -126,12 +126,16 @@ namespace spz {
 	    }
 
     
-	    void OnCopySeedButton()
-	        => SD_InputPanel_UI.instance.PasteSeedValue( _genData.seed() );
+	    void OnCopySeedButton() {
+		    if (_genData == null || SD_InputPanel_UI.instance == null) return;
+		    SD_InputPanel_UI.instance.PasteSeedValue(_genData.seed());
+	    }
 
 
-	    void OnCloneButton()
-	        => Act_OnSomeIconCloneSelf?.Invoke(this, _genData.kind);
+	    void OnCloneButton() {
+		    if (_genData == null) return;
+		    Act_OnSomeIconCloneSelf?.Invoke(this, _genData.kind);
+	    }
 
 	    void OnMoveToLayerButton(){
 	        if (PaintLayerStack_MGR.instance == null){
@@ -167,11 +171,13 @@ namespace spz {
 
 	    void OnUpscaleButtons_Hovered(){
 	        if(_genData == null){ return; }
-	        Texture tex = texture0().tex_by_preference();//either textureArray-render-texture, 2d-RenderTexture or a Texture2D.
+	        Texture tex = texture0().tex_by_preference();
+	        if (tex == null || ImagePreview_in_Viewport_MGR.instance == null) return;
 	        ImagePreview_in_Viewport_MGR.instance.ShowImage( tex );
 	    }
 
 	    void OnDelight_ShadowR_Button(){
+	        if (_genData == null || Delight_MGR.instance == null) return;
 	        Delight_MGR.instance.ReduceShadows_ShadowR( _genData );
 	    }
 
