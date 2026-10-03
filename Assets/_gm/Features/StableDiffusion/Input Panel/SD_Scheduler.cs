@@ -22,8 +22,13 @@ namespace spz {
 	public class SchedulersList{
 	    public Scheduler[] schedulers;
 	    public static SchedulersList CreateFromJSON(string jsonString){
-	        var settings = new JsonSerializerSettings{ TypeNameHandling = TypeNameHandling.Auto, };
-	        return JsonConvert.DeserializeObject<SchedulersList>("{\"schedulers\":" + jsonString + "}", settings);
+	        if (string.IsNullOrWhiteSpace(jsonString)) return null;
+	        try {
+	            var settings = new JsonSerializerSettings{ TypeNameHandling = TypeNameHandling.Auto, };
+	            return JsonConvert.DeserializeObject<SchedulersList>("{\"schedulers\":" + jsonString + "}", settings);
+	        } catch {
+	            return null;
+	        }
 	    }
 	}
 
@@ -170,7 +175,10 @@ namespace spz {
 	                yield break;
 	            }
 
-	            _listOfSchedulers = SchedulersList.CreateFromJSON(request.downloadHandler.text);
+	            string body = request.downloadHandler != null ? request.downloadHandler.text : null;
+	            var parsed = SchedulersList.CreateFromJSON(body);
+	            if (parsed == null || parsed.schedulers == null) yield break;
+	            _listOfSchedulers = parsed;
 	            Populate_DropdownSchedulers();
 	        } finally {
 	            request.Dispose();

@@ -27,9 +27,13 @@ namespace spz {
 	public class SDModelsList{
 	    public SDModelItem[] models;
 	    public static SDModelsList CreateFromJSON(string jsonString){
-	        // Use class-type information, to support inheritance of objects:
-	        var settings = new JsonSerializerSettings{ TypeNameHandling = TypeNameHandling.Auto, };
-	        return JsonConvert.DeserializeObject<SDModelsList>("{\"models\":" + jsonString + "}", settings);
+	        if (string.IsNullOrWhiteSpace(jsonString)) return null;
+	        try {
+	            var settings = new JsonSerializerSettings{ TypeNameHandling = TypeNameHandling.Auto, };
+	            return JsonConvert.DeserializeObject<SDModelsList>("{\"models\":" + jsonString + "}", settings);
+	        } catch {
+	            return null;
+	        }
 	    }
 	}
 
@@ -361,9 +365,12 @@ namespace spz {
 	                bool isBad = request.result == UnityWebRequest.Result.ConnectionError;
 	                    isBad |= request.result == UnityWebRequest.Result.ProtocolError;
 	                if (!isBad){
-	                    SDModelsList listOfModels = SDModelsList.CreateFromJSON(request.downloadHandler.text);
-	                    Act_ListOfModelsReceived?.Invoke(listOfModels);
-	                    Populate_Dropdown(listOfModels);
+	                    string body = request.downloadHandler != null ? request.downloadHandler.text : null;
+	                    SDModelsList listOfModels = SDModelsList.CreateFromJSON(body);
+	                    if (listOfModels != null) {
+	                        Act_ListOfModelsReceived?.Invoke(listOfModels);
+	                        Populate_Dropdown(listOfModels);
+	                    }
 	                }
 	            } finally {
 	                request.Dispose();

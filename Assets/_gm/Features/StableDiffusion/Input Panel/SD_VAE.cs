@@ -23,9 +23,13 @@ namespace spz {
 	public class SD_VAEList{
 	    public SD_VaeItem[] vae_models;
 	    public static SD_VAEList CreateFromJSON(string jsonString){
-	        // Use class-type information, to support inheritance of objects:
-	        var settings = new JsonSerializerSettings{ TypeNameHandling = TypeNameHandling.Auto, };
-	        return JsonConvert.DeserializeObject<SD_VAEList>("{\"vae_models\":" + jsonString + "}", settings);
+	        if (string.IsNullOrWhiteSpace(jsonString)) return null;
+	        try {
+	            var settings = new JsonSerializerSettings{ TypeNameHandling = TypeNameHandling.Auto, };
+	            return JsonConvert.DeserializeObject<SD_VAEList>("{\"vae_models\":" + jsonString + "}", settings);
+	        } catch {
+	            return null;
+	        }
 	    }
 	}
 
@@ -261,8 +265,10 @@ namespace spz {
 	                    isBad |= request.result == UnityWebRequest.Result.ProtocolError;
 	                }
 	                if (!isBad){
-	                    SD_VAEList list_of_VAE = SD_VAEList.CreateFromJSON(request.downloadHandler.text);
-	                    Populate_Dropdown(list_of_VAE);
+	                    string body = request.downloadHandler != null ? request.downloadHandler.text : null;
+	                    SD_VAEList list_of_VAE = SD_VAEList.CreateFromJSON(body);
+	                    if (list_of_VAE != null)
+	                        Populate_Dropdown(list_of_VAE);
 	                }
 	            } finally {
 	                request.Dispose();

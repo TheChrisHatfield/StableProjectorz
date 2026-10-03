@@ -25,9 +25,13 @@ namespace spz {
 	    public SDUpscalerItem[] upscalers;
 	    public static SDUpscalerList CreateFromJSON(string jsonString)
 	    {
-	        // Use class-type information, to support inheritance of objects:
-	        var settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto, };
-	        return JsonConvert.DeserializeObject<SDUpscalerList>("{\"upscalers\":" + jsonString + "}", settings);
+	        if (string.IsNullOrWhiteSpace(jsonString)) return null;
+	        try {
+	            var settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto, };
+	            return JsonConvert.DeserializeObject<SDUpscalerList>("{\"upscalers\":" + jsonString + "}", settings);
+	        } catch {
+	            return null;
+	        }
 	    }
 	}
 
@@ -184,8 +188,10 @@ namespace spz {
 	                else
 	                {
 	                    _upscalersListObtained = true;
-	                    SDUpscalerList listOfUpscalers = SDUpscalerList.CreateFromJSON(request.downloadHandler.text);
-	                    Populate_List_And_InformUI(listOfUpscalers);
+	                    string body = request.downloadHandler != null ? request.downloadHandler.text : null;
+	                    SDUpscalerList listOfUpscalers = SDUpscalerList.CreateFromJSON(body);
+	                    if (listOfUpscalers != null && listOfUpscalers.upscalers != null)
+	                        Populate_List_And_InformUI(listOfUpscalers);
 	                }
 	            } finally {
 	                request.Dispose();

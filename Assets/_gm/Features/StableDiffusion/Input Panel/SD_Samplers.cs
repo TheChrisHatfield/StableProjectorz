@@ -33,9 +33,13 @@ namespace spz {
 	public class SamplersList{
 	    public Sampler[] samplers;
 	    public static SamplersList CreateFromJSON(string jsonString){
-	        // Use class-type information, to support inheritance of objects:
-	        var settings = new JsonSerializerSettings{ TypeNameHandling = TypeNameHandling.Auto, };
-	        return JsonConvert.DeserializeObject<SamplersList>("{\"samplers\":" + jsonString + "}", settings);
+	        if (string.IsNullOrWhiteSpace(jsonString)) return null;
+	        try {
+	            var settings = new JsonSerializerSettings{ TypeNameHandling = TypeNameHandling.Auto, };
+	            return JsonConvert.DeserializeObject<SamplersList>("{\"samplers\":" + jsonString + "}", settings);
+	        } catch {
+	            return null;
+	        }
 	    }
 	}
 
@@ -193,9 +197,10 @@ namespace spz {
 	                DEBUG_GetSamplers(2, request.error);
 	                yield break;
 	            }
-	            DEBUG_GetSamplers(3, request.downloadHandler.text + "\n\n");
-
-	            _listOfSamplers = SamplersList.CreateFromJSON(request.downloadHandler.text);
+	            string body = request.downloadHandler != null ? request.downloadHandler.text : null;
+	            var parsed = SamplersList.CreateFromJSON(body);
+	            if (parsed == null || parsed.samplers == null) yield break;
+	            _listOfSamplers = parsed;
 
 	            DEBUG_GetSamplers(4, _samplers_dropdown.options.Count.ToString());
 
