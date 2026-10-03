@@ -28,15 +28,15 @@ namespace spz {
 	    int _gridHint_numShown = 0;
 
 	    void Update(){
-	        _left_GuideLine.position  = _viewport_leftAnchor.position;
-	        _right_GuideLine.position = _viewport_rightAnchor.position;
-	        _top_GuideLine.position   = _viewport_topAnchor.position;
-	        _bottom_GuideLine.position = _viewport_botAnchor.position;
-
 	        if (_left_GuideLine == null || _right_GuideLine == null || _top_GuideLine == null || _bottom_GuideLine == null
 	            || _2x2_gridParent == null || _viewport_leftAnchor == null || _viewport_rightAnchor == null
 	            || _viewport_topAnchor == null || _viewport_botAnchor == null)
 		        return;
+
+	        _left_GuideLine.position  = _viewport_leftAnchor.position;
+	        _right_GuideLine.position = _viewport_rightAnchor.position;
+	        _top_GuideLine.position   = _viewport_topAnchor.position;
+	        _bottom_GuideLine.position = _viewport_botAnchor.position;
 
 	        var multiView = MultiView_Ribbon_UI.instance;
 	        bool isShowGrid = multiView != null && multiView._isShowGrid;

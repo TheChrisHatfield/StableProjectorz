@@ -35,7 +35,8 @@ namespace spz {
 	    void Awake(){
 	        if(instance != null){  DestroyImmediate(this); return; }
 	        instance = this;
-	        EarlyUpdate_callbacks_MGR.instance.onEarlyUpdate3 += EarlyUpdate;
+	        if (EarlyUpdate_callbacks_MGR.instance != null)
+		        EarlyUpdate_callbacks_MGR.instance.onEarlyUpdate3 += EarlyUpdate;
 	    }
 
 	    private void OnDestroy(){

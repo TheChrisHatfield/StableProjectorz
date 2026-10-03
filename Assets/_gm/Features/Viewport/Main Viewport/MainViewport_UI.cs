@@ -44,6 +44,12 @@ namespace spz {
 	    public Vector2 cursorInnerViewportPos01 { get; private set; }//fitted inside main viewport & is usually smaller.
 
 	    /// <summary>Maps a point in inner-viewport 01 (where the view RT is drawn) to normalized coords in <see cref="mainViewportRect"/> for UI anchors.</summary>
+	    static Vector2 SafePointToNormalized(Rect rect, Vector2 localPoint) {
+		    if (Mathf.Abs(rect.width) < 1e-4f || Mathf.Abs(rect.height) < 1e-4f)
+			    return new Vector2(0.5f, 0.5f);
+		    return Rect.PointToNormalized(rect, localPoint);
+	    }
+
 	    public Vector2 InnerViewport01ToMainViewport01 (Vector2 inner01){
 	        if (innerViewportRect == null || _viewportRect == null) return inner01;
 	        Vector2 pInInnerLocal = Rect.NormalizedToPoint(innerViewportRect.rect, inner01);
@@ -160,12 +166,12 @@ namespace spz {
         
 	            if (_viewportRect == null) return;
 	            RectTransformUtility.ScreenPointToLocalPointInRectangle(_viewportRect, cursorScreenPixelPos, null, out Vector2 localPoint);
-	            cursorMainViewportPos01 = Rect.PointToNormalized(_viewportRect.rect, localPoint);
+	            cursorMainViewportPos01 = SafePointToNormalized(_viewportRect.rect, localPoint);
 
 	            var inner = innerViewportRect;
 	            if (inner == null) return;
 	            RectTransformUtility.ScreenPointToLocalPointInRectangle(inner, cursorScreenPixelPos, null, out localPoint);
-	            cursorInnerViewportPos01 = Rect.PointToNormalized(inner.rect, localPoint);
+	            cursorInnerViewportPos01 = SafePointToNormalized(inner.rect, localPoint);
 	        }
 	    }
 
@@ -305,9 +311,10 @@ namespace spz {
 	    }
 
 	    void Start(){
-	        EarlyUpdate_callbacks_MGR.instance.onEarlyUpdate3 += OnEarlyUpdate;
-	        OnSettings_ViewportInCenter( Settings_MGR.instance.get_viewport_in_center() );
-	        OnSettings_VerticalRibbonsSwapped( Settings_MGR.instance.get_viewport_isSwapVerticalRibbons() );
+	        if (EarlyUpdate_callbacks_MGR.instance != null)
+		        EarlyUpdate_callbacks_MGR.instance.onEarlyUpdate3 += OnEarlyUpdate;
+	        if (Settings_MGR.instance != null)
+		        ReapplyInnerRibbonLayoutFromSettings();
 	    }
 
 	    void OnDestroy(){

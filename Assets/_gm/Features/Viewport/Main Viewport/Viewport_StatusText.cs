@@ -323,12 +323,14 @@ namespace spz {
 
 	    void OnWelcomeNoviceButton(){
 	        _helpTipsPanel.SetActive(false);
-	        WelcomeScreenNovices_MGR.instance.Show();
+	        if (WelcomeScreenNovices_MGR.instance != null)
+		        WelcomeScreenNovices_MGR.instance.Show();
 	    }
 
 	    void OnCheckUpdatesButton(){
 	        _helpTipsPanel.SetActive(false);
-	        CheckForUpdates_MGR.instance.ShowPanel( recheckForUpdates:true );
+	        if (CheckForUpdates_MGR.instance != null)
+		        CheckForUpdates_MGR.instance.ShowPanel( recheckForUpdates:true );
 	    }
 
 	    void OnOpen3DGenCatalogueButton(){

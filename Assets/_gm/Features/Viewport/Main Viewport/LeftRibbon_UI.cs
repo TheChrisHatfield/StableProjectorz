@@ -84,11 +84,14 @@ namespace spz {
 	    int _numWarningsSoFar = 1;
 	    float _nextWarnTime = -9999;
 	    void OnDepthStepSlider(float val){
-	        //produce performance warning but only for high resolutions:
-	        if(SD_InputPanel_UI.instance.widthHeight().x <= 1024){ return; }
-	        if(SD_InputPanel_UI.instance.widthHeight().y <= 1024){ return; }
+	        var input = SD_InputPanel_UI.instance;
+	        if (input == null){ return; }
+	        Vector2 wh = input.widthHeight();
+	        if(wh.x <= 1024){ return; }
+	        if(wh.y <= 1024){ return; }
 	        if (Time.time < _nextWarnTime){ return; }
-	        Viewport_StatusText.instance.ShowStatusText("Keeping blur as 0 might save performance.", false, 5, false);
+	        if (Viewport_StatusText.instance != null)
+		        Viewport_StatusText.instance.ShowStatusText("Keeping blur as 0 might save performance.", false, 5, false);
 	        _nextWarnTime = Time.time + 20*_numWarningsSoFar;
 	        _numWarningsSoFar++;
 	    }

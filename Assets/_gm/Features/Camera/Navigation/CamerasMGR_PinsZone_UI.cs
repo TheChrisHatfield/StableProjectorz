@@ -136,6 +136,7 @@ namespace spz {
 
 	    int FindNearestAmongCameraIndices_ByPerspectiveCenters(List<int> indices) {
 		    if (indices == null || indices.Count == 0 || MainViewport_UI.instance == null) { return -1; }
+		    if (UserCameras_MGR.instance == null) { return -1; }
 		    if (indices.Count == 1) { return indices[0]; }
 		    Vector2 cursor01 = MainViewport_UI.instance.cursorInnerViewportPos01;
 		    int best = -1;
@@ -254,6 +255,7 @@ namespace spz {
 
 
 	    public void OnOrderPinsButton(){
+	        if (UserCameras_MGR.instance == null || _pinsDefaults == null) { return; }
 	        ClearAllPinMeshLocks();
 	        List<CameraPovInfo> povInfos =  UserCameras_MGR.instance.get_viewCams_PovInfos();
 	        _pinsDefaults.OnOrderPinsButton(povInfos);
@@ -353,6 +355,9 @@ namespace spz {
 	        ResizeSelf_to_InnerViewport();
 	        if (UserCameras_MGR.OrbitCaptureHidesExtraViews) {
 		        SetOrbitPinsHidden(true);
+		        // Drop an in-flight pin so MMB pan is not stuck behind IsDraggingViewPin.
+		        if (_draggedPin != null)
+			        OnPinDropped(isLeftMouseButton: false);
 		        return;
 	        }
 	        UpdatePins_to_Locations();
@@ -691,13 +696,15 @@ namespace spz {
 	    void OnWillFocus(CameraFocus whoFocused, Vector3 boundsCenter){
 	        var vpFocus = MainViewport_UI.instance;
 	        if (vpFocus == null || vpFocus.innerViewportRect == null || UserCameras_MGR.instance == null){ return; }
+	        if (_cameraPins == null) { return; }
 	        for(int i=0; i<_cameraPins.Count; ++i){
+	            if (_cameraPins[i] == null) { continue; }
 
 	            Vector2 pinScreenPos = _cameraPins[i].transform.position;
 	            var vp = vpFocus;
 	            Vector2 localPoint;
 	            RectTransformUtility.ScreenPointToLocalPointInRectangle(vp.innerViewportRect, pinScreenPos, null, out localPoint);
-	            Vector2 cursorPos01 = Rect.PointToNormalized(vp.innerViewportRect.rect, localPoint);
+	            Vector2 cursorPos01 = NormalizedPositionInRect_unclamped(vp.innerViewportRect.rect, localPoint);
 
 	            UserCameras_MGR.instance.Set_ProjMatrixCenter_ofCamera(i, cursorPos01);
 	            _cameraPins[i].transform.position = pinScreenPos;

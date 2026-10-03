@@ -7,7 +7,7 @@ namespace spz {
 	public class RightColumn_UI : MonoBehaviour
 	{
 		void Update(){
-			// ensure our recttransform has the same placement as defined by the ui-skeleton:
+			if (Global_Skeleton_UI.instance == null) return;
 			Global_Skeleton_UI.instance.Place_onto_RightColumn(transform as RectTransform);
 		}
 	}
