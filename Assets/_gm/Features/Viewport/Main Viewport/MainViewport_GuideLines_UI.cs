@@ -57,7 +57,7 @@ namespace spz {
 	            string msg = "Grid is only for a general help, not strict viewports.  Remember to zoom on objects," +
 	                         "\nto use projections optimally.  Always try to avoid any empty areas.";
 	            if (Viewport_StatusText.instance != null)
-		            Viewport_StatusText.instance.ShowStatusText(msg, false, 5, false);
+		            Viewport_StatusText.instance?.ShowStatusText(msg, false, 5, false);
 	        }
 	        _wasShowingGrid = isShowGrid;
 	    }
