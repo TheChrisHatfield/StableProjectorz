@@ -399,8 +399,11 @@ namespace spz {
 					// Socket clients defer until Assimp/UDIM finishes (CoRespondWhenImportIdle);
 					// HTTP must match, or Blender's Export→SPZ reports success mid-load / after async failure.
 					var mh = ModelsHandler_3D.instance;
+					if (mh == null) {
+						return new JObject { ["success"] = false, ["error"] = "ModelsHandler_3D not ready" };
+					}
 					float elapsed = 0f;
-					while (mh != null && mh._isImportingModel && elapsed < 1200f) {
+					while (mh._isImportingModel && elapsed < 1200f) {
 						Thread.Sleep(50);
 						elapsed += 0.05f;
 						mh = ModelsHandler_3D.instance;
