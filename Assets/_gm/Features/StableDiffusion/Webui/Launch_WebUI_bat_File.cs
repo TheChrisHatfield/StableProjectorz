@@ -296,7 +296,7 @@ namespace spz {
 	                        "Black box setting saved — restart WebUI after generation to apply.", false, 5f, false);
 	            } else if (since < ExternalWindowsRelaunchCooldownoldownSec) {
 	                if (Viewport_StatusText.instance != null)
-	                    Viewport_StatusText.instance.ShowStatusText(
+	                    Viewport_StatusText.instance?.ShowStatusText(
 	                        "Black box setting saved — wait a moment before WebUI restart applies.", false, 3f, false);
 	            } else if (instance != null) {
 	                _lastExternalWindowsRelaunchUnscaledTime = Time.unscaledTime;
