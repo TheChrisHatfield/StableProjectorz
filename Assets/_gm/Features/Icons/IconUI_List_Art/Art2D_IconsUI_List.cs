@@ -344,7 +344,7 @@ namespace spz {
 	                        string tex_path = Path.Combine(folderPath, $"tex_{i}.png");
 	                        TextureTools_SPZ.EncodeAndSaveTexture(textures[i], tex_path);
 	                    }
-	                    Viewport_StatusText.instance.ShowStatusText("Exported all Art images", false, 4, false);
+	                    Viewport_StatusText.instance?.ShowStatusText("Exported all Art images", false, 4, false);
 	                }
 	                catch(Exception e){
 	                    Debug.LogException(e);
