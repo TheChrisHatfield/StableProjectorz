@@ -122,7 +122,7 @@ namespace spz {
 	            try { Application.OpenURL(modelsDir); } catch { /* folder open best-effort */ }
 	        }
 	        if (Viewport_StatusText.instance != null)
-	            Viewport_StatusText.instance.ShowStatusText(status, false, 8f, false);
+	            Viewport_StatusText.instance?.ShowStatusText(status, false, 8f, false);
 	    }
 
 	    // Reopens the shared gate and hands every unit back its chrome after a download that never began.
