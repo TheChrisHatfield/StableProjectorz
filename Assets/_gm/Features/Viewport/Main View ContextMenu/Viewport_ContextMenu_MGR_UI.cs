@@ -41,12 +41,16 @@ namespace spz {
         
 	        if(affectThisIcon != null){ return; }//already decided.
 
-	        bool isArtPanel  =  CommandRibbon_UI.instance._currentPanel == Panel.Art;
-	             isArtPanel |=  CommandRibbon_UI.instance._currentPanel == Panel.ArtBG;
+	        var ribbon = CommandRibbon_UI.instance;
+	        if (ribbon == null) return;
+	        bool isArtPanel  =  ribbon._currentPanel == Panel.Art;
+	             isArtPanel |=  ribbon._currentPanel == Panel.ArtBG;
         
 	        if(!isArtPanel){ return; }//no suitable panel active.
 
-	        affectThisIcon = Art2D_IconsUI_List.instance._mainSelectedIcon;
+	        var artList = Art2D_IconsUI_List.instance;
+	        if (artList == null) return;
+	        affectThisIcon = artList._mainSelectedIcon;
 	        if(affectThisIcon == null){ return; }//no icon in the panel yet.
 
 	        //decide which context menu to show

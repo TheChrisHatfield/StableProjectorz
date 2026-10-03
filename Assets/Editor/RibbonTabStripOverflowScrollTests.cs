@@ -78,6 +78,23 @@ public sealed class RibbonTabStripOverflowScrollTests {
 			var bar = scroll.viewport.Find("RibbonTabStripScrollbar");
 			Assert.That(bar, Is.Not.Null);
 			Assert.That(bar.gameObject.activeSelf, Is.True);
+			var barRt = bar.GetComponent<RectTransform>();
+			Assert.That(barRt.sizeDelta.y, Is.GreaterThanOrEqualTo(12f),
+				"overflow thumb must be thick enough to grab");
+			Assert.That(barRt.pivot.y, Is.EqualTo(1f).Within(0.001f),
+				"track must hang under the tab row so it does not steal tab clicks");
+			var trackImg = bar.GetComponent<Image>();
+			Assert.That(trackImg.maskable, Is.False, "RectMask2D must not clip the seam track");
+			Assert.That(trackImg.raycastTarget, Is.True, "the seam track is the drag target");
+			Assert.That(bar.GetComponent<RibbonTabStripOverflowGrip>(), Is.Not.Null);
+			var sliding = bar.Find("Sliding Area") as RectTransform;
+			Assert.That(sliding, Is.Not.Null);
+			Assert.That(sliding.offsetMin.y, Is.GreaterThan(0.5f),
+				"handle pad is the thicker border around the thumb");
+			var handleImg = sliding.Find("Handle")?.GetComponent<Image>();
+			Assert.That(handleImg, Is.Not.Null);
+			Assert.That(handleImg.raycastPadding.x, Is.GreaterThanOrEqualTo(16f),
+				"crowded strips keep a wide handle hit without changing Scrollbar.size");
 			Assert.That(strip.parent, Is.SameAs(scroll.viewport.transform));
 			Assert.That(scroll.viewport.parent, Is.SameAs(board.transform),
 				"addon shells must stay on the panel, not inside the tab scroller");
@@ -130,5 +147,12 @@ public sealed class RibbonTabStripOverflowScrollTests {
 			if (board != null)
 				Object.DestroyImmediate(board.transform.root.gameObject);
 		}
+	}
+
+	[Test]
+	public void CrowdedStrip_ExpandsHandleHitWithoutChangingSizeMath() {
+		var pad = CommandRibbon_UI.RibbonTabStripScrollbarHandleRaycastPadding();
+		Assert.That(pad.x, Is.EqualTo(CommandRibbon_UI.kRibbonTabStripScrollbarHandleRaycastPadX));
+		Assert.That(pad.y, Is.EqualTo(CommandRibbon_UI.kRibbonTabStripScrollbarHandleRaycastPadY));
 	}
 }

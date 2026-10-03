@@ -50,7 +50,8 @@ public sealed class RibbonTabCycleShortcutContractTests {
 		string ribbon = Read("Assets", "_gm", "Layouts", "RightPanel", "CommandRibbon_UI.cs");
 		Assert.That(ribbon, Does.Contain("KeyCode.Tab"));
 		Assert.That(ribbon, Does.Contain("TryCycleActiveTab"));
-		Assert.That(ribbon, Does.Contain("RevealRibbonTabInStripScroll"));
+		Assert.That(ribbon, Does.Contain("RevealRibbonTabInStripScroll(_tabGroup.GetActiveTabOrNull())"));
+		Assert.That(ribbon, Does.Contain("TrySwitchRibbonTabByTitle"));
 		Assert.That(ribbon, Does.Contain("EnsureRibbonTabStripWheelCatcher"));
 		Assert.That(ribbon, Does.Contain("isSomeInputFieldActive"));
 		string tabs = Read("Assets", "_gm", "_Core", "UI (reusable)", "Widgets and Gadgets", "Tabs", "TabsGroup_UI.cs");

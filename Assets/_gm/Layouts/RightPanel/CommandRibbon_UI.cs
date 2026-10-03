@@ -41,6 +41,15 @@ namespace spz {
 	    const float kRibbonStripTabMinWidthFloor = 48f;
 	    /// <summary>Runtime clip host so extra add-on tabs scroll inside the right-panel bar instead of drawing past it.</summary>
 	    const string kRibbonTabStripViewportName = "RibbonTabStripViewport";
+	    const string kRibbonTabStripScrollbarName = "RibbonTabStripScrollbar";
+	    /// <summary>Hit height for the overflow thumb (was 4px — too thin to grab on the panel seam).</summary>
+	    const float kRibbonTabStripScrollbarHitH = 14f;
+	    /// <summary>Inset so the thumb sits inside a thicker track border instead of filling the 1px seam.</summary>
+	    const float kRibbonTabStripScrollbarHandlePad = 2f;
+	    /// <summary>Extra handle hit padding (left/right) so a crowded strip stays grabbable without lying about Scrollbar.size.</summary>
+	    public const float kRibbonTabStripScrollbarHandleRaycastPadX = 24f;
+	    /// <summary>Extra handle hit padding (bottom/top) into the panel seam.</summary>
+	    public const float kRibbonTabStripScrollbarHandleRaycastPadY = 8f;
 	    /// <summary>Fixed layout width for the soft vertical bar before each add-on strip tab (uGUI layout units).</summary>
 	    const float kRibbonAddonDividerLayoutWidth = 6f;
 
@@ -152,7 +161,7 @@ namespace spz {
 			    return false;
 		    EnsureTabGroupResolved();
 		    if (_tabGroup == null) return false;
-		    return _tabGroup.TrySwitchTab(AddonRibbonIntegration.TabIdForAddon(addonId));
+		    return TrySwitchRibbonTabByTitle(AddonRibbonIntegration.TabIdForAddon(addonId));
 	    }
 
 	    /// <summary>Copy anchors/sizeDelta/position from a built-in ribbon panel so add-on shells occupy the same region below the tab strip.</summary>
@@ -361,43 +370,93 @@ namespace spz {
 
 	    static void EnsureRibbonTabStripScrollbar(RectTransform viewport, ScrollRect scroll) {
 		    if (viewport == null || scroll == null) return;
-		    Transform existing = viewport.Find("RibbonTabStripScrollbar");
-		    if (existing != null) return;
-		    var sbGo = new GameObject("RibbonTabStripScrollbar", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
-		    sbGo.transform.SetParent(viewport, false);
+		    Transform existing = viewport.Find(kRibbonTabStripScrollbarName);
+		    GameObject sbGo;
+		    if (existing != null) {
+			    sbGo = existing.gameObject;
+		    } else {
+			    sbGo = new GameObject(kRibbonTabStripScrollbarName, typeof(RectTransform), typeof(Image), typeof(Scrollbar));
+			    sbGo.transform.SetParent(viewport, false);
+			    sbGo.SetActive(false);
+		    }
+
 		    var sbRt = sbGo.GetComponent<RectTransform>();
+		    // Hang the whole track under the tab row so it thickens the panel seam without covering tab clicks.
 		    sbRt.anchorMin = new Vector2(0f, 0f);
 		    sbRt.anchorMax = new Vector2(1f, 0f);
-		    sbRt.pivot = new Vector2(0.5f, 0f);
-		    sbRt.sizeDelta = new Vector2(0f, 4f);
+		    sbRt.pivot = new Vector2(0.5f, 1f);
+		    sbRt.sizeDelta = new Vector2(0f, kRibbonTabStripScrollbarHitH);
 		    sbRt.anchoredPosition = Vector2.zero;
-		    var track = sbGo.GetComponent<Image>();
-		    track.sprite = UiRuntimeSprites.SolidRect;
-		    track.type = Image.Type.Simple;
-		    track.color = new Color(1f, 1f, 1f, 0.12f);
-		    track.raycastTarget = true;
+		    sbGo.transform.SetAsLastSibling();
 
-		    var handleGo = new GameObject("Handle", typeof(RectTransform), typeof(Image));
-		    handleGo.transform.SetParent(sbGo.transform, false);
+		    var track = sbGo.GetComponent<Image>();
+		    if (track.sprite == null)
+			    track.sprite = UiRuntimeSprites.SolidRect;
+		    track.type = Image.Type.Simple;
+		    track.color = new Color(1f, 1f, 1f, 0.22f);
+		    track.raycastTarget = true;
+		    track.maskable = false;
+
+		    Transform sliding = sbGo.transform.Find("Sliding Area");
+		    if (sliding == null) {
+			    var slidingGo = new GameObject("Sliding Area", typeof(RectTransform));
+			    slidingGo.transform.SetParent(sbGo.transform, false);
+			    sliding = slidingGo.transform;
+		    }
+		    var slidingRt = sliding.GetComponent<RectTransform>();
+		    slidingRt.anchorMin = Vector2.zero;
+		    slidingRt.anchorMax = Vector2.one;
+		    slidingRt.pivot = new Vector2(0.5f, 0.5f);
+		    float pad = kRibbonTabStripScrollbarHandlePad;
+		    slidingRt.offsetMin = new Vector2(pad, pad);
+		    slidingRt.offsetMax = new Vector2(-pad, -pad);
+
+		    Transform handleTf = sliding.Find("Handle");
+		    if (handleTf == null)
+			    handleTf = sbGo.transform.Find("Handle");
+		    GameObject handleGo;
+		    bool createdHandle = false;
+		    if (handleTf != null) {
+			    handleGo = handleTf.gameObject;
+			    if (handleTf.parent != sliding)
+				    handleGo.transform.SetParent(sliding, false);
+		    } else {
+			    handleGo = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+			    handleGo.transform.SetParent(sliding, false);
+			    createdHandle = true;
+		    }
 		    var handleRt = handleGo.GetComponent<RectTransform>();
-		    handleRt.anchorMin = Vector2.zero;
-		    handleRt.anchorMax = Vector2.one;
-		    handleRt.offsetMin = Vector2.zero;
-		    handleRt.offsetMax = Vector2.zero;
+		    // Scrollbar drives handle anchors from value/size — only seed them on first create.
+		    if (createdHandle) {
+			    handleRt.anchorMin = Vector2.zero;
+			    handleRt.anchorMax = Vector2.one;
+			    handleRt.offsetMin = Vector2.zero;
+			    handleRt.offsetMax = Vector2.zero;
+		    }
 		    var handle = handleGo.GetComponent<Image>();
-		    handle.sprite = UiRuntimeSprites.SolidRect;
+		    if (handle == null)
+			    handle = handleGo.AddComponent<Image>();
+		    if (handle.sprite == null)
+			    handle.sprite = UiRuntimeSprites.SolidRect;
 		    handle.type = Image.Type.Simple;
-		    handle.color = new Color(1f, 1f, 1f, 0.55f);
+		    handle.color = new Color(1f, 1f, 1f, 0.7f);
 		    handle.raycastTarget = true;
+		    handle.maskable = false;
+		    handle.raycastPadding = new Vector4(
+			    kRibbonTabStripScrollbarHandleRaycastPadX,
+			    kRibbonTabStripScrollbarHandleRaycastPadY,
+			    kRibbonTabStripScrollbarHandleRaycastPadX,
+			    kRibbonTabStripScrollbarHandleRaycastPadY);
 
 		    var sb = sbGo.GetComponent<Scrollbar>();
 		    sb.handleRect = handleRt;
 		    sb.targetGraphic = handle;
 		    sb.direction = Scrollbar.Direction.LeftToRight;
-		    scroll.horizontalScrollbar = sb;
+		    if (sbGo.GetComponent<RibbonTabStripOverflowGrip>() == null)
+			    sbGo.AddComponent<RibbonTabStripOverflowGrip>();
 		    scroll.horizontalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
-		    sbGo.SetActive(false);
-		    scroll.horizontalScrollbar = null;
+		    if (!sbGo.activeSelf)
+			    scroll.horizontalScrollbar = null;
 	    }
 
 	    /// <summary>Width that should retrigger a strip reflow: the visible bar, not the scrolling content.</summary>
@@ -411,11 +470,23 @@ namespace spz {
 
 	    static void SetRibbonTabStripScrollbarVisible(RectTransform viewport, ScrollRect scroll, bool visible) {
 		    if (viewport == null || scroll == null) return;
-		    var sb = viewport.Find("RibbonTabStripScrollbar")?.GetComponent<Scrollbar>();
+		    EnsureRibbonTabStripScrollbar(viewport, scroll);
+		    var sb = viewport.Find(kRibbonTabStripScrollbarName)?.GetComponent<Scrollbar>();
 		    if (sb == null) return;
 		    if (sb.gameObject.activeSelf != visible)
 			    sb.gameObject.SetActive(visible);
+		    if (visible)
+			    sb.transform.SetAsLastSibling();
 		    scroll.horizontalScrollbar = visible ? sb : null;
+	    }
+
+	    /// <summary>Expand the thumb's hit rect without changing Scrollbar.size (which would clip scroll range).</summary>
+	    public static Vector4 RibbonTabStripScrollbarHandleRaycastPadding() {
+		    return new Vector4(
+			    kRibbonTabStripScrollbarHandleRaycastPadX,
+			    kRibbonTabStripScrollbarHandleRaycastPadY,
+			    kRibbonTabStripScrollbarHandleRaycastPadX,
+			    kRibbonTabStripScrollbarHandleRaycastPadY);
 	    }
 
 	    /// <summary>Apply shared min/max auto-size to every tab label on the strip so width changes reflow text (built-in + Paint + add-ons).</summary>
@@ -478,7 +549,9 @@ namespace spz {
 	    public bool TrySwitchRibbonTabByTitle(string tabTitle) {
 		    EnsureTabGroupResolved();
 		    if (_tabGroup == null || string.IsNullOrEmpty(tabTitle)) return false;
-		    return _tabGroup.TrySwitchTab(tabTitle);
+		    if (!_tabGroup.TrySwitchTab(tabTitle)) return false;
+		    RevealRibbonTabInStripScroll(_tabGroup.GetActiveTabOrNull());
+		    return true;
 	    }
 
 	    /// <summary>Tab titles currently registered on the strip (for discovery via JSON-RPC).</summary>
@@ -2706,5 +2779,34 @@ namespace spz {
 	    }
 
 
+	}
+
+	/// <summary>
+	/// Keep the overflow thumb's raycast padding applied. ScrollRect may rebuild handle graphics;
+	/// do not change Scrollbar.size (that would shrink the reachable scroll range).
+	/// </summary>
+	[DefaultExecutionOrder(100)]
+	public sealed class RibbonTabStripOverflowGrip : MonoBehaviour {
+		Scrollbar _sb;
+
+		void Awake() {
+			_sb = GetComponent<Scrollbar>();
+			ApplyHandleHitPadding();
+		}
+
+		void OnEnable() {
+			ApplyHandleHitPadding();
+		}
+
+		void LateUpdate() {
+			ApplyHandleHitPadding();
+		}
+
+		void ApplyHandleHitPadding() {
+			if (_sb == null)
+				_sb = GetComponent<Scrollbar>();
+			if (_sb == null || _sb.targetGraphic == null) return;
+			_sb.targetGraphic.raycastPadding = CommandRibbon_UI.RibbonTabStripScrollbarHandleRaycastPadding();
+		}
 	}
 }//end namespace
