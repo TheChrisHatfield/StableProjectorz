@@ -650,7 +650,7 @@ namespace spz {
 	                    out screenMask_skipAntiEdge_, out screenMask_withAntiEdge_);
 	            }
 	            if (Viewport_StatusText.instance != null){
-	                Viewport_StatusText.instance.ShowStatusText(
+	                Viewport_StatusText.instance?.ShowStatusText(
 	                    $"Klein img2img init from ControlNet {kleinUnitIx} ({kleinSrcLabel}), denoise {denoiseStrength_:0.00}.",
 	                    false, 4f, false);
 	            }
