@@ -400,7 +400,7 @@ namespace spz {
 					// HTTP must match, or Blender's Export→SPZ reports success mid-load / after async failure.
 					var mh = ModelsHandler_3D.instance;
 					float elapsed = 0f;
-					while (mh != null && mh._isImportingModel && elapsed < 300f) {
+					while (mh != null && mh._isImportingModel && elapsed < 1200f) {
 						Thread.Sleep(50);
 						elapsed += 0.05f;
 						mh = ModelsHandler_3D.instance;
