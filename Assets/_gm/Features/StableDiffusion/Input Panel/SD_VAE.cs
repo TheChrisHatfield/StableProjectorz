@@ -280,6 +280,7 @@ namespace spz {
 
 
 	    void OnOptionsReceived(SD_OptionsPacket options){
+	        if (options == null || _vaeDropdown == null) return;
 	        if (SdDisconnectPlaceholder.ShouldHoldCatalogs()) return;
 	        //to avoid overwriting with potentially old value if I recently sent "Set Current Model" to SD:
 	        float elapsedSinceSendModel =  Time.time - _timeOf_SelectedTheVAE ;
@@ -297,7 +298,7 @@ namespace spz {
 	        if (string.IsNullOrEmpty(activeVAE_name)  &&  knowsValidVAE()){
 	            //during first launch, webui might have '' as VAE in browser. 
 	            //So we need to ignore this '' entry, and instead set a correct model as soon as we can:
-	            SD_Options_Fetcher.instance.SubmitOptions_Asap();
+	            SD_Options_Fetcher.instance?.SubmitOptions_Asap();
 	        }
 	        else { 
 	            _vaeDropdown.options.Add( new TMP_Dropdown.OptionData(activeVAE_name) );
@@ -339,7 +340,7 @@ namespace spz {
 	        if (SdDisconnectPlaceholder.ShouldHoldCatalogs()) return;
 	        if (list_of_VAE == null || list_of_VAE.vae_models == null || _vaeDropdown == null) return;
 	        var newOptions  =  Array.ConvertAll(list_of_VAE.vae_models, model => new TMP_Dropdown.OptionData(model.model_name)).ToList();
-	         if(!newOptions.Exists(opt => opt.text.ToLower() == "none")){  newOptions.Insert(0, new TMP_Dropdown.OptionData("None")); }
+	         if(!newOptions.Exists(opt => opt.text != null && opt.text.ToLower() == "none")){  newOptions.Insert(0, new TMP_Dropdown.OptionData("None")); }
 	         if(!newOptions.Exists(opt => opt.text == "Automatic")){  newOptions.Insert(1, new TMP_Dropdown.OptionData("Automatic")); }
 	         //about the 'Automatic' https://github.com/AUTOMATIC1111/stable-diffusion-webui/discussions/12857#discussion-5573080
 
@@ -415,7 +416,7 @@ namespace spz {
 	    void OnDropdown_EntryPicked(int ix){
 	        string chosen = GetSelectedVAE_name();
 	        if(chosen == ""){ return; }
-	        SD_Options_Fetcher.instance.SubmitOptions_Asap();
+	        SD_Options_Fetcher.instance?.SubmitOptions_Asap();
 
 	        _timeOf_SelectedTheVAE  =  Time.time;
 	        ActivateDropdown(false);
@@ -428,7 +429,9 @@ namespace spz {
 
 
 	    void ActivateDropdown(bool isActivate){
-	        _vaeDropdown.interactable = isActivate;
+	        if (_vaeDropdown != null)
+		        _vaeDropdown.interactable = isActivate;
+	        if (_isLoading_anim == null) return;
 	        _isLoading_anim.gameObject.SetActive(!isActivate);
 	        if (!isActivate){
 	            _isLoading_anim.Play();
