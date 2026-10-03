@@ -381,10 +381,10 @@ namespace spz {
 		    }
 
 		    var sbRt = sbGo.GetComponent<RectTransform>();
-		    // Hang the whole track under the tab row so it thickens the panel seam without covering tab clicks.
 		    sbRt.anchorMin = new Vector2(0f, 0f);
 		    sbRt.anchorMax = new Vector2(1f, 0f);
-		    sbRt.pivot = new Vector2(0.5f, 1f);
+		    // Sit on the ribbon's bottom chrome (not hanging into the tab body, which covers a hanging track).
+		    sbRt.pivot = new Vector2(0.5f, 0f);
 		    sbRt.sizeDelta = new Vector2(0f, kRibbonTabStripScrollbarHitH);
 		    sbRt.anchoredPosition = Vector2.zero;
 		    sbGo.transform.SetAsLastSibling();
@@ -459,6 +459,29 @@ namespace spz {
 			    scroll.horizontalScrollbar = null;
 	    }
 
+	    /// <summary>
+	    /// Overflow depends on tab-row preferred width, not only the panel width. Add-on tabs can land
+	    /// after the bar width is already cached — Paint used to be the only click that rebuilt layout.
+	    /// </summary>
+	    void MaybeApplyRibbonTabStripScrollForOverflow(RectTransform strip) {
+		    if (strip == null) return;
+		    float viewW = RibbonStripWidthForReflow(strip);
+		    if (viewW < 8f) {
+			    _lastRibbonStripWidth = -1f;
+			    return;
+		    }
+		    float preferred = LayoutUtility.GetPreferredWidth(strip);
+		    bool overflow = preferred > viewW + 0.5f;
+		    if (Mathf.Abs(viewW - _lastRibbonStripWidth) <= 1f
+		        && Mathf.Abs(preferred - _lastRibbonStripPreferred) <= 1f
+		        && overflow == _lastRibbonStripOverflow)
+			    return;
+		    _lastRibbonStripWidth = viewW;
+		    _lastRibbonStripPreferred = preferred;
+		    _lastRibbonStripOverflow = overflow;
+		    ApplyRibbonTabStripScroll(strip);
+	    }
+
 	    /// <summary>Width that should retrigger a strip reflow: the visible bar, not the scrolling content.</summary>
 	    public static float RibbonStripWidthForReflow(RectTransform strip) {
 		    if (strip == null) return 0f;
@@ -531,6 +554,8 @@ namespace spz {
 	    Coroutine _rebuildTabStripLayout_crtn = null;
 	    int _rebuildTabStripLayoutSeq = 0;
 	    float _lastRibbonStripWidth = -1f;
+	    float _lastRibbonStripPreferred = -1f;
+	    bool _lastRibbonStripOverflow;
 
 	    public Panel _currentPanel { get; private set; } = Panel.Unknown;
 
@@ -790,18 +815,11 @@ namespace spz {
 			    var stripRtPoll = stripPoll as RectTransform;
 			    if (stripRtPoll == null) {
 				    _lastRibbonStripWidth = -1f;
+				    _lastRibbonStripPreferred = -1f;
 			    }
 			    // While a tab is being dragged, swaps change cell widths every frame — reflowing here fought the drag.
 			    else if (!RibbonTabDragReorder_UI.IsDraggingAnyTab) {
-				    // Overflow mode grows the strip to the tabs. Poll the visible bar, or every
-				    // add-on width change retriggers a full theme refresh.
-				    float wPoll = RibbonStripWidthForReflow(stripRtPoll);
-				    if (_lastRibbonStripWidth < 0f)
-					    _lastRibbonStripWidth = wPoll;
-				    else if (Mathf.Abs(wPoll - _lastRibbonStripWidth) > 1f) {
-					    _lastRibbonStripWidth = wPoll;
-					    RefreshTabStripLayout();
-				    }
+				    MaybeApplyRibbonTabStripScrollForOverflow(stripRtPoll);
 				    // Sibling order is part of the Nomad selection key — re-theming every swap was the flicker.
 				    SyncStripTabSelectionChromeIfChanged();
 			    }
@@ -2414,10 +2432,8 @@ namespace spz {
 		        yield return null;
 		        if (tabStrip == null) yield break;
 		        var stripRect = tabStrip as RectTransform;
-		        if (stripRect != null) {
-			        ApplyRibbonTabStripScroll(stripRect);
+		        if (stripRect != null)
 			        UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(stripRect);
-		        }
 		        // Rebuild parents so ScrollRect content size / ContentSizeFitter updates.
 		        // Stop at the strip viewport — rebuilding the whole canvas flashes the ribbon.
 		        Transform t = tabStrip.parent;
@@ -2431,6 +2447,9 @@ namespace spz {
 		        }
 		        if (scrollRect != null && scrollRect.viewport != null)
 			        LayoutRebuilder.ForceRebuildLayoutImmediate(scrollRect.viewport);
+		        // Measure overflow after the viewport has a real width — applying first hid the slider until Paint.
+		        if (stripRect != null)
+			        ApplyRibbonTabStripScroll(stripRect);
 		        // Position after the viewport rebuild. A canvas-wide update flashes the ribbon and clears this.
 		        if (revealTail && scrollRect != null && scrollRect.horizontal)
 			        scrollRect.horizontalNormalizedPosition = 1f;

@@ -81,8 +81,8 @@ public sealed class RibbonTabStripOverflowScrollTests {
 			var barRt = bar.GetComponent<RectTransform>();
 			Assert.That(barRt.sizeDelta.y, Is.GreaterThanOrEqualTo(12f),
 				"overflow thumb must be thick enough to grab");
-			Assert.That(barRt.pivot.y, Is.EqualTo(1f).Within(0.001f),
-				"track must hang under the tab row so it does not steal tab clicks");
+			Assert.That(barRt.pivot.y, Is.EqualTo(0f).Within(0.001f),
+				"track must sit on the ribbon bottom chrome so tab bodies cannot cover it");
 			var trackImg = bar.GetComponent<Image>();
 			Assert.That(trackImg.maskable, Is.False, "RectMask2D must not clip the seam track");
 			Assert.That(trackImg.raycastTarget, Is.True, "the seam track is the drag target");
@@ -142,6 +142,36 @@ public sealed class RibbonTabStripOverflowScrollTests {
 			var bar = scroll.viewport.Find("RibbonTabStripScrollbar");
 			Assert.That(bar, Is.Not.Null);
 			Assert.That(bar.gameObject.activeSelf, Is.False);
+		}
+		finally {
+			if (board != null)
+				Object.DestroyImmediate(board.transform.root.gameObject);
+		}
+	}
+
+	[Test]
+	public void AddingTabsWithoutResizingTheBar_StillShowsTheSlider() {
+		RectTransform strip = null;
+		var board = BuildBoard(200f, out strip);
+		try {
+			AddCell(strip, "TabA", 40f);
+			AddCell(strip, "TabB", 40f);
+			Canvas.ForceUpdateCanvases();
+			InvokeScroll(strip);
+			Assert.That(strip.GetComponentInParent<ScrollRect>().horizontal, Is.False);
+
+			AddCell(strip, "TabC", 80f);
+			AddCell(strip, "TabD", 80f);
+			AddCell(strip, "TabE", 80f);
+			Canvas.ForceUpdateCanvases();
+			InvokeScroll(strip);
+			Canvas.ForceUpdateCanvases();
+
+			var scroll = strip.GetComponentInParent<ScrollRect>();
+			Assert.That(scroll.horizontal, Is.True, "new tabs must overflow even if the panel width did not change");
+			var bar = scroll.viewport.Find("RibbonTabStripScrollbar");
+			Assert.That(bar, Is.Not.Null);
+			Assert.That(bar.gameObject.activeSelf, Is.True);
 		}
 		finally {
 			if (board != null)
