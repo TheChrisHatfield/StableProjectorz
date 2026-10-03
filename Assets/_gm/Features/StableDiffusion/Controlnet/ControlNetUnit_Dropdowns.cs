@@ -213,7 +213,8 @@ namespace spz {
 
 	        //reset index if old index no logner leads to the same option.
 	        if(newOptions.Count > 0){
-	            bool changed =  (prevIx>=dropdown.options.Count) ||  (prevChoice != dropdown.options[prevIx].text);
+	            bool indexOk = prevIx >= 0 && prevIx < dropdown.options.Count;
+	            bool changed = !indexOk || (prevChoice != (dropdown.options[prevIx].text ?? ""));
 	            if(changed){
 	                // Hash suffix in Forge names (e.g. "name [abcd1234]") can change across refresh;
 	                // recover by basename so we do not silently fall back to None / wrong family.
