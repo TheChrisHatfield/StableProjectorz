@@ -123,7 +123,7 @@ namespace spz {
 
 	    //can ensure neither of existing groups are to be shown/rendered as 'solo' (on their own).
 	    public void disable_IsSolo_inAllGroups(bool anotherGroupRemains_asSolo, bool sendEventsToIcons, ArtIconsGroup skipThis=null){
-	        Objects_Renderer_MGR.instance.ReRenderAll_soon();
+	        Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 
 	        foreach(var kvp in _genGUID_to_iconGroup){
 	            ArtIconsGroup grp = kvp.Value;
