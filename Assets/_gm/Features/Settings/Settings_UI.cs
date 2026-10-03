@@ -17,8 +17,12 @@ namespace spz {
 	    [SerializeField] ColorPalette_Panel_UI _settings_colorPicker;
 	    [Space(10)]
 	    [SerializeField] IntegerInputField _targetFrameRate_input;
-	    [Tooltip("Stable Diffusion GPU index: -1 = default/auto, 0/1/2 = use that GPU. Set Min=-1 in inspector.")]
+	    [Tooltip("Stable Diffusion GPU index: -1 = default/auto, 0/1/2 = nvidia-smi index. Set Min=-1 in inspector.")]
 	    [SerializeField] IntegerInputField _sdGpuDeviceId_input;
+	    TMP_Dropdown _sdGpuSwitch;
+	    TMP_Text _sdGpuLabel;
+	    readonly System.Collections.Generic.List<int> _sdGpuSwitchIds = new System.Collections.Generic.List<int>();
+	    bool _sdGpuSwitchMute;
 	    [FormerlySerializedAs("_brushPrecision_2048_toggle")][SerializeField] Toggle _brushPrecision_4k_toggle;
 	    [SerializeField] Toggle _prompt_textHighlight_toggle;
 	    [SerializeField] Toggle _alwaysFocusCameraPivot;
@@ -428,14 +432,17 @@ namespace spz {
 	    /// <summary>Creates "SD GPU" row in Settings panel at runtime so it acts as remote control for which GPU Stable Diffusion uses when launched.</summary>
 	    void EnsureSDGpuRowExists() {
 	        int cudaCount = LaunchWebUIBatFile.GetCudaDeviceCount();
-	        int maxId = cudaCount > 0 ? cudaCount - 1 : Settings_MGR.SD_GPU_ID_MAX;
+	        int maxId = SdGpuInputMax(cudaCount);
 		if (_sdGpuDeviceId_input != null) {
 			_sdGpuDeviceId_input.SetMin(-1);
 			_sdGpuDeviceId_input.SetMax(maxId);
 			// The field is [SerializeField]: a prefab-assigned input skips the runtime row below, and
 			// nothing else creates the apply button — the GPU id would be unappliable forever.
-			EnsureSDGpuRestartButton(_sdGpuDeviceId_input.transform != null
-				? _sdGpuDeviceId_input.transform.parent : null);
+			Transform existingRow = _sdGpuDeviceId_input.transform != null
+				? _sdGpuDeviceId_input.transform.parent : null;
+			EnsureSDGpuRestartButton(existingRow);
+			EnsureSdGpuSwitch(existingRow);
+			SyncSdGpuSwitch(UnityEngine.PlayerPrefs.GetInt("SD_GPU_DeviceId", -1));
 			return;
 		}
 	        if (_settingsPanel_go == null) return;
@@ -472,6 +479,7 @@ namespace spz {
 	        labelLE.preferredWidth = 420f;
 	        labelLE.preferredHeight = 36f;
 	        var labelText = labelGo.AddComponent<TMPro.TextMeshProUGUI>();
+	        _sdGpuLabel = labelText;
 	        labelText.text = labelBase;
 	        labelText.fontSize = 14;
 	        labelText.color = new Color(0.9f, 0.9f, 0.9f, 1f);
@@ -504,10 +512,209 @@ namespace spz {
 	        intInput.SetMax(maxId);
 	        intInput.SetValueWithoutNotify(current.ToString());
 
+	        EnsureSdGpuSwitch(row.transform);
 	        EnsureSDGpuRestartButton(row.transform);
 	        // Assign last: the early-return above keys off this ref, so publishing it before the paired
 	        // button exists would make a half-built row permanent.
 	        _sdGpuDeviceId_input = intInput;
+	        SyncSdGpuSwitch(current);
+	    }
+
+	    static int SdGpuInputMax(int cudaCount) {
+	        if (cudaCount <= 0) return Settings_MGR.SD_GPU_ID_MAX;
+	        var devices = LaunchWebUIBatFile.GetCudaDevices();
+	        int maxId = 0;
+	        for (int i = 0; i < devices.Count; i++)
+	            if (devices[i].Index > maxId) maxId = devices[i].Index;
+	        return maxId;
+	    }
+
+	    /// <summary>Re-query nvidia-smi and refresh the GPU switch. Settings can open without restarting Stable Projectorz.</summary>
+	    public void RefreshSdGpuChoices() {
+	        LaunchWebUIBatFile.InvalidateCudaDeviceCache();
+	        int current = Settings_MGR.instance != null
+	            ? Settings_MGR.instance.get_sdGpuDeviceId()
+	            : UnityEngine.PlayerPrefs.GetInt("SD_GPU_DeviceId", -1);
+	        int clamped = LaunchWebUIBatFile.ClampSdGpuSelection(current);
+	        if (clamped != current)
+	            StaticEvents.Invoke<int>("Settings:set_sdGpuDeviceId", clamped);
+	        else
+	            SyncSdGpuSwitch(clamped);
+	    }
+
+	    /// <summary>Match the CUDA switch to <paramref name="deviceId"/> without launching WebUI.</summary>
+	    public void SyncSdGpuSwitch(int deviceId) {
+	        if (_sdGpuDeviceId_input != null) {
+	            _sdGpuDeviceId_input.SetMin(-1);
+	            _sdGpuDeviceId_input.SetMax(SdGpuInputMax(LaunchWebUIBatFile.GetCudaDeviceCount()));
+	            _sdGpuDeviceId_input.SetValueWithoutNotify(deviceId.ToString());
+	        }
+	        string deviceList = LaunchWebUIBatFile.GetCudaDeviceListString();
+	        if (_sdGpuLabel != null) {
+	            _sdGpuLabel.text = string.IsNullOrEmpty(deviceList)
+	                ? "SD GPU — CUDA (-1=default, 0/1/2=index):"
+	                : "SD GPU — CUDA (" + deviceList + "):";
+	        }
+	        if (_sdGpuSwitch == null) return;
+	        _sdGpuSwitchIds.Clear();
+	        _sdGpuSwitchIds.Add(-1);
+	        var options = new System.Collections.Generic.List<TMP_Dropdown.OptionData> {
+	            new TMP_Dropdown.OptionData("Default (auto)")
+	        };
+	        var devices = LaunchWebUIBatFile.GetCudaDevices();
+	        int selected = 0;
+	        for (int i = 0; i < devices.Count; i++) {
+	            _sdGpuSwitchIds.Add(devices[i].Index);
+	            options.Add(new TMP_Dropdown.OptionData(devices[i].Label));
+	            if (devices[i].Index == deviceId) selected = options.Count - 1;
+	        }
+	        if (deviceId >= 0 && selected == 0 && devices.Count > 0) {
+	            // Index was not in the list (clamp should have prevented this). Show the typed index anyway.
+	            _sdGpuSwitchIds.Add(deviceId);
+	            options.Add(new TMP_Dropdown.OptionData(deviceId + ": CUDA"));
+	            selected = options.Count - 1;
+	        }
+	        _sdGpuSwitchMute = true;
+	        _sdGpuSwitch.options = options;
+	        _sdGpuSwitch.SetValueWithoutNotify(selected);
+	        _sdGpuSwitch.RefreshShownValue();
+	        _sdGpuSwitchMute = false;
+	    }
+
+	    void EnsureSdGpuSwitch(Transform row) {
+	        if (row == null) return;
+	        if (_sdGpuSwitch == null) {
+	            foreach (Transform child in row) {
+	                if (child != null && child.name == "SdGpuSwitch") {
+	                    _sdGpuSwitch = child.GetComponent<TMP_Dropdown>();
+	                    break;
+	                }
+	            }
+	        }
+	        if (_sdGpuLabel == null) {
+	            foreach (Transform child in row) {
+	                if (child != null && child.name == "Label") {
+	                    _sdGpuLabel = child.GetComponent<TMP_Text>();
+	                    break;
+	                }
+	            }
+	        }
+	        if (_sdGpuSwitch != null) return;
+	        _sdGpuSwitch = CreateSdGpuDropdown(row);
+	        _sdGpuSwitch.onValueChanged.AddListener(OnSdGpuSwitchChanged);
+	    }
+
+	    void OnSdGpuSwitchChanged(int option) {
+	        if (_sdGpuSwitchMute) return;
+	        if (option < 0 || option >= _sdGpuSwitchIds.Count) return;
+	        int deviceId = _sdGpuSwitchIds[option];
+	        StaticEvents.Invoke<int>("Settings:set_sdGpuDeviceId", deviceId);
+	        // Picking a card restarts Forge only. Stable Projectorz keeps running.
+	        RelaunchWebUiForGpuSwitch();
+	    }
+
+	    static TMP_Dropdown CreateSdGpuDropdown(Transform row) {
+	        var root = new GameObject("SdGpuSwitch");
+	        root.transform.SetParent(row, false);
+	        var rootRt = root.AddComponent<RectTransform>();
+	        rootRt.sizeDelta = new Vector2(260f, 24f);
+	        var le = root.AddComponent<LayoutElement>();
+	        le.preferredWidth = 260f;
+	        le.preferredHeight = 24f;
+	        le.flexibleWidth = 1f;
+	        var bg = root.AddComponent<Image>();
+	        bg.color = new Color(0.2f, 0.2f, 0.2f, 1f);
+	        bg.raycastTarget = true;
+	        var dropdown = root.AddComponent<TMP_Dropdown>();
+	        dropdown.targetGraphic = bg;
+
+	        var caption = new GameObject("Label");
+	        caption.transform.SetParent(root.transform, false);
+	        var captionRt = caption.AddComponent<RectTransform>();
+	        captionRt.anchorMin = Vector2.zero;
+	        captionRt.anchorMax = Vector2.one;
+	        captionRt.offsetMin = new Vector2(8f, 1f);
+	        captionRt.offsetMax = new Vector2(-8f, -1f);
+	        var captionTmp = caption.AddComponent<TextMeshProUGUI>();
+	        captionTmp.fontSize = 13;
+	        captionTmp.color = Color.white;
+	        captionTmp.alignment = TextAlignmentOptions.MidlineLeft;
+	        captionTmp.raycastTarget = false;
+	        dropdown.captionText = captionTmp;
+
+	        var template = new GameObject("Template");
+	        template.transform.SetParent(root.transform, false);
+	        var templateRt = template.AddComponent<RectTransform>();
+	        templateRt.anchorMin = new Vector2(0f, 0f);
+	        templateRt.anchorMax = new Vector2(1f, 0f);
+	        templateRt.pivot = new Vector2(0.5f, 1f);
+	        templateRt.anchoredPosition = new Vector2(0f, 0f);
+	        templateRt.sizeDelta = new Vector2(0f, 140f);
+	        var templateImg = template.AddComponent<Image>();
+	        templateImg.color = new Color(0.12f, 0.12f, 0.12f, 1f);
+	        var scroll = template.AddComponent<ScrollRect>();
+	        scroll.horizontal = false;
+	        scroll.movementType = ScrollRect.MovementType.Clamped;
+
+	        var viewport = new GameObject("Viewport");
+	        viewport.transform.SetParent(template.transform, false);
+	        var viewportRt = viewport.AddComponent<RectTransform>();
+	        viewportRt.anchorMin = Vector2.zero;
+	        viewportRt.anchorMax = Vector2.one;
+	        viewportRt.sizeDelta = Vector2.zero;
+	        viewportRt.offsetMin = Vector2.zero;
+	        viewportRt.offsetMax = Vector2.zero;
+	        var viewportImg = viewport.AddComponent<Image>();
+	        viewportImg.color = new Color(1f, 1f, 1f, 0.02f);
+	        viewport.AddComponent<Mask>().showMaskGraphic = false;
+
+	        var content = new GameObject("Content");
+	        content.transform.SetParent(viewport.transform, false);
+	        var contentRt = content.AddComponent<RectTransform>();
+	        contentRt.anchorMin = new Vector2(0f, 1f);
+	        contentRt.anchorMax = new Vector2(1f, 1f);
+	        contentRt.pivot = new Vector2(0.5f, 1f);
+	        contentRt.sizeDelta = new Vector2(0f, 28f);
+	        var contentLayout = content.AddComponent<VerticalLayoutGroup>();
+	        contentLayout.childControlWidth = true;
+	        contentLayout.childControlHeight = true;
+	        contentLayout.childForceExpandWidth = true;
+	        contentLayout.childForceExpandHeight = false;
+	        var contentFit = content.AddComponent<ContentSizeFitter>();
+	        contentFit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+	        var item = new GameObject("Item");
+	        item.transform.SetParent(content.transform, false);
+	        var itemRt = item.AddComponent<RectTransform>();
+	        itemRt.anchorMin = new Vector2(0f, 0.5f);
+	        itemRt.anchorMax = new Vector2(1f, 0.5f);
+	        itemRt.sizeDelta = new Vector2(0f, 28f);
+	        var itemLe = item.AddComponent<LayoutElement>();
+	        itemLe.preferredHeight = 28f;
+	        var itemBg = item.AddComponent<Image>();
+	        itemBg.color = new Color(0.18f, 0.18f, 0.18f, 1f);
+	        var toggle = item.AddComponent<Toggle>();
+	        toggle.targetGraphic = itemBg;
+
+	        var itemLabelGo = new GameObject("Item Label");
+	        itemLabelGo.transform.SetParent(item.transform, false);
+	        var itemLabelRt = itemLabelGo.AddComponent<RectTransform>();
+	        itemLabelRt.anchorMin = Vector2.zero;
+	        itemLabelRt.anchorMax = Vector2.one;
+	        itemLabelRt.offsetMin = new Vector2(8f, 1f);
+	        itemLabelRt.offsetMax = new Vector2(-8f, -1f);
+	        var itemLabel = itemLabelGo.AddComponent<TextMeshProUGUI>();
+	        itemLabel.fontSize = 13;
+	        itemLabel.color = Color.white;
+	        itemLabel.alignment = TextAlignmentOptions.MidlineLeft;
+	        itemLabel.raycastTarget = false;
+
+	        scroll.viewport = viewportRt;
+	        scroll.content = contentRt;
+	        dropdown.template = templateRt;
+	        dropdown.itemText = itemLabel;
+	        template.SetActive(false);
+	        return dropdown;
 	    }
 
 	    public const string SDGpuRestartButtonName = "RestartWebUI_ApplyGPU";
@@ -540,7 +747,7 @@ namespace spz {
 	        restartBtnTextRect.anchorMax = Vector2.one;
 	        restartBtnTextRect.sizeDelta = Vector2.zero;
 	        var restartBtnText = restartBtnTextGo.AddComponent<TMPro.TextMeshProUGUI>();
-	        restartBtnText.text = "Restart WebUI (apply GPU)";
+	        restartBtnText.text = "Apply GPU (WebUI only)";
 	        restartBtnText.fontSize = 12;
 	        restartBtnText.color = new Color(0.95f, 0.95f, 0.95f, 1f);
 	        restartBtnText.raycastTarget = false;
@@ -832,25 +1039,27 @@ namespace spz {
 	    }
 
 	    void OnRestartWebUI_ApplyGPU() {
-	        // Commit the GPU input and force-save to PlayerPrefs so the next launch uses the visible value.
+	        // Commit the GPU input and force-save to PlayerPrefs so this launch uses the visible value.
 	        var gpuInput = _sdGpuDeviceId_input != null ? _sdGpuDeviceId_input : EventsBinder.FindComponent<IntegerInputField>("Settings:set_sdGpuDeviceId");
 	        if (gpuInput != null) {
 	            gpuInput.CommitCurrentText();
-	            int maxId = Settings_MGR.SD_GPU_ID_MAX;
-	            int cudaCount = LaunchWebUIBatFile.GetCudaDeviceCount();
-	            if (cudaCount > 0) maxId = cudaCount - 1;
-	            int deviceId = Mathf.Clamp(gpuInput.recentVal, -1, maxId);
+	            int deviceId = LaunchWebUIBatFile.ClampSdGpuSelection(gpuInput.recentVal);
 	            UnityEngine.PlayerPrefs.SetInt("SD_GPU_DeviceId", deviceId);
 	            UnityEngine.PlayerPrefs.Save();
 	            StaticEvents.Invoke<int>("Settings:set_sdGpuDeviceId", deviceId);
 	            if (deviceId < 0)
 	                LaunchWebUIBatFile.ClearSdDeviceFromKnownWebuiFolders();
 	        }
+	        RelaunchWebUiForGpuSwitch();
+	    }
+
+	    void RelaunchWebUiForGpuSwitch() {
 	        if (LaunchWebUIBatFile.instance != null) {
 	            bool started = LaunchWebUIBatFile.instance.LaunchWebui_Manually(printStatusText_ifNotFound: true);
 	            // Only claim success when a process actually started — LaunchWebUI owns fail/sticky text otherwise.
 	            if (started && Viewport_StatusText.instance != null)
-	                Viewport_StatusText.instance.ShowStatusText("WebUI launching with selected GPU. Previous WebUI closed automatically.", false, 4f, false);
+	                Viewport_StatusText.instance.ShowStatusText(
+	                    "Switching CUDA GPU. WebUI is restarting; Stable Projectorz stays open.", false, 4f, false);
 	        } else if (Viewport_StatusText.instance != null)
 	            Viewport_StatusText.instance.ShowStatusText("GPU preference saved. Launch WebUI from the menu to apply.", false, 3f, false);
 	    }
@@ -1201,10 +1410,24 @@ namespace spz {
 	        }
 	        foreach (var toggle in _settingsPanel_go.GetComponentsInChildren<Toggle>(true)) {
 	            if (toggle == null || IsUnderProductColorSurface(toggle.transform)) continue;
+	            // CUDA GPU dropdown rows are toggles; settings ON-colors would restyle the popup.
+	            if (toggle.GetComponentInParent<TMP_Dropdown>(true) != null) continue;
 	            ApplyThemeToggleColors(toggle, t);
 	            // Round the frame only — never replace the checkmark face sprite.
 	            if (toggle.targetGraphic is Image toggleBg)
 	                SpzUiThemeOps.ApplyRoundedControlSprite(toggleBg, markEligible: true);
+	        }
+	        foreach (var gpuSwitch in _settingsPanel_go.GetComponentsInChildren<TMP_Dropdown>(true)) {
+	            if (gpuSwitch == null || IsUnderProductColorSurface(gpuSwitch.transform)) continue;
+	            var ddBg = gpuSwitch.GetComponent<Image>();
+	            if (ddBg != null) {
+	                SpzUiThemeOps.ApplyBoundChromeGraphic(ddBg, t.fieldBg);
+	                SpzUiThemeOps.ApplyRoundedControlSprite(ddBg, markEligible: true);
+	            }
+	            if (gpuSwitch.captionText != null)
+	                SpzUiThemeOps.ApplyBoundChromeTmp(gpuSwitch.captionText, t.textPrimary);
+	            if (gpuSwitch.itemText != null)
+	                SpzUiThemeOps.ApplyBoundChromeTmp(gpuSwitch.itemText, t.textPrimary);
 	        }
 	        foreach (var input in _settingsPanel_go.GetComponentsInChildren<TMP_InputField>(true)) {
 	            if (input == null || IsUnderProductColorSurface(input.transform)) continue;

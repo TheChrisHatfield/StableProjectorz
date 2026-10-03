@@ -222,16 +222,23 @@ namespace spz {
 	    int _sdGpuDeviceId = -1;
 	    public int get_sdGpuDeviceId() => _sdGpuDeviceId;
 	    void set_sdGpuDeviceId(int id) {
-	        int maxId = SD_GPU_ID_MAX;
-	        int cudaCount = LaunchWebUIBatFile.GetCudaDeviceCount();
-	        if (cudaCount > 0) maxId = cudaCount - 1;
-	        _sdGpuDeviceId = id < 0 ? -1 : Mathf.Clamp(id, 0, maxId);
+	        _sdGpuDeviceId = LaunchWebUIBatFile.ClampSdGpuSelection(id);
 	        PlayerPrefs.SetInt("SD_GPU_DeviceId", _sdGpuDeviceId); PlayerPrefs.Save();
 	        var inputField = EventsBinder.FindComponent<IntegerInputField>("Settings:set_sdGpuDeviceId");
 	        if (inputField != null) {
+	            int maxId = SD_GPU_ID_MAX;
+	            int cudaCount = LaunchWebUIBatFile.GetCudaDeviceCount();
+	            if (cudaCount > 0) {
+	                var devices = LaunchWebUIBatFile.GetCudaDevices();
+	                maxId = 0;
+	                for (int i = 0; i < devices.Count; i++)
+	                    if (devices[i].Index > maxId) maxId = devices[i].Index;
+	            }
 	            inputField.SetMax(maxId);
 	            inputField.SetValueWithoutNotify(_sdGpuDeviceId.ToString());
 	        }
+	        var settingsUi = UnityEngine.Object.FindObjectOfType<Settings_UI>(true);
+	        settingsUi?.SyncSdGpuSwitch(_sdGpuDeviceId);
 	        // Explicit default must drop Forge-side pin so next launch is not forced back to an old index.
 	        if (_sdGpuDeviceId < 0 && _settingsInSessionApplyEnabled)
 	            LaunchWebUIBatFile.ClearSdDeviceFromKnownWebuiFolders();
@@ -590,6 +597,7 @@ namespace spz {
 	        if (settingsUi == null)
 	            settingsUi = FindObjectOfType<Settings_UI>(true);
 	        settingsUi?.FixSettingsScrollReadability();
+	        settingsUi?.RefreshSdGpuChoices();
 	        // Do not ScrollToEnd(…, false): that jumps to the bottom then animates to the top (flash).
 	        SnapSettingsScrollToTop();
 	    }

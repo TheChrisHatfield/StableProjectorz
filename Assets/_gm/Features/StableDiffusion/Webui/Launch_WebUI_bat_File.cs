@@ -303,73 +303,219 @@ namespace spz {
 	            Addon_MGR.instance.ApplyExternalProcessWindowsSettingInSession(wantShow);
 	    }
 
-	    /// <summary>Cached result of nvidia-smi query for Settings UI to show "0: Name0, 1: Name1". Empty if not yet queried or nvidia-smi failed.</summary>
+	    /// <summary>One CUDA device as reported by nvidia-smi (index is PCI order; uuid is stable across enumeration).</summary>
+	    public readonly struct CudaGpuInfo {
+	        public readonly int Index;
+	        public readonly string Uuid;
+	        public readonly string Name;
+	        public CudaGpuInfo(int index, string uuid, string name) {
+	            Index = index;
+	            Uuid = uuid ?? "";
+	            Name = name ?? "";
+	        }
+	        public string Label => string.IsNullOrEmpty(Name) ? Index.ToString() : (Index + ": " + Name);
+	    }
+
+	    /// <summary>Cached nvidia-smi rows. Null until a successful query.</summary>
+	    static System.Collections.Generic.List<CudaGpuInfo> _cudaDevices;
+	    /// <summary>Cached label string. Null means "not successfully queried yet" so a failure can be retried.</summary>
 	    static string _cudaDeviceListString = null;
 	    /// <summary>CUDA GPU count from last successful nvidia-smi query; -1 if unknown / query failed.</summary>
 	    static int _cudaDeviceCount = -1;
+	    static float _cudaQueryFailedUnscaledTime = -999f;
+	    const float CudaQueryRetrySeconds = 5f;
+
+	    /// <summary>Drop the nvidia-smi cache so the next read sees the current machine (Settings open, domain reload).</summary>
+	    public static void InvalidateCudaDeviceCache() {
+	        _cudaDevices = null;
+	        _cudaDeviceListString = null;
+	        _cudaDeviceCount = -1;
+	        _cudaQueryFailedUnscaledTime = -999f;
+	    }
 
 	    /// <summary>Number of CUDA GPUs reported by nvidia-smi (-1 if unknown). Triggers query if needed.</summary>
 	    public static int GetCudaDeviceCount() {
-	        GetCudaDeviceListString();
+	        EnsureCudaDevicesQueried();
 	        return _cudaDeviceCount;
 	    }
 
-	    /// <summary>Query nvidia-smi for CUDA devices; returns e.g. "0: Tesla T10, 1: RTX 3080". Cached. Call from main thread or before UI use.</summary>
+	    /// <summary>Query nvidia-smi for CUDA devices; returns e.g. "0: RTX 4090, 1: RTX 3080". Empty if none. Call from main thread.</summary>
 	    public static string GetCudaDeviceListString() {
-	        if (_cudaDeviceListString != null)
-	            return _cudaDeviceListString;
+	        EnsureCudaDevicesQueried();
+	        return _cudaDeviceListString ?? "";
+	    }
+
+	    /// <summary>Last successful device list (empty if unknown or none).</summary>
+	    public static System.Collections.Generic.IReadOnlyList<CudaGpuInfo> GetCudaDevices() {
+	        EnsureCudaDevicesQueried();
+	        return _cudaDevices ?? (System.Collections.Generic.IReadOnlyList<CudaGpuInfo>)System.Array.Empty<CudaGpuInfo>();
+	    }
+
+	    /// <summary>
+	    /// -1 stays default. A known nvidia-smi index is kept. An unknown positive index snaps to the last reported card
+	    /// when the query succeeded, otherwise it is clamped to <see cref="Settings_MGR.SD_GPU_ID_MAX"/>.
+	    /// </summary>
+	    public static int ClampSdGpuSelection(int id) {
+	        return ClampSdGpuSelection(id, GetCudaDevices());
+	    }
+
+	    public static int ClampSdGpuSelection(int id, System.Collections.Generic.IReadOnlyList<CudaGpuInfo> devices) {
+	        if (id < 0) return -1;
+	        if (devices == null || devices.Count == 0)
+	            return Mathf.Clamp(id, 0, Settings_MGR.SD_GPU_ID_MAX);
+	        int highest = devices[0].Index;
+	        for (int i = 0; i < devices.Count; i++) {
+	            if (devices[i].Index == id) return id;
+	            if (devices[i].Index > highest) highest = devices[i].Index;
+	        }
+	        return highest;
+	    }
+
+	    /// <summary>
+	    /// Token for CUDA_VISIBLE_DEVICES. Prefers the nvidia-smi UUID so the pin does not depend on CUDA's
+	    /// fastest-first enumeration. Falls back to the nvidia-smi index string.
+	    /// </summary>
+	    public static string ResolveCudaVisibleDevicesToken(int gpuId) {
+	        return ResolveCudaVisibleDevicesToken(gpuId, GetCudaDevices());
+	    }
+
+	    public static string ResolveCudaVisibleDevicesToken(int gpuId, System.Collections.Generic.IReadOnlyList<CudaGpuInfo> devices) {
+	        if (gpuId < 0) return "";
+	        if (devices != null) {
+	            for (int i = 0; i < devices.Count; i++) {
+	                if (devices[i].Index != gpuId) continue;
+	                if (!string.IsNullOrEmpty(devices[i].Uuid)) return devices[i].Uuid;
+	                break;
+	            }
+	        }
+	        return gpuId.ToString();
+	    }
+
+	    /// <summary>
+	    /// Parse `nvidia-smi --query-gpu=index,uuid,name --format=csv,noheader`.
+	    /// Names may contain commas; the uuid column does not.
+	    /// </summary>
+	    public static System.Collections.Generic.List<CudaGpuInfo> ParseNvidiaSmiGpuCsv(string stdout) {
+	        var list = new System.Collections.Generic.List<CudaGpuInfo>();
+	        if (string.IsNullOrEmpty(stdout)) return list;
+	        var lines = stdout.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+	        foreach (var line in lines) {
+	            var trimmed = line.Trim();
+	            if (string.IsNullOrEmpty(trimmed)) continue;
+	            int c1 = trimmed.IndexOf(',');
+	            if (c1 <= 0) continue;
+	            string idxText = trimmed.Substring(0, c1).Trim();
+	            if (!int.TryParse(idxText, out int index) || index < 0) continue;
+	            string rest = trimmed.Substring(c1 + 1).Trim();
+	            int c2 = rest.IndexOf(',');
+	            string uuid;
+	            string name;
+	            if (c2 >= 0) {
+	                uuid = rest.Substring(0, c2).Trim();
+	                name = rest.Substring(c2 + 1).Trim();
+	            } else {
+	                // Older two-column output: index, name.
+	                uuid = "";
+	                name = rest;
+	            }
+	            if (string.IsNullOrEmpty(name) && string.IsNullOrEmpty(uuid)) continue;
+	            list.Add(new CudaGpuInfo(index, uuid, name));
+	        }
+	        return list;
+	    }
+
+	    static void EnsureCudaDevicesQueried() {
+	        if (_cudaDeviceListString != null) return;
+	        if (_cudaQueryFailedUnscaledTime > -100f
+	            && (Time.unscaledTime - _cudaQueryFailedUnscaledTime) < CudaQueryRetrySeconds)
+	            return;
+	        if (!TryQueryNvidiaSmi(out string stdout)) {
+	            _cudaQueryFailedUnscaledTime = Time.unscaledTime;
+	            _cudaDevices = null;
+	            _cudaDeviceCount = -1;
+	            // Leave _cudaDeviceListString null so a later call can retry after the cooldown.
+	            return;
+	        }
+	        _cudaDevices = ParseNvidiaSmiGpuCsv(stdout);
+	        _cudaDeviceCount = _cudaDevices.Count;
+	        if (_cudaDevices.Count == 0) {
+	            _cudaDeviceListString = "";
+	            return;
+	        }
+	        var labels = new System.Collections.Generic.List<string>(_cudaDevices.Count);
+	        for (int i = 0; i < _cudaDevices.Count; i++)
+	            labels.Add(_cudaDevices[i].Label);
+	        _cudaDeviceListString = string.Join(", ", labels);
+	        _cudaQueryFailedUnscaledTime = -999f;
+	    }
+
+	    /// <summary>True when nvidia-smi ran. stdout may be empty (no GPUs). False when the tool could not be run.</summary>
+	    static bool TryQueryNvidiaSmi(out string stdout) {
+	        stdout = "";
 #if !UNITY_STANDALONE_WIN && !UNITY_EDITOR_WIN
-	        _cudaDeviceCount = -1;
-	        return "";
+	        return false;
 #else
+	        const string queryArgs = "--query-gpu=index,uuid,name --format=csv,noheader";
 	        try {
-	            string stdout;
 #if UNITY_EDITOR
 	            var si = new ProcessStartInfo {
 	                FileName = "nvidia-smi",
-	                Arguments = "--query-gpu=index,name --format=csv,noheader,nounits",
+	                Arguments = queryArgs,
 	                CreateNoWindow = true,
 	                UseShellExecute = false,
 	                RedirectStandardOutput = true,
 	                RedirectStandardError = true
 	            };
 	            using (var p = Process.Start(si)) {
-	                if (p == null) { _cudaDeviceListString = ""; _cudaDeviceCount = -1; return ""; }
+	                if (p == null) return false;
+	                // Drain both pipes together. Reading stdout only deadlocks once stderr fills.
+	                string err = "";
+	                var errReader = new System.Threading.Thread(() => {
+	                    try { err = p.StandardError?.ReadToEnd() ?? ""; } catch { }
+	                });
+	                errReader.IsBackground = true;
+	                errReader.Start();
 	                stdout = p.StandardOutput?.ReadToEnd() ?? "";
-	                p.WaitForExit(3000);
-	                if (p.ExitCode != 0) { _cudaDeviceListString = ""; _cudaDeviceCount = -1; return ""; }
+	                if (!p.WaitForExit(4000)) {
+	                    try { p.Kill(); } catch { }
+	                    return false;
+	                }
+	                errReader.Join(1000);
+	                if (p.ExitCode != 0) {
+	                    UnityEngine.Debug.LogWarning("[LaunchWebUI] nvidia-smi exited " + p.ExitCode + (string.IsNullOrEmpty(err) ? "" : (": " + err)));
+	                    stdout = "";
+	                    return false;
+	                }
+	                return true;
 	            }
 #else
-	            // IL2CPP: Process.Start triggers Process::CreateProcess_internal assertion. Run via cmd and capture to temp file.
-	            string tempFile = Path.Combine(Path.GetTempPath(), "spz_nvidia_smi_" + System.Guid.NewGuid().ToString("N") + ".txt");
-	            string cmd = "nvidia-smi --query-gpu=index,name --format=csv,noheader,nounits > \"" + tempFile + "\"";
+	            // IL2CPP cannot Process.Start. A quoted cmd /C line also breaks `>` redirection, so write a bat.
+	            string stamp = System.Guid.NewGuid().ToString("N");
+	            string tempFile = Path.Combine(Path.GetTempPath(), "spz_nvidia_smi_" + stamp + ".txt");
+	            string batFile = Path.Combine(Path.GetTempPath(), "spz_nvidia_smi_" + stamp + ".bat");
 	            string workDir = Path.GetTempPath();
-	            uint pid = StartExternalProcess.Run_Bat_or_Shortcut_or_Command(cmd, isJustFile: false, workDir, keepWindow: false, hidden: true, attachToConsole: false);
-	            if (pid == 0) { _cudaDeviceListString = ""; _cudaDeviceCount = -1; return ""; }
-	            StartExternalProcess.WaitForProcessExit(pid, 3000);
-	            stdout = File.Exists(tempFile) ? File.ReadAllText(tempFile) : "";
-	            try { File.Delete(tempFile); } catch { }
-#endif
-	            var lines = stdout.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-	            var parts = new System.Collections.Generic.List<string>();
-	            foreach (var line in lines) {
-	                var trimmed = line.Trim();
-	                if (string.IsNullOrEmpty(trimmed)) continue;
-	                int firstComma = trimmed.IndexOf(',');
-	                if (firstComma >= 0) {
-	                    string idx = trimmed.Substring(0, firstComma).Trim();
-	                    string name = trimmed.Substring(firstComma + 1).Trim();
-	                    if (!string.IsNullOrEmpty(name)) parts.Add(idx + ": " + name);
-	                }
+	            try {
+	                File.WriteAllText(batFile,
+	                    "@echo off\r\nnvidia-smi " + queryArgs + " > \"" + tempFile + "\"\r\n");
+	                uint pid = StartExternalProcess.Run_Bat_or_Shortcut_or_Command(
+	                    batFile, isJustFile: true, workDir, keepWindow: false, hidden: true, attachToConsole: false);
+	                if (pid == 0) return false;
+	                StartExternalProcess.WaitForProcessExit(pid, 4000);
+	                if (!File.Exists(tempFile)) return false;
+	                stdout = File.ReadAllText(tempFile);
+	                // An empty file is a failed query (nvidia-smi missing), not "zero GPUs".
+	                // Caching that as success hid every card until the app restarted.
+	                if (string.IsNullOrWhiteSpace(stdout)) return false;
+	                return true;
+	            } finally {
+	                try { if (File.Exists(tempFile)) File.Delete(tempFile); } catch { }
+	                try { if (File.Exists(batFile)) File.Delete(batFile); } catch { }
 	            }
-	            _cudaDeviceCount = parts.Count > 0 ? parts.Count : -1;
-	            _cudaDeviceListString = parts.Count > 0 ? string.Join(", ", parts) : "";
-	            return _cudaDeviceListString;
+#endif
 	        } catch (Exception e) {
 	            UnityEngine.Debug.LogWarning($"[LaunchWebUI] Could not query nvidia-smi for CUDA devices: {e.Message}");
-	            _cudaDeviceListString = "";
-	            _cudaDeviceCount = -1;
-	            return "";
+	            stdout = "";
+	            return false;
 	        }
 #endif
 	    }
@@ -624,17 +770,16 @@ namespace spz {
 	                if (int.TryParse(s, out int fileId) && fileId >= 0) gpuId = fileId;
 	            } catch { }
 	        }
-	        if (gpuId >= 0)
-	            gpuId = Mathf.Clamp(gpuId, 0, 31);
-	        int cudaCount = GetCudaDeviceCount();
-	        if (cudaCount > 0 && gpuId >= cudaCount) {
-	            UnityEngine.Debug.LogWarning($"[LaunchWebUI] SD GPU index {gpuId} is out of range for {cudaCount} CUDA device(s); clamping to {cudaCount - 1}.");
-	            gpuId = cudaCount - 1;
+	        if (gpuId >= 0) {
+	            int requested = gpuId;
+	            gpuId = ClampSdGpuSelection(gpuId);
+	            if (gpuId != requested)
+	                UnityEngine.Debug.LogWarning($"[LaunchWebUI] SD GPU index {requested} is not a reported CUDA device; using {gpuId}.");
 	        }
 	        UnityEngine.Debug.Log($"[LaunchWebUI] SD_GPU_DeviceId = {gpuId} (from Settings; file used only when Settings = default).");
 	        int settingsGpu = UnityEngine.PlayerPrefs.GetInt("SD_GPU_DeviceId", -1);
 	        if (settingsGpu >= 0)
-	            WriteSdDeviceToForgeFolder(workingDir, settingsGpu);
+	            WriteSdDeviceToForgeFolder(workingDir, gpuId);
 	        // Forge layout: launch.py and venv live under {root}/webui/. Also check {root}/ for non-standard setups.
 	        string launchPy = Path.Combine(workingDir, "webui", "launch.py");
 	        if (!File.Exists(launchPy))
@@ -647,17 +792,15 @@ namespace spz {
 	        // Always launch Forge with python.exe. Visibility is controlled by CREATE_NO_WINDOW / SW_HIDE on the
 	        // wrapper — pythonw.exe was a common silent-fail (PID then no :7860 listener) when Settings hide windows.
 	        string pythonLaunch = pythonExe;
-	        // When user picked an SD GPU in Settings:
-	        // 1) CUDA_VISIBLE_DEVICES=<physicalId> (hard mask — only that card is visible)
-	        // 2) --gpu-device-id 0 (logical index inside the masked view; NOT the physical id)
-	        // Passing physical id as --gpu-device-id after CUDA_VISIBLE_DEVICES remaps cuda:0→physical
-	        // and makes --gpu-device-id N (N>0) miss the only visible device.
 	        // Pin Gradio/API to WebUiHttpPort so launch matches ConnectionPanel ping target.
 	        // Neo warns on py≠3.13 / torch pin — skip checks (host uses proven 3.11 + cu128).
+	        // Forge modules_forge/initialization.py does:
+	        //   os.environ["CUDA_VISIBLE_DEVICES"] = str(args.gpu_device_id)
+	        // so a logical --gpu-device-id of 0 replaces any physical mask and always selects the first card.
+	        // Pin with CUDA_VISIBLE_DEVICES only (UUID from nvidia-smi, else the nvidia-smi index) and CUDA_DEVICE_ORDER=PCI_BUS_ID.
 	        const string neoSkipChecks = " --skip-python-version-check --skip-version-check";
-	        string argsBase = gpuId >= 0
-	            ? ("--api --port " + WebUiHttpPort + " --gpu-device-id 0" + neoSkipChecks)
-	            : ("--api --port " + WebUiHttpPort + neoSkipChecks);
+	        string cudaVisibleToken = gpuId >= 0 ? ResolveCudaVisibleDevicesToken(gpuId) : "";
+	        string argsBase = "--api --port " + WebUiHttpPort + neoSkipChecks;
 	        string args = string.IsNullOrWhiteSpace(launchExtraArgs) ? argsBase : (argsBase + " " + launchExtraArgs);
 	        bool hasLaunchPy = File.Exists(launchPy);
 	        bool hasVenvPython = File.Exists(pythonExe);
@@ -668,14 +811,17 @@ namespace spz {
 	                string launchDir = Path.GetDirectoryName(launchPy) ?? workingDir;
 	                string envBat = Path.Combine(workingDir, "environment.bat");
 	                string envLine = File.Exists(envBat) ? "call \"" + envBat.Replace("\"", "\"\"") + "\"\r\n" : "";
-	                // webui-user.bat forces "--api --gpu-device-id 0"; bypassing run.bat/webui-user.bat avoids always locking to physical GPU 0 when Settings = default (-1).
-	                string cudaLine = gpuId >= 0 ? ("set CUDA_DEVICE_ORDER=PCI_BUS_ID\r\nset CUDA_VISIBLE_DEVICES=" + gpuId + "\r\n") : "";
+	                // webui-user.bat clears COMMANDLINE_ARGS then calls webui.bat; bypassing it keeps the pin we set here.
+	                // cudaLine is after environment.bat so a host env file cannot put the mask back.
+	                string cudaLine = string.IsNullOrEmpty(cudaVisibleToken)
+	                    ? ""
+	                    : ("set CUDA_DEVICE_ORDER=PCI_BUS_ID\r\nset \"CUDA_VISIBLE_DEVICES=" + cudaVisibleToken + "\"\r\n");
 	                string pythonCmd = hasVenvPython ? ("\"" + pythonLaunch.Replace("\"", "\"\"") + "\"") : "python";
 	                string content = "@echo off\r\n" + SpzWebuiNoBrowserEnv_bat
 	                    + "set COMMANDLINE_ARGS=" + args + "\r\nset REDUCE_DISPLAY_GPU_LOAD=1\r\n" + envLine + cudaLine + "cd /d \"" + launchDir.Replace("\"", "\"\"") + "\"\r\n" + pythonCmd + " \"" + launchPy.Replace("\"", "\"\"") + "\"\r\n";
 	                File.WriteAllText(wrapperPath, content);
 	                if (gpuId >= 0)
-	                    UnityEngine.Debug.Log($"[LaunchWebUI] Direct launch.py with physical SD GPU={gpuId} via CUDA_VISIBLE_DEVICES (Forge --gpu-device-id 0), COMMANDLINE_ARGS='{args}', python={(hasVenvPython ? Path.GetFileName(pythonLaunch) : "PATH")}. Wrapper: {wrapperPath}");
+	                    UnityEngine.Debug.Log($"[LaunchWebUI] Direct launch.py with SD GPU index {gpuId} via CUDA_VISIBLE_DEVICES={cudaVisibleToken} (no --gpu-device-id; Forge would overwrite the mask). COMMANDLINE_ARGS='{args}', python={(hasVenvPython ? Path.GetFileName(pythonLaunch) : "PATH")}. Wrapper: {wrapperPath}");
 	                else
 	                    UnityEngine.Debug.Log($"[LaunchWebUI] Direct launch.py (default GPU; webui-user.bat bypassed), python={(hasVenvPython ? Path.GetFileName(pythonLaunch) : "PATH")}. Wrapper: {wrapperPath}");
 	                workingDir = Path.GetTempPath();
@@ -716,9 +862,12 @@ namespace spz {
 	                    : "start \"\" \"" + webuiFilePath.Replace("\"", "\"\"") + "\"")
 	                : "call \"" + webuiFilePath.Replace("\"", "\"\"") + "\"";
 	            if (ext == ".lnk")
-	                UnityEngine.Debug.Log($"[LaunchWebUI] Using GPU {gpuId} (CUDA_VISIBLE_DEVICES; launch.py/venv not found for direct launch).");
+	                UnityEngine.Debug.Log($"[LaunchWebUI] Using GPU {gpuId} (CUDA_VISIBLE_DEVICES={cudaVisibleToken}; launch.py/venv not found for direct launch).");
+	            string cudaLineFallback = string.IsNullOrEmpty(cudaVisibleToken)
+	                ? ""
+	                : ("set CUDA_DEVICE_ORDER=PCI_BUS_ID\r\nset \"CUDA_VISIBLE_DEVICES=" + cudaVisibleToken + "\"\r\n");
 	            string content2 = "@echo off\r\n" + SpzWebuiNoBrowserEnv_bat
-	                + "set CUDA_DEVICE_ORDER=PCI_BUS_ID\r\nset CUDA_VISIBLE_DEVICES=" + gpuId + "\r\nset COMMANDLINE_ARGS=" + args + "\r\ncd /d \"" + workingDir.Replace("\"", "\"\"") + "\"\r\n" + callLine + "\r\n";
+	                + cudaLineFallback + "set COMMANDLINE_ARGS=" + args + "\r\ncd /d \"" + workingDir.Replace("\"", "\"\"") + "\"\r\n" + callLine + "\r\n";
 	            File.WriteAllText(wrapperPath2, content2);
 	            workingDir = Path.GetTempPath();
 	            return wrapperPath2;
@@ -856,8 +1005,7 @@ namespace spz {
 	        _lastLaunchedWebUiPid = 0;
 	        _lastWebUiLaunchedWithVisibleConsole = false;
 	        _lastExternalWindowsRelaunchUnscaledTime = -999f;
-	        _cudaDeviceListString = null;
-	        _cudaDeviceCount = -1;
+	        InvalidateCudaDeviceCache();
 	    }
 	}
 }//end namespace
