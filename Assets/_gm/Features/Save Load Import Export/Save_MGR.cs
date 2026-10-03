@@ -118,7 +118,7 @@ namespace spz {
 	        }
 	        if( _isLoading ){
 		        if( Viewport_StatusText.instance != null ){
-			        Viewport_StatusText.instance.ShowStatusText(
+			        Viewport_StatusText.instance?.ShowStatusText(
 				        "Can't save project while a load is still in progress.", false, 5f, false );
 		        }
 		        return;
