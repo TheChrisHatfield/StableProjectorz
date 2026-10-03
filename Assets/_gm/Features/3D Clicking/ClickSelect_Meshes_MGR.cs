@@ -511,13 +511,16 @@ namespace spz {
 	            return 0;
 	        }
 	        RenderTexture id_tex = UserCameras_MGR.instance.camTextures._viewCam_meshIDs_ref;
-	        if (id_tex == null) { return 0; }
+	        if (id_tex == null || id_tex.width < 1 || id_tex.height < 1) { return 0; }
 	        Texture2D tex = new Texture2D(1, 1, TextureFormat.RG16, false);
 
 	        // Y flip off for Unity 6000 mesh-ID RT; match <see cref="AreTexturesFlipped_Y"/>.
+	        // UV at the far edge (or past it) would start the 1px read outside the target.
 	        RenderTexture originalActive = RenderTexture.active;
 	        RenderTexture.active = id_tex;
-	        Rect pixelRect =  new Rect(uv.x*id_tex.width, uv.y*id_tex.height, 1, 1);
+	        float px = Mathf.Clamp(uv.x * id_tex.width, 0f, id_tex.width - 1f);
+	        float py = Mathf.Clamp(uv.y * id_tex.height, 0f, id_tex.height - 1f);
+	        Rect pixelRect = new Rect(px, py, 1, 1);
 	        tex.ReadPixels(pixelRect, 0, 0);
 	        tex.Apply();
 	        RenderTexture.active = originalActive;
