@@ -49,6 +49,10 @@ namespace spz {
 
 	    [SerializeField] TMP_Dropdown _samplers_dropdown;
 
+	    public void ShowNotYetConnected() {
+	        SdDisconnectPlaceholder.ApplyTo(_samplers_dropdown);
+	    }
+
 	    private SamplersList _listOfSamplers;
 	    public SamplersList listOfSamplers => _listOfSamplers;
 	    public Sampler value=> GetSelectedSampler(); //currently chosen in dropdown
@@ -154,6 +158,11 @@ namespace spz {
 	        DEBUG_FetchContiniously(0);
 
 	        while (true){
+	            if (SdDisconnectPlaceholder.ShouldHoldCatalogs()) {
+	                SdDisconnectPlaceholder.ApplyToCatalogDropdowns();
+	                yield return new WaitForSeconds(0.211f);
+	                continue;
+	            }
 	            if (!Connection_MGR.is_sd_connected){ 
 	                yield return new WaitForSeconds(0.211f); 
 	                continue; 
@@ -203,6 +212,7 @@ namespace spz {
 	    }
 
 	    void Populate_DropdownModels(){
+	        if (SdDisconnectPlaceholder.ShouldHoldCatalogs()) return;
 
 	        var newOptions =  Array.ConvertAll(_listOfSamplers.samplers, sampler => new TMP_Dropdown.OptionData(sampler.name)).ToList();
 	        bool different =  newOptions.Count != _samplers_dropdown.options.Count;

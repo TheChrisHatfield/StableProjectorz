@@ -36,6 +36,10 @@ namespace spz {
 
 	    [SerializeField] TMP_Dropdown _schedulers_dropdown;
 
+	    public void ShowNotYetConnected() {
+	        SdDisconnectPlaceholder.ApplyTo(_schedulers_dropdown);
+	    }
+
 	    private SchedulersList _listOfSchedulers;
 	    public SchedulersList listOfSchedulers => _listOfSchedulers;
 	    public Scheduler value => GetSelectedScheduler(); // currently chosen in dropdown
@@ -136,9 +140,14 @@ namespace spz {
 
 	    IEnumerator FetchContinuously(){
 	        while (true){
+	            if (SdDisconnectPlaceholder.ShouldHoldCatalogs()) {
+	                SdDisconnectPlaceholder.ApplyToCatalogDropdowns();
+	                yield return new WaitForSeconds(0.211f);
+	                continue;
+	            }
 	            if (!Connection_MGR.is_sd_connected){ 
 	                yield return new WaitForSeconds(0.211f); 
-	                continue; 
+	                continue;
 	            }
 	            Coroutines_MGR.instance.StartCoroutine(GetSchedulers_crtn());
 	            Dropdown_LoadedSavedScheduler_maybe();
@@ -169,6 +178,7 @@ namespace spz {
 	    }
 
 	    void Populate_DropdownSchedulers(){
+	        if (SdDisconnectPlaceholder.ShouldHoldCatalogs()) return;
 	        var newOptions = Array.ConvertAll(_listOfSchedulers.schedulers, scheduler => new TMP_Dropdown.OptionData(scheduler.name)).ToList();
 	        bool different = newOptions.Count != _schedulers_dropdown.options.Count;
 

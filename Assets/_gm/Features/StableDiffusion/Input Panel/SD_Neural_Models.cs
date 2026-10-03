@@ -98,6 +98,10 @@ namespace spz {
 	        return false;
 	    }
 
+	    public void ShowNotYetConnected() {
+	        SdDisconnectPlaceholder.ApplyTo(_modelsDropdown);
+	    }
+
 
 	    // We remember the time when we pick an entry in the dropdown.
 	    // This helps to prevent overwriting our selection (after a current model query that we send periodically).
@@ -261,6 +265,11 @@ namespace spz {
 
 	    IEnumerator FetchContiniously_crtn(){
 	        while (true){
+	            if (SdDisconnectPlaceholder.ShouldHoldCatalogs()) {
+	                SdDisconnectPlaceholder.ApplyToCatalogDropdowns();
+	                yield return new WaitForSeconds(0.211f);
+	                continue;
+	            }
 	            if (!Connection_MGR.is_sd_connected){ 
 	                yield return new WaitForSeconds(0.211f); 
 	                continue; 
@@ -279,6 +288,7 @@ namespace spz {
 
 
 	    void OnOptionsReceived(SD_OptionsPacket options){
+	        if (SdDisconnectPlaceholder.ShouldHoldCatalogs()) return;
 	        //to avoid overwriting with potentially old value if I recently sent "Set Current Model" to SD:
 	        float elapsedSinceSendModel =  Time.time - _timeOf_SelectedTheModel;
 	        if(elapsedSinceSendModel < 10){
@@ -365,6 +375,8 @@ namespace spz {
 
     
 	    void Populate_Dropdown(SDModelsList listOfModels){
+	        if (SdDisconnectPlaceholder.ShouldHoldCatalogs()) return;
+	        if (listOfModels == null || listOfModels.models == null || _modelsDropdown == null) return;
 	        //extract into list the names without extensions:
 	        var newOptions  =  new List<TMP_Dropdown.OptionData>( listOfModels.models.Length );
 	        for(int i=0; i<listOfModels.models.Length; ++i){

@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using TMPro;
+
 namespace spz {
 
 	/// <summary>
@@ -36,6 +39,36 @@ namespace spz {
 			// Current dropdown: "Diffusion Model Not Yet Connected"
 			// Tooltip / Status: "Not yet connected to the Diffusion Model..."
 			return t.Contains("not connected") || t.Contains("not yet connected");
+		}
+
+		/// <summary>
+		/// True while Forge is restarting, or while SD is disconnected and not mid-generation.
+		/// Catalog fetches must not paint the previous checkpoint back onto the dropdowns.
+		/// </summary>
+		public static bool ShouldHoldCatalogs() {
+			if (LaunchWebUIBatFile.IsSdCatalogHeld) return true;
+			if (Connection_MGR.is_sd_connected) return false;
+			bool generating = StableDiffusion_Hub.instance != null && StableDiffusion_Hub.instance._generating;
+			return !generating;
+		}
+
+		/// <summary>Model, VAE, sampler, and scheduler captions — the same startup placeholder.</summary>
+		public static void ApplyToCatalogDropdowns() {
+			SD_Neural_Models.instance?.ShowNotYetConnected();
+			SD_VAE.instance?.ShowNotYetConnected();
+			SD_Samplers.instance?.ShowNotYetConnected();
+			SD_Scheduler.instance?.ShowNotYetConnected();
+		}
+
+		/// <summary>One placeholder option, without notifying listeners (would post a fake checkpoint).</summary>
+		public static void ApplyTo(TMP_Dropdown dropdown) {
+			if (dropdown == null) return;
+			if (dropdown.options != null && dropdown.options.Count == 1 && IsPlaceholder(dropdown.options[0].text))
+				return;
+			dropdown.ClearOptions();
+			dropdown.AddOptions(new List<string> { DisplayText });
+			dropdown.SetValueWithoutNotify(0);
+			dropdown.RefreshShownValue();
 		}
 	}
 }

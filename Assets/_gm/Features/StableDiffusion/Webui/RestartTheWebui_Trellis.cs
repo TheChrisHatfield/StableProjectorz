@@ -13,6 +13,8 @@ namespace spz {
 	    [SerializeField] Toggle _fp16_toggle; //for setting precision (full, half)
 	    [SerializeField] Toggle _fp32_toggle;
 
+	    protected override bool ClearsSdCatalogOnLaunch => false;
+
 	    protected override string OnWillLaunchWebui_AdjustArgs(string path){
 	        return path;
 	    }

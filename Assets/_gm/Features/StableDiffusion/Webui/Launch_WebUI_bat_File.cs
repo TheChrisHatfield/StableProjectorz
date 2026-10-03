@@ -52,6 +52,19 @@ namespace spz {
 	    const int WebUiHttpPort = 7860;
 	    Coroutine _waitForWebUiReady_crtn;
 	    bool _isWaitingForWebUiReady;
+	    static bool _holdSdCatalogs;
+
+	    /// <summary>Model/VAE/sampler/scheduler stay on the disconnect caption until this restart is finished.</summary>
+	    public static bool IsSdCatalogHeld => _holdSdCatalogs;
+
+	    public static void HoldSdCatalogsForRestart() {
+	        _holdSdCatalogs = true;
+	        SdDisconnectPlaceholder.ApplyToCatalogDropdowns();
+	    }
+
+	    public static void ReleaseSdCatalogs() {
+	        _holdSdCatalogs = false;
+	    }
 	    bool _openBrowserWhenReadyRequested;
 	    bool _suppressBrowserOpenForCurrentLaunch;
 	    bool _requireDisconnectBeforeReady;
@@ -174,6 +187,7 @@ namespace spz {
 	                    ClearSdLoadingNotification("Stable Diffusion is ready.", true);
 	                    TryOpenBrowserWhenReady();
 	                    _isWaitingForWebUiReady = false;
+	                    ReleaseSdCatalogs();
 	                    _waitForWebUiReady_crtn = null;
 	                    yield break;
 	                }
@@ -185,6 +199,7 @@ namespace spz {
 	                        ClearSdLoadingNotification("Stable Diffusion is ready.", true);
 	                        TryOpenBrowserWhenReady();
 	                        _isWaitingForWebUiReady = false;
+	                        ReleaseSdCatalogs();
 	                        _waitForWebUiReady_crtn = null;
 	                        yield break;
 	                    }
@@ -203,6 +218,7 @@ namespace spz {
 	            : "Stable Diffusion still loading... (ping http://127.0.0.1:" + WebUiHttpPort + " / check connection port)";
 	        ClearSdLoadingNotification(msg, false);
 	        _isWaitingForWebUiReady = false;
+	        ReleaseSdCatalogs();
 	        _waitForWebUiReady_crtn = null;
 	    }
 
@@ -898,6 +914,7 @@ namespace spz {
 	        }
 
 	        UnityEngine.Debug.Log($"[LaunchWebUI] Bat found, launching: {filePath}");
+	        HoldSdCatalogsForRestart();
 	        TryCloseLastLaunchedWebUi();
 
 	        string workingDir;
@@ -929,11 +946,13 @@ namespace spz {
 	            }
 	            UnityEngine.Debug.LogError("[LaunchWebUI] Failed to launch process (PID 0).");
 	            ClearSdLoadingNotification("Stable Diffusion failed to launch (process PID 0).", false);
+	            ReleaseSdCatalogs();
 	            _suppressBrowserOpenForCurrentLaunch = false;
 	            return false;
 	        } catch (Exception e) {
 	            UnityEngine.Debug.LogError($"[LaunchWebUI] Error launching process: {e.Message}");
 	            ClearSdLoadingNotification("Stable Diffusion launch error: " + e.Message, false);
+	            ReleaseSdCatalogs();
 	            _suppressBrowserOpenForCurrentLaunch = false;
 	            return false;
 	        }

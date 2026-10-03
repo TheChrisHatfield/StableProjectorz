@@ -93,6 +93,8 @@ namespace spz {
 	            Print_Webui_NotFound();
 	            return; 
 	        }
+	        if (ClearsSdCatalogOnLaunch)
+	            LaunchWebUIBatFile.HoldSdCatalogsForRestart();
 	        LaunchWebUIBatFile.TryCloseLastLaunchedWebUi();
 	        full_path = OnWillLaunchWebui_AdjustArgs(full_path);
 	        string extraArgs = OnWillLaunchWebui_ExtraArgs();
@@ -124,6 +126,8 @@ namespace spz {
 	        }
 	        if (pid == 0){
 	            Debug.LogError("Failed to launch the file. Consider launching StableProjectorz as Admin.");
+	            if (ClearsSdCatalogOnLaunch)
+	                LaunchWebUIBatFile.ReleaseSdCatalogs();
 	            return;
 	        }
 	        LaunchWebUIBatFile.SetLastLaunchedWebUiPid(pid);
@@ -149,6 +153,9 @@ namespace spz {
 	    protected virtual string OnWillLaunchWebui_ExtraArgs(){
 	        return "";
 	    }
+
+	    /// <summary>SD WebUI restart blanks model/VAE/sampler/scheduler. Trellis does not.</summary>
+	    protected virtual bool ClearsSdCatalogOnLaunch => true;
 
 	    protected virtual void OnSpecifyFileButton(){
         
