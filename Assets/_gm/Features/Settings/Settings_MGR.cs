@@ -78,7 +78,7 @@ namespace spz {
 	        else
 	            RibbonTabOrder_Prefs.ClearOrder();
 	        if (Viewport_StatusText.instance != null)
-	            Viewport_StatusText.instance.ShowStatusText("Tab order reset to default.", false, 3f, false);
+	            Viewport_StatusText.instance?.ShowStatusText("Tab order reset to default.", false, 3f, false);
 	    }
 
 	    //allows for smooth fps after user drag-and-drops some file, etc.
