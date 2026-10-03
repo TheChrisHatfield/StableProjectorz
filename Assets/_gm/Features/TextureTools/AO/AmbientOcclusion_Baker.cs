@@ -319,7 +319,7 @@ namespace spz {
 
 	        Blur(_preview_AO_texture1, _preview_AO_texture2, blurNumIters_1_to_8, 0.3f);
 
-	        Objects_Renderer_MGR.instance.ShowFinalMat_on_ALL( finalTextureColor: _preview_AO_texture1 );
+	        Objects_Renderer_MGR.instance?.ShowFinalMat_on_ALL( finalTextureColor: _preview_AO_texture1 );
 	    }
 
 
