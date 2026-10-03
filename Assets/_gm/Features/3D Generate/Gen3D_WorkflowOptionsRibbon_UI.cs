@@ -90,7 +90,7 @@ namespace spz {
 	        else{ _direction.Show(); }
 	        Act_AllowTakeScreenshots?.Invoke(isOn);
 	        if(isOn){ 
-	            Viewport_StatusText.instance.ShowStatusText("Left-Drag will make Screenshots", false, 2, false);
+	            Viewport_StatusText.instance?.ShowStatusText("Left-Drag will make Screenshots", false, 2, false);
 	        }
 	    }
 
