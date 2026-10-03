@@ -328,7 +328,7 @@ namespace spz {
 
 	    //Please ensure you will destroy the Texture2D once you no longer needed it.
 	    public static Texture2D RenderTextureToTexture2D(RenderTexture renderTexture){
-	        if (renderTexture == null){ return null; }
+	        if (renderTexture == null || renderTexture.width < 1 || renderTexture.height < 1){ return null; }
 	        Debug.Assert(GetChannelCount(renderTexture) == 4, $"your texture should have 4 channels, else use {nameof(R_to_RGBA_Texture2D)}");
 	        Debug.Assert(renderTexture.volumeDepth == 1, $"{nameof(RenderTextureToTexture2D)} doesn't work with texture arrays, " +
 	                                                     $"use {nameof(TextureArray_to_Texture2DList)} instead");
