@@ -48,7 +48,7 @@ namespace spz {
 	        var genData = bgIcon._genData; 
 	        if(genData == null){
 	            string msg = "Please import and select a background image, in the Art (BG) panel first.";
-	            Viewport_StatusText.instance.ShowStatusText(msg, false, 5, false);
+	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 5, false);
 	            return; 
 	        }
 	        _currentlyProcessed_genData = genData;
