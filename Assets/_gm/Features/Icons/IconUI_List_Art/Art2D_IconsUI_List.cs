@@ -228,7 +228,8 @@ namespace spz {
 	        if (Keyboard.current == null) return;
 	        if (Keyboard.current.shiftKey.isPressed || KeyMousePenInput.isKey_CtrlOrCommand_pressed()) { return; }
 	        if (KeyMousePenInput.isSomeInputFieldActive()){ return; }//typing text etc.
-	        if (DimensionMode_MGR.instance._dimensionMode!=DimensionMode.dim_sd){ return; }
+	        var dims = DimensionMode_MGR.instance;
+	        if (dims == null || !dims.allows_sd_viewport_paint) { return; }
 
 	        bool wasA = Keyboard.current.aKey.wasPressedThisFrame;
 	        bool wasD = Keyboard.current.dKey.wasPressedThisFrame;
