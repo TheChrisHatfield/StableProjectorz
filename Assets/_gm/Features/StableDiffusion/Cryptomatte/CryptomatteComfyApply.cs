@@ -304,7 +304,8 @@ namespace spz {
 				req.SetRequestHeader("Content-Type", "application/json");
 				yield return req.SendWebRequest();
 				if (req.result != UnityWebRequest.Result.Success) {
-					onErr?.Invoke("Comfy /prompt failed: " + req.error + " " + req.downloadHandler.text);
+					string detail = req.downloadHandler != null ? req.downloadHandler.text : null;
+					onErr?.Invoke("Comfy /prompt failed: " + req.error + " " + (detail ?? ""));
 					yield break;
 				}
 				try {
