@@ -140,7 +140,8 @@ namespace spz {
 	        GenData2D genData =  new GenData2D( kind, use_many_icons:false, bounds.center, camInfos, projCamera:null);
 	        genData.AssignTextures_Manual(textureArray_takeOwnership, udims);
 
-	        GenData2D_Archive.instance.WillGenerate(genData);
+	        if (GenData2D_Archive.instance != null)
+	            GenData2D_Archive.instance.WillGenerate(genData);
 	        genData.ForceEvent_OnGenerationCompleted();//no more texture-render-updates expected, so force finish.
 	        return genData;
 	    }
