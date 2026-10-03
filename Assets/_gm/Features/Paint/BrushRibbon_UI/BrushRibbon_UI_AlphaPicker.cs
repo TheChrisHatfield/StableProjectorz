@@ -222,7 +222,7 @@ namespace spz {
 					{
 						int countAfter = mgr.AllEntries.Count;
 						if (ok && countAfter > 0)
-							Viewport_StatusText.instance.ShowStatusText("Brush file loaded. Select from the grid.", false, 2f, false);
+							Viewport_StatusText.instance?.ShowStatusText("Brush file loaded. Select from the grid.", false, 2f, false);
 						else if (ok && countAfter == 0)
 							Viewport_StatusText.instance.ShowStatusText("File copied but no brush tips could be read. Try PNG or another ABR.", false, 3f, false);
 					}
