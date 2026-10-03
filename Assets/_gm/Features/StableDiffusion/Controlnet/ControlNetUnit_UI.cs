@@ -387,13 +387,14 @@ namespace spz {
 	                intermediates.screenSpaceMask_WE_disposableTex = withAntiEdge_;
 	                // Payload usually adjusts WE before this. This branch only runs when NE was missing,
 	                // so the fresh mask is still "white = brush".
+	                intermediates.StampIsolationDecisionFromSettings();
 	                bool outsideBrush = Settings_MGR.instance != null && Settings_MGR.instance.get_sd_inpaintingMaskInvert();
 	                if (outsideBrush)
 	                    intermediates.inpainting_mask_invert = 1;
 	                if (InpaintMaskIsolation.ProjectionMaskShouldComplement(
 	                        outsideBrush,
-	                        PaintTab_StrictIsolationBrushOptions.FlipInvertIsolationMask,
-	                        Settings_MGR.instance != null && Settings_MGR.instance.get_sd_strictMaskIsolation()))
+	                        intermediates.isolationFlipAtRequest,
+	                        intermediates.strictIsolationAtRequest))
 	                    SD_Generate_PayloadMaker.InvertScreenMaskRgbInPlace(withAntiEdge_);
 	            }
 	        }

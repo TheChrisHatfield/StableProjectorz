@@ -390,6 +390,16 @@ namespace spz {
 	    public bool kleinSoftInpaintBlend = false;
 	    /// <summary>Client redo stand-in (0..1). Original fill uses workflow denoise; LatentNothing forces 1.</summary>
 	    public float kleinInpaintBlendStrength = 1f;
+	    /// <summary>Set at request time. Finish uses these instead of live toggles so the image matches the bake mask.</summary>
+	    public bool isolationDecisionSnapshotted = false;
+	    public bool strictIsolationAtRequest = false;
+	    public bool isolationFlipAtRequest = false;
+
+	    public void StampIsolationDecisionFromSettings() {
+	        isolationDecisionSnapshotted = true;
+	        strictIsolationAtRequest = Settings_MGR.instance != null && Settings_MGR.instance.get_sd_strictMaskIsolation();
+	        isolationFlipAtRequest = PaintTab_StrictIsolationBrushOptions.FlipInvertIsolationMask;
+	    }
 	    /// <summary>
 	    /// ControlNet slots with what-to-send Cryptomatte: C=6/EXR route for Comfy CryptoFluxControlNet.
 	    /// Not packed as Forge RGB <c>image</c>.

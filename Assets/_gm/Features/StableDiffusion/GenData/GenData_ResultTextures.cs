@@ -137,12 +137,16 @@ namespace spz {
 	    /// Klein Gen Art uses <see cref="TryApplyKleinTxt2imgInpaintComposite"/> instead (no Neo mask).
 	    /// </summary>
 	    void TryConstrainImg2ImgResult_toScreenMask(Texture2D[] generatedTexs){
-	        if (Settings_MGR.instance == null || !Settings_MGR.instance.get_sd_strictMaskIsolation()) return;
 	        if (generatedTexs == null || generatedTexs.Length == 0) return;
 	        if (genData == null || genData.img2img_req == null) return;
 	        if ((InpaintingFill)genData.img2img_req.inpainting_fill != InpaintingFill.Original) return;
 	        var byp = genData._byproductsOfRequest;
 	        if (byp == null || byp.usualView_disposableTexture == null || byp.screenSpaceMask_NE_disposableTex == null) return;
+	        // Snapshot wins so a toggle flipped while SD is running cannot disagree with the bake mask.
+	        bool strictIsolation = byp.isolationDecisionSnapshotted
+	            ? byp.strictIsolationAtRequest
+	            : (Settings_MGR.instance != null && Settings_MGR.instance.get_sd_strictMaskIsolation());
+	        if (!strictIsolation) return;
 
 	        Texture2D initTex = byp.usualView_disposableTexture;
 	        Texture2D maskTex = byp.screenSpaceMask_NE_disposableTex;
@@ -182,7 +186,9 @@ namespace spz {
 	            Color32[] initPx = initFit.GetPixels32();
 	            Color32[] maskPx = maskFit.GetPixels32();
 	            int n = Mathf.Min(outPx.Length, Mathf.Min(initPx.Length, maskPx.Length));
-	            bool flipInvertMask = PaintTab_StrictIsolationBrushOptions.FlipInvertIsolationMask;
+	            bool flipInvertMask = byp.isolationDecisionSnapshotted
+	                ? byp.isolationFlipAtRequest
+	                : PaintTab_StrictIsolationBrushOptions.FlipInvertIsolationMask;
 	            for (int p = 0; p < n; p++){
 	                // Screen mask R>0 = brush / No-Color composite (same PNG sent as the WebUI mask).
 	                if (InpaintMaskIsolation.PreserveInitOnClassicRedo(maskPx[p].r, webUiInpaintOutsideMask, flipInvertMask))
@@ -213,9 +219,13 @@ namespace spz {
 	        Texture2D initTex = byp.usualView_disposableTexture;
 	        bool soft = byp.kleinSoftInpaintBlend;
 	        float strength = Mathf.Clamp01(byp.kleinInpaintBlendStrength);
-	        bool flip = PaintTab_StrictIsolationBrushOptions.FlipInvertIsolationMask;
+	        bool flip = byp.isolationDecisionSnapshotted
+	            ? byp.isolationFlipAtRequest
+	            : PaintTab_StrictIsolationBrushOptions.FlipInvertIsolationMask;
 	        // Non-soft redo/inpaint is a hard mask. Strict isolation also drops near-zero soft leakage.
-	        bool strictIsolation = Settings_MGR.instance != null && Settings_MGR.instance.get_sd_strictMaskIsolation();
+	        bool strictIsolation = byp.isolationDecisionSnapshotted
+	            ? byp.strictIsolationAtRequest
+	            : (Settings_MGR.instance != null && Settings_MGR.instance.get_sd_strictMaskIsolation());
 	        // Hard redo reads the brush mask (NE, no anti-edge) and binarizes it so No Color feathers
 	        // match Color. Soft redo keeps WE, which already has invert baked and its edge gradient.
 	        bool hardFromBrush = !soft && byp.screenSpaceMask_NE_disposableTex != null;

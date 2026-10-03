@@ -227,7 +227,7 @@ namespace spz.EditorTests {
 			Assert.That(constrain, Is.GreaterThanOrEqualTo(0));
 			Assert.That(klein, Is.GreaterThan(constrain));
 			string constrainBody = src.Substring(constrain, klein - constrain);
-			Assert.That(constrainBody, Does.Contain("get_sd_strictMaskIsolation()"));
+			Assert.That(constrainBody, Does.Contain("strictIsolationAtRequest"));
 			Assert.That(constrainBody, Does.Contain("InpaintingFill.Original"));
 			Assert.That(constrainBody, Does.Contain("PreserveInitOnClassicRedo"));
 			Assert.That(constrainBody, Does.Contain("inpainting_mask_invert"));
@@ -236,7 +236,7 @@ namespace spz.EditorTests {
 			string kleinBody = src.Substring(klein, kleinEnd - klein);
 			Assert.That(kleinBody, Does.Contain("img2img_req != null) return"));
 			Assert.That(kleinBody, Does.Contain("KleinEditWeight"));
-			Assert.That(kleinBody, Does.Contain("get_sd_strictMaskIsolation()"));
+			Assert.That(kleinBody, Does.Contain("strictIsolationAtRequest"));
 			Assert.That(kleinBody, Does.Contain("screenSpaceMask_NE_disposableTex"));
 			Assert.That(kleinBody, Does.Contain("BinarizeBrushChannel"));
 		}
@@ -259,6 +259,7 @@ namespace spz.EditorTests {
 			Assert.That(ui, Does.Contain("Inpaint outside brush mask (SD changes unmasked only; WebUI invert):"));
 
 			string payload = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Generate_PayloadMaker.cs");
+			Assert.That(payload, Does.Contain("StampIsolationDecisionFromSettings"));
 			Assert.That(payload, Does.Contain("InpaintMaskIsolation.WebUiInvertFlag"));
 			Assert.That(payload, Does.Contain("InpaintMaskIsolation.ComplementMask"));
 			Assert.That(payload, Does.Not.Contain("BinarizeScreenMaskRgbInPlace"),
