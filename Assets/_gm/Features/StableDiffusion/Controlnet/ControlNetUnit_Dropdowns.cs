@@ -479,9 +479,13 @@ namespace spz {
 
 
 	    void OnModelDropdown_ValueChanged(int ix){
-	        _threshSliders.OnUnitAltered();
+	        if (_threshSliders != null)
+		        _threshSliders.OnUnitAltered();
 
-	        string modelText = _model_dropdown.options[ix].text;
+	        if (_model_dropdown == null || _model_dropdown.options == null
+	            || ix < 0 || ix >= _model_dropdown.options.Count)
+		        return;
+	        string modelText = _model_dropdown.options[ix].text ?? "";
 	        // Flux2 Fun-Union: control image is often already processed — drop legacy depth_* preprocessors.
 	        // first-fill arms Depth via MaybeArmDepthSendForFluxUnionPick.
 	        try {
@@ -491,19 +495,20 @@ namespace spz {
 	        if (modelText.ToLower().Contains("xl_depth")){
 	            string msg = "SDXL depth can make Low-Poly-Wireframe renders.  If so, fix it by blurring the Depth:" +
 	                        "\nhover the Depth Button (next to the wireframe button) and use its sliders.";
-	            Viewport_StatusText.instance.ShowStatusText(msg, false, 8, false);
+	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 8, false);
 	        }
 	        // If dropdown changed, check if we are doing inpaint.
 	        // For inpaint 99% of time we DON'T want to send an image.
 	        // This one is very easy to forget, so always do so here automatically, whenever dropdown changes.
 	        //   Illyasviel: "You do not need to add image to ControlNet."
 	        //   https://github.com/Mikubill/sd-webui-controlnet/discussions/1143#discussion-5155255
-	        if(_myUnit.isForInpaint()==false){ return; }
+	        if(_myUnit == null || _myUnit.isForInpaint()==false){ return; }
+	        if (_contextMenu_gameObj == null || _imgToSend_none_toggle == null){ return; }
 	        bool contextWasActive = _contextMenu_gameObj.activeSelf;
 	        _contextMenu_gameObj.SetActive(true);//enableds ToggleGroup while we flick one of the toggles.
 	        _imgToSend_none_toggle.isOn = true;
 	        _contextMenu_gameObj.SetActive(contextWasActive);
-	        Viewport_StatusText.instance.ShowStatusText("For Inpant controlnet we DON'T want to send an image. "
+	        Viewport_StatusText.instance?.ShowStatusText("For Inpant controlnet we DON'T want to send an image. "
 	                                                   +"\nIllyasviel said: 'You do not need to add image to ControlNet.'", false, 6, false);
 	    }
 
@@ -559,7 +564,7 @@ namespace spz {
 	                                         : 
 	                                           $"Picked <b>Reference</b> preprocessor ...<b>StartStep</b> of <b>Depth</b> and <b>Normal</b> CTRL Nets was changed to {0.28} :)" +
 	                                           $"\nOtherwise, earlier Depth-controlling usually ruins the reference contribution.";
-	        Viewport_StatusText.instance.ShowStatusText(msg, textIsETA_number:false, 7, progressVisibility:false);
+	        Viewport_StatusText.instance?.ShowStatusText(msg, textIsETA_number:false, 7, progressVisibility:false);
 	    }
 
 
