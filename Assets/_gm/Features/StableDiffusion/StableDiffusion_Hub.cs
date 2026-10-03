@@ -407,7 +407,7 @@ namespace spz {
 	            }
 	        }
 	        //finally, dispose the genData, which will notify arts list, etc, and will delete the ui icons:
-	        GenData2D_Archive.instance.DisposeGenerationData(guid);
+	        GenData2D_Archive.instance?.DisposeGenerationData(guid);
 	    }
 
 

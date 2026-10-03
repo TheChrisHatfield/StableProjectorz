@@ -188,7 +188,7 @@ namespace spz {
 
 	        _genGUID_to_iconGroup.Remove( guid );
 	        _genGuids_ordered_in_grid.Remove( guid );
-	        GenData2D_Archive.instance.DisposeGenerationData(guid);
+	        GenData2D_Archive.instance?.DisposeGenerationData(guid);
 
 	        int count = _genGUID_to_iconGroup.Count;
 	        if(count> 0){//if list still has groups, select a new icon from a nearby generation-group
