@@ -311,6 +311,7 @@ namespace spz {
 
 
 	    public void ImportCustomImages( GenerationData_Kind kind,  List<Texture2D> textures ){
+	        if (Images_ImportHelper.instance == null) return;
 	        bool use_many_icons = GenData2D_Maker.ImportedFiles_use_several_icons(kind);
 	        bool allow_multipleFiles = !use_many_icons;
 	        Images_ImportHelper.instance.OnImport_ExistingImages( kind,  textures,
