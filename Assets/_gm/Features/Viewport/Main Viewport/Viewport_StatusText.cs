@@ -324,7 +324,7 @@ namespace spz {
 	    void OnWelcomeNoviceButton(){
 	        _helpTipsPanel.SetActive(false);
 	        if (WelcomeScreenNovices_MGR.instance != null)
-		        WelcomeScreenNovices_MGR.instance.Show();
+		        WelcomeScreenNovices_MGR.instance?.Show();
 	    }
 
 	    void OnCheckUpdatesButton(){
