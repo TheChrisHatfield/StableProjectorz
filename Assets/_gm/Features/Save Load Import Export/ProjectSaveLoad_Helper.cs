@@ -358,7 +358,7 @@ namespace spz {
 	                    var go = new GameObject("PaintLayerStack_MGR_Runtime");
 	                    go.AddComponent<PaintLayerStack_MGR>();
 	                }
-	                PaintLayerStack_MGR.instance.Load(spz);
+	                PaintLayerStack_MGR.instance?.Load(spz);
 	            }
 	            else
 		            Inpaint_MaskPainter.instance?.NotifyPaintLayersRestoredFromDisk(false);
