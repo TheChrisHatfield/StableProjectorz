@@ -463,7 +463,7 @@ namespace spz {
 	        var workflow = WorkflowRibbon_UI.instance;
 	        if (cameras == null || cameras.camTextures == null || painter == null || workflow == null) {
 	            if (Viewport_StatusText.instance != null)
-	                Viewport_StatusText.instance.ShowStatusText(
+	                Viewport_StatusText.instance?.ShowStatusText(
 	                    "Upscale aborted: cameras, mask painter, or workflow not ready.", false, 5f, false);
 	            return;
 	        }
