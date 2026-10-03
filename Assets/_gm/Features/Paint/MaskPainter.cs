@@ -400,6 +400,9 @@ namespace spz {
 	            ? SD_WorkflowOptionsRibbon_UI.instance.brushDepthLimit01
 	            : 0f;
 	        _brushMaterial.SetFloat(_DepthFalloffRange_ID, depthRange);
+
+	        // Brushing runs in Update; UV layout globals are normally set in LateUpdate view render — refresh so stamps align with the flat UV sheet.
+	        UserCameras_MGR.instance?.PushUvInspectShaderGlobals();
         
 	        OnRenderIntoCurrTex_please( _prevBrushPath_R8, _currBrushPath_R8, _isFirstFrameOfStroke, suggested_brushOpacity);
 

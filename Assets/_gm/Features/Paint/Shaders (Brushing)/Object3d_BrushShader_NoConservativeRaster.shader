@@ -48,6 +48,7 @@ Shader "Custom/Object3d_BrushShader"{
             #include "UnityCG.cginc"
             #include "Assets/_gm/_Core/Shader_Includes/TextureArrays_AutoDefines.cginc"
             #include "Assets/_gm/_Core/Shader_Includes/UDIM_AutoDefines.cginc"
+            #include "Assets/_gm/_Core/Shader_Includes/UvInspectViewport.cginc"
 
 
             sampler2D _LastCameraDepthTexture;
@@ -253,6 +254,11 @@ Shader "Custom/Object3d_BrushShader"{
                     depthFalloff = saturate(1.0 - depthDist / _DepthFalloffRange);
                 }
 
+                float2 fragPaintUV = i.fragScreenSpaceUV.xy;
+                float warp01 = saturate(_GLOBAL_WarpIntoUVSpace01);
+                SPZ_ApplyUvInspectBrushFragCoords(i.uv, warp01, i.fragScreenSpaceUV,
+                    fragPaintUV, isInFront, notObscured, depthFalloff);
+
                 float gateP = isVis * isInFront * notObscured * depthFalloff;
                 gateP *= i.keptForMirrorOnly > 0.5 ? 0.0 : 1.0;
 
@@ -286,7 +292,7 @@ Shader "Custom/Object3d_BrushShader"{
 
                 PaintInBrushStroke_Input pibs_input;
                 pibs_input.screenAspectRatio  = _ScreenAspectRatio;
-                pibs_input.fragScreenSpaceUV  = i.fragScreenSpaceUV.xy;
+                pibs_input.fragScreenSpaceUV  = fragPaintUV;
                 pibs_input.PrevNewBrushScreenCoord      = _PrevNewBrushScreenCoord;
                 pibs_input.BrushSizes_andFirstFrameFlag = _BrushSize_andFirstFrameFlag;
                 pibs_input.BrushStrength01 = abs(_BrushStrength.xy);

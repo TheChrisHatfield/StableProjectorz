@@ -246,6 +246,18 @@ namespace spz {
 	    /// <summary>UV preview warp in [0,1]; when &gt; 0 the view pipeline uses single composite.</summary>
 	    public float UvWarpIntoUv01 => _uv_warp_helper != null ? _uv_warp_helper.warp_into_uv01 : 0f;
 
+	    /// <summary>UV inspect layout globals for preview + brush shaders (call before brushing — brushing runs before LateUpdate camera render).</summary>
+	    public void PushUvInspectShaderGlobals(float? warpIntoUv01Override = null) {
+		    float warp = warpIntoUv01Override ?? UvWarpIntoUv01;
+		    Shader.SetGlobalFloat("_GLOBAL_WarpIntoUVSpace01", warp);
+		    float aspect = 0.0001f;
+		    if (_curr_viewCamera != null && _curr_viewCamera.myCamera != null)
+			    aspect = Mathf.Max(0.0001f, _curr_viewCamera.myCamera.aspect);
+		    Shader.SetGlobalFloat("_GLOBAL_inv_cameraAspect01", 1.0f / aspect);
+		    Shader.SetGlobalVector("_GLOBAL_InspectUV_Navigate",
+			    _uv_navigate_helper != null ? _uv_navigate_helper.vec4_InspectUV_Navigate : new Vector4(0f, 0f, 1f, 1f));
+	    }
+
 	    public static Action<int,bool> _Act_OnTogledViewCamera { get; set; } = null;//ix, isOn.
 	    public static Action<int> _Act_OnViewCamera_BecameCurrent { get; set; }
 	    public static Action<GenData2D> _Act_OnRestoreCameraPlacements { get; set; } = null;
@@ -924,12 +936,7 @@ namespace spz {
 		        return;
 	        }
 	        bool dontFrustumCull = warp_into_uv01 > 0;
-	        Shader.SetGlobalFloat("_GLOBAL_WarpIntoUVSpace01", warp_into_uv01);
-	        // A collapsed viewport reports aspect 0 and would push Infinity into the UV-warp shader.
-	        float aspect = Mathf.Max(0.0001f, _curr_viewCamera.myCamera.aspect);
-	        Shader.SetGlobalFloat("_GLOBAL_inv_cameraAspect01", 1.0f / aspect);
-	        Shader.SetGlobalVector("_GLOBAL_InspectUV_Navigate",
-		        _uv_navigate_helper != null ? _uv_navigate_helper.vec4_InspectUV_Navigate : new Vector4(0f, 0f, 1f, 1f));
+	        PushUvInspectShaderGlobals(warp_into_uv01);
 
 	        //render view and vertex cams:
 	        bool clear = true;
