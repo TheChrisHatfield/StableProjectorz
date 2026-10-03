@@ -349,7 +349,10 @@ namespace spz {
 		    for (int i = 0; i < _viewCameras.Count; i++) {
 			    var vc = _viewCameras[i];
 			    if (vc == null) { continue; }
-			    Transform parent = i == index ? _noEditMode_enabledGO : _editMode_disabledGO;
+			    bool show = i == index;
+			    if (vc.gameObject.activeSelf != show)
+				    ToggleViewCamera(i, show, doCallback: false);
+			    Transform parent = show ? _noEditMode_enabledGO : _editMode_disabledGO;
 			    if (vc.transform.parent != parent)
 				    vc.transform.SetParent(parent, worldPositionStays: true);
 		    }

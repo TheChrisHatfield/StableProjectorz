@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
 using NUnit.Framework;
 using spz;
@@ -101,5 +102,24 @@ public sealed class MultiViewRibbonPlacementContractTests {
 		typeof(MultiView_Ribbon_UI).GetMethod(
 			"OnCameraPlacements_Restored", BindingFlags.Instance | BindingFlags.NonPublic)
 			.Invoke(ribbon, new object[] { gen });
+	}
+
+	static string ReadRepo(params string[] parts) =>
+		File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), Path.Combine(parts)));
+
+	[Test]
+	public void BlendCams_PresentEditMode_EnablesSelectedSlot() {
+		string mgr = ReadRepo("Assets", "_gm", "Features", "Camera", "UserCameras_MGR.cs");
+		int i = mgr.IndexOf("bool PresentEditModeCamera", System.StringComparison.Ordinal);
+		Assert.That(i, Is.GreaterThanOrEqualTo(0));
+		string body = mgr.Substring(i, System.Math.Min(900, mgr.Length - i));
+		Assert.That(body, Does.Contain("ToggleViewCamera(i, show, doCallback: false)"));
+	}
+
+	[Test]
+	public void BlendCams_StartEditMode_PresentsCurrentPov() {
+		string ribbon = ReadRepo("Assets", "_gm", "Features", "Camera", "Multi-View", "MultiView_Ribbon_UI.cs");
+		Assert.That(ribbon, Does.Contain("OnStartEditMode?.Invoke(arg);"));
+		Assert.That(ribbon, Does.Contain("PresentEditModeCamera(currentPovIx)"));
 	}
 }

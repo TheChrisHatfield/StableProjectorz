@@ -328,6 +328,7 @@ namespace spz {
 	        }
 	        _isEditingMode = true;
 	        OnStartEditMode?.Invoke(arg);
+	        UserCameras_MGR.instance?.PresentEditModeCamera(currentPovIx);
 	    }
 
 
