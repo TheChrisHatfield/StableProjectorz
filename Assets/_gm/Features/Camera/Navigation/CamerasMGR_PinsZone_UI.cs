@@ -319,6 +319,7 @@ namespace spz {
 	        if (UserCameras_MGR.instance == null) return;
 
 	        List<CameraPovInfo> newPovInfos =  UserCameras_MGR.instance.get_viewCams_PovInfos();
+	        if (newPovInfos == null) return;
 	        // we might have received OnStartEditMode() callback before Cameras_MGR.
 	        // So we need to manually ensure that all cameraPovInfos are flagged as disabled,
 	        // except for single info of the camera that is the 'current' one:

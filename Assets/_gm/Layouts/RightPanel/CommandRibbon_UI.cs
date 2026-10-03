@@ -772,6 +772,8 @@ namespace spz {
 	    }
 
 	    void On_Paint_Toggle(TabsGroupElem_UI tab){
+	        if (_Paint_Panel == null)
+		        EnsurePaintTabExists();
 	        if (_Paint_Panel == null) return;
 	        ShowOnePanel( _Paint_Panel.gameObject );
 	        _currentPanel = Panel.Paint;

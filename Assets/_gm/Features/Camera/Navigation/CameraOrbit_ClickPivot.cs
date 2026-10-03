@@ -33,7 +33,8 @@ namespace spz {
 	    }
     
 	    public void ForceInFrontOfCamera(){
-	        ForceInFrontOfCamera(UserCameras_MGR.instance._curr_viewCamera);
+	        var cams = UserCameras_MGR.instance;
+	        ForceInFrontOfCamera(cams != null ? cams._curr_viewCamera : null);
 	    }
 
 	    // Multi-view fly (RMB Move) uses NearestToCursor, not _curr_viewCamera. Keep the pivot
@@ -154,7 +155,7 @@ namespace spz {
 	        bool stop =  KeyMousePenInput.isRMBpressed() || KeyMousePenInput.isLMBpressed() || 
 	                     KeyMousePenInput.isMMBpressed();
 	             stop |= !KeyMousePenInput.isFileBrowserOpen() && Input.mouseScrollDelta.y != 0;
-	             stop |= Settings_MGR.instance.get_isAlwaysFocusCameraPivot()==false;
+	             stop |= Settings_MGR.instance == null || Settings_MGR.instance.get_isAlwaysFocusCameraPivot()==false;
              
 	        if (stop){ _keepRecentering = false; }
 	        // Cameras don't care about center on the click-pivot while in the multiview mode
@@ -174,12 +175,14 @@ namespace spz {
 	    }
 
 	    void RecolorCoord(){
+	        if (_pivotSphereRender == null){ return; }
 	        float elapsed01 =  (Time.time - _time_wasPressing - _meshFadeAfter) / _meshFadeDur;
 	              elapsed01 =  Mathf.Clamp01(elapsed01);
 	        float opacity = 1- elapsed01;
-	        Color col = Settings_MGR.instance.get_wireframeColor();
+	        Color col = Settings_MGR.instance != null ? Settings_MGR.instance.get_wireframeColor() : Color.white;
 	        col.a = opacity;
-	        _pivotSphereRender.material.SetColor("_Color", col);
+	        if (_pivotSphereRender.material != null)
+		        _pivotSphereRender.material.SetColor("_Color", col);
 	        // ROLLBACK NOTE: OG used _curr_viewCamera (cosmetic distance for sphere scale).
 	        View_UserCamera scaleCam = UserCameras_MGR.instance != null ? UserCameras_MGR.instance._curr_viewCamera : null;
 	        if (scaleCam == null){ return; }

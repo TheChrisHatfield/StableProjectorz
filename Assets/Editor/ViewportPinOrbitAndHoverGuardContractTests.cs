@@ -43,4 +43,12 @@ public sealed class ViewportPinOrbitAndHoverGuardContractTests {
 		string inner = Read("Assets", "_gm", "Features", "Viewport", "Main Viewport", "InnerViewport_SizeReference.cs");
 		Assert.That(inner, Does.Contain("if (EarlyUpdate_callbacks_MGR.instance != null)"));
 	}
+
+	[Test]
+	public void OrbitPivot_GuardsCamerasAndSettings() {
+		string src = Read("Assets", "_gm", "Features", "Camera", "Navigation", "CameraOrbit_ClickPivot.cs");
+		Assert.That(src, Does.Contain("cams != null ? cams._curr_viewCamera : null"));
+		Assert.That(src, Does.Contain("Settings_MGR.instance == null || Settings_MGR.instance.get_isAlwaysFocusCameraPivot()"));
+		Assert.That(src, Does.Contain("if (_pivotSphereRender == null){ return; }"));
+	}
 }
