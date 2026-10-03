@@ -891,7 +891,9 @@ namespace spz {
 	            StopCoroutine(_activeRequestCrtn);
 	            _activeRequestCrtn = null;
 	        }
-	        GenData2D_Archive.instance.OnTerminatedGeneration(_latestGenData);
+	        var archive = GenData2D_Archive.instance;
+	        if (archive != null)
+		        archive.OnTerminatedGeneration(_latestGenData);
 	        _latestGenData = null;
 	        _finalPreparations_beforeGen = false;
 	        _isGeneratingWhat = Generate_RequestingWhat.nothing;
