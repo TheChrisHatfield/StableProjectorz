@@ -1219,7 +1219,7 @@ namespace spz {
 			}
 			
 			if (!_hidViewportStatusForModal && Viewport_StatusText.instance != null) {
-				Viewport_StatusText.instance.PreferHidden(this);
+				Viewport_StatusText.instance?.PreferHidden(this);
 				_hidViewportStatusForModal = true;
 			}
 			
