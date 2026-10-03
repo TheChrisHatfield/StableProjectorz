@@ -532,13 +532,16 @@ namespace spz {
 		    if (vCam == null || _camTextures == null || MainViewport_UI.instance == null) {
 			    return false;
 		    }
+		    if (vCam.myCamera == null) return false;
 		    var depthTex = _camTextures._viewCamDepthLast_linear_ref;
-		    if (depthTex == null) { return false; }
+		    if (depthTex == null || depthTex.width < 1 || depthTex.height < 1) { return false; }
 		    Vector2 uv = MainViewport_UI.instance.cursorMainViewportPos01;
 		    var tex = new Texture2D(1, 1, TextureFormat.RFloat, false);
 		    RenderTexture prev = RenderTexture.active;
 		    RenderTexture.active = depthTex;
-		    tex.ReadPixels(new Rect(uv.x * depthTex.width, uv.y * depthTex.height, 1, 1), 0, 0);
+		    float px = Mathf.Clamp(uv.x * depthTex.width, 0f, depthTex.width - 1f);
+		    float py = Mathf.Clamp(uv.y * depthTex.height, 0f, depthTex.height - 1f);
+		    tex.ReadPixels(new Rect(px, py, 1, 1), 0, 0);
 		    tex.Apply();
 		    RenderTexture.active = prev;
 		    float depth = tex.GetPixel(0, 0).r;
@@ -809,6 +812,7 @@ namespace spz {
 
 	        if(ModelsHandler_3D.instance == null) { return; }
 	        if(ClickSelect_Meshes_MGR.instance == null) { return; }//scenes are probably still loading.
+	        if (_viewCameras == null || _camTextures == null) return;
 
 	        bool isSeeAll = ClickSelect_Meshes_MGR.instance._isSelectMode;
 	        IReadOnlyList<SD_3D_Mesh> showThese = isSeeAll ? ModelsHandler_3D.instance.meshes : ModelsHandler_3D.instance.selectedMeshes;
@@ -821,7 +825,7 @@ namespace spz {
 
 	            for (int i=0; i<_viewCameras.Count; ++i){
 	            View_UserCamera vcam = _viewCameras[i];
-	            if (vcam == null || vcam.gameObject.activeInHierarchy==false){ continue; }
+	            if (vcam == null || vcam.myCamera == null || vcam.gameObject.activeInHierarchy==false){ continue; }
 	            if (OrbitCaptureHidesExtraViews && vcam != _curr_viewCamera) { continue; }
 
 	            //clear both depth and Color. Because we want to clear the ID view-texture,  and the depth buffer.
@@ -915,7 +919,9 @@ namespace spz {
 	        }
 	        bool dontFrustumCull = warp_into_uv01 > 0;
 	        Shader.SetGlobalFloat("_GLOBAL_WarpIntoUVSpace01", warp_into_uv01);
-	        Shader.SetGlobalFloat("_GLOBAL_inv_cameraAspect01", 1.0f/_curr_viewCamera.myCamera.aspect);
+	        // A collapsed viewport reports aspect 0 and would push Infinity into the UV-warp shader.
+	        float aspect = Mathf.Max(0.0001f, _curr_viewCamera.myCamera.aspect);
+	        Shader.SetGlobalFloat("_GLOBAL_inv_cameraAspect01", 1.0f / aspect);
 	        Shader.SetGlobalVector("_GLOBAL_InspectUV_Navigate",
 		        _uv_navigate_helper != null ? _uv_navigate_helper.vec4_InspectUV_Navigate : new Vector4(0f, 0f, 1f, 1f));
 
