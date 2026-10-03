@@ -337,7 +337,7 @@ namespace spz {
 	        var cnArch = ControlNetArchitectureRouter.Classify(cnModel);
 	        if (cnArch.kind == ControlNetArchitecture.Kind.FluxIpAdapter){
 	            if (Viewport_StatusText.instance != null){
-	                Viewport_StatusText.instance.ShowStatusText(
+	                Viewport_StatusText.instance?.ShowStatusText(
 	                    "Skipped ControlNet: XLabs Flux IP-Adapter is not mesh-depth InstantX (use InstantX Union-Pro for Gen Art depth).",
 	                    false, 4f, false);
 	            }
