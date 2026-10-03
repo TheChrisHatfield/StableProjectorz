@@ -201,6 +201,7 @@ namespace spz {
 	            var parsed = SamplersList.CreateFromJSON(body);
 	            if (parsed == null || parsed.samplers == null) yield break;
 	            _listOfSamplers = parsed;
+	            if (_samplers_dropdown == null) yield break;
 
 	            DEBUG_GetSamplers(4, _samplers_dropdown.options.Count.ToString());
 
@@ -218,17 +219,19 @@ namespace spz {
 
 	    void Populate_DropdownModels(){
 	        if (SdDisconnectPlaceholder.ShouldHoldCatalogs()) return;
+	        if (_samplers_dropdown == null || _listOfSamplers == null || _listOfSamplers.samplers == null) return;
 
 	        var newOptions =  Array.ConvertAll(_listOfSamplers.samplers, sampler => new TMP_Dropdown.OptionData(sampler.name)).ToList();
 	        bool different =  newOptions.Count != _samplers_dropdown.options.Count;
 
-	        for(int i=0; i<newOptions.Count; ++i){
+	        for(int i=0; i<newOptions.Count && !different; ++i){
 	            different |= _samplers_dropdown.options[i].text != newOptions[i].text;
-	            if(different){ break; }
 	        }
 
 	        if (different){
-	            string previousSelection = _samplers_dropdown.options.Count > 0 ? _samplers_dropdown.options[_samplers_dropdown.value].text : "";
+	            int prevIx = _samplers_dropdown.value;
+	            string previousSelection = prevIx >= 0 && prevIx < _samplers_dropdown.options.Count
+	                ? _samplers_dropdown.options[prevIx].text : "";
 	            DEBUG_GetSamplers(5, previousSelection);
 	            _samplers_dropdown.ClearOptions();
 	            _samplers_dropdown.AddOptions(newOptions);

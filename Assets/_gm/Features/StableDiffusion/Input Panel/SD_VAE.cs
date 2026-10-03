@@ -345,13 +345,14 @@ namespace spz {
 
 	        bool different  =  newOptions.Count != _vaeDropdown.options.Count;
 
-	        for(int i = 0; i < newOptions.Count; ++i){
+	        for(int i = 0; i < newOptions.Count && !different; ++i){
 	            different |= _vaeDropdown.options[i].text != newOptions[i].text;
-	            if(different){ break; }
 	        }
 
 	        if(different){
-	            string previousSelection = _vaeDropdown.options.Count > 0 ? _vaeDropdown.options[_vaeDropdown.value].text : "";
+	            int prevIx = _vaeDropdown.value;
+	            string previousSelection = prevIx >= 0 && prevIx < _vaeDropdown.options.Count
+	                ? _vaeDropdown.options[prevIx].text : "";
 	            _vaeDropdown.ClearOptions();
 	            _vaeDropdown.AddOptions(newOptions);
 	            int newIndex = _vaeDropdown.options.FindIndex(opt => opt.text == previousSelection);

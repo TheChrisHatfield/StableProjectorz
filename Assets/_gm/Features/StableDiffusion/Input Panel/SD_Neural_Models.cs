@@ -393,13 +393,14 @@ namespace spz {
 	        //compare the new names with existing:
 	        bool different  =  newOptions.Count != _modelsDropdown.options.Count;
 
-	        for(int i=0; i<newOptions.Count; ++i){
+	        for(int i=0; i<newOptions.Count && !different; ++i){
 	            different |= _modelsDropdown.options[i].text != newOptions[i].text;
-	            if(different){ break; }
 	        }
 
 	        if(different){
-	            string previousSelection = _modelsDropdown.options.Count>0 ? _modelsDropdown.options[_modelsDropdown.value].text : "";
+	            int prevIx = _modelsDropdown.value;
+	            string previousSelection = prevIx >= 0 && prevIx < _modelsDropdown.options.Count
+	                ? _modelsDropdown.options[prevIx].text : "";
 	            _modelsDropdown.ClearOptions();
 	            _modelsDropdown.AddOptions(newOptions);
 	            int newIndex = _modelsDropdown.options.FindIndex(opt => opt.text==previousSelection);
