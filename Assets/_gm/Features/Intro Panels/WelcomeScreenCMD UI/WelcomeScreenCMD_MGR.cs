@@ -104,7 +104,7 @@ namespace spz {
 	    void OnConfirmButton(){
 	        _anim.SetTrigger("hide");
 	        StartCoroutine(ShrinkSelf_AndDisable());
-	        WelcomeScreenNovices_MGR.instance.Show(delay:0);
+	        WelcomeScreenNovices_MGR.instance?.Show(delay:0);
 	    }
 
     
