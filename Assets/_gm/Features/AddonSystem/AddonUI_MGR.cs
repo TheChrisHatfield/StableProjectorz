@@ -2315,7 +2315,7 @@ namespace spz {
 		
 		void SpzGoStatusLine(string text, bool ok) {
 			if (Viewport_StatusText.instance != null)
-				Viewport_StatusText.instance.ShowStatusText(text, false, ok ? 4f : 5f, false);
+				Viewport_StatusText.instance?.ShowStatusText(text, false, ok ? 4f : 5f, false);
 		}
 		
 		/// <summary>
