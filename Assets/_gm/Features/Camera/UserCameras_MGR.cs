@@ -1073,8 +1073,10 @@ namespace spz {
 	    }
 
 	    public void OnAfter_AllLoaded(){
-	        Guid latestGUID   = GenData2D_Archive.instance.latestGeneration_GUID;
-	        GenData2D genData = GenData2D_Archive.instance.GenerationGUID_toData(latestGUID);
+	        var archive = GenData2D_Archive.instance;
+	        if (archive == null) return;
+	        Guid latestGUID   = archive.latestGeneration_GUID;
+	        GenData2D genData = archive.GenerationGUID_toData(latestGUID);
 	        if(genData != null){ 
 	            Restore_CamerasPlacements(genData);
 	        }
