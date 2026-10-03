@@ -330,7 +330,7 @@ namespace spz {
 	    void OnCheckUpdatesButton(){
 	        _helpTipsPanel.SetActive(false);
 	        if (CheckForUpdates_MGR.instance != null)
-		        CheckForUpdates_MGR.instance.ShowPanel( recheckForUpdates:true );
+		        CheckForUpdates_MGR.instance?.ShowPanel( recheckForUpdates:true );
 	    }
 
 	    void OnOpen3DGenCatalogueButton(){
