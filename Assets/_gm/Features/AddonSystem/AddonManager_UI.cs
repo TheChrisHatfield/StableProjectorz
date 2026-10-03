@@ -1286,7 +1286,7 @@ namespace spz {
 			if (_panel != null) _panel.SetActive(false);
 			// Panel status is hidden with the modal — mirror the close warning to the viewport toast.
 			if (!string.IsNullOrEmpty(closeWarn) && Viewport_StatusText.instance != null)
-				Viewport_StatusText.instance.ShowStatusText(closeWarn, false, 5f, false);
+				Viewport_StatusText.instance?.ShowStatusText(closeWarn, false, 5f, false);
 			ScheduleRefitFullscreenDockAfterClose();
 		}
 
