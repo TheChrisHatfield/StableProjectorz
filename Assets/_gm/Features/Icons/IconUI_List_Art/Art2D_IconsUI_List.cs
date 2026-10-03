@@ -429,7 +429,7 @@ namespace spz {
 	            if (textures.Count == 0)
 	            {
 	                if (Viewport_StatusText.instance != null)
-	                    Viewport_StatusText.instance.ShowStatusText("No valid images could be loaded.", false, 3f, false);
+	                    Viewport_StatusText.instance?.ShowStatusText("No valid images could be loaded.", false, 3f, false);
 	                return;
 	            }
 	            if (PaintLayerStack_MGR.instance == null)
