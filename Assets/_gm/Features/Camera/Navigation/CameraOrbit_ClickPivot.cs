@@ -103,13 +103,19 @@ namespace spz {
 
 	    //uv is a viewport pos [0,1]
 	    float SampleDepth(Vector2 uv){
-	        RenderTexture depthTex = UserCameras_MGR.instance.camTextures._viewCamDepthLast_linear_ref;
+	        var cams = UserCameras_MGR.instance;
+	        if (cams == null || cams.camTextures == null) return 1f;
+	        RenderTexture depthTex = cams.camTextures._viewCamDepthLast_linear_ref;
+	        // No depth yet (or a zero-size target) means "clicked empty space", not a crash.
+	        if (depthTex == null || depthTex.width < 1 || depthTex.height < 1) return 1f;
 	        Texture2D tex = new Texture2D(1, 1, TextureFormat.RFloat, false);
 
 	        uv.y =  AreTexturesFlipped_Y() ?  1-uv.y  :  uv.y;
 	        RenderTexture originalActive = RenderTexture.active;
 	        RenderTexture.active = depthTex;
-	        tex.ReadPixels(new Rect(uv.x*depthTex.width, uv.y*depthTex.height, 1, 1), 0, 0);
+	        float px = Mathf.Clamp(uv.x * depthTex.width, 0f, depthTex.width - 1f);
+	        float py = Mathf.Clamp(uv.y * depthTex.height, 0f, depthTex.height - 1f);
+	        tex.ReadPixels(new Rect(px, py, 1, 1), 0, 0);
 	        tex.Apply();
 	        RenderTexture.active = originalActive;
 
