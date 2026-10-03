@@ -193,7 +193,7 @@ namespace spz {
 	            yield return AttemptDownloadAndExtract(_downloads[i], baseProgress, portionSize, downloadOperation);
 
 	            if(!downloadOperation.Success){
-	                Viewport_StatusText.instance.ShowStatusText(downloadOperation.ErrorMessage, false, 8, false);
+	                Viewport_StatusText.instance?.ShowStatusText(downloadOperation.ErrorMessage, false, 8, false);
 	                isSuccess = false;
 	            }
 	        }
