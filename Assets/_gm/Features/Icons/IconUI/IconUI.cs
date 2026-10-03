@@ -150,7 +150,7 @@ namespace spz {
 	                CommandRibbon_UI.instance.clickPaint_toggle_manual();
 	        } else {
 	            if (Viewport_StatusText.instance != null)
-	                Viewport_StatusText.instance.ShowStatusText("Could not add to paint layer.", false, 2f, false);
+	                Viewport_StatusText.instance?.ShowStatusText("Could not add to paint layer.", false, 2f, false);
 	        }
 	    }
 
