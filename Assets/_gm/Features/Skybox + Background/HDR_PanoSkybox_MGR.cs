@@ -225,14 +225,17 @@ namespace spz {
 
 	    void OnGeneratedSpheres_Progress(UnityWebRequest request){
 	        if (request.result == UnityWebRequest.Result.ConnectionError || request.result == UnityWebRequest.Result.ProtocolError){
-	            Viewport_StatusText.instance.ReportProgress(0);
-	            Viewport_StatusText.instance.ShowStatusText("Error fetching progress: "+request.error,  false,  5,  progressVisibility:false );
+	            Viewport_StatusText.instance?.ReportProgress(0);
+	            Viewport_StatusText.instance?.ShowStatusText("Error fetching progress: "+request.error,  false,  5,  progressVisibility:false );
+	            return;
 	        }
-	        // Deserialize the JSON response to the ProgressResponse class
-	        // Use class-type information, to support inheritance of objects:
 	        var settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto, };
-	        SD_Generate_ProgressResponse progressResponse 
-	            = JsonConvert.DeserializeObject<SD_Generate_ProgressResponse>(request.downloadHandler.text, settings);
+	        string body = request.downloadHandler != null ? request.downloadHandler.text : null;
+	        SD_Generate_ProgressResponse progressResponse = null;
+	        if (!string.IsNullOrWhiteSpace(body)) {
+	            try { progressResponse = JsonConvert.DeserializeObject<SD_Generate_ProgressResponse>(body, settings); }
+	            catch { return; }
+	        }
         
 	        if(progressResponse==null){ return; }//ComfyUI doesn't return progress (Forge and A1111 would).
 	        if (progressResponse.state == null){ return; }
