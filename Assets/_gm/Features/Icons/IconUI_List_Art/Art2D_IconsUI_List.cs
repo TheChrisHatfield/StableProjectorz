@@ -316,6 +316,7 @@ namespace spz {
 
 	    public void OnExportAllIcons_Button(){
 	        if (ConfirmPopup_UI.instance == null) return;
+	        if (ConfirmPopup_UI.instance == null) return;
 	        ConfirmPopup_UI.instance.Show("Dump all Art images into a folder?\nThis might take some time.\n<b>Can overwrite existing files!</b>", onYes, null);
 	        void onYes(){
 	            // CHANGED: Using SimpleFileBrowser for Folder Selection
