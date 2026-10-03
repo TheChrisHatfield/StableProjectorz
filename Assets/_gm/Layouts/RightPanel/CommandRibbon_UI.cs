@@ -773,24 +773,28 @@ namespace spz {
 	    }
 
 	    void OnArtList_Toggle(TabsGroupElem_UI tab){
+	        if (_SD_ArtList_Panel == null) TryResolvePanelRefs();
 	        if (_SD_ArtList_Panel == null) return;
 	        ShowOnePanel( _SD_ArtList_Panel.gameObject );
 	        _currentPanel = Panel.Art;
 	    }
 
 	    void OnArtBgList_Toggle(TabsGroupElem_UI tab){
+	        if (_SD_ArtBgList_Panel == null) TryResolvePanelRefs();
 	        if (_SD_ArtBgList_Panel == null) return;
 	        ShowOnePanel( _SD_ArtBgList_Panel.gameObject );
 	        _currentPanel = Panel.ArtBG;
 	    }
 
 	    void On_3D_Meshes_Toggle(TabsGroupElem_UI tab){
+	        if (_SD_3D_Models_Panels == null) TryResolvePanelRefs();
 	        if (_SD_3D_Models_Panels == null) return;
 	        ShowOnePanel( _SD_3D_Models_Panels.gameObject );
 	        _currentPanel = Panel.Obj3D;
 	    }
 
 	    void On_ControlNets_Toggle(TabsGroupElem_UI tab){
+	        if (_SD_ControlNets_List_Panel == null) TryResolvePanelRefs();
 	        if (_SD_ControlNets_List_Panel == null) return;
 	        ShowOnePanel( _SD_ControlNets_List_Panel.gameObject );
 	        _currentPanel = Panel.CtrlNet;
@@ -1922,41 +1926,62 @@ namespace spz {
 	    /// <summary>Resolve serialized refs at runtime if missing (e.g. base prefab has nulls; parent prefab overrides may not apply in some builds).</summary>
 	    void TryResolvePanelRefs(){
 	        if (_tabGroup == null) _tabGroup = GetComponentInChildren<TabsGroup_UI>(true);
-	        if (_SD_ControlNets_List_Panel != null) return;
-	        // _SD_ControlNets_List_Panel is null in base CommandRibbon prefab; parent (e.g. RIGHT PANEL) overrides it. If we're in a context where override didn't apply, search.
 	        Transform root = transform.parent;
-	        if (root == null) return;
-	        for (int i = 0; i < root.childCount; i++){
-	            Transform ch = root.GetChild(i);
-	            if (ch == transform) continue;
-	            var rt = ch as RectTransform;
-	            if (rt == null) continue;
-	            string n = ch.name.ToLowerInvariant();
-	            if (n.Contains("control") || n.Contains("ctrl") || n.Contains("controlnet")){
-	                _SD_ControlNets_List_Panel = rt;
-	                UnityEngine.Debug.Log($"[CommandRibbon_UI] Resolved _SD_ControlNets_List_Panel by name: {ch.name}");
-	                return;
-	            }
+	        if (root != null) {
+		        for (int i = 0; i < root.childCount; i++){
+			        Transform ch = root.GetChild(i);
+			        if (ch == transform) continue;
+			        TryAssignRibbonPanelBySiblingName(ch as RectTransform);
+		        }
 	        }
-	        // Fallback: tab strip's sibling content area often has panels as children; 4th (index 3) is usually ControlNet
-	        if (_tabGroup != null){
-	            Transform strip = ResolveEffectiveTabStripTransform();
-	            if (strip != null && StripHostParent(strip) != null){
-	                Transform container = StripHostParent(strip);
-	                for (int i = 0; i < container.childCount; i++){
-	                    Transform c = container.GetChild(i);
-	                    if (c == strip) continue;
-	                    if (c.childCount >= 4){
-	                        var fourth = c.GetChild(3) as RectTransform;
-	                        if (fourth != null){
-	                            _SD_ControlNets_List_Panel = fourth;
-	                            UnityEngine.Debug.Log($"[CommandRibbon_UI] Resolved _SD_ControlNets_List_Panel as 4th panel sibling of tab strip.");
-	                            return;
-	                        }
-	                    }
-	                }
-	            }
+	        Transform strip = ResolveEffectiveTabStripTransform();
+	        Transform stripHost = strip != null ? StripHostParent(strip) : null;
+	        if (stripHost != null) {
+		        for (int i = 0; i < stripHost.childCount; i++){
+			        Transform ch = stripHost.GetChild(i);
+			        if (ch == strip || ch == transform) continue;
+			        TryAssignRibbonPanelBySiblingName(ch as RectTransform);
+		        }
 	        }
+	        if (_SD_ControlNets_List_Panel != null) return;
+	        // Last resort: 4th child of a strip-host sibling (classic RIGHT PANEL layout).
+	        if (stripHost == null) return;
+	        for (int i = 0; i < stripHost.childCount; i++){
+		        Transform c = stripHost.GetChild(i);
+		        if (c == strip) continue;
+		        if (c.childCount >= 4){
+			            var fourth = c.GetChild(3) as RectTransform;
+			            if (fourth != null){
+				            _SD_ControlNets_List_Panel = fourth;
+				            UnityEngine.Debug.Log($"[CommandRibbon_UI] Resolved _SD_ControlNets_List_Panel as 4th panel sibling of tab strip.");
+				            return;
+			            }
+		        }
+	        }
+	    }
+
+	    void TryAssignRibbonPanelBySiblingName(RectTransform rt) {
+		    if (rt == null) return;
+		    string n = rt.name.ToLowerInvariant();
+		    if (_SD_ArtBgList_Panel == null && (n.Contains("art bg") || n.Contains("artbg") || n.Contains("art_bg") || n.Contains("artbglist"))) {
+			    _SD_ArtBgList_Panel = rt;
+			    return;
+		    }
+		    if (_SD_ArtList_Panel == null && (n.Contains("art list") || n.Contains("artlist") || n.Contains("art_list"))) {
+			    _SD_ArtList_Panel = rt;
+			    return;
+		    }
+		    if (_SD_3D_Models_Panels == null && (n.Contains("mesh") || n.Contains("3d_model") || n.Contains("3d model"))) {
+			    _SD_3D_Models_Panels = rt;
+			    return;
+		    }
+		    if (_Paint_Panel == null && (n.Contains("panel_paint") || n.Contains("paint_panel") || n.Contains("paintpanel") || n == "paint" || n.Contains("paint tab"))) {
+			    _Paint_Panel = rt;
+			    return;
+		    }
+		    if (_SD_ControlNets_List_Panel == null && (n.Contains("controlnet") || n.Contains("ctrlnet") || n.Contains("control net") || n.Contains("ctrl_net"))) {
+			    _SD_ControlNets_List_Panel = rt;
+		    }
 	    }
 
 	    /// <summary>
