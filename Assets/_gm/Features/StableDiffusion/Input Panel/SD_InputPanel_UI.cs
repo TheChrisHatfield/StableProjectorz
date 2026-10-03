@@ -41,10 +41,10 @@ namespace spz {
 	    [SerializeField] Button _resolutionPreset_1536;
 	    [SerializeField] Button _resolutionPreset_2048;
 
-	    public int width  => _width_input.recentVal;
-	    public int height => _height_input.recentVal;
-	    public int batch_count => _batch_count_input.recentVal;
-	    public int batch_size => _batch_size_input.recentVal;
+	    public int width  => _width_input != null ? _width_input.recentVal : 512;
+	    public int height => _height_input != null ? _height_input.recentVal : 512;
+	    public int batch_count => _batch_count_input != null ? _batch_count_input.recentVal : 1;
+	    public int batch_size => _batch_size_input != null ? _batch_size_input.recentVal : 1;
 
 
 	    [Space(10)]
@@ -105,45 +105,59 @@ namespace spz {
 	    }
 
 	    public void PasteSeedValue(int seed){
+	        if (_seed_intField == null) return;
 	        _seed_intField.SetValue( seed.ToString() );
-	        _seed_intFieldAnim.Play();
-	        _inputColumn_scrollRect.GetComponent<ScrollRect_AutoScroll>().ScrollToEnd(0.25f, true);
+	        if (_seed_intFieldAnim != null)
+	            _seed_intFieldAnim.Play();
+	        if (_inputColumn_scrollRect != null) {
+	            var autoScroll = _inputColumn_scrollRect.GetComponent<ScrollRect_AutoScroll>();
+	            if (autoScroll != null)
+	                autoScroll.ScrollToEnd(0.25f, true);
+	        }
 	    }
 
 
 	    //helpful if we resized the entire window.
 	    void Stretch(){
-	        Vector2 parentSize = (_movableRectTransform.parent as RectTransform).rect.size;
+	        if (_movableRectTransform == null || _movableRectTransform.parent == null) return;
+	        var parentRt = _movableRectTransform.parent as RectTransform;
+	        if (parentRt == null) return;
+	        Vector2 parentSize = parentRt.rect.size;
 	        _movableRectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, parentSize.x);
 	    }
 
     
 	    void OnResolutionPresetButton(int res){
+	        if (_width_input == null || _height_input == null) return;
 	        _width_input.SetValue(res.ToString());
 	        _height_input.SetValue(res.ToString());
 	        RefreshResolutionPresetChrome();
 	        if(res > 1024){
 	            string msg = "Careful!  SD 1.5 is made for generating 512,  SDXL for 1024.  Might be slow + give weird results."
 	                        + "\nEven if 512, it's only for one of the sides!  So the total texture will end up at least 2k anyway.";
-	            Viewport_StatusText.instance.ShowStatusText(msg, false, 11, false);
+	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 11, false);
 	        }
 	        else if(res >= 768 && _zoomRes_numHints_shown<3){
 	            _zoomRes_numHints_shown++;
 	            string msg = "Always zoom close to the 3D object,  to capture more pixels of your projections.\n" +
 	                         "Maybe increase the total resolution of the scene  (use -+ next to the 'Save 2K')";
-	            Viewport_StatusText.instance.ShowStatusText(msg, false, 7, false);
+	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 7, false);
 	        }
 	    }
     
 
 
 	    public void Save( SD_GenSettingsInput_UI fill_this ){
-	        models.Save(fill_this);
-	        samplers.Save(fill_this);
-	        sd_upscaler.Save(fill_this);
-	        fill_this.sampleSteps = Mathf.RoundToInt(_sampleSteps_slider.value);
-	        fill_this.cfg_scale = _CFG_scale_slider.value;
-	        fill_this.seed = _seed_intField.recentVal;
+	        if (fill_this == null) return;
+	        models?.Save(fill_this);
+	        samplers?.Save(fill_this);
+	        sd_upscaler?.Save(fill_this);
+	        if (_sampleSteps_slider != null)
+	            fill_this.sampleSteps = Mathf.RoundToInt(_sampleSteps_slider.value);
+	        if (_CFG_scale_slider != null)
+	            fill_this.cfg_scale = _CFG_scale_slider.value;
+	        if (_seed_intField != null)
+	            fill_this.seed = _seed_intField.recentVal;
 
 	        fill_this.width = width;
 	        fill_this.height = height;
