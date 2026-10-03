@@ -1279,7 +1279,7 @@ namespace spz {
 			// SoftLoad dials apply live; SeedDraft clears _draftDirty — restore dirty vs Remember prefs.
 			RecomputeDraftDirtyFromLive();
 			if (_hidViewportStatusForModal && Viewport_StatusText.instance != null) {
-				Viewport_StatusText.instance.PreferVIsible(this);
+				Viewport_StatusText.instance?.PreferVIsible(this);
 				_hidViewportStatusForModal = false;
 			}
 			if (_blocker != null) _blocker.SetActive(false);
