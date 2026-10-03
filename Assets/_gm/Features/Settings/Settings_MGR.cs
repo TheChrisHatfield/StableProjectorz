@@ -50,7 +50,7 @@ namespace spz {
 	        if (toggle != null) toggle.SetIsOnWithoutNotify(unlocked);
 	        CommandRibbon_UI.ApplyDynamicTabMovementSetting();
 	        if (_settingsInSessionApplyEnabled && Viewport_StatusText.instance != null) {
-	            Viewport_StatusText.instance.ShowStatusText(unlocked
+	            Viewport_StatusText.instance?.ShowStatusText(unlocked
 	                ? "Tab drag unlocked: drag ribbon tabs, then press Save Tab Order."
 	                : "Tab drag locked.", false, 3f, false);
 	        }
