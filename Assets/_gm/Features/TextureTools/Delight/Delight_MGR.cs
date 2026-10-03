@@ -29,7 +29,7 @@ namespace spz {
 
 	        if(genData_from.GetTexture_ref(textureGuid).texturePreference != TexturePreference.Tex2D){
 	            string msg = "Delighter can't work with stacks of texture, only single texture2D at a time";
-	            Viewport_StatusText.instance.ShowStatusText(msg, false, 4, false);
+	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 4, false);
 	            return;
 	        }
 	        StartCoroutine( Delight_crtn(genData_from, textureGuid) );
