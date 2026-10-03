@@ -155,7 +155,7 @@ namespace spz {
 	        var imgsOfGen = new ArtIconsGroup(this, genData, iconPrefab, _draggableItemsGrid);
 
 	        var autoScroll = _container.GetComponentInParent<ScrollRect_AutoScroll>(includeInactive:true);
-	        autoScroll.ScrollToEnd(0.4f, isScrollDown:true);
+	        autoScroll?.ScrollToEnd(0.4f, isScrollDown:true);
 
 	        _genGUID_to_iconGroup.Add( genData.total_GUID,  imgsOfGen );
 	        _genGuids_ordered_in_grid.Add( genData.total_GUID );
