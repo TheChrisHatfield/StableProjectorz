@@ -472,7 +472,7 @@ namespace spz {
 	        Texture2D viewTex = cameras.camTextures.GetDisposable_ContentCamTexture();
 	        if (viewTex == null) {
 	            if (Viewport_StatusText.instance != null)
-	                Viewport_StatusText.instance.ShowStatusText(
+	                Viewport_StatusText.instance?.ShowStatusText(
 	                    "Upscale aborted: content camera capture was empty.", false, 5f, false);
 	            return;
 	        }
