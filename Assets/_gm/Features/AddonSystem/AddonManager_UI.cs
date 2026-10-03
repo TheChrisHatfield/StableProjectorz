@@ -1074,7 +1074,7 @@ namespace spz {
 		/// </summary>
 		void DestroyAddonManagerPanelHierarchy() {
 			if (_hidViewportStatusForModal && Viewport_StatusText.instance != null) {
-				Viewport_StatusText.instance.PreferVIsible(this);
+				Viewport_StatusText.instance?.PreferVIsible(this);
 				_hidViewportStatusForModal = false;
 			}
 			if (_panel == null) return;
