@@ -211,7 +211,7 @@ namespace spz {
 
 	    void Hover_ScrollSensor_maybe( List<RaycastResult> results ){ 
 	        IconUI_List_ScrollSensor scrollSensor = null;
-	        int results_ix = results.FindIndex( r=>r.gameObject.tag == "IconUI_List_ScrollSensor");
+	        int results_ix = results.FindIndex( r=> r.gameObject != null && r.gameObject.tag == "IconUI_List_ScrollSensor");
 	        if(results_ix != -1){  scrollSensor = results[results_ix].gameObject.GetComponent<IconUI_List_ScrollSensor>();  }
 	        float itemHeight = _myRectTransf.rect.height;
 	        scrollSensor?.Scroll(itemHeight);
@@ -220,7 +220,7 @@ namespace spz {
 
 	    void Hover_Square_maybe( List<RaycastResult> results ){
 	        DraggableItem_GridSquare_UI hoveredSquare = null;
-	        int results_ix = results.FindIndex( r=>r.gameObject.tag == "DraggableItemSquare" );
+	        int results_ix = results.FindIndex( r=> r.gameObject != null && r.gameObject.tag == "DraggableItemSquare" );
 	        if(results_ix != -1){  hoveredSquare = results[results_ix].gameObject.GetComponentInParent<DraggableItem_GridSquare_UI>();  }
 
 	        if(hoveredSquare==null  ||  isSquare_ofSibling(hoveredSquare)){ return; }
