@@ -57,6 +57,7 @@ namespace spz {
 
 
 	    public bool OnImport_DragAndDrop( List<string> files){
+	        if (Images_ImportHelper.instance == null) return false;
 	        Images_ImportHelper.instance.OnImport_DragAndDrop( GenerationData_Kind.UvTextures_FromFile,  files, 
 	                                                           base.OnImportCustomImage_OK, base.OnImportCustomImage_Fail);
 	        return true;//indicate we consumed this;
