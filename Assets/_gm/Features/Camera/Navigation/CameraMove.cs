@@ -107,7 +107,7 @@ namespace spz {
 	            Keyboard.current.wKey.isPressed ? 1.0f : Keyboard.current.sKey.isPressed ? -1.0f : 0.0f
 	        );
 
-	        float fov = _cam.contentCam.myCamera.fieldOfView;
+	        float fov = Mathf.Max(0.01f, _cam.contentCam.myCamera.fieldOfView);
 	        float fovRatio = 90f / fov; // Ratio of 90 degrees to current FOV
 	        float speedScale = Mathf.Pow(fovRatio, 0.75f); // Cubic root scaling factor
 
