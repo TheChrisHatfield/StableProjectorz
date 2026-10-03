@@ -331,7 +331,7 @@ namespace spz {
 			    _isSaving = false;
 			    TryDeleteSpzGoExchangeReadyStamp( meshFilePath );
 			    if( Viewport_StatusText.instance!=null ){
-				    Viewport_StatusText.instance.ShowStatusText( "Export: mesh file not written.", false, 5f, false );
+				    Viewport_StatusText.instance?.ShowStatusText( "Export: mesh file not written.", false, 5f, false );
 			    }
 			    return false;
 		    }
