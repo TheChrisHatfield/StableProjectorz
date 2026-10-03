@@ -557,7 +557,7 @@ namespace spz {
 	        if (camerasMGR == null || camerasMGR.camTextures == null || painter == null
 	            || WorkflowRibbon_UI.instance == null){
 	            if (Viewport_StatusText.instance != null)
-	                Viewport_StatusText.instance.ShowStatusText(
+	                Viewport_StatusText.instance?.ShowStatusText(
 	                    "img2img aborted: cameras/mask painter/workflow not ready.", false, 5f, false);
 	            return;
 	        }
