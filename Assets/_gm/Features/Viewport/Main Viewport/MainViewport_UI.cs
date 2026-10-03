@@ -22,7 +22,8 @@ namespace spz {
 	    public RectTransform innerLeftRibbonRect => _viewport_LeftVerticalRibbon_rect;
 	    /// <summary>Inner viewport right strip (e.g. workflow ribbon). Hidden with <see cref="ViewportFullViewOnScreen_Driver"/> full view.</summary>
 	    public RectTransform innerRightRibbonRect => _viewport_RightVerticalRibbon_rect;
-	    public RectTransform innerViewportRect => InnerViewport_SizeReference.instance.rectTransf;
+	    public RectTransform innerViewportRect =>
+		    InnerViewport_SizeReference.instance != null ? InnerViewport_SizeReference.instance.rectTransf : null;
 
 	    [SerializeField] GameObject _depthCamera_PreviewRect;
 	    [SerializeField] GameObject _contentCamera_PreviewRect;
@@ -44,6 +45,7 @@ namespace spz {
 
 	    /// <summary>Maps a point in inner-viewport 01 (where the view RT is drawn) to normalized coords in <see cref="mainViewportRect"/> for UI anchors.</summary>
 	    public Vector2 InnerViewport01ToMainViewport01 (Vector2 inner01){
+	        if (innerViewportRect == null || _viewportRect == null) return inner01;
 	        Vector2 pInInnerLocal = Rect.NormalizedToPoint(innerViewportRect.rect, inner01);
 	        Vector3 world = innerViewportRect.TransformPoint(new Vector3(pInInnerLocal.x, pInInnerLocal.y, 0f));
 	        Vector2 screen = RectTransformUtility.WorldToScreenPoint(null, world);
@@ -127,7 +129,7 @@ namespace spz {
 	        if(!KeyMousePenInput.isKey_CtrlOrCommand_pressed()){ return;}
 	        if(!KeyMousePenInput.isRMBpressedThisFrame()){ return;}
 	        //show context menu, if can:
-	        if(_viewportContextMenu_mgr.isShowing){ return; }
+	        if(_viewportContextMenu_mgr == null || _viewportContextMenu_mgr.isShowing){ return; }
 	        _viewportContextMenu_mgr.Show();
 	    }
 
@@ -156,11 +158,14 @@ namespace spz {
 	        if (Application.isFocused){//only if focused, else bothers people who work in other windows.
 	            Vector2 cursorScreenPixelPos = KeyMousePenInput.cursorScreenPos();
         
+	            if (_viewportRect == null) return;
 	            RectTransformUtility.ScreenPointToLocalPointInRectangle(_viewportRect, cursorScreenPixelPos, null, out Vector2 localPoint);
 	            cursorMainViewportPos01 = Rect.PointToNormalized(_viewportRect.rect, localPoint);
 
-	            RectTransformUtility.ScreenPointToLocalPointInRectangle(innerViewportRect, cursorScreenPixelPos, null, out localPoint);
-	            cursorInnerViewportPos01 = Rect.PointToNormalized(innerViewportRect.rect, localPoint);
+	            var inner = innerViewportRect;
+	            if (inner == null) return;
+	            RectTransformUtility.ScreenPointToLocalPointInRectangle(inner, cursorScreenPixelPos, null, out localPoint);
+	            cursorInnerViewportPos01 = Rect.PointToNormalized(inner.rect, localPoint);
 	        }
 	    }
 

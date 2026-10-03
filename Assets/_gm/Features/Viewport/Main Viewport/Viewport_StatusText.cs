@@ -403,7 +403,7 @@ namespace spz {
 	        if(_helpTipsPanel.activeSelf == false){ return; }
 	        _helpTipsPanel_canvGrp.alpha = Mathf.Lerp(_helpTipsPanel_canvGrp.alpha, 1, Time.deltaTime*7);
 
-	        bool isHoveringViewport = MainViewport_UI.instance.isCursorHoveringMe();
+	        bool isHoveringViewport = MainViewport_UI.instance != null && MainViewport_UI.instance.isCursorHoveringMe();
 	        if(isHoveringViewport){ _helpTipsPanel.SetActive(false); }
 	    }
 

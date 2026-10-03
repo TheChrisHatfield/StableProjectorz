@@ -34,4 +34,21 @@ public sealed class MainViewportHoverNullGuardContractTests {
 		Assert.That(body, Does.Contain("WelcomeScreenNovices_MGR.instance != null"));
 		Assert.That(body, Does.Contain("MainViewport_UI_EventListener.instance == null"));
 	}
+
+	[Test]
+	public void InnerViewportRect_Source_NullSafeWhenSizeReferenceMissing() {
+		string path = Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Viewport", "Main Viewport", "MainViewport_UI.cs");
+		string src = File.ReadAllText(path);
+		Assert.That(src, Does.Contain("InnerViewport_SizeReference.instance != null"));
+		Assert.That(src, Does.Contain("var inner = innerViewportRect;"));
+		Assert.That(src, Does.Contain("if (inner == null) return;"));
+		Assert.That(src, Does.Contain("_viewportContextMenu_mgr == null || _viewportContextMenu_mgr.isShowing"));
+		string tips = Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Viewport", "Main Viewport", "Viewport_StatusText.cs");
+		Assert.That(File.ReadAllText(tips), Does.Contain("MainViewport_UI.instance != null && MainViewport_UI.instance.isCursorHoveringMe()"));
+		string grid = Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Viewport", "Main Viewport", "MainViewport_GuideLines_UI.cs");
+		Assert.That(File.ReadAllText(grid), Does.Contain("multiView != null && multiView._isShowGrid"));
+	}
 }

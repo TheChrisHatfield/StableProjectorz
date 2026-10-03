@@ -33,22 +33,31 @@ namespace spz {
 	        _top_GuideLine.position   = _viewport_topAnchor.position;
 	        _bottom_GuideLine.position = _viewport_botAnchor.position;
 
-	        bool isShowGrid = MultiView_Ribbon_UI.instance._isShowGrid;
+	        if (_left_GuideLine == null || _right_GuideLine == null || _top_GuideLine == null || _bottom_GuideLine == null
+	            || _2x2_gridParent == null || _viewport_leftAnchor == null || _viewport_rightAnchor == null
+	            || _viewport_topAnchor == null || _viewport_botAnchor == null)
+		        return;
+
+	        var multiView = MultiView_Ribbon_UI.instance;
+	        bool isShowGrid = multiView != null && multiView._isShowGrid;
 	        _2x2_gridParent.gameObject.SetActive( isShowGrid );
 
 	        if(isShowGrid){
 	            RectTransform viewRectTransf = _viewport_leftAnchor.parent as RectTransform;
-	            float width  = viewRectTransf.rect.width;
-	            float height = viewRectTransf.rect.height;
-	            _2x2_gridParent.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
-	            _2x2_gridParent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+	            if (viewRectTransf != null) {
+		            float width  = viewRectTransf.rect.width;
+		            float height = viewRectTransf.rect.height;
+		            _2x2_gridParent.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+		            _2x2_gridParent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+	            }
 	        }
 
 	        if(!_wasShowingGrid && isShowGrid && _gridHint_numShown<2){
 	            _gridHint_numShown++;
 	            string msg = "Grid is only for a general help, not strict viewports.  Remember to zoom on objects," +
 	                         "\nto use projections optimally.  Always try to avoid any empty areas.";
-	            Viewport_StatusText.instance.ShowStatusText(msg, false, 5, false);
+	            if (Viewport_StatusText.instance != null)
+		            Viewport_StatusText.instance.ShowStatusText(msg, false, 5, false);
 	        }
 	        _wasShowingGrid = isShowGrid;
 	    }
