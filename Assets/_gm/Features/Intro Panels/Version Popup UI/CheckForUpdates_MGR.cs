@@ -127,9 +127,10 @@ namespace spz {
 
 	    bool ProcessWebResponse(UnityWebRequest www, ref string latestVersion_, ref string description_){
         
-	        if (www.result != UnityWebRequest.Result.Success){ return false; }
+	        if (www == null || www.result != UnityWebRequest.Result.Success){ return false; }
 
-	        string responseText = www.downloadHandler.text;
+	        string responseText = www.downloadHandler != null ? www.downloadHandler.text : null;
+	        if (string.IsNullOrEmpty(responseText)){ return false; }
 	        int newlineIndex = responseText.IndexOf("\n");
 
 	        if (newlineIndex == -1){ return false; }// No newline found
