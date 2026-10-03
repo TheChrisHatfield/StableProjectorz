@@ -301,7 +301,7 @@ namespace spz {
 	            } else if (instance != null) {
 	                _lastExternalWindowsRelaunchUnscaledTime = Time.unscaledTime;
 	                if (Viewport_StatusText.instance != null)
-	                    Viewport_StatusText.instance.ShowStatusText(
+	                    Viewport_StatusText.instance?.ShowStatusText(
 	                        needRestartForHide
 	                            ? "Restarting WebUI to hide the Black box…"
 	                            : "Restarting WebUI so the Black box can appear…",
