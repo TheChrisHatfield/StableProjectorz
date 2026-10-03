@@ -68,7 +68,7 @@ namespace spz {
 			FileBrowser.ShowLoadDialog(
 				(paths) => {
 					if (paths != null && paths.Length > 0 && LoadPalette(paths[0]) && Viewport_StatusText.instance != null)
-						Viewport_StatusText.instance.ShowStatusText("Palette loaded: " + CurrentPaletteName, false, 2f, false);
+						Viewport_StatusText.instance?.ShowStatusText("Palette loaded: " + CurrentPaletteName, false, 2f, false);
 				},
 				null,
 				FileBrowser.PickMode.Files,
