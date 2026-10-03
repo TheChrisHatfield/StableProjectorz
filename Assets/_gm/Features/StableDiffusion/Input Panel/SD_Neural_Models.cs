@@ -292,6 +292,7 @@ namespace spz {
 
 
 	    void OnOptionsReceived(SD_OptionsPacket options){
+	        if (options == null || _modelsDropdown == null) return;
 	        if (SdDisconnectPlaceholder.ShouldHoldCatalogs()) return;
 	        //to avoid overwriting with potentially old value if I recently sent "Set Current Model" to SD:
 	        float elapsedSinceSendModel =  Time.time - _timeOf_SelectedTheModel;
@@ -311,7 +312,7 @@ namespace spz {
 	        if( string.IsNullOrEmpty(activeModel_name)  &&  knowsValidModels()){
 	            //during first launch, webui might have '' as model in browser. 
 	            //So we need to ignore this '' entry, and instead set a correct model as soon as we can:
-	            SD_Options_Fetcher.instance.SubmitOptions_Asap();
+	            SD_Options_Fetcher.instance?.SubmitOptions_Asap();
 	        }else{
 	            _modelsDropdown.options.Add( new TMP_Dropdown.OptionData(activeModel_name) );
 	            _modelsDropdown.SetValueWithoutNotify( _modelsDropdown.options.Count-1 );
@@ -320,6 +321,7 @@ namespace spz {
 
 
 	    string StripExtensions( string modelName ){
+	        if (string.IsNullOrEmpty(modelName)) return "";
 	        string exten = Path.GetExtension(modelName);
 	        // Use .Contains not ==
 	        // Because extension can contain the some number like ".safetensors [12381248]":
@@ -528,7 +530,7 @@ namespace spz {
 	        string selectedModel = GetSelectedModel_name();
 	        if(selectedModel == ""){ return; }
 	        EnsureKleinSdVaeSelected(selectedModel);
-	        SD_Options_Fetcher.instance.SubmitOptions_Asap();
+	        SD_Options_Fetcher.instance?.SubmitOptions_Asap();
 
 	        // Klein ↔ SD1.5/XL: swap leftover ControlNet weights that would be skipped at generate time.
 	        try {
@@ -544,7 +546,9 @@ namespace spz {
 	    }
 
 	    void ActivateDropdown(bool isActivate){
-	        _modelsDropdown.interactable = isActivate;
+	        if (_modelsDropdown != null)
+		        _modelsDropdown.interactable = isActivate;
+	        if (_isLoading_anim == null) return;
 	        _isLoading_anim.gameObject.SetActive(!isActivate);
 	        if (!isActivate){
 	            _isLoading_anim.Play();
