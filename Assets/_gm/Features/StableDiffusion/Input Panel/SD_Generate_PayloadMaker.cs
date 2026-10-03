@@ -380,7 +380,7 @@ namespace spz {
 	                   && SD_WorkflowOptionsRibbon_UI.instance != null
 	                   && SD_WorkflowOptionsRibbon_UI.instance.isSoftInpaint
 	                   && Viewport_StatusText.instance != null){
-	            Viewport_StatusText.instance.ShowStatusText(
+	            Viewport_StatusText.instance?.ShowStatusText(
 	                "Soft Inpaint skipped on Cloud Inference (not supported).", false, 3f, false);
 	        } else if (StableDiffusion_Hub.IsActiveCheckpointKlein()
 	                   && SD_WorkflowOptionsRibbon_UI.instance != null
