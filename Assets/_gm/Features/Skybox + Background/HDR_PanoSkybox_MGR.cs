@@ -212,9 +212,11 @@ namespace spz {
 	        while (_sphereGenIterCompleted==false){ yield return null; }
 
 	        if(_sphereGen_error ){
+	            var archive = GenData2D_Archive.instance;
 	            for(int i=0; i<_sphere_renders.Count; ++i){ 
 	                GenData2D genData2D = _sphere_renders[i];
-	                GenData2D_Archive.instance.DisposeGenerationData(genData2D.total_GUID);
+	                if (genData2D != null)
+		                archive?.DisposeGenerationData(genData2D.total_GUID);
 	            }
 	            _sphere_renders.Clear();
 	            _latestGenData = null;
@@ -224,6 +226,7 @@ namespace spz {
 
 
 	    void OnGeneratedSpheres_Progress(UnityWebRequest request){
+	        if (request == null) return;
 	        if (request.result == UnityWebRequest.Result.ConnectionError || request.result == UnityWebRequest.Result.ProtocolError){
 	            Viewport_StatusText.instance?.ReportProgress(0);
 	            Viewport_StatusText.instance?.ShowStatusText("Error fetching progress: "+request.error,  false,  5,  progressVisibility:false );
@@ -244,11 +247,11 @@ namespace spz {
 	        _latestGenData?.Update_PendingImages( progressResponse.state.job_no,  progressResponse.current_image ); 
 
 	        float progressTotal = progressResponse.progress;
-	        Viewport_StatusText.instance.ReportProgress( progressTotal );
+	        Viewport_StatusText.instance?.ReportProgress( progressTotal );
 
 	        string etaStr = Mathf.RoundToInt(progressResponse.eta_relative).ToString() + " sec";
 	        bool isTextETA = true;
-	        Viewport_StatusText.instance.ShowStatusText(etaStr, isTextETA, textVisibleDur:999999, progressVisibility:true );
+	        Viewport_StatusText.instance?.ShowStatusText(etaStr, isTextETA, textVisibleDur:999999, progressVisibility:true );
 	    }
 
 
