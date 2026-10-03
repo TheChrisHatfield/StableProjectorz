@@ -172,7 +172,7 @@ namespace spz {
 	        if(!OnWillGenerate_isMyKind(cloneSelf._genData, out iconPrefab)){  return; }
 	        GenData2D genData_clone =  GenData2D_Maker.make_clonedGenData2D( cloneSelf._genData );
 	        genData_clone.ForceEvent_OnGenerationCompleted();
-	        Objects_Renderer_MGR.instance.ReRenderAll_soon();
+	        Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 	    }
 
 
