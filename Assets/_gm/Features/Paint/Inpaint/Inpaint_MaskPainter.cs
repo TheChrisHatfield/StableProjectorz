@@ -1042,7 +1042,7 @@ namespace spz {
 
 	    protected override bool isAllowedToPaintNow( bool also_check_viewportHovered ){
 	        bool isAllowed =  MainViewport_UI.instance?.showing == MainViewport_UI.Showing.UsualView;
-	             isAllowed &= DimensionMode_MGR.instance?._dimensionMode == DimensionMode.dim_sd;
+	             isAllowed &= DimensionMode_MGR.instance?.allows_sd_viewport_paint ?? false;
 	             isAllowed &= WorkflowRibbon_UI.instance?.isMode_using_img2img() ?? false;
 	             // Inpaint brush does not require multi-view edit mode; that is for projection-mask editing. Allow painting on active layer whenever view/workflow are correct.
 	             isAllowed &= !SD_WorkflowOptionsRibbon_UI.instance?.IsEyeDropperMagnified ?? false;

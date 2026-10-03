@@ -88,7 +88,7 @@ namespace spz {
 	        DimensionMode currMode = dims._dimensionMode;
 	        switch (currMode){
 	            case DimensionMode.dim_uv:
-	                hideCursor = true;
+	                hideCursor = false;
 	                break;
 	            case DimensionMode.dim_gen_3d:
 	                hideCursor = Gen3D_WorkflowOptionsRibbon_UI.instance != null

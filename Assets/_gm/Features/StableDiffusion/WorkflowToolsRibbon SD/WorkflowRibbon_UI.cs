@@ -174,7 +174,7 @@ namespace spz {
 	        if (WorkflowRibbon_ProjMask_UI.didShowHint_thisFrame()){ return; }
 	        if (WorkflowRibbon_Colors_UI.didShowHint_thisFrame()){ return; }
 	        if (WorkflowRibbon_NoColor_UI.didShowHint_thisFrame()){ return; }//to avoid showing our own hint. (theirs is more important and rare).
-	        if (DimensionMode_MGR.instance == null || DimensionMode_MGR.instance._dimensionMode != DimensionMode.dim_sd){ return; }
+	        if (DimensionMode_MGR.instance == null || !DimensionMode_MGR.instance.allows_sd_viewport_paint){ return; }
 
 	        if (_skipShortcutHint){ return; }
 

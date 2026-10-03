@@ -130,7 +130,7 @@ namespace spz {
 
 	    protected override bool isAllowedToPaintNow( bool also_check_viewportHovered ){
 	        bool isAllowed =  MainViewport_UI.instance?.showing == MainViewport_UI.Showing.UsualView;
-	             isAllowed &= DimensionMode_MGR.instance?._dimensionMode == DimensionMode.dim_sd;
+	             isAllowed &= DimensionMode_MGR.instance?.allows_sd_viewport_paint ?? false;
 	             isAllowed &= MultiView_Ribbon_UI.instance?._isEditingMode?? false;
 	             isAllowed &= !SD_WorkflowOptionsRibbon_UI.instance?.IsEyeDropperMagnified?? false;
 	             isAllowed &= !ClickSelect_Meshes_MGR.instance?._isSelectMode?? false;

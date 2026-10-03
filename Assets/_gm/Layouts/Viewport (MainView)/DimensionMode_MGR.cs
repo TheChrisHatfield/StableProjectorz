@@ -67,6 +67,10 @@ namespace spz {
 	    //true if camera is around to fly around the 3D scene, or false if should remain at the same location.
 	    public bool is_3d_navigation_allowed => _dimensionMode != DimensionMode.dim_uv;
 
+	    /// <summary>SD texturing or UV inspect — share viewport paint, workflow strip, and left-column brush tooling.</summary>
+	    public bool allows_sd_viewport_paint =>
+		    _dimensionMode == DimensionMode.dim_sd || _dimensionMode == DimensionMode.dim_uv;
+
 	    /// <summary>
 	    /// Visual SD/3D/UV circle (accounts for Main Choice Holder scale). Used by FULL/SRN dock
 	    /// clearance so the Gen Art stack does not climb under this disc.
