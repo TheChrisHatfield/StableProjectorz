@@ -1746,7 +1746,7 @@ namespace spz {
 	        try {
 	            if (Pen.current != null  &&  Pen.current.deviceId != Pen.InvalidDeviceId){
 	                if (Viewport_StatusText.instance != null)
-	                    Viewport_StatusText.instance.ShowStatusText($"Drawing Tablet '{Pen.current.displayName}' detected, "
+	                    Viewport_StatusText.instance?.ShowStatusText($"Drawing Tablet '{Pen.current.displayName}' detected, "
 	                                                            +$"will use pressure when brushing.", false, 5, progressVisibility:false );
 	                else
 	                    UnityEngine.Debug.Log($"[Inpaint_MaskPainter] Drawing Tablet '{Pen.current.displayName}' detected (StatusText not yet ready).");
