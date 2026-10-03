@@ -110,8 +110,10 @@ namespace spz {
 
 	    void Update(){ //MODIF (this Update is only used for debugging/testing)
 	        return;
-	        Guid genGuid = GenData2D_Archive.instance.latestGeneration_GUID;
-	        GenData2D genData = GenData2D_Archive.instance.GenerationGUID_toData(genGuid);
+	        var archive = GenData2D_Archive.instance;
+	        if (archive == null) return;
+	        Guid genGuid = archive.latestGeneration_GUID;
+	        GenData2D genData = archive.GenerationGUID_toData(genGuid);
 	        if (genData!=null){//MODIF
 	            Delight(genData, genData.GetTexture_ref0().guid);
 	        }
