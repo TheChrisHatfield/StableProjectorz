@@ -76,7 +76,7 @@ namespace spz {
 	        _allSelectedUdims_HS.Clear();
 	        string msg = "Importing, scanning UVs...";
 	        float dur = 10;
-	        Viewport_StatusText.instance.ShowStatusText(msg, false, dur, false);
+	        Viewport_StatusText.instance?.ShowStatusText(msg, false, dur, false);
 	        StopAllCoroutines();
 	        StartCoroutine(ManageTaskExecution(meshes3d, progress01));
 	    }
