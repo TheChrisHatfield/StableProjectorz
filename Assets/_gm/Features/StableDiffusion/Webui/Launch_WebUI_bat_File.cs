@@ -153,7 +153,7 @@ namespace spz {
 	        if (Viewport_StatusText.instance == null) return;
 	        // Keep visible beyond the short status fade — Forge often takes 30–120s.
 	        Viewport_StatusText.instance?.ShowStatusText(SdLoadingStickyMsg, false, 120f, true);
-	        Viewport_StatusText.instance.ShowStickyMsg(SdLoadingStickyMsg, new Color(1f, 0.85f, 0.35f, 1f));
+	        Viewport_StatusText.instance?.ShowStickyMsg(SdLoadingStickyMsg, new Color(1f, 0.85f, 0.35f, 1f));
 	    }
 
 	    void ClearSdLoadingNotification(string readyOrFailMsg, bool ok) {
