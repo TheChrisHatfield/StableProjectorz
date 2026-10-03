@@ -260,6 +260,10 @@ namespace spz.EditorTests {
 			int kleinCapture = payload.IndexOf("void CaptureKleinTxt2imgInpaintBakeMask", payloadMethod, StringComparison.Ordinal);
 			string img2img = payload.Substring(payloadMethod, kleinCapture - payloadMethod);
 			Assert.That(img2img, Does.Not.Contain("FlipInvertIsolationMask"));
+			Assert.That(img2img, Does.Contain("InvertScreenMaskRgbInPlace(screenMask_withAntiEdge)"));
+			Assert.That(img2img, Does.Not.Contain("InvertScreenMaskRgbInPlace(screenMask_skipAntiEdge)"));
+			string cn = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_UI.cs");
+			Assert.That(cn, Does.Contain("SD_Generate_PayloadMaker.InvertScreenMaskRgbInPlace(withAntiEdge_)"));
 		}
 	}
 }

@@ -260,7 +260,13 @@ namespace spz {
 	            screenSpaceMask_NE_disposableTex = screenMask_skipAntiEdge,
 	            screenSpaceMask_WE_disposableTex = screenMask_withAntiEdge,//so that we can use it later, during projections etc.
 	            usualView_disposableTexture   = viewTex,
+	            inpainting_mask_invert = inpaintMaskInvert01,
 	        };
+	        // Projection bakes where WE is white. The API mask stays the brush (NE + inpainting_mask_invert).
+	        // When SD is asked to change unmasked pixels, WE must be the complement or the mesh keeps the brush
+	        // and drops the pixels Stable Diffusion actually changed. Klein txt2img does this in its bake capture.
+	        if (inpaintMaskInvert01 != 0)
+	            InvertScreenMaskRgbInPlace(screenMask_withAntiEdge);
         
 	        string positivePrompt = StableDiffusion_Prompts_UI.instance != null
 	            ? StableDiffusion_Prompts_UI.instance.positivePrompt : "";
@@ -711,7 +717,8 @@ namespace spz {
 	        }
 	    }
 
-	    static void InvertScreenMaskRgbInPlace(Texture2D mask){
+	    /// <summary>White on WE means "bake / edit here". Complements RGB so projection follows WebUI invert.</summary>
+	    public static void InvertScreenMaskRgbInPlace(Texture2D mask){
 	        if (mask == null) return;
 	        Color32[] px = mask.GetPixels32();
 	        for (int i = 0; i < px.Length; i++){
