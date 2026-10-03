@@ -408,8 +408,7 @@ namespace spz {
 	    {
 	        if (UDIMs_Helper._allKnownUdims == null || UDIMs_Helper._allKnownUdims.Count == 0)
 	        {
-	            if (Viewport_StatusText.instance != null)
-	                Viewport_StatusText.instance.ShowStatusText("Load a 3D model first so paint layers know the UV layout.", false, 4f, false);
+	            Viewport_StatusText.instance?.ShowStatusText("Load a 3D model first so paint layers know the UV layout.", false, 4f, false);
 	            return;
 	        }
 	        FileBrowser.SetFilters(true, new FileBrowser.Filter("Images", "png", "jpg", "jpeg", "tga"));
