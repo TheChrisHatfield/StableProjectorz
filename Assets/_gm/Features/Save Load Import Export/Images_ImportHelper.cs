@@ -138,7 +138,7 @@ namespace spz {
 	            if(_onFail!=null){ 
 	                _onFail(_kind, msg); 
 	            }else{  
-	                Viewport_StatusText.instance.ShowStatusText(msg, false, 4, false);  
+	                Viewport_StatusText.instance?.ShowStatusText(msg, false, 4, false);  
 	            }
 	            _onComplete = null;  _onFail = null;
 	            return null;
