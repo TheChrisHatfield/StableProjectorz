@@ -41,17 +41,24 @@ namespace spz {
 	        }
 	    }
 
+	    static bool TryDropdownOptionText(TMP_Dropdown dropdown, out string text){
+	        text = "";
+	        if (dropdown == null || dropdown.options == null) return false;
+	        int ix = dropdown.value;
+	        if (ix < 0 || ix >= dropdown.options.Count) return false;
+	        text = dropdown.options[ix].text ?? "";
+	        return true;
+	    }
+
 	    public string currPreprocessorName(){
-	        if(_preprocessor_dropdown.options.Count == 0){ return "None"; }
-	        string chosen = _preprocessor_dropdown.options[_preprocessor_dropdown.value].text;
+	        if (!TryDropdownOptionText(_preprocessor_dropdown, out string chosen)){ return "None"; }
 	        // True Forge Neo lookup is case-sensitive: supported_preprocessors["None"] — lowercase "none" KeyErrors and CN is skipped.
 	        if (string.IsNullOrEmpty(chosen) || chosen.Equals("none", System.StringComparison.OrdinalIgnoreCase))
 	            return "None";
 	        return chosen;
 	    }
 	    public string currModelName(){
-	        if(_model_dropdown.options.Count == 0){ return "None"; }
-	        string chosen = _model_dropdown.options[_model_dropdown.value].text;
+	        if (!TryDropdownOptionText(_model_dropdown, out string chosen)){ return "None"; }
 	        if(SdDisconnectPlaceholder.IsPlaceholder(chosen)){  return "None"; }
 	        // Exact None only — Contains("none") false-positives models whose names embed that substring.
 	        if (string.IsNullOrEmpty(chosen) || chosen.Equals("none", System.StringComparison.OrdinalIgnoreCase))
@@ -130,14 +137,12 @@ namespace spz {
 	    public bool HasString(string substr, bool castToLowercase=true){
 	        substr = castToLowercase? substr.ToLower() : substr;
 
-	        if (_preprocessor_dropdown.options.Count > 0){
-	            var preprocessor = _preprocessor_dropdown.options[_preprocessor_dropdown.value];
-	            string prep_name =  castToLowercase?  preprocessor.text.ToLower() : preprocessor.text;
+	        if (TryDropdownOptionText(_preprocessor_dropdown, out string prepRaw)){
+	            string prep_name =  castToLowercase?  prepRaw.ToLower() : prepRaw;
 	            if(prep_name.Contains(substr)){ return true; }
 	        }
-	        if (_model_dropdown.options.Count > 0){
-	            var model = _model_dropdown.options[_model_dropdown.value];
-	            string model_name = castToLowercase ? model.text.ToLower() : model.text;
+	        if (TryDropdownOptionText(_model_dropdown, out string modelRaw)){
+	            string model_name = castToLowercase ? modelRaw.ToLower() : modelRaw;
 	            if(model_name.Contains(substr)){ return true; }
 	        }
 	        return false;
@@ -564,8 +569,8 @@ namespace spz {
 
 	    public void Save( ControlNetUnit_SL unit_sl ){
 	        unit_sl.hasAtLeastSomeModel = hasAtLeastSomeModel;
-	        unit_sl.neural_model  = _model_dropdown.options.Count>0? _model_dropdown.options[_model_dropdown.value].text : "";
-	        unit_sl.preProcessor  = _preprocessor_dropdown.options.Count>0? _preprocessor_dropdown.options[_preprocessor_dropdown.value].text : "";
+	        unit_sl.neural_model  = TryDropdownOptionText(_model_dropdown, out string modelText) ? modelText : "";
+	        unit_sl.preProcessor  = TryDropdownOptionText(_preprocessor_dropdown, out string prepText) ? prepText : "";
 	    }
 
 	    public void Load( ControlNetUnit_SL unit_sl ){
