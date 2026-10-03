@@ -576,7 +576,7 @@ namespace spz {
 	        if (krea2DepthGenArt){
 	            if (!SD_Krea2DepthChannel.TryCaptureMeshDepthDisposable(out viewTex_, out string depthFail)){
 	                if (Viewport_StatusText.instance != null){
-	                    Viewport_StatusText.instance.ShowStatusText(
+	                    Viewport_StatusText.instance?.ShowStatusText(
 	                        $"img2img aborted: Krea-2 mesh depth unavailable ({depthFail}).", false, 5f, false);
 	                }
 	                return;
