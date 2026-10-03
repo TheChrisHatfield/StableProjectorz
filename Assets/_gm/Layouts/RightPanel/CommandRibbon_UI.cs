@@ -685,13 +685,12 @@ namespace spz {
 				    LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
 		    }
 
-		    if (!hasAddonContent && Viewport_StatusText.instance != null) {
-			    // During slow register() HTTP may already be up — do not claim FastAPI is missing.
+		    if (!hasAddonContent) {
 			    bool needHttpSeed = Addon_MGR.ShouldSeedNativeAddonFallbackStatic();
 			    string msg = needHttpSeed
 				    ? "Add-on UI empty — Python HTTP :5557 not ready. Enable FastAPI (pip install fastapi uvicorn) or rebuild with latest fixes."
 				    : "Add-on UI still loading — waiting for create_panel…";
-			    Viewport_StatusText.instance.ShowStatusText(msg, false, 5f, false);
+			    Viewport_StatusText.instance?.ShowStatusText(msg, false, 5f, false);
 		    }
 	    }
 
