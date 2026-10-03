@@ -29,7 +29,7 @@ namespace spz {
 	        IconUI affectThisIcon = null;
 	        Decide_Icon_if_ArtPanel(ref affectThisIcon);
 
-	        if(affectThisIcon==null){ return; }
+	        if(affectThisIcon==null || _currentlyActiveMenu==null){ return; }
 
 	        _status = Status.Showing;
 	        _time_StartedShowMenu = Time.time;
@@ -52,6 +52,7 @@ namespace spz {
 	        if (artList == null) return;
 	        affectThisIcon = artList._mainSelectedIcon;
 	        if(affectThisIcon == null){ return; }//no icon in the panel yet.
+	        if(affectThisIcon._genData == null){ affectThisIcon = null; return; }
 
 	        //decide which context menu to show
 	        if(affectThisIcon._genData.kind == GenerationData_Kind.AmbientOcclusion){
@@ -59,6 +60,8 @@ namespace spz {
 	        }else{ 
 	            _currentlyActiveMenu = _viewport_contextMenu_ArtAndBG;
 	        }
+	        if (_currentlyActiveMenu == null)
+		        affectThisIcon = null;
 	    }
 
 

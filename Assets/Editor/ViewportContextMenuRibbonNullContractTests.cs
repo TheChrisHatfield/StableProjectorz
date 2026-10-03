@@ -21,5 +21,7 @@ public sealed class ViewportContextMenuRibbonNullContractTests {
 		Assert.That(src, Does.Contain("if (artList == null) return;"));
 		Assert.That(src, Does.Not.Contain("CommandRibbon_UI.instance._currentPanel"));
 		Assert.That(src, Does.Not.Contain("Art2D_IconsUI_List.instance._mainSelectedIcon"));
+		Assert.That(src, Does.Contain("affectThisIcon._genData == null"));
+		Assert.That(src, Does.Contain("affectThisIcon==null || _currentlyActiveMenu==null"));
 	}
 }
