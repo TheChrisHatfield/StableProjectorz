@@ -366,7 +366,7 @@ namespace spz {
 	                    : cnArch.kind == ControlNetArchitecture.Kind.AnimaLlLite
 	                        ? "Skipped ControlNet: Anima LLLite DiT needs an Anima checkpoint (not SD1.5/XL or FLUX.1)."
 	                        : "Skipped ControlNet: model family mismatch (use SD1.5 CN with SD1.5 checkpoint, XL CN with XL).";
-	                Viewport_StatusText.instance.ShowStatusText(msg, false, 4f, false);
+	                Viewport_StatusText.instance?.ShowStatusText(msg, false, 4f, false);
 	            }
 	            return null;
 	        }
