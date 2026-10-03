@@ -145,7 +145,7 @@ namespace spz {
 	        }
 	        if (PaintLayerStack_MGR.instance.AddLayerFromArtIcon(this)){
 	            if (Viewport_StatusText.instance != null)
-	                Viewport_StatusText.instance.ShowStatusText("Image moved to paint layer. Switch to Paint tab to edit.", false, 3f, false);
+	                Viewport_StatusText.instance?.ShowStatusText("Image moved to paint layer. Switch to Paint tab to edit.", false, 3f, false);
 	            if (CommandRibbon_UI.instance != null)
 	                CommandRibbon_UI.instance.clickPaint_toggle_manual();
 	        } else {
