@@ -370,8 +370,10 @@ namespace spz {
 
     
 	    string GetSelectedVAE_name(){
-	        if (_vaeDropdown.options.Count == 0){ return ""; }
-	        string chosen = _vaeDropdown.options[_vaeDropdown.value].text;
+	        if (_vaeDropdown == null || _vaeDropdown.options.Count == 0){ return ""; }
+	        int ix = _vaeDropdown.value;
+	        if (ix < 0 || ix >= _vaeDropdown.options.Count){ return ""; }
+	        string chosen = _vaeDropdown.options[ix].text;
 	        if (SdDisconnectPlaceholder.IsPlaceholder(chosen)){ return ""; }
 	        return chosen;
 	    }

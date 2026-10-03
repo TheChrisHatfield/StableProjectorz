@@ -418,8 +418,10 @@ namespace spz {
 
 
 	    string GetSelectedModel_name(){
-	        if (_modelsDropdown.options.Count == 0){ return ""; }
-	        string chosen = _modelsDropdown.options[_modelsDropdown.value].text;
+	        if (_modelsDropdown == null || _modelsDropdown.options.Count == 0){ return ""; }
+	        int ix = _modelsDropdown.value;
+	        if (ix < 0 || ix >= _modelsDropdown.options.Count){ return ""; }
+	        string chosen = _modelsDropdown.options[ix].text;
 	        if (SdDisconnectPlaceholder.IsPlaceholder(chosen)){ return ""; }
 	        return chosen;
 	    }

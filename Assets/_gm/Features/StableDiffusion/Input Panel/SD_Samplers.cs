@@ -68,11 +68,12 @@ namespace spz {
 
 
 	    public Sampler GetSelectedSampler(){
-	        if (_samplers_dropdown.options.Count == 0){ return null; }// No options in dropdown
+	        if (_samplers_dropdown == null || _samplers_dropdown.options.Count == 0){ return null; }// No options in dropdown
 	        if (_listOfSamplers == null || _listOfSamplers.samplers == null || _listOfSamplers.samplers.Length == 0){ return null; }// No samplers loaded
 
 	        int selectedIndex = _samplers_dropdown.value;
-	        if (selectedIndex < 0 || selectedIndex >= _listOfSamplers.samplers.Length){ return null; }// Out of range protection
+	        if (selectedIndex < 0 || selectedIndex >= _samplers_dropdown.options.Count){ return null; }
+	        if (selectedIndex >= _listOfSamplers.samplers.Length){ return null; }// Out of range protection
 
 	        return _listOfSamplers.samplers[selectedIndex];
 	    }

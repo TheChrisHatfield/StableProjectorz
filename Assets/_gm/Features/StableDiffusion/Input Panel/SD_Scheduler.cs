@@ -55,11 +55,12 @@ namespace spz {
 	    string _preferredScheduler_viaLoad = "";
 
 	    public Scheduler GetSelectedScheduler(){
-	        if (_schedulers_dropdown.options.Count == 0){ return null; } // No options in dropdown
+	        if (_schedulers_dropdown == null || _schedulers_dropdown.options.Count == 0){ return null; } // No options in dropdown
 	        if (_listOfSchedulers == null || _listOfSchedulers.schedulers == null || _listOfSchedulers.schedulers.Length == 0){ return null; } // No schedulers loaded
 
 	        int selectedIndex = _schedulers_dropdown.value;
-	        if (selectedIndex < 0 || selectedIndex >= _listOfSchedulers.schedulers.Length){ return null; } // Out of range protection
+	        if (selectedIndex < 0 || selectedIndex >= _schedulers_dropdown.options.Count){ return null; }
+	        if (selectedIndex >= _listOfSchedulers.schedulers.Length){ return null; } // Out of range protection
 
 	        return _listOfSchedulers.schedulers[selectedIndex];
 	    }
