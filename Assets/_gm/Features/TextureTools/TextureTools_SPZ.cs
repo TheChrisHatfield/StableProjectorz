@@ -346,11 +346,13 @@ namespace spz {
     
 	    //makes a Texture2D that has 4 channels. Alpha is kept as other channels, or as 1.
 	    public static Texture2D R_to_RGBA_Texture2D(RenderTexture texR8, bool forceAlpha1, bool forceFullWhite){
+	        if (texR8 == null || texR8.width < 1 || texR8.height < 1) return null;
+	        Material mat = StaticShaders_MGR.instance != null ? StaticShaders_MGR.instance.R_to_RGBA_mat : null;
+	        if (mat == null) return null;
 	        Debug.Assert(GetChannelCount(texR8)==1, "your texture should probably have single R channel");
 	        var desc = texR8.descriptor;
 	        desc.graphicsFormat = GraphicsFormat.R8G8B8A8_UNorm;// destination has four channels.
 	        RenderTexture tempRT = RenderTexture.GetTemporary(desc);
-	        Material mat = StaticShaders_MGR.instance.R_to_RGBA_mat;
 	        mat.SetFloat("_ForceAlpha1", forceAlpha1?1:0);
 	        mat.SetFloat("_ForceFullWhite", forceFullWhite?1:0);
 	        Graphics.Blit(texR8, tempRT, mat);
@@ -369,6 +371,11 @@ namespace spz {
 	        if (textureArray == null || textureArray.dimension != TextureDimension.Tex2DArray){
 	            return null;
 	        }
+	        if (textureArray.width < 1 || textureArray.height < 1 || textureArray.volumeDepth < 1)
+	            return new List<Texture2D>();
+	        Material mat = StaticShaders_MGR.instance != null
+	            ? StaticShaders_MGR.instance.TextureArrayReadSlice_mat : null;
+	        if (mat == null) return null;
 	        GraphicsFormat dest_format = GraphicsFormat.R8G8B8A8_UNorm;
 	        int slices = textureArray.volumeDepth;
 	        List<Texture2D> texture2DList = new List<Texture2D>(slices);
@@ -391,8 +398,7 @@ namespace spz {
 	        // failure at 4K, bad format) would leave RenderTexture.active pointing at a temp RT that is
 	        // never returned to the pool, so later renders and readbacks land on the wrong target and
 	        // export black or garbled textures.
-	        try {
-	            Material mat = StaticShaders_MGR.instance.TextureArrayReadSlice_mat;
+	            try {
 	            mat.SetTexture("_MainTex", textureArray);
 
 	            RenderUdims.SetNumUdims(true, textureArray.volumeDepth, mat);
@@ -430,6 +436,10 @@ namespace spz {
 	    {
 	        if (outList == null){ yield break; }
 	        if (textureArray == null || textureArray.dimension != TextureDimension.Tex2DArray){
+	            onProgress01?.Invoke(1f);
+	            yield break;
+	        }
+	        if (textureArray.width < 1 || textureArray.height < 1 || textureArray.volumeDepth < 1) {
 	            onProgress01?.Invoke(1f);
 	            yield break;
 	        }
