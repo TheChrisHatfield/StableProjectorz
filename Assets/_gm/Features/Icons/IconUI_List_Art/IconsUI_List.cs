@@ -394,11 +394,16 @@ namespace spz {
 
 	        _draggableItemsGrid.OnLoad();//AFTER headers were loaded in child class. Recals dimensions, BEFORE we start spawning icons.
 
+	        var archive = GenData2D_Archive.instance;
+	        if (archive == null) {
+	            _iconsListSL = null;
+	            return;
+	        }
 	        //create new icon groups:
 	        foreach (var pair in _iconsListSL.generationGUID_to_iconGrps){
 	            string guid = pair.guid;
 	            ArtIconsGroup_SL grpSL = pair.groupSL;
-	            GenData2D genData   = GenData2D_Archive.instance.GenerationGUID_toData(new Guid(guid));
+	            GenData2D genData   = archive.GenerationGUID_toData(new Guid(guid));
 	            ArtIconsGroup group = Load_Make_IconGroup(genData, grpSL);
 	        }
 	        var autoScroll = _container.GetComponentInParent<ScrollRect_AutoScroll>(includeInactive:true);
