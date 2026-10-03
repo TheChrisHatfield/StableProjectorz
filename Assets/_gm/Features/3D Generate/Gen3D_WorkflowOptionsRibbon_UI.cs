@@ -42,7 +42,7 @@ namespace spz {
 	        var bgIcon = ArtBG_IconsUI_List.instance?._mainSelectedIcon;
 	        if(bgIcon == null){
 	            string msg = "Please import and select a background image, in the Art (BG) panel first.";
-	            Viewport_StatusText.instance.ShowStatusText(msg, false, 5, false);
+	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 5, false);
 	            return; 
 	        }
 	        var genData = bgIcon._genData; 
