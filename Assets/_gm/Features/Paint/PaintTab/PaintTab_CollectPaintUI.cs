@@ -1647,7 +1647,7 @@ namespace spz {
 		static void ShowToolFeedback(string toolName)
 		{
 			if (Viewport_StatusText.instance != null)
-				Viewport_StatusText.instance.ShowStatusText(toolName + " triggered.", false, 1.2f, false);
+				Viewport_StatusText.instance?.ShowStatusText(toolName + " triggered.", false, 1.2f, false);
 			else
 				UnityEngine.Debug.Log("[Paint Tab] " + toolName + " triggered.");
 		}
