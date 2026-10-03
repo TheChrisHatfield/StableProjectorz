@@ -49,7 +49,7 @@ namespace spz {
 	        if(_num_hintsShown > 3){ return; }
 	        string msg = "Projection-Masking: Use Eraser or Brush  to remove/restore the projection." +
 	                     "\nHold 'R' to see projection better.  1,2,3,4 etc for the Brush Strength.";
-	        Viewport_StatusText.instance.ShowStatusText(msg, false, 6, false);
+	        Viewport_StatusText.instance?.ShowStatusText(msg, false, 6, false);
 	        _num_hintsShown++;
 	        _next_hintTime = Time.time + _hints_spacing*_num_hintsShown;
 	        _latestHintShown_frame = Time.frameCount;
