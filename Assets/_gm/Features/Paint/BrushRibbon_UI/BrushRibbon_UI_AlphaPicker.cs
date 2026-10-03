@@ -255,7 +255,7 @@ namespace spz {
 			if (!_brushAlphasMGR.IsCustomAlpha(idx))
 			{
 				if (Viewport_StatusText.instance != null)
-					Viewport_StatusText.instance.ShowStatusText("Built-in brushes cannot be deleted.", false, 2f, false);
+					Viewport_StatusText.instance?.ShowStatusText("Built-in brushes cannot be deleted.", false, 2f, false);
 				return;
 			}
 			if (_brushAlphasMGR.RemoveCustomBrushAt(idx, deleteFilePermanently))
