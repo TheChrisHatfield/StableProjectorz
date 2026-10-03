@@ -1101,7 +1101,7 @@ namespace spz {
 				"spz.cmd.set_projection_camera_pos", "spz.cmd.set_projection_camera_rot",
 				"spz.cmd.set_sd_denoising_strength", "spz.cmd.set_sd_ignore_depth_or_normals",
 				"spz.cmd.set_sd_inpainting_mask_invert", "spz.cmd.set_sd_mask_blur", "spz.cmd.set_sd_soft_inpaint",
-				"spz.cmd.set_sd_strict_isolation_flip", "spz.cmd.set_sd_tileable_inpaint",
+				"spz.cmd.set_sd_strict_isolation_flip", "spz.cmd.set_sd_strict_mask_isolation", "spz.cmd.set_sd_tileable_inpaint",
 				"spz.cmd.set_skybox_color", 				"spz.cmd.set_ui_scale", "spz.cmd.set_ui_target_active",
 				"spz.cmd.set_view_camera_active", "spz.cmd.set_view_camera_projection", "spz.cmd.set_view_cameras_enabled_count",
 				"spz.cmd.isolate_view_camera", "spz.cmd.restore_view_camera_povs", "spz.cmd.apply_view_camera_slot_pov",
@@ -3556,6 +3556,13 @@ namespace spz {
 						result["success"] = fastPath.SetSdStrictIsolationFlip(flipOn);
 					else
 						result["error"] = flipErr;
+					break;
+
+				case "spz.cmd.set_sd_strict_mask_isolation":
+					if (TryReadBoolParam(@params, out bool strictOn, out string strictErr))
+						result["success"] = fastPath.SetSdStrictMaskIsolation(strictOn);
+					else
+						result["error"] = strictErr;
 					break;
 
 				case "spz.cmd.set_sd_tileable_inpaint":

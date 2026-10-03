@@ -184,12 +184,8 @@ namespace spz {
 	            int n = Mathf.Min(outPx.Length, Mathf.Min(initPx.Length, maskPx.Length));
 	            bool flipInvertMask = PaintTab_StrictIsolationBrushOptions.FlipInvertIsolationMask;
 	            for (int p = 0; p < n; p++){
-	                // Screen mask R>0 = brush / No-Color composite region (same PNG sent as WebUI mask when invert=0).
-	                bool masked = maskPx[p].r > 0;
-	                // WebUI invert=0: protect outside brush. invert=1: protect inside brush (SD runs outside mask).
-	                bool preserveInitForWebUi = webUiInpaintOutsideMask ? masked : !masked;
-	                bool preserveInit = flipInvertMask ? !preserveInitForWebUi : preserveInitForWebUi;
-	                if (preserveInit)
+	                // Screen mask R>0 = brush / No-Color composite (same PNG sent as the WebUI mask).
+	                if (InpaintMaskIsolation.PreserveInitOnClassicRedo(maskPx[p].r, webUiInpaintOutsideMask, flipInvertMask))
 	                    outPx[p] = initPx[p];
 	            }
 	            outTex.SetPixels32(outPx);
@@ -215,14 +211,18 @@ namespace spz {
 	        if (byp.usualView_disposableTexture == null || byp.screenSpaceMask_WE_disposableTex == null) return;
 
 	        Texture2D initTex = byp.usualView_disposableTexture;
-	        // WE already encodes the edit region (inverted in-place when Settings invert is on).
-	        Texture2D maskTex = byp.screenSpaceMask_WE_disposableTex;
 	        bool soft = byp.kleinSoftInpaintBlend;
 	        float strength = Mathf.Clamp01(byp.kleinInpaintBlendStrength);
 	        bool flip = PaintTab_StrictIsolationBrushOptions.FlipInvertIsolationMask;
 	        // Non-soft redo/inpaint is a hard mask. Strict isolation also drops near-zero soft leakage.
-	        bool hardEdges = !soft
-	            || (Settings_MGR.instance != null && Settings_MGR.instance.get_sd_strictMaskIsolation());
+	        bool strictIsolation = Settings_MGR.instance != null && Settings_MGR.instance.get_sd_strictMaskIsolation();
+	        // Hard redo reads the brush mask (NE, no anti-edge) and binarizes it so No Color feathers
+	        // match Color. Soft redo keeps WE, which already has invert baked and its edge gradient.
+	        bool hardFromBrush = !soft && byp.screenSpaceMask_NE_disposableTex != null;
+	        bool complementBrush = hardFromBrush && byp.inpainting_mask_invert != 0;
+	        Texture2D maskTex = hardFromBrush
+	            ? byp.screenSpaceMask_NE_disposableTex
+	            : byp.screenSpaceMask_WE_disposableTex;
 
 	        for (int i = 0; i < generatedTexs.Length; i++){
 	            var outTex = generatedTexs[i];
@@ -257,23 +257,14 @@ namespace spz {
 	            Color32[] maskPx = maskFit.GetPixels32();
 	            int n = Mathf.Min(outPx.Length, Mathf.Min(initPx.Length, maskPx.Length));
 	            for (int p = 0; p < n; p++){
-	                float edit01 = maskPx[p].r / 255f;
-	                if (flip) edit01 = 1f - edit01;
-	                if (hardEdges && !soft)
-	                    edit01 = edit01 > 0f ? 1f : 0f;
-	                else if (hardEdges && soft)
-	                    edit01 = edit01 > 0.02f ? edit01 : 0f; // soft interior, still kill near-zero leakage
-	                float w = edit01 * strength;
-	                if (w <= 0f){
-	                    outPx[p] = initPx[p];
-	                    continue;
+	                byte maskR = maskPx[p].r;
+	                if (hardFromBrush) {
+	                    maskR = InpaintMaskIsolation.BinarizeBrushChannel(maskR);
+	                    if (complementBrush)
+	                        maskR = InpaintMaskIsolation.ComplementMask(maskR);
 	                }
-	                if (w >= 1f) continue; // keep generated
-	                outPx[p] = new Color32(
-	                    (byte)Mathf.RoundToInt(Mathf.Lerp(initPx[p].r, outPx[p].r, w)),
-	                    (byte)Mathf.RoundToInt(Mathf.Lerp(initPx[p].g, outPx[p].g, w)),
-	                    (byte)Mathf.RoundToInt(Mathf.Lerp(initPx[p].b, outPx[p].b, w)),
-	                    (byte)Mathf.RoundToInt(Mathf.Lerp(initPx[p].a, outPx[p].a, w)));
+	                float w = InpaintMaskIsolation.KleinEditWeight(maskR, flip, soft, strictIsolation, strength);
+	                outPx[p] = InpaintMaskIsolation.BlendTowardGenerated(initPx[p], outPx[p], w);
 	            }
 	            outTex.SetPixels32(outPx);
 	            outTex.Apply(updateMipmaps: false, makeNoLongerReadable: false);

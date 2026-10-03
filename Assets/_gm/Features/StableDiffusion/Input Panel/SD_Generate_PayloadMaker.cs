@@ -198,10 +198,10 @@ namespace spz {
 	            return;
 	        }
 
-	        int inpaintMaskInvert01 = 0;
 	        // Background / full-white mask paths keep WebUI default (inpaint inside mask). User toggle applies to main viewport img2img only.
-	        if (!isMakingBackgrounds && Settings_MGR.instance != null && Settings_MGR.instance.get_sd_inpaintingMaskInvert())
-		        inpaintMaskInvert01 = 1;
+	        int inpaintMaskInvert01 = InpaintMaskIsolation.WebUiInvertFlag(
+	            isMakingBackgrounds,
+	            Settings_MGR.instance != null && Settings_MGR.instance.get_sd_inpaintingMaskInvert());
 
 	        var input = SD_InputPanel_UI.instance;
 	        if (input == null){
@@ -673,8 +673,9 @@ namespace spz {
 	        intermediates_.screenSpaceMask_NE_disposableTex = screenMask_skipAntiEdge;
 	        intermediates_.screenSpaceMask_WE_disposableTex = screenMask_withAntiEdge;
 	        intermediates_.kleinTxt2imgInpaintBakeMask = true;
-	        intermediates_.inpainting_mask_invert =
-	            Settings_MGR.instance != null && Settings_MGR.instance.get_sd_inpaintingMaskInvert() ? 1 : 0;
+	        intermediates_.inpainting_mask_invert = InpaintMaskIsolation.WebUiInvertFlag(
+	            isMakingBackgrounds: false,
+	            Settings_MGR.instance != null && Settings_MGR.instance.get_sd_inpaintingMaskInvert());
 
 	        var workflow = WorkflowRibbon_UI.instance;
 	        var opts = SD_WorkflowOptionsRibbon_UI.instance;
@@ -691,6 +692,8 @@ namespace spz {
 
 	        // Projection samples WE as "bake here". When invert=1 edit is *outside* the brush,
 	        // so WE must be the complement (soft edges preserved on the complement).
+	        // Do not binarize WE here: anti-edge gradients are for projection. Hard redo
+	        // binarizes the no-anti-edge brush mask in the composite instead.
 	        if (intermediates_.inpainting_mask_invert != 0)
 	            InvertScreenMaskRgbInPlace(screenMask_withAntiEdge);
 
@@ -712,7 +715,7 @@ namespace spz {
 	        if (mask == null) return;
 	        Color32[] px = mask.GetPixels32();
 	        for (int i = 0; i < px.Length; i++){
-	            byte r = (byte)(255 - px[i].r);
+	            byte r = InpaintMaskIsolation.ComplementMask(px[i].r);
 	            px[i] = new Color32(r, r, r, px[i].a);
 	        }
 	        mask.SetPixels32(px);

@@ -1959,6 +1959,13 @@ namespace spz {
 			result["sd_connected"] = Connection_MGR.is_sd_connected;
 		}
 
+		/// <summary>Settings strict inpaint isolation. Off leaves classic redo as OG. Persists in PlayerPrefs.</summary>
+		public bool SetSdStrictMaskIsolation(bool on) {
+			if (Settings_MGR.instance == null) return false;
+			Settings_MGR.instance.set_sd_strictMaskIsolation(on);
+			return true;
+		}
+
 		/// <summary>Inverts post-SD strict isolation clamp vs screen mask (same as Paint tab / Settings). Persists in PlayerPrefs.</summary>
 		public bool SetSdStrictIsolationFlip(bool on) {
 			PaintTab_StrictIsolationBrushOptions.SetFlipInvertIsolationMask(on);
