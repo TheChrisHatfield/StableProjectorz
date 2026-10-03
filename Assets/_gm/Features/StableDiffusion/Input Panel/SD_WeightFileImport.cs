@@ -225,7 +225,7 @@ namespace spz {
 			_busy = true;
 			Status("Copying " + fileName + " into WebUI models…", true);
 			if (Viewport_StatusText.instance != null)
-				Viewport_StatusText.instance.ReportProgress(0f);
+				Viewport_StatusText.instance?.ReportProgress(0f);
 			Task.Run(() => {
 				string err = null;
 				try {
