@@ -1,7 +1,7 @@
 {
   "target_iterations": 50,
-  "last_completed_loop": 240,
-  "next_loop": 241,
+  "last_completed_loop": 290,
+  "next_loop": 291,
   "theme": "uv-paint-wiring-and-null-safety",
-  "notes": "Loops 191-240: null-safe status, exit confirm guard, paint project load, SD payload status, ribbon/addon hints."
+  "notes": "Loops 241-290: null-conditional Viewport_StatusText, progress, sticky WebUI load text, add-on modal visibility, welcome/update panels, and skybox color workbench so a missing instance does not throw."
 }
