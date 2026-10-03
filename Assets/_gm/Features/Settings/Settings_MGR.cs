@@ -64,7 +64,7 @@ namespace spz {
 	        var ribbon = CommandRibbon_UI.instance;
 	        bool saved = ribbon != null && ribbon.PersistCurrentTabOrder();
 	        if (Viewport_StatusText.instance != null) {
-	            Viewport_StatusText.instance.ShowStatusText(saved
+	            Viewport_StatusText.instance?.ShowStatusText(saved
 	                ? "Tab order saved."
 	                : "Could not save tab order: command ribbon not available.", false, 3f, false);
 	        }
