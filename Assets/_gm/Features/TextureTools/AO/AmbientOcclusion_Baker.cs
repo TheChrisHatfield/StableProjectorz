@@ -155,9 +155,9 @@ namespace spz {
 	            int blurIters = args.withBlur? 3:0; //preview texture has smaller res, so using fewer iters than in the final Blur.
 	            BakeAO_previewResult( blurIters );
 
-	            Viewport_StatusText.instance.ShowStatusText("Baking Ambient Occlusion...", false,  1.0f,  progressVisibility:true);
+	            Viewport_StatusText.instance?.ShowStatusText("Baking Ambient Occlusion...", false,  1.0f,  progressVisibility:true);
 	            float progress01 =  i / ((float)_numAO_renderIterations-2);
-	            Viewport_StatusText.instance.ReportProgress(progress01);
+	            Viewport_StatusText.instance?.ReportProgress(progress01);
 
 	            float elapsed =  Time.unscaledTime - starTime;
 	            if(elapsed<comfortPauseDur*1 && i==pcnt20){ yield return new WaitForSeconds(0.5f); }//wait on purpose, to give user time click Interrupt 
