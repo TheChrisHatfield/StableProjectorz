@@ -76,7 +76,7 @@ namespace spz {
 	        Button button = isTop ? _top_button : _bot_button;
 	        Image image   = isTop ? _top_image : _bot_image;
 	        Vector2 screenPoint = RectTransformUtility.WorldToScreenPoint(null, button.transform.position);
-	        MouseWorkbench_Zone.instance.ShowAtScreenCoord(screenPoint, image.color, 
+	        MouseWorkbench_Zone.instance?.ShowAtScreenCoord(screenPoint, image.color, 
 	                                                    c=>OnColorChanged(isTop, c), 
 	                                                    MouseWorkbench_Zone.ShowPreference.RightOfCursor );
 	    }
