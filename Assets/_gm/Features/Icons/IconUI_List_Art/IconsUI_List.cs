@@ -346,7 +346,7 @@ namespace spz {
 	        List<UDIM_Sector> udims  = sortedEntries.Select(entry => entry.Value).ToList();
 
 	        GenData2D_Maker.make_ImportedCustomImages(kind, textures, udims);
-	        Objects_Renderer_MGR.instance.ReRenderAll_soon();
+	        Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 
 	        //check that user imported sufficient number of files at once, if the model has several udims.
 	        bool allowUdims = GenData2D_Maker.CanUseUdims(kind);//Not all kinds (projection/background) work with udims.
