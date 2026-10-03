@@ -18,7 +18,13 @@ namespace spz {
 	        GenData2D clone = new GenData2D(cloneThis, out projCam);//<--will spawn projectorCamera
 	        onBeforeRegister?.Invoke(clone);
 
-	        GenData2D_Archive.instance.WillGenerate(clone);
+	        var archive = GenData2D_Archive.instance;
+	        if (archive == null) {
+	            clone.ForceEvent_OnGenerationCompleted();
+	            projCam?.Init(clone);
+	            return clone;
+	        }
+	        archive.WillGenerate(clone);
 	        clone.ForceEvent_OnGenerationCompleted();//no more texture-render-updates expected, so force finish.
 
 	        projCam?.Init(clone);
