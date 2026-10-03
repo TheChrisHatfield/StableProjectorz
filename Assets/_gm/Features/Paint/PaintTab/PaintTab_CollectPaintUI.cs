@@ -1521,7 +1521,7 @@ namespace spz {
 						ColorPalette_MGR.instance.EnsureDefaultPaletteIfEmpty();
 					bool removed = swatches.RemoveSelectedSwatch();
 					if (Viewport_StatusText.instance != null)
-						Viewport_StatusText.instance.ShowStatusText(
+						Viewport_StatusText.instance?.ShowStatusText(
 							removed ? "Swatch removed" : "Could not remove swatch", false, 1.5f, false);
 				}
 				else if (Viewport_StatusText.instance != null)
