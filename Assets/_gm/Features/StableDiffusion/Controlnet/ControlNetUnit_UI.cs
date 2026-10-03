@@ -412,7 +412,7 @@ namespace spz {
 	        string inputImgStr = TextureTools_SPZ.TextureToBase64(imageToSend);
 	        if (string.IsNullOrEmpty(inputImgStr) && !isForInpaint()){
 	            if (Viewport_StatusText.instance != null){
-	                Viewport_StatusText.instance.ShowStatusText(
+	                Viewport_StatusText.instance?.ShowStatusText(
 	                    "Skipped ControlNet: control image encode failed.", false, 4f, false);
 	            }
 	            return null;
