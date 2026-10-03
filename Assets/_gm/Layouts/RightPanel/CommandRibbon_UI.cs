@@ -42,14 +42,18 @@ namespace spz {
 	    /// <summary>Runtime clip host so extra add-on tabs scroll inside the right-panel bar instead of drawing past it.</summary>
 	    const string kRibbonTabStripViewportName = "RibbonTabStripViewport";
 	    const string kRibbonTabStripScrollbarName = "RibbonTabStripScrollbar";
-	    /// <summary>Hit height for the overflow thumb (was 4px — too thin to grab on the panel seam).</summary>
-	    const float kRibbonTabStripScrollbarHitH = 14f;
+	    /// <summary>Visual height of the overflow track. Tall bars cover tab captions; keep a thin bottom seam.</summary>
+	    const float kRibbonTabStripScrollbarHitH = 5f;
 	    /// <summary>Inset so the thumb sits inside a thicker track border instead of filling the 1px seam.</summary>
-	    const float kRibbonTabStripScrollbarHandlePad = 2f;
+	    const float kRibbonTabStripScrollbarHandlePad = 1f;
 	    /// <summary>Extra handle hit padding (left/right) so a crowded strip stays grabbable without lying about Scrollbar.size.</summary>
 	    public const float kRibbonTabStripScrollbarHandleRaycastPadX = 24f;
-	    /// <summary>Extra handle hit padding (bottom/top) into the panel seam.</summary>
-	    public const float kRibbonTabStripScrollbarHandleRaycastPadY = 8f;
+	    /// <summary>Expand handle hit down into the panel seam (not up into tab captions).</summary>
+	    public const float kRibbonTabStripScrollbarHandleRaycastPadBottom = 12f;
+	    /// <summary>Keep a hair of extra hit above the seam without covering tab labels.</summary>
+	    public const float kRibbonTabStripScrollbarHandleRaycastPadTop = 2f;
+	    public const float kRibbonTabStripScrollbarTrackAlpha = 0.10f;
+	    public const float kRibbonTabStripScrollbarHandleAlpha = 0.38f;
 	    /// <summary>Fixed layout width for the soft vertical bar before each add-on strip tab (uGUI layout units).</summary>
 	    const float kRibbonAddonDividerLayoutWidth = 6f;
 
@@ -393,9 +397,10 @@ namespace spz {
 		    if (track.sprite == null)
 			    track.sprite = UiRuntimeSprites.SolidRect;
 		    track.type = Image.Type.Simple;
-		    track.color = new Color(1f, 1f, 1f, 0.22f);
+		    track.color = new Color(1f, 1f, 1f, kRibbonTabStripScrollbarTrackAlpha);
 		    track.raycastTarget = true;
 		    track.maskable = false;
+		    track.raycastPadding = RibbonTabStripScrollbarTrackRaycastPadding();
 
 		    Transform sliding = sbGo.transform.Find("Sliding Area");
 		    if (sliding == null) {
@@ -439,14 +444,10 @@ namespace spz {
 		    if (handle.sprite == null)
 			    handle.sprite = UiRuntimeSprites.SolidRect;
 		    handle.type = Image.Type.Simple;
-		    handle.color = new Color(1f, 1f, 1f, 0.7f);
+		    handle.color = new Color(1f, 1f, 1f, kRibbonTabStripScrollbarHandleAlpha);
 		    handle.raycastTarget = true;
 		    handle.maskable = false;
-		    handle.raycastPadding = new Vector4(
-			    kRibbonTabStripScrollbarHandleRaycastPadX,
-			    kRibbonTabStripScrollbarHandleRaycastPadY,
-			    kRibbonTabStripScrollbarHandleRaycastPadX,
-			    kRibbonTabStripScrollbarHandleRaycastPadY);
+		    handle.raycastPadding = RibbonTabStripScrollbarHandleRaycastPadding();
 
 		    var sb = sbGo.GetComponent<Scrollbar>();
 		    sb.handleRect = handleRt;
@@ -507,9 +508,14 @@ namespace spz {
 	    public static Vector4 RibbonTabStripScrollbarHandleRaycastPadding() {
 		    return new Vector4(
 			    kRibbonTabStripScrollbarHandleRaycastPadX,
-			    kRibbonTabStripScrollbarHandleRaycastPadY,
+			    kRibbonTabStripScrollbarHandleRaycastPadBottom,
 			    kRibbonTabStripScrollbarHandleRaycastPadX,
-			    kRibbonTabStripScrollbarHandleRaycastPadY);
+			    kRibbonTabStripScrollbarHandleRaycastPadTop);
+	    }
+
+	    /// <summary>Track hit grows into the panel seam, not up over tab captions.</summary>
+	    public static Vector4 RibbonTabStripScrollbarTrackRaycastPadding() {
+		    return new Vector4(0f, kRibbonTabStripScrollbarHandleRaycastPadBottom, 0f, 0f);
 	    }
 
 	    /// <summary>Apply shared min/max auto-size to every tab label on the strip so width changes reflow text (built-in + Paint + add-ons).</summary>
@@ -616,9 +622,9 @@ namespace spz {
 		        ActivateAddonShellContentOrPlaceholder(go.transform);
 	        else
 		        ClearMistakenAddonShellPlaceholder(go.transform);
-	        if (KeyMousePenInput.isKey_Shift_pressed() == false && Viewport_StatusText.instance != null){
+	        if (KeyMousePenInput.isKey_Shift_pressed() == false){
 	            string msg = "Use Shift+1, Shift+2, etc to switch tabs faster :)";
-	            Viewport_StatusText.instance.ShowStatusText(msg, false, 1.2f, false);
+	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 1.2f, false);
 	        }
 	    }
 
@@ -2860,6 +2866,9 @@ namespace spz {
 				_sb = GetComponent<Scrollbar>();
 			if (_sb == null || _sb.targetGraphic == null) return;
 			_sb.targetGraphic.raycastPadding = CommandRibbon_UI.RibbonTabStripScrollbarHandleRaycastPadding();
+			var track = _sb.GetComponent<Image>();
+			if (track != null && track != _sb.targetGraphic)
+				track.raycastPadding = CommandRibbon_UI.RibbonTabStripScrollbarTrackRaycastPadding();
 		}
 	}
 }//end namespace
