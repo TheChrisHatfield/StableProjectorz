@@ -37,6 +37,9 @@ namespace spz {
 
 
 	    public void OnUpdate(){
+	        if (_myUnit == null || _myOwnerList == null) return;
+	        if (_rawImg == null || _ui_material_cpy == null) return;
+
 	        if(_myUnit.isActivated && !_isOn){  OnOpenButton(notifyTheUnit:false);  }
 	        else if(!_myUnit.isActivated && _isOn){  OnCloseButton(notifyTheUnit:false); }
 
@@ -49,7 +52,7 @@ namespace spz {
 	            Texture tex =  _myUnit.visibleTexture_ref;
 	            _rawImg.texture = tex;
 	            _ui_material_cpy.SetTexture("_MainTex", tex);
-	            if (tex != null){  _aspectFitter.aspectRatio = tex.width/(float)tex.height;  }
+	            if (tex != null && _aspectFitter != null && tex.height > 0){  _aspectFitter.aspectRatio = tex.width/(float)tex.height;  }
 	        }else{
 	            UserCameras_Permissions.LockOrUnlock_ByType(_texType, this, isLock:false);
 	            _rawImg.texture = null;
@@ -57,34 +60,42 @@ namespace spz {
 	            _rawImg.enabled = false;//so that we see the background
 	        }
         
-	        _plusIcon.gameObject.SetActive(!_myUnit.isActivated);
+	        if (_plusIcon != null)
+	            _plusIcon.gameObject.SetActive(!_myUnit.isActivated);
 	        ShowFrame_maybe();
 
 	        bool showSliders =  _myOwnerList._clickedThumb==this  &&  
 	                             _myUnit.isActivated  &&  _myUnit.isForDepth();
-	        _depthContrast_slider.transform.parent.gameObject.SetActive( showSliders );
-	        _depthBrightness_slider.transform.parent.gameObject.SetActive( showSliders );
+	        if (_depthContrast_slider != null && _depthContrast_slider.transform.parent != null)
+	            _depthContrast_slider.transform.parent.gameObject.SetActive( showSliders );
+	        if (_depthBrightness_slider != null && _depthBrightness_slider.transform.parent != null)
+	            _depthBrightness_slider.transform.parent.gameObject.SetActive( showSliders );
         
 	        if(showSliders){
 	            var left = LeftRibbon_UI.instance;
 	            if (left != null) {
-	                _depthContrast_slider.SetSliderValue(left.depthContrast, false);
-	                _depthBrightness_slider.SetSliderValue(left.depthBrightness, false);
+	                if (_depthContrast_slider != null)
+	                    _depthContrast_slider.SetSliderValue(left.depthContrast, false);
+	                if (_depthBrightness_slider != null)
+	                    _depthBrightness_slider.SetSliderValue(left.depthBrightness, false);
 	            }
 	        }
 	    }
 
 
 	    void ShowFrame_maybe(){
-	        _frame.gameObject.SetActive(_myOwnerList._clickedThumb == this);
+	        if (_frame != null)
+	            _frame.gameObject.SetActive(_myOwnerList != null && _myOwnerList._clickedThumb == this);
 	        ApplyThemeTokens();
 
 	        bool hovers = false;
 	        Vector2 cursorPos = KeyMousePenInput.cursorScreenPos();
-	        hovers = RectTransformUtility.RectangleContainsScreenPoint(rectTransform, cursorPos);
+	        if (rectTransform != null)
+	            hovers = RectTransformUtility.RectangleContainsScreenPoint(rectTransform, cursorPos);
 
-	        bool showText =  _myUnit.isActivated  &&  hovers  &&  _myOwnerList.isShowing_previewPanel == false;
-	        _clickMe_text.SetActive(showText); 
+	        bool showText =  _myUnit != null && _myUnit.isActivated  &&  hovers  &&  _myOwnerList != null && _myOwnerList.isShowing_previewPanel == false;
+	        if (_clickMe_text != null)
+	            _clickMe_text.SetActive(showText); 
 	    }
     
 
@@ -95,22 +106,31 @@ namespace spz {
 
 	    void OnCloseButton(bool notifyTheUnit){
 	        _isOn = false;
-	        _rawImg.enabled = false;//so that we see the background
-	        _myUnit.GetComponent<CollapsableSection_UI>().OpenOrCloseSelf(false, notifyTheUnit ? 0.2f : 0f);
-	        _closeButton.gameObject.SetActive(false);
+	        if (_rawImg != null)
+	            _rawImg.enabled = false;//so that we see the background
+	        var collapse = _myUnit != null ? _myUnit.GetComponent<CollapsableSection_UI>() : null;
+	        if (collapse != null)
+	            collapse.OpenOrCloseSelf(false, notifyTheUnit ? 0.2f : 0f);
+	        if (_closeButton != null)
+	            _closeButton.gameObject.SetActive(false);
 	        UserCameras_Permissions.LockOrUnlock_ByType(_texType, this, isLock: false);
 	    }
 
 	    void OnOpenButton(bool notifyTheUnit){
 	        _isOn = true;
-	        _rawImg.enabled = true;
-	        _myUnit.GetComponent<CollapsableSection_UI>().OpenOrCloseSelf(true, notifyTheUnit ? 0.2f : 0f);
-	        _closeButton.gameObject.SetActive(true);
+	        if (_rawImg != null)
+	            _rawImg.enabled = true;
+	        var collapse = _myUnit != null ? _myUnit.GetComponent<CollapsableSection_UI>() : null;
+	        if (collapse != null)
+	            collapse.OpenOrCloseSelf(true, notifyTheUnit ? 0.2f : 0f);
+	        if (_closeButton != null)
+	            _closeButton.gameObject.SetActive(true);
 	    }
 
 	    public void Init(ControlNetUnits_ThumbsList_UI ownerList,  ControlNetUnit_UI myUnit){
 	        _myOwnerList = ownerList;
 	        _myUnit = myUnit;
+	        if (_myUnit == null) return;
 	        _isOn = _myUnit.isActivated;
 	        if(_myUnit.isActivated){ OnOpenButton(notifyTheUnit:false); }
 	        if(!_myUnit.isActivated){ OnCloseButton(notifyTheUnit:false); }
@@ -126,9 +146,12 @@ namespace spz {
 
 
 	    void Awake(){
-	        _ui_material_cpy = new Material(_ui_material);
-	        _ui_material = null;//to avoid mistakes. Use the _cpy from now on.
-	        _rawImg.material = _ui_material_cpy;
+	        if (_ui_material != null) {
+	            _ui_material_cpy = new Material(_ui_material);
+	            _ui_material = null;//to avoid mistakes. Use the _cpy from now on.
+	        }
+	        if (_rawImg != null && _ui_material_cpy != null)
+	            _rawImg.material = _ui_material_cpy;
 	        SpzUiThemeOps.ThemeChanged += ApplyThemeTokens;
 	        ApplyThemeTokens();
 	    }
@@ -202,19 +225,24 @@ namespace spz {
 	    }
 
 	    void Start(){
-	        _clickSensor._onMouseClick += OnThumbPressed;
-	        _closeButton.onClick.AddListener(()=>OnCloseButton(notifyTheUnit:true));
+	        if (_clickSensor != null)
+	            _clickSensor._onMouseClick += OnThumbPressed;
+	        if (_closeButton != null)
+	            _closeButton.onClick.AddListener(()=>OnCloseButton(notifyTheUnit:true));
 
 	        var left = LeftRibbon_UI.instance;
-	        if (left != null)
+	        if (left != null && _depthContrast_slider != null)
 	            _depthContrast_slider.SetSliderValue(left.depthContrast, invokeCallback:false);
-	        _depthContrast_slider.onValueChanged.AddListener( OnDepthContrast_Slider );
-	        _depthBrightness_slider.onValueChanged.AddListener( OnDepthBrightness_Slider );
+	        if (_depthContrast_slider != null)
+	            _depthContrast_slider.onValueChanged.AddListener( OnDepthContrast_Slider );
+	        if (_depthBrightness_slider != null)
+	            _depthBrightness_slider.onValueChanged.AddListener( OnDepthBrightness_Slider );
 	    }
 
 	    void OnDestroy(){
 	        SpzUiThemeOps.ThemeChanged -= ApplyThemeTokens;
-	        DestroyImmediate(_ui_material_cpy);
+	        if (_ui_material_cpy != null)
+	            DestroyImmediate(_ui_material_cpy);
 	        UserCameras_Permissions.LockOrUnlock_ByType(_texType, this, isLock: false);
 	    }
 	}
