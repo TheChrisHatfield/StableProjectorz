@@ -728,7 +728,7 @@ namespace spz {
 
 	        if (Viewport_StatusText.instance != null){
 	            string softLabel = softAllowed ? "soft" : "hard";
-	            Viewport_StatusText.instance.ShowStatusText(
+	            Viewport_StatusText.instance?.ShowStatusText(
 	                $"Klein inpaint: local {softLabel} mask composite @ {strength:0.00} (Neo stays txt2img).",
 	                false, 3.5f, false);
 	        }
