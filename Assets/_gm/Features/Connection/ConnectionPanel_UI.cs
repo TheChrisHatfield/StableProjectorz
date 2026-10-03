@@ -102,7 +102,7 @@ namespace spz {
 	                return true;
 	        }
 
-	        if (_raycaster == null){ return false; }
+	        if (_raycaster == null || EventSystem.current == null){ return false; }
 	        PointerEventData eventData = new PointerEventData( EventSystem.current );
 	        eventData.position = Input.mousePosition;
 
