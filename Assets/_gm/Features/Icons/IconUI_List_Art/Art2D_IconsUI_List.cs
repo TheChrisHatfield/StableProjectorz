@@ -440,7 +440,7 @@ namespace spz {
 	            if (PaintLayerStack_MGR.instance.AddLayerFromTextures(textures, true, "From Image"))
 	            {
 	                if (Viewport_StatusText.instance != null)
-	                    Viewport_StatusText.instance.ShowStatusText("Image(s) added to new paint layer. Switch to Paint tab to edit.", false, 3f, false);
+	                    Viewport_StatusText.instance?.ShowStatusText("Image(s) added to new paint layer. Switch to Paint tab to edit.", false, 3f, false);
 	            }
 	            else if (Viewport_StatusText.instance != null)
 	                Viewport_StatusText.instance.ShowStatusText("Could not add layer. Check that a 3D model is loaded.", false, 3f, false);
