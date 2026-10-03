@@ -222,8 +222,9 @@ namespace spz {
 	    void Update(){
 	        FadeWholePanel();
 
-	        if (DimensionMode_MGR.instance == null) return;
-	        if(DimensionMode_MGR.instance._dimensionMode == DimensionMode.dim_sd) { 
+	        var dims = DimensionMode_MGR.instance;
+	        if (dims == null) return;
+	        if (dims.allows_sd_viewport_paint) { 
 	            ToggleControls_based_on_mode();
 	            UpdateSliderTextsIfSdDim();
 	            Reposition_ReDoMini_slider();
@@ -234,7 +235,7 @@ namespace spz {
     
 	    void FadeWholePanel(){
 	        bool show = DimensionMode_MGR.instance != null
-	            && DimensionMode_MGR.instance._dimensionMode == DimensionMode.dim_sd;
+	            && DimensionMode_MGR.instance.allows_sd_viewport_paint;
 	        UiCanvasGroupModeStrip.Tick(_wholePanel_canvGrp, show, 7f);
 	        // Mini rethink dial sits beside Gen Art — same mode ownership as the workflow strip.
 	        if (_reThink_slider_mini_canvGrp != null)
@@ -255,7 +256,7 @@ namespace spz {
 	    /// <summary> Re-do % and mask blur labels; also called from slider events (mini syncs main with <c>invokeCallback: false</c>). </summary>
 	    void UpdateSliderTextsIfSdDim(){
 		    if (DimensionMode_MGR.instance == null
-		        || DimensionMode_MGR.instance._dimensionMode != DimensionMode.dim_sd) {
+		        || !DimensionMode_MGR.instance.allows_sd_viewport_paint) {
 			    return;
 		    }
 		    UpdateSliderTexts();
