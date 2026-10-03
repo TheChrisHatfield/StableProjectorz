@@ -329,7 +329,7 @@ namespace spz {
 
 	    protected void OnImportCustomImage_Fail( GenerationData_Kind kind, string msg ){
 	        if(!string.IsNullOrEmpty(msg)){ 
-	            Viewport_StatusText.instance.ShowStatusText(msg, false, 5, false); 
+	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 5, false); 
 	        }
 	    }
 
