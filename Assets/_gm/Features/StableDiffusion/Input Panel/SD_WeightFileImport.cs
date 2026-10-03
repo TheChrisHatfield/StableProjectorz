@@ -292,7 +292,7 @@ namespace spz {
 				Debug.Log("[SD_WeightFileImport] " + msg);
 				return;
 			}
-			Viewport_StatusText.instance.ShowStatusText(msg, false, showProgress ? 12f : 4f, showProgress);
+			Viewport_StatusText.instance?.ShowStatusText(msg, false, showProgress ? 12f : 4f, showProgress);
 			if (!showProgress)
 				Viewport_StatusText.instance.ReportProgress(1f);
 		}
