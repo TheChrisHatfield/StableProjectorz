@@ -110,7 +110,7 @@ namespace spz {
 			if (string.IsNullOrEmpty(path)) {
 				failureKind = "not_found";
 				if (showStatusIfNotFound && Viewport_StatusText.instance != null)
-					Viewport_StatusText.instance.ShowStatusText($"{DefaultBatName} not found. Use it to start the game for addon support.", false, 5f, false);
+					Viewport_StatusText.instance?.ShowStatusText($"{DefaultBatName} not found. Use it to start the game for addon support.", false, 5f, false);
 				return false;
 			}
 			try {
