@@ -61,7 +61,7 @@ namespace spz {
 	        _multiFiles_hint_text.gameObject.SetActive(false);
 	        _currentSlots.Add(new_slot);
 	        FocusSlotInScrollCenter(new_slot.transform as RectTransform);
-	        Viewport_StatusText.instance.ShowStatusText("Screenshot added", false, 2, false);
+	        Viewport_StatusText.instance?.ShowStatusText("Screenshot added", false, 2, false);
 	    }
 
 
