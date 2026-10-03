@@ -140,7 +140,7 @@ namespace spz {
 	    void Print_Webui_NotFound(){
 	        string msg = "File not found in the current or parent directories." +
 	                        "\nVerify it's correct or launch StableProjectorz as Admin.";
-	        Viewport_StatusText.instance.ShowStatusText(msg, false, 3, false);
+	        Viewport_StatusText.instance?.ShowStatusText(msg, false, 3, false);
 	    }
 
 
