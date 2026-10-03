@@ -175,7 +175,7 @@ namespace spz {
 				else
 					AddonManager_UI.instance.ShowRestartStatus(FormatRestartLaunchFailure(editorFailKind), false);
 			} else if (Viewport_StatusText.instance != null && launched) {
-				Viewport_StatusText.instance.ShowStatusText(
+				Viewport_StatusText.instance?.ShowStatusText(
 					$"Launched {DefaultBatName}. Stop Play Mode; use the bat for the player build.", false, 6f, false);
 			}
 			s_restartInProgress = false;
