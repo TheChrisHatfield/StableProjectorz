@@ -535,9 +535,12 @@ namespace spz {
 	        if (KeyMousePenInput.isKey_Shift_pressed()){ return; }
 	        //NOTICE: allow alt+MMB (some people expect this combination for panning)
 	        if (KeyMousePenInput.isKey_alt_pressed() && !isMiddleMouseButton){ return; }
+	        if (_cameraPins == null || sensor_ix < 0 || sensor_ix >= _cameraPins.Count) return;
 	        _draggedPin = _cameraPins[sensor_ix];
+	        if (_draggedPin == null) return;
 	        _draggedPinIx = sensor_ix;
-	        _pinsDefaults.EnsureNotLerping();
+	        if (_pinsDefaults != null)
+	            _pinsDefaults.EnsureNotLerping();
 	        _draggedPin_cursorOffset = (Vector2)_draggedPin.transform.position - KeyMousePenInput.cursorScreenPos();
 	        // Manual pin drag overrides selection-center lock for this column.
 	        ClearPinMeshLock(sensor_ix);
@@ -554,7 +557,9 @@ namespace spz {
 	    }
 
 	    Vector2 NormalizedPositionInRect_unclamped(Rect rect, Vector2 localPoint){
-	        // Calculate normalized positions without clamping
+	        // A collapsed viewport rect would divide by zero and send the pin to infinity.
+	        if (Mathf.Abs(rect.width) < 1e-4f || Mathf.Abs(rect.height) < 1e-4f)
+	            return new Vector2(0.5f, 0.5f);
 	        float normalizedX = (localPoint.x - rect.xMin) / rect.width;
 	        float normalizedY = (localPoint.y - rect.yMin) / rect.height;
 	        return new Vector2(normalizedX, normalizedY);
