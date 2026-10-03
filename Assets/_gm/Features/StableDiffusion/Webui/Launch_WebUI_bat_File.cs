@@ -292,7 +292,7 @@ namespace spz {
 	            float since = Time.unscaledTime - _lastExternalWindowsRelaunchUnscaledTime;
 	            if (busy) {
 	                if (Viewport_StatusText.instance != null)
-	                    Viewport_StatusText.instance.ShowStatusText(
+	                    Viewport_StatusText.instance?.ShowStatusText(
 	                        "Black box setting saved — restart WebUI after generation to apply.", false, 5f, false);
 	            } else if (since < ExternalWindowsRelaunchCooldownoldownSec) {
 	                if (Viewport_StatusText.instance != null)
