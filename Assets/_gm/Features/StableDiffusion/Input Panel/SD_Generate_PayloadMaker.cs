@@ -77,7 +77,7 @@ namespace spz {
 	            if (!intermediates_.kleinTxt2imgInpaintBakeMask){
 	                intermediates_.kleinStructureAttachFailed = true;
 	                if (Viewport_StatusText.instance != null){
-	                    Viewport_StatusText.instance.ShowStatusText(
+	                    Viewport_StatusText.instance?.ShowStatusText(
 	                        "Gen Art aborted: inpaint bake mask unavailable.", false, 5f, false);
 	                }
 	            }
