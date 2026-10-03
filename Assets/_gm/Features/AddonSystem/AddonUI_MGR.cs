@@ -2122,7 +2122,7 @@ namespace spz {
 
 		static void ShowAddonButtonStatus(string message, bool ok) {
 			if (Viewport_StatusText.instance != null)
-				Viewport_StatusText.instance.ShowStatusText(message, false, ok ? 3.5f : 5f, false);
+				Viewport_StatusText.instance?.ShowStatusText(message, false, ok ? 3.5f : 5f, false);
 		}
 		
 		/// <summary>
