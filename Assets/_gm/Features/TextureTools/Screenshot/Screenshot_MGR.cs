@@ -179,12 +179,15 @@ namespace spz {
 	        Vector2 size_absPad = new Vector2(Mathf.Abs(size_withPad.x), Mathf.Abs(size_withPad.y));
 	        _frameImage_moveMe.rectTransform.sizeDelta = size_absPad;
 
-	        // Cancel out canvas scaler
-	        Vector3 parentScale = _frameImage_moveMe.rectTransform.parent.lossyScale;
+	        // Cancel out canvas scaler. A hidden parent can report 0 and blow the frame up to Infinity.
+	        Vector3 parentScale = _frameImage_moveMe.rectTransform.parent != null
+	            ? _frameImage_moveMe.rectTransform.parent.lossyScale
+	            : Vector3.one;
+	        float InvAxis(float s) => Mathf.Abs(s) > 0.0001f ? 1f / s : 1f;
 	        _frameImage_moveMe.rectTransform.localScale = new Vector3(
-	            1f / parentScale.x,
-	            1f / parentScale.y,
-	            1f / parentScale.z
+	            InvAxis(parentScale.x),
+	            InvAxis(parentScale.y),
+	            InvAxis(parentScale.z)
 	        );
 
 	        // Flip if needed
