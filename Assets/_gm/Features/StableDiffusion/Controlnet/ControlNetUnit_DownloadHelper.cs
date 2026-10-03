@@ -131,7 +131,7 @@ namespace spz {
 	        _downloadGateOwner = null;
 	        _onSomeUnit_stoppedDownloadModel?.Invoke(this, false);
 	        if (Viewport_StatusText.instance != null)
-	            Viewport_StatusText.instance.ShowStatusText(userMessage, false, 5f, false);
+	            Viewport_StatusText.instance?.ShowStatusText(userMessage, false, 5f, false);
 	    }
 
 	    void OnSomeUnit_StartDownloadModel(ControlNetUnit_DownloadHelper who){
