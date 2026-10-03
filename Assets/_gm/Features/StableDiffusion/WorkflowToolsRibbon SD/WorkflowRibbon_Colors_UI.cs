@@ -47,7 +47,7 @@ namespace spz {
 	        if (dims == null || !dims.allows_sd_viewport_paint) { return; }
 	        string msg = "Color-Inpaint:  GenArt will respect the colors according to the Re-do slider." +
 	                     "\nRight click for color pallete.  Alt+Click to sample a color.  1,2,3 etc for Brush Strength.";
-	        Viewport_StatusText.instance.ShowStatusText(msg, false, 6, false);
+	        Viewport_StatusText.instance?.ShowStatusText(msg, false, 6, false);
 	        _num_hintsShown++;
 	        _next_hintTime = Time.time + _hints_spacing*_num_hintsShown;
 	        _latestHintShown_frame = Time.frameCount;
