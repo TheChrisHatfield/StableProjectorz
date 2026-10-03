@@ -127,6 +127,7 @@ namespace spz {
 
 	      //allows to load a custom image into the icon
 	    void OnLoadIntoIcon_Button(){
+	        if (Images_ImportHelper.instance == null) return;
 	        // If the genData expects several icon only, disallow loading multiple files into our icon.
 	        // Otherwise, if expects 1 icon, there can be many texture/file stuffed into our icon.
 	        bool allow_multipleFiles =  false==genData.use_many_icons;
@@ -156,7 +157,7 @@ namespace spz {
 	        _num_textureSlices_txt.gameObject.SetActive( is_img_stack );
 	        _num_textureSlices_txt.text =  genData.n_total.ToString();
 
-	        Objects_Renderer_MGR.instance.ReRenderAll_soon();
+	        Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 
 	        // Clean up existing textures first:
 	        _rawImageElem.RemoveLatestTexture_ifExists();
