@@ -79,6 +79,8 @@ namespace spz {
 	        AddonManager_UI.AbortPendingUninstallConfirm(alsoAbortPopup: false);
 
 	        // Never permanently block quit on a stuck Uninstall/Settings confirm.
+	        if (ConfirmPopup_UI.instance == null)
+	            return false;
 	        if (ConfirmPopup_UI.instance.IsShowing)
 	            ConfirmPopup_UI.instance.AbortAndRestoreUi();
 
