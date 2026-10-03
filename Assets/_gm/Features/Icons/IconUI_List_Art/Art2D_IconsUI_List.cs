@@ -195,12 +195,14 @@ namespace spz {
 	    void IconGroupVisibility_byShortcuts(){
 	        if(KeyMousePenInput.isSomeInputFieldActive()){ return; }//might be typing something in text-prompt, etc.
 	        if(KeyMousePenInput.isRMBpressed()){ return; }//we're possibly "flying/walking around" (Q/E is then used to fly up/down)
+	        if (Keyboard.current == null) return;
 	        bool ctrlPressed = KeyMousePenInput.isKey_CtrlOrCommand_pressed();
 	        bool change_isHide = Keyboard.current.qKey.wasPressedThisFrame && !ctrlPressed;
 	        bool change_isSolo = Keyboard.current.qKey.wasPressedThisFrame && ctrlPressed;
 
 	        if(_mainSelectedIcon == null){ return; }
 	        ArtIconsGroup grp =  _mainSelectedIcon._myIconGroup;
+	        if (grp == null) return;
 
 	        if(change_isHide){
 	            var visibil =  grp.hideMyIcons_please? ArtIconsGroup.GroupVisibility.DontHide : ArtIconsGroup.GroupVisibility.Hide;
@@ -219,8 +221,11 @@ namespace spz {
 
 	        if (cam.cameraOrbit._isOrbiting){ return; }
 	        if (cam.cameraDolly._isZooming){ return; }
+	        if (MainViewport_UI.instance == null) return;
+	        if (Art2D_IconsUI_List.instance == null) return;
 	        if (!MainViewport_UI.instance.isCursorHoveringMe()  &&  Art2D_IconsUI_List.instance._hovered_icon==null){ return; }
 	        if (KeyMousePenInput.isRMBpressed()){ return; }
+	        if (Keyboard.current == null) return;
 	        if (Keyboard.current.shiftKey.isPressed || KeyMousePenInput.isKey_CtrlOrCommand_pressed()) { return; }
 	        if (KeyMousePenInput.isSomeInputFieldActive()){ return; }//typing text etc.
 	        if (DimensionMode_MGR.instance._dimensionMode!=DimensionMode.dim_sd){ return; }
@@ -240,10 +245,11 @@ namespace spz {
 	    void Select_NextIconGroup(bool increment){
 	        Guid currIcon_guid = default; 
         
-	        if(_mainSelectedIcon!=null){
+	        if(_mainSelectedIcon!=null && _mainSelectedIcon._genData != null){
 	            currIcon_guid= _mainSelectedIcon._genData.total_GUID;
 	        }
 	        List<Guid> gen_guids =  base.guid_ordered_in_grid_refDontAlter();
+	        if (gen_guids == null) return;
 	        int currIconIx  =  gen_guids.IndexOf(currIcon_guid);
 	        if(currIconIx<0){ return; }
 
@@ -253,9 +259,11 @@ namespace spz {
 
 	        currIcon_guid = gen_guids[currIconIx];
 	        IconUI icon   = base.GetIcon_of_GenerationGroup(currIcon_guid, -1, justGetChosenIcon:true);
+	        if (icon == null || icon._genData == null) return;
 	        IconUI.Act_OnSomeIconClicked(icon, icon._genData.kind);
 
-	        UserCameras_MGR.instance.Restore_CamerasPlacements(icon._genData);
+	        if (UserCameras_MGR.instance != null)
+	            UserCameras_MGR.instance.Restore_CamerasPlacements(icon._genData);
 	    }
 
 
