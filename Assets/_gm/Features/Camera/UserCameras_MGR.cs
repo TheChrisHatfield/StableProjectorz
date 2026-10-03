@@ -989,6 +989,7 @@ namespace spz {
 
 	    void Render_NormalCameras(){
 	        if(UserCameras_Permissions.normalsCam_keepRendering.isLocked() == false){ return; }
+	        if (_camTextures == null || _viewCameras == null) return;
 
 	        UserCameras_MGR_CamTextures ct = _camTextures;//for convenience.
 	        TextureTools_SPZ.ClearRenderTexture( ct._normalsCam_RT_ref, new Color(0.5f, 0.5f, 1, 1)); //neutral, pointing outwards (in tangent space)
@@ -997,6 +998,7 @@ namespace spz {
 	        Texture bgNormals_tex;
 	        Get_ViewNormals_textures(out objNormals_tex, out bgNormals_tex);
 
+	        if (ModelsHandler_3D.instance == null || ct == null) return;
 	        Equip_NormalsMaterial( objNormals_tex, ModelsHandler_3D.instance._allSelectedUdims );
 
 	        //Using this bool because 'i==0' might actually be inactive camera, so first camera might actually be later:
@@ -1004,14 +1006,20 @@ namespace spz {
 	        for(int i=0; i<_viewCameras.Count; ++i){
 
 	            View_UserCamera vcam = _viewCameras[i];
-	            if (vcam == null || vcam.gameObject.activeInHierarchy==false){ continue; }
+	            if (vcam == null || vcam.normalsCam == null || vcam.gameObject.activeInHierarchy==false){ continue; }
 
-	            if(clear){  SkyboxBackground_MGR.instance.MomentaryOverride_Texture(bgNormals_tex);  }
-                
+	            bool overridden = false;
+	            if(clear && SkyboxBackground_MGR.instance != null){
+		            SkyboxBackground_MGR.instance.MomentaryOverride_Texture(bgNormals_tex);
+		            overridden = true;
+	            }
+	            try {
 	                var flags =  (clear && bgNormals_tex!=null)?  CameraClearFlags.Skybox : CameraClearFlags.Nothing;
 	                vcam.normalsCam.RenderNormals(ct._normalsCam_RT_ref, ignore_nonSelected_meshes:true, flags);
-                
-	            if(clear){  SkyboxBackground_MGR.instance.EndMomentaryOverride();  }
+	            } finally {
+		            if (overridden && SkyboxBackground_MGR.instance != null)
+			            SkyboxBackground_MGR.instance.EndMomentaryOverride();
+	            }
 
 	            clear = false;
 	        }
@@ -1021,13 +1029,19 @@ namespace spz {
 	    void Get_ViewNormals_textures(out RenderTexture objNormals_tex_, out Texture bgNormals_tex_){
 	        //we'll need to provide UV-texture for normals, to render the normals camera.
 	        //Fetch the last one in the generations manager:
-	        GenData2D gen_normalsTex = GenData2D_Archive.instance.Find_GenData_ofKind(GenerationData_Kind.UvNormals_FromFile, search_lastToFirst: true);
+	        var archive = GenData2D_Archive.instance;
+	        if (archive == null) {
+		        objNormals_tex_ = null;
+		        bgNormals_tex_ = null;
+		        return;
+	        }
+	        GenData2D gen_normalsTex = archive.Find_GenData_ofKind(GenerationData_Kind.UvNormals_FromFile, search_lastToFirst: true);
         
 	        Guid texGuid = gen_normalsTex?.textureGuidsOrdered.FirstOrDefault() ?? default;
 	        GenData_TextureRef texRef =  gen_normalsTex?.GetTexture_ref(texGuid);
 	        objNormals_tex_ = texRef?.texArray?? null;//textureArray, because it contains several slices (for different UDIMs)
 
-	        gen_normalsTex = GenData2D_Archive.instance.Find_GenData_ofKind(GenerationData_Kind.BgNormals_FromFile, search_lastToFirst: true);
+	        gen_normalsTex = archive.Find_GenData_ofKind(GenerationData_Kind.BgNormals_FromFile, search_lastToFirst: true);
 
 	        texGuid = gen_normalsTex?.textureGuidsOrdered.FirstOrDefault() ?? default;
 	        texRef = gen_normalsTex?.GetTexture_ref(texGuid);
@@ -1035,7 +1049,8 @@ namespace spz {
 	    }
 
 	    void Equip_NormalsMaterial( RenderTexture uv_normalsTex,  IReadOnlyList<UDIM_Sector> udims ){
-	        if(uv_normalsTex != null){ 
+	        if (_normals_mat == null || Objects_Renderer_MGR.instance == null || ModelsHandler_3D.instance == null) return;
+	        if(uv_normalsTex != null){
 	            Debug.Assert(uv_normalsTex.dimension == TextureDimension.Tex2DArray,
 	                         "expecting a RenderTexture which is a texture-array, so that UDIMs can work.");
 	        }
