@@ -309,7 +309,7 @@ namespace spz {
 			}
 			if (!IsModalOpen) {
 				if (_hidViewportStatusForModal && Viewport_StatusText.instance != null) {
-					Viewport_StatusText.instance.PreferVIsible(this);
+					Viewport_StatusText.instance?.PreferVIsible(this);
 					_hidViewportStatusForModal = false;
 				}
 				// Legacy parity: only hide blocker + panel. Do NOT SetActive(false) on AddonManager_Canvas —
