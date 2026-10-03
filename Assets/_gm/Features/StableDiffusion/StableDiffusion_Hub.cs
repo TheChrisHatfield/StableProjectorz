@@ -342,8 +342,13 @@ namespace spz {
 	    void OnAfterRequested_img2img(){
 	        // Before other listeners: restore scene / layer-RT resolution state (must not depend on delegate order or exceptions in UI subscribers).
 	        SceneResolution_MGR.ApplyImg2ImgResolutionCleanupAfterPayloadSent();
-	        Guid guid = GenData2D_Archive.instance.latestGeneration_GUID;
-	        GenData2D latestData = GenData2D_Archive.instance.GenerationGUID_toData(guid);
+	        var archive = GenData2D_Archive.instance;
+	        if (archive == null) {
+		        _Act_img2img_requested?.Invoke(null);
+		        return;
+	        }
+	        Guid guid = archive.latestGeneration_GUID;
+	        GenData2D latestData = archive.GenerationGUID_toData(guid);
 	        _Act_img2img_requested?.Invoke(latestData);
 	    }
 
@@ -384,11 +389,13 @@ namespace spz {
     
 
 	    public void OnDeleteLast_Button(){
-	        var guid = GenData2D_Archive.instance.latestGeneration_GUID;
+	        var archive = GenData2D_Archive.instance;
+	        if (archive == null) return;
+	        var guid = archive.latestGeneration_GUID;
 	        if(guid == default){ return; }
 
 	        //make sure we show the pannel where we've just deleted:
-	        GenData2D genData =  GenData2D_Archive.instance.GenerationGUID_toData(guid);
+	        GenData2D genData = archive.GenerationGUID_toData(guid);
 	        if(genData != null){ 
 	            switch (genData.kind){
 	                case GenerationData_Kind.Unknown:
