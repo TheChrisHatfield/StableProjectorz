@@ -1544,8 +1544,8 @@ namespace spz {
 	        // write into a buffer the composite never shows (color select looks broken).
 	        var activeLayer = PaintLayerStack_MGR.instance?.ActiveLayer;
 	        if (activeLayer != null && !activeLayer.Visible) {
-		        if (isFirstFrameOfStroke && Viewport_StatusText.instance != null)
-			        Viewport_StatusText.instance.ShowStatusText(
+		        if (isFirstFrameOfStroke)
+			        Viewport_StatusText.instance?.ShowStatusText(
 				        "Active layer is hidden — unhide it (eye) to paint with the selected color.",
 				        false, 3f, false);
 		        return;
