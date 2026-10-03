@@ -236,24 +236,20 @@ namespace spz {
 
 	#region init/deinit
 	    void Awake(){
-	        var MAIN_viewCam = UserCameras_MGR.instance._curr_viewCamera;
-	        _projectionCamera.nearClipPlane = MAIN_viewCam.tightNearPlane;//TIGHT, else depth is bad. (Far and Sft sliders give bad result).
-	        _projectionCamera.farClipPlane  = MAIN_viewCam.myCamera.farClipPlane;//NOT TIGHT, so taht all bad float imprecision is kept away.
-
-	        //NOTICE: not MAIN camera, but CONTENT camera.
-	        //Main camera is rendering into our viewport, and has different aspect than the Content Camera.
-	        //Content camera renders what gets sent to StableDiffusion, without wireframe, (especially if wide image is requiested (1024x5012)
-	        //so we need to use it.  Content camera does copy its parameters from main (at least in v1.0):
-	        var contentCam = UserCameras_MGR.instance._curr_viewCamera.contentCam.myCamera;
-	        _projectionCamera.fieldOfView = contentCam.fieldOfView;
-	        _projectionCamera.aspect = contentCam.aspect;
-	        _projectionCamera.orthographic  = contentCam.orthographic;
-	        _projectionCamera.orthographicSize = contentCam.orthographicSize;
-	        transform.position = contentCam.transform.position;
-	        transform.rotation = contentCam.transform.rotation;
-	        //very important. Don't rely on depth buffer of render textures.
-	        //camera creates its own depth buffer, which can be accessed from shaders:
-	        _projectionCamera.depthTextureMode = DepthTextureMode.Depth;
+	        var cams = UserCameras_MGR.instance;
+	        var view = cams != null ? cams._curr_viewCamera : null;
+	        var contentCam = view != null && view.contentCam != null ? view.contentCam.myCamera : null;
+	        if (_projectionCamera != null && view != null && view.myCamera != null && contentCam != null) {
+		        _projectionCamera.nearClipPlane = view.tightNearPlane;//TIGHT, else depth is bad. (Far and Sft sliders give bad result).
+		        _projectionCamera.farClipPlane  = view.myCamera.farClipPlane;//NOT TIGHT, so taht all bad float imprecision is kept away.
+		        _projectionCamera.fieldOfView = contentCam.fieldOfView;
+		        _projectionCamera.aspect = contentCam.aspect;
+		        _projectionCamera.orthographic  = contentCam.orthographic;
+		        _projectionCamera.orthographicSize = contentCam.orthographicSize;
+		        transform.position = contentCam.transform.position;
+		        transform.rotation = contentCam.transform.rotation;
+		        _projectionCamera.depthTextureMode = DepthTextureMode.Depth;
+	        }
 
 	        ModelsHandler_3D.Act_onWillLoadModel += OnWillImport_3dModel;
 	        ModelsHandler_3D.Act_onImported += OnImported_3dModel;
