@@ -39,6 +39,8 @@ namespace spz {
 	    // And if depth difference isn't too drastic. Otherwise depth is made black at such texels.
 	    // We will use that downsampled version later, during neighbor-searches.
 	    public void CalcDownscaledDepths_of_Mask(RenderTexture screenMask, RenderTexture screenDepthLinear01){
+	        if (screenMask == null || screenDepthLinear01 == null || _downsample_depthOfMasked_sh == null) return;
+	        if (screenMask.width < 1 || screenMask.height < 1) return;
 	        int kernelHandle = _downsample_depthOfMasked_sh.FindKernel(_downsample_Kernel_name);
 
 	        CreateDownsampledTex_maybe(screenMask.width, screenMask.height);
@@ -57,8 +59,9 @@ namespace spz {
 	        _downsample_depthOfMasked_sh.SetInt("_Downsampled_Width", down_width);
 	        _downsample_depthOfMasked_sh.SetInt("_Downsampled_Height", down_height);
 
-	        _downsample_depthOfMasked_sh.SetVector("_InvMask_WidthHeight", new Vector4( 1.0f / screenMask.width,
-	                                                                                    1.0f / screenMask.height, 0, 0));
+	        float invMaskW = screenMask.width > 0 ? 1.0f / screenMask.width : 0f;
+	        float invMaskH = screenMask.height > 0 ? 1.0f / screenMask.height : 0f;
+	        _downsample_depthOfMasked_sh.SetVector("_InvMask_WidthHeight", new Vector4(invMaskW, invMaskH, 0, 0));
 	        //dispatch for the texels of the small (for the downsampling) depth 1:
 	        Vector3Int numGroups = ComputeShaders_MGR.calcNumGroups(down_width, down_height);
 	        _downsample_depthOfMasked_sh.Dispatch(kernelHandle, numGroups.x, numGroups.y, numGroups.z);
@@ -78,19 +81,23 @@ namespace spz {
 	                                             RenderTexture screenMask_edges,
 	                                             RenderTexture screenMask_blurred,
 	                                             RenderTexture screenDepth, bool featherEdges=true){
+	        if (screenMask_original == null || screenMask_blurred == null || screenDepth == null) return;
+	        if (_preventMaskBlur_byMaskDepth_sh == null || _screenDepthMaskDownsampled == null) return;
+	        if (screenMask_original.width < 1 || screenMask_original.height < 1) return;
+	        if (_screenDepthMaskDownsampled.width < 1 || _screenDepthMaskDownsampled.height < 1) return;
 	        bool hasEdgesTex = screenMask_edges != null;
 	        Debug.Assert(screenMask_original.width == screenMask_blurred.width, "mask original vs blurred: Different widths!");
 	        Debug.Assert(screenMask_original.height== screenMask_blurred.height,"mask original vs blurred: Different heights!");
 	        if (hasEdgesTex){
-	            Debug.Assert(screenMask_edges.width == screenMask_edges.width, "mask original vs edges: Different widths!");
-	            Debug.Assert(screenMask_edges.height== screenMask_edges.height,"mask original vs edges: Different heights!");
+	            Debug.Assert(screenMask_edges.width == screenMask_original.width, "mask original vs edges: Different widths!");
+	            Debug.Assert(screenMask_edges.height== screenMask_original.height,"mask original vs edges: Different heights!");
 	        }
 
 	        int kernelHandle  = _preventMaskBlur_byMaskDepth_sh.FindKernel( _preventMaskBlurKernel_name );
 
 	        _preventMaskBlur_byMaskDepth_sh.SetTexture(kernelHandle, "_ScreenMask_original", screenMask_original);
 	        _preventMaskBlur_byMaskDepth_sh.SetTexture(kernelHandle, "_ScreenMask_blurred", screenMask_blurred);
-	        _preventMaskBlur_byMaskDepth_sh.SetVector("_InvMask_WidthHeight", new Vector4( 1.0f/screenMask_original.width, 
+	        _preventMaskBlur_byMaskDepth_sh.SetVector("_InvMask_WidthHeight", new Vector4( 1.0f/screenMask_original.width,
 	                                                                                       1.0f/screenMask_original.height, 0,0) );
 	        _preventMaskBlur_byMaskDepth_sh.SetTexture(kernelHandle, "_ScreenDepth", screenDepth);
 	        _preventMaskBlur_byMaskDepth_sh.SetInt("_ScreenDepth_Width", screenDepth.width);
@@ -111,7 +118,9 @@ namespace spz {
 	        Vector4 inv_downDown_size =  new Vector4( 1.0f/_screenDepthMaskDownsampled.width,  1.0f/_screenDepthMaskDownsampled.height, 0, 0);
 	        _preventMaskBlur_byMaskDepth_sh.SetVector("_MaskDepthDownsampled_invWH", inv_downDown_size);
 
-	        float invFarPlane =  1.0f / UserCameras_MGR.instance._curr_viewCamera.myCamera.farClipPlane;
+	        var viewCam = UserCameras_MGR.instance != null ? UserCameras_MGR.instance._curr_viewCamera : null;
+	        float far = viewCam != null && viewCam.myCamera != null ? viewCam.myCamera.farClipPlane : 0f;
+	        float invFarPlane = far > 0.0001f ? 1.0f / far : 0f;
 	        _preventMaskBlur_byMaskDepth_sh.SetFloat("_zThreshUnits", 0.15f);//blur won't leak between surfaces offsetted by this much.
 	                                                             //It's ok, because all imported meshes are scale-normalized into 3x3 units box.
 	        _preventMaskBlur_byMaskDepth_sh.SetFloat( "_inv_CameraFarClipPlane", invFarPlane);
