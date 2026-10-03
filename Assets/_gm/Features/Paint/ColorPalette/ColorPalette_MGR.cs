@@ -94,7 +94,7 @@ namespace spz {
 					{
 						int n = LoadPaletteAdd(paths[0]);
 						if (Viewport_StatusText.instance != null)
-							Viewport_StatusText.instance.ShowStatusText(n > 0 ? "Added " + n + " swatches" : "No colors in file or load failed", false, 2f, false);
+							Viewport_StatusText.instance?.ShowStatusText(n > 0 ? "Added " + n + " swatches" : "No colors in file or load failed", false, 2f, false);
 					}
 				},
 				null,
