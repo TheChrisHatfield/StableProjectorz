@@ -186,7 +186,7 @@ namespace spz {
 	                Object.DestroyImmediate(depth);
 	            }
 	            if (Viewport_StatusText.instance != null){
-	                Viewport_StatusText.instance.ShowStatusText(
+	                Viewport_StatusText.instance?.ShowStatusText(
 	                    "Klein Gen Art aborted: RefControl needs a colorful style ref + mesh depth (gray ContentCam rejected).",
 	                    false, 5f, false);
 	            }
