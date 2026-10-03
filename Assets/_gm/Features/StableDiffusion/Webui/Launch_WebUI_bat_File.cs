@@ -682,7 +682,7 @@ namespace spz {
         string msg = $"[LaunchWebUI] Bat NOT FOUND. Roots: [{string.Join(", ", roots)}]. Up to {MaxParentDepth} levels each (also checks Build_IL2CPP/{{{candidates}}}). Set {EnvVarWebuiPath} to full bat path. Note: empty stub folders are skipped.";
         UnityEngine.Debug.LogWarning(msg);
         if (printStatusText_ifNotFound && Viewport_StatusText.instance != null)
-            Viewport_StatusText.instance.ShowStatusText(msg, false, 10, false);
+            Viewport_StatusText.instance?.ShowStatusText(msg, false, 10, false);
         return "";
     }
 
