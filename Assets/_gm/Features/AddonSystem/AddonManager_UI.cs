@@ -4308,7 +4308,7 @@ namespace spz {
 			SceneManager.sceneLoaded -= OnSceneLoadedMaybeOpenPending;
 
 			if (_hidViewportStatusForModal && Viewport_StatusText.instance != null) {
-				Viewport_StatusText.instance.PreferVIsible(this);
+				Viewport_StatusText.instance?.PreferVIsible(this);
 				_hidViewportStatusForModal = false;
 			}
 			
