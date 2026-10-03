@@ -1,3 +1,4 @@
+using System;
 using NUnit.Framework;
 using spz;
 
@@ -143,6 +144,20 @@ public sealed class ForgeNeoSwapCtrlNetUnitCountTests {
 		string thumbsSrc = System.IO.File.ReadAllText(thumbs);
 		Assert.That(thumbsSrc, Does.Contain("EnsureAddControlNetSlotButton"));
 		Assert.That(thumbsSrc, Does.Contain("ApplyAddControlNetSlotButtonChrome"));
+
+		string unit = System.IO.Path.Combine(
+			System.IO.Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_UI.cs");
+		string unitSrc = System.IO.File.ReadAllText(unit);
+		Assert.That(unitSrc, Does.Contain("tmp.text = \"x\""));
+		Assert.That(unitSrc, Does.Not.Contain("tmp.text = \"−\""));
+		Assert.That(unitSrc, Does.Not.Contain("0.45f, 0.22f, 0.18f"));
+		Assert.That(unitSrc, Does.Contain("sizeDelta = new Vector2(22f, 22f)"));
+		int leave = unitSrc.IndexOf("Restore can replay a snapshotted full-bar remove face.", StringComparison.Ordinal);
+		int leaveReturn = leave >= 0 ? unitSrc.IndexOf("return;", leave, StringComparison.Ordinal) : -1;
+		Assert.That(leave, Is.GreaterThanOrEqualTo(0));
+		Assert.That(leaveReturn, Is.GreaterThan(leave));
+		Assert.That(unitSrc.IndexOf("EnsureRemoveSlotButton();", leave, StringComparison.Ordinal), Is.LessThan(leaveReturn));
 	}
 
 	[Test]

@@ -99,16 +99,9 @@ namespace spz {
 	        if (existing == null) {
 	            var go = new GameObject(SD_ControlNetsList_UI.RemoveControlNetSlotButtonName, typeof(RectTransform));
 	            go.transform.SetParent(host, false);
-	            var rt = go.GetComponent<RectTransform>();
-	            rt.anchorMin = new Vector2(1f, 0f);
-	            rt.anchorMax = new Vector2(1f, 1f);
-	            rt.pivot = new Vector2(1f, 0.5f);
-	            rt.sizeDelta = new Vector2(28f, 0f);
-	            rt.anchoredPosition = new Vector2(-4f, 0f);
 	            var le = go.AddComponent<LayoutElement>();
 	            le.ignoreLayout = true;
 	            var face = go.AddComponent<Image>();
-	            face.color = new Color(0.45f, 0.22f, 0.18f, 0.95f);
 	            face.raycastTarget = true;
 	            button = go.AddComponent<Button>();
 	            button.targetGraphic = face;
@@ -120,21 +113,62 @@ namespace spz {
 	            textRect.anchorMax = Vector2.one;
 	            textRect.offsetMin = Vector2.zero;
 	            textRect.offsetMax = Vector2.zero;
-	            var tmp = textGo.AddComponent<TextMeshProUGUI>();
-	            tmp.text = "−";
-	            tmp.fontSize = 16f;
-	            tmp.color = Color.white;
-	            tmp.alignment = TextAlignmentOptions.Center;
-	            tmp.raycastTarget = false;
-	            if (TMP_Settings.defaultFontAsset != null)
-	                tmp.font = TMP_Settings.defaultFontAsset;
+	            textGo.AddComponent<TextMeshProUGUI>();
 	        } else {
 	            existing.gameObject.SetActive(true);
 	            button = existing.GetComponent<Button>();
 	        }
-	        if (button != null)
-	            button.transform.SetAsLastSibling();
+	        StyleRemoveSlotButton(button);
+	    }
+
+	    /// <summary>
+	    /// Extra-slot remove control. A full-height brown face with a missing minus glyph read as a stray overlay on the green header.
+	    /// Match the P/B/C chips and draw an ASCII x in the header font.
+	    /// </summary>
+	    void StyleRemoveSlotButton(Button button) {
+	        if (button == null) return;
+	        button.transform.SetAsLastSibling();
+	        var rt = button.transform as RectTransform;
+	        if (rt != null) {
+	            rt.anchorMin = new Vector2(1f, 0.5f);
+	            rt.anchorMax = new Vector2(1f, 0.5f);
+	            rt.pivot = new Vector2(1f, 0.5f);
+	            rt.sizeDelta = new Vector2(22f, 22f);
+	            rt.anchoredPosition = new Vector2(-6f, 0f);
+	        }
+	        var face = button.targetGraphic as Image;
+	        if (face == null)
+	            face = button.GetComponent<Image>();
+	        // Authored chip color is snapshotted by Nomad chrome. Builtin restore can
+	        // replay an older full-bar brown, so the chip is written again after that.
+	        var chip = new Color(0.12f, 0.16f, 0.12f, 0.92f);
+	        if (face != null) {
+	            face.raycastTarget = true;
+	            face.color = chip;
+	        }
+	        var tmp = button.GetComponentInChildren<TextMeshProUGUI>(true);
+	        ApplyRemoveSlotLabel(tmp);
 	        SD_ControlNetsList_UI.ApplyAddControlNetSlotButtonChrome(button);
+	        if (!SpzUiThemeOps.ShouldRecolorBoundChrome) {
+	            if (face != null)
+	                face.color = chip;
+	            ApplyRemoveSlotLabel(tmp);
+	        }
+	    }
+
+	    void ApplyRemoveSlotLabel(TextMeshProUGUI tmp) {
+	        if (tmp == null) return;
+	        tmp.text = "x";
+	        tmp.fontSize = 14f;
+	        tmp.fontStyle = FontStyles.Bold;
+	        tmp.alignment = TextAlignmentOptions.Center;
+	        tmp.color = Color.white;
+	        tmp.raycastTarget = false;
+	        tmp.enableWordWrapping = false;
+	        if (_mainHeader != null && _mainHeader.font != null)
+	            tmp.font = _mainHeader.font;
+	        else if (TMP_Settings.defaultFontAsset != null)
+	            tmp.font = TMP_Settings.defaultFontAsset;
 	    }
 
 	    public bool TrySetActivated(bool wantOpen){
@@ -601,6 +635,8 @@ namespace spz {
 	            // Preprocessor res chip/slideOut are ownership roots — may sit outside unit transform.
 	            _preprocessor?.ApplyThemeTokens();
 	            _downloadHelper?.ApplyThemeTokens();
+	            // Restore can replay a snapshotted full-bar remove face. Re-chip it after.
+	            EnsureRemoveSlotButton();
 	            return;
 	        }
 	        var t = SpzUiThemeOps.Active;
