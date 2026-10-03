@@ -76,7 +76,7 @@ namespace spz {
 		    if (ModelsHandler_3D.instance == null || MainViewport_UI.instance == null) { return false; }
 		    if (UserCameras_MGR.instance == null || UserCameras_MGR.instance.camTextures == null) { return false; }
 		    RenderTexture id_tex = UserCameras_MGR.instance.camTextures._viewCam_meshIDs_ref;
-		    if (id_tex == null) { return false; }
+		    if (id_tex == null || id_tex.width < 1 || id_tex.height < 1) { return false; }
 
 		    Vector2 uv = MainViewport_UI.instance.cursorMainViewportPos01;
 		    // Floor, not Round: pixel index = floor(uv * size). This keeps hover focus sampling the EXACT
@@ -134,7 +134,7 @@ namespace spz {
     public static ushort SampleDominantMeshIdNearViewport01(Vector2 viewportUv01, int searchRadiusPx) {
 		    if (UserCameras_MGR.instance == null || UserCameras_MGR.instance.camTextures == null) { return 0; }
 		    RenderTexture id_tex = UserCameras_MGR.instance.camTextures._viewCam_meshIDs_ref;
-		    if (id_tex == null) { return 0; }
+		    if (id_tex == null || id_tex.width < 1 || id_tex.height < 1) { return 0; }
 		    int cx = Mathf.Clamp(Mathf.FloorToInt(viewportUv01.x * id_tex.width),  0, id_tex.width  - 1);
 		    int cy = Mathf.Clamp(Mathf.FloorToInt(viewportUv01.y * id_tex.height), 0, id_tex.height - 1);
 
