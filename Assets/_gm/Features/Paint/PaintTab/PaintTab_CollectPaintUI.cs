@@ -1525,7 +1525,7 @@ namespace spz {
 							removed ? "Swatch removed" : "Could not remove swatch", false, 1.5f, false);
 				}
 				else if (Viewport_StatusText.instance != null)
-					Viewport_StatusText.instance.ShowStatusText("Select a swatch first", false, 1.5f, false);
+					Viewport_StatusText.instance?.ShowStatusText("Select a swatch first", false, 1.5f, false);
 			});
 		}
 
