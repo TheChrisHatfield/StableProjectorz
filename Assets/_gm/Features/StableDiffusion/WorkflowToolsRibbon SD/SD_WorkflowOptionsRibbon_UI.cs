@@ -431,9 +431,12 @@ namespace spz {
 	    }
     
 	    //tiling can affect the quality, reducing it. So user needs to pay attention to this toggle.
-	    void OnWillSendOptions_AmmendPlz(SD_OptionsPacket opt)  => opt.tiling = _tileableInpaint.isOn;
+	    void OnWillSendOptions_AmmendPlz(SD_OptionsPacket opt) {
+		    if (opt == null || _tileableInpaint == null) return;
+		    opt.tiling = _tileableInpaint.isOn;
+	    }
     
-	    void OnTileableToggle(bool isOn)  => SD_Options_Fetcher.instance.SubmitOptions_Asap();
+	    void OnTileableToggle(bool isOn) => SD_Options_Fetcher.instance?.SubmitOptions_Asap();
 
 	    void On_img2img_requested(GenData2D data)
 	        => WorkflowRibbon_UI.instance?.Set_CurrentMode(WorkflowRibbon_CurrMode.ProjectionsMasking, playAttentionAnim:true);
