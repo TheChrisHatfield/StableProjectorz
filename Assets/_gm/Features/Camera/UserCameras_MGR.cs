@@ -628,14 +628,16 @@ namespace spz {
 	        _camPovInfos_beforeEditingMode = get_viewCams_PovInfos();
 	        _selectedObj_center_beforeEditMode = ModelsHandler_3D.instance.GetTotalBounds_ofSelectedMeshes().center;
 
-	        for(int i=0; i<_viewCameras.Count; ++i){
-	            var vc = _viewCameras[i];
-	            if (vc == null || vc == _curr_viewCamera){ continue; }
-	            vc.transform.SetParent(_editMode_disabledGO.transform, worldPositionStays:true);
+	        if (_editMode_disabledGO != null) {
+		        for(int i=0; i<_viewCameras.Count; ++i){
+		            var vc = _viewCameras[i];
+		            if (vc == null || vc == _curr_viewCamera){ continue; }
+		            vc.transform.SetParent(_editMode_disabledGO.transform, worldPositionStays:true);
+		        }
 	        }
 
 	        bool canFocus = args.HasFlag(MultiView_StartEditMode_Args.DontFocusTheCamera) == false;
-	        if(canFocus){ 
+	        if(canFocus && _curr_viewCamera != null && _curr_viewCamera.cameraFocus != null){
 	            _curr_viewCamera.cameraFocus.Focus_Selection_maybe( forceTheFocus:true );
 	        }
 	    }
