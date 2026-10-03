@@ -504,8 +504,12 @@ namespace spz {
 	        // Deserialize the JSON response to the ProgressResponse class
 	        // Use class-type information, to support inheritance of objects:
 	        var settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto, };
-	        SD_Generate_ProgressResponse progressResponse 
-	            = JsonConvert.DeserializeObject<SD_Generate_ProgressResponse>(request.downloadHandler.text, settings);
+	        string body = request.downloadHandler != null ? request.downloadHandler.text : null;
+	        SD_Generate_ProgressResponse progressResponse = null;
+	        if (!string.IsNullOrWhiteSpace(body)) {
+	            try { progressResponse = JsonConvert.DeserializeObject<SD_Generate_ProgressResponse>(body, settings); }
+	            catch { return; }
+	        }
 
 	        if(progressResponse==null){ return; }//ComfyUI doesn't return progress (Forge and A1111 would).
 
@@ -561,7 +565,12 @@ namespace spz {
 	        }
 
 	        // Use class-type information, to support inheritance of objects:
-	        string json = result.downloadHandler.text;
+	        string json = result != null && result.downloadHandler != null ? result.downloadHandler.text : null;
+	        if (string.IsNullOrWhiteSpace(json)) {
+	            GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
+	            DiscardFailedGeneration("Error: generation response was empty.", 8);
+	            return;
+	        }
 	        if (JsonLooksLikeCudaOom(json)){
 	            DiscardFailedGeneration(
 	                "Error: GPU out of memory (Flux + InstantX ControlNet). Restart Forge, then gen at a smaller size.",
@@ -570,7 +579,13 @@ namespace spz {
 	            return;
 	        }
 	        var settings = new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto, };
-	        SD_txt2imgResponse response = JsonConvert.DeserializeObject<SD_txt2imgResponse>(json, settings);
+	        SD_txt2imgResponse response;
+	        try { response = JsonConvert.DeserializeObject<SD_txt2imgResponse>(json, settings); }
+	        catch {
+	            GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
+	            DiscardFailedGeneration("Error: generation response was not readable.", 8);
+	            return;
+	        }
 	        ApplyTxt2imgResponse(response);
 	    }
 
