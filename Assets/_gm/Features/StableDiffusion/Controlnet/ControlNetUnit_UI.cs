@@ -347,7 +347,7 @@ namespace spz {
 	             || cnArch.kind == ControlNetArchitecture.Kind.AnimaLlLite)
 	            && IsCryptomatteWhatToSend()){
 	            if (Viewport_StatusText.instance != null){
-	                Viewport_StatusText.instance.ShowStatusText(
+	                Viewport_StatusText.instance?.ShowStatusText(
 	                    "Skipped ControlNet: InstantX / Fun-Union / Anima mesh-depth is not sent from a Cryptomatte slot.",
 	                    false, 4f, false);
 	            }
