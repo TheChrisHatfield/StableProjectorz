@@ -18,7 +18,7 @@ namespace spz {
 	        if(_fovSliderBeingPressed){ return; }
 	        if( UserCameras_MGR.instance == null ){ return; }
 	        _fovSliderBeingPressed = true;
-	        UserCameras_MGR.instance.StartFOV_compensatedAdjustment();
+	        UserCameras_MGR.instance?.StartFOV_compensatedAdjustment();
 	    }
 
 	    void OnFovSliderReleased(){
