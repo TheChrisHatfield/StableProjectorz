@@ -367,8 +367,8 @@ namespace spz {
 	    /// <summary>True when this VAE module belongs to a different checkpoint family.</summary>
 	    public static bool VaeIsForeignToCheckpoint(string vaeName, string checkpointName){
 	        if (string.IsNullOrEmpty(vaeName)) return false;
-	        bool kleinVae = vaeName.IndexOf("flux2_klein", StringComparison.OrdinalIgnoreCase) >= 0;
-	        bool kreaVae = vaeName.IndexOf("qwen_image", StringComparison.OrdinalIgnoreCase) >= 0;
+	        bool kleinVae = SD_VAE.VaeLabelContainsToken(vaeName, "flux2_klein");
+	        bool kreaVae = SD_VAE.VaeLabelContainsToken(vaeName, "qwen_image");
 	        if (kleinVae && !SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName)) return true;
 	        if (kreaVae && !SD_OptionsPacket.CheckpointLooksKrea2(checkpointName)) return true;
 	        return false;

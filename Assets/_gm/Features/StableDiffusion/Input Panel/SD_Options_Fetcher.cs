@@ -66,12 +66,16 @@ namespace spz {
 
 	    static bool CheckpointLooksFlux1ByFileName(string checkpointName){
 	        string n = checkpointName.ToLowerInvariant().Replace('\\', '/');
-	        return n.Contains("flux.1") || n.Contains("flux1") || n.Contains("flux-1");
+	        return SD_VAE.VaeLabelContainsToken(n, "flux.1")
+	            || SD_VAE.VaeLabelContainsToken(n, "flux1")
+	            || SD_VAE.VaeLabelContainsToken(n, "flux-1");
 	    }
 
 	    static bool CheckpointLooksFlux2DevByFileName(string checkpointName){
 	        string n = checkpointName.ToLowerInvariant();
-	        return n.Contains("flux2") || n.Contains("flux-2") || n.Contains("flux.2");
+	        return SD_VAE.VaeLabelContainsToken(n, "flux2")
+	            || SD_VAE.VaeLabelContainsToken(n, "flux-2")
+	            || SD_VAE.VaeLabelContainsToken(n, "flux.2");
 	    }
 
 	    public static bool CheckpointLooksFlux2Dev(string checkpointName){
@@ -163,7 +167,7 @@ namespace spz {
 	        if (KeyKindKnownNot(checkpointName, ForgeNeoUnetArchitecture.Kind.Anima)) return false;
 	        string n = checkpointName.ToLowerInvariant();
 	        if (n.Contains("animation")) return false;
-	        return n.Contains("anima");
+	        return SD_VAE.VaeLabelContainsToken(n, "anima");
 	    }
 
 	    public static bool CheckpointLooksErnieImage(string checkpointName){
@@ -178,8 +182,10 @@ namespace spz {
 	        if (KeyKindIs(checkpointName, ForgeNeoUnetArchitecture.Kind.Krea2)) return true;
 	        if (KeyKindKnownNot(checkpointName, ForgeNeoUnetArchitecture.Kind.Krea2)) return false;
 	        string n = checkpointName.ToLowerInvariant().Replace('\\', '/');
-	        return n.Contains("krea-2") || n.Contains("krea2") || n.Contains("krea.2")
-	               || n.Contains("krea_2");
+	        return SD_VAE.VaeLabelContainsToken(n, "krea-2")
+	            || SD_VAE.VaeLabelContainsToken(n, "krea2")
+	            || SD_VAE.VaeLabelContainsToken(n, "krea.2")
+	            || SD_VAE.VaeLabelContainsToken(n, "krea_2");
 	    }
 
 	    public static bool CheckpointLooksQwenImage(string checkpointName){

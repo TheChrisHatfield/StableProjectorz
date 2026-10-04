@@ -376,6 +376,11 @@ public sealed class ControlNetArchitectureRouterTests {
 		Assert.That(SD_OptionsPacket.CheckpointLooksInstantXControlNetHost("chroma.safetensors"), Is.True);
 		Assert.That(SD_OptionsPacket.CheckpointLooksInstantXControlNetHost("Krea-2-Raw.safetensors"), Is.False);
 		Assert.That(SD_OptionsPacket.CheckpointLooksAnima("animation-model.safetensors"), Is.False);
+		Assert.That(SD_OptionsPacket.CheckpointLooksAnima("animal-xl.safetensors"), Is.False);
+		Assert.That(SD_OptionsPacket.CheckpointLooksAnima("anima-base-v1.0"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksKrea2("notkrea2.safetensors"), Is.False);
+		Assert.That(SD_OptionsPacket.CheckpointLooksKrea2("krea2_turbo_fp8"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksFlux1("notflux1.safetensors"), Is.False);
 	}
 
 	[Test]
