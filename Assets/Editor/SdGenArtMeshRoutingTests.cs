@@ -42,6 +42,13 @@ public sealed class SdGenArtMeshRoutingTests {
 	}
 
 	[Test]
+	public void Krea2DepthLoRA_ForgeOnlyLoadsFromLoraFolder(){
+		Assert.That(SD_Krea2DepthChannel.ForgeLoadsLoRAFromSubdir("Lora"), Is.True);
+		Assert.That(SD_Krea2DepthChannel.ForgeLoadsLoRAFromSubdir("loras"), Is.True);
+		Assert.That(SD_Krea2DepthChannel.ForgeLoadsLoRAFromSubdir("ControlNet/Krea2"), Is.False);
+	}
+
+	[Test]
 	public void Krea2DepthDenoise_UsesDefaultWhenRedoIsZero(){
 		Assert.That(SD_Krea2DepthChannel.ResolveImg2ImgDenoise(0f), Is.EqualTo(0.45f).Within(0.001f));
 		Assert.That(SD_Krea2DepthChannel.ResolveImg2ImgDenoise(0.7f), Is.EqualTo(0.7f).Within(0.001f));

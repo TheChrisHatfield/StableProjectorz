@@ -16,8 +16,21 @@ namespace spz {
 	    /// <summary>Patil / SPZ probe default for depth-structure img2img (see compare notes).</summary>
 	    public const float DefaultDepthImg2ImgDenoise = 0.45f;
 
+	    /// <summary>Forge loads LoRAs from models/Lora (or loras), not from the ControlNet tree.</summary>
+	    public static bool ForgeLoadsLoRAFromSubdir(string subRel){
+	        if (string.IsNullOrEmpty(subRel)) return false;
+	        string n = subRel.Replace('\\', '/').Trim('/').ToLowerInvariant();
+	        return n == "lora" || n == "loras" || n.EndsWith("/lora") || n.EndsWith("/loras");
+	    }
+
 	    public static bool IsDepthLoRAInstalled(){
-	        return TryResolveDepthLoRAPath(out _);
+	        string[] folders = { "Lora", "loras" };
+	        for (int i = 0; i < folders.Length; i++){
+	            if (!ForgeLoadsLoRAFromSubdir(folders[i])) continue;
+	            if (TryResolveUnderForgeSubdir(folders[i], DepthLoRAFileName, out _))
+	                return true;
+	        }
+	        return false;
 	    }
 
 	    public static bool TryResolveDepthLoRAPath(out string absolutePath){
