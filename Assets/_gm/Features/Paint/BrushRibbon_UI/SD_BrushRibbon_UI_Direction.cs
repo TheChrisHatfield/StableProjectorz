@@ -109,7 +109,7 @@ namespace spz {
 	        _brushErase_Toggle.SetIsOnWithoutNotify(true);
 	        if (_brushSmudge_Toggle != null) _brushSmudge_Toggle.SetIsOnWithoutNotify(false);
 	        if (Cursor_UI.instance != null)
-	            Cursor_UI.instance.SetCursorColor(Color.black);
+	            Cursor_UI.instance?.SetCursorColor(Color.black);
 	    }
 
 	    void CreateSmudgeToggle_IfNeeded(){
