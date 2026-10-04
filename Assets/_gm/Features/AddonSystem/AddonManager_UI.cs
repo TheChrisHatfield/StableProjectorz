@@ -3960,7 +3960,7 @@ namespace spz {
 			ribbonToggle.onValueChanged.AddListener((isOn) => {
 				if (Addon_MGR.instance == null || ribbonOnly)
 					return;
-				Addon_MGR.instance.SetShowInCommandRibbon(addonId, isOn);
+				Addon_MGR.instance?.SetShowInCommandRibbon(addonId, isOn);
 				// Live ribbon pref vs Open snapshot — clear false Close warnings when toggled back.
 				RecomputeDraftDirtyFromLive();
 				ThemeShowInRibbonDial(ribbonToggle, isOn, _statusOk, _statusMuted, _statusOk);
