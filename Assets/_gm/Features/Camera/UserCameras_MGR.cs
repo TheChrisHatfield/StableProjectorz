@@ -825,7 +825,7 @@ namespace spz {
 
 	        bool isSeeAll = ClickSelect_Meshes_MGR.instance._isSelectMode;
 	        IReadOnlyList<SD_3D_Mesh> showThese = isSeeAll ? ModelsHandler_3D.instance.meshes : ModelsHandler_3D.instance.selectedMeshes;
-	        ModelsHandler_3D.instance.DoForIsolatedMeshes(showThese, render);
+	        ModelsHandler_3D.instance?.DoForIsolatedMeshes(showThese, render);
 
 	        void render(){ 
 	            _Act_WillRender_viewCamDepth_ids?.Invoke(true);//true to indicate we began.
