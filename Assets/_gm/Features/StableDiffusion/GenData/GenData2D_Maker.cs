@@ -78,7 +78,7 @@ namespace spz {
 	                                           projCam, null, img2imgReq, null, intermediates);
 
 	        if (GenData2D_Archive.instance != null)
-	            GenData2D_Archive.instance.WillGenerate(genData);
+	            GenData2D_Archive.instance?.WillGenerate(genData);
 	        projCam?.Init(genData);//after all the GenData2D + icons were created, init the projector camera.
 	        return genData;
 	    }
