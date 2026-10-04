@@ -70,7 +70,7 @@ namespace spz {
 	            case 8192:  resultTexQuality =  increase?8192:7168;  break;
 	        }
 	        resultTexQuality = force_pickThisRes>0? force_pickThisRes :  Mathf.Clamp(resultTexQuality, 32, 4096*2);
-	        Objects_Renderer_MGR.instance.Resize_AccumulationTexture( resultTexQuality );
+	        Objects_Renderer_MGR.instance?.Resize_AccumulationTexture( resultTexQuality );
 	        string abbr = textureRes_to_abbreviation();
 	        _save_texResQuality_text.text = "SAVE " + abbr;
 	    } 
