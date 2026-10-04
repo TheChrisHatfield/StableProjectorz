@@ -76,7 +76,7 @@ namespace spz {
 	                break;
 	            case Gen3D_InputElement_Kind.CircleSlider:
 	                _circle_slider = GetComponentInChildren<CircleSlider_Snapping_UI>();
-	                _circle_slider_numberTxt = _circle_slider.GetComponentInChildren<TextMeshProUGUI>();
+	                _circle_slider_numberTxt = _circle_slider != null ? _circle_slider.GetComponentInChildren<TextMeshProUGUI>() : null;
 	                break;
 	            case Gen3D_InputElement_Kind.Toggle:
 	                _toggle = GetComponentInChildren<Toggle>();
@@ -86,7 +86,7 @@ namespace spz {
 	                break;
 	            case Gen3D_InputElement_Kind.Int_Horiz:
 	                _int_input = GetComponentInChildren<IntegerInputField>();
-	                _int_input_resetButton = _int_input.GetComponentInChildren<Button>();
+	                _int_input_resetButton = _int_input != null ? _int_input.GetComponentInChildren<Button>() : null;
 	                _int_input_resetButton?.onClick.AddListener( ()=>_int_input.SetValue(_int_input_defaultVal.ToString()) );
 	                break;
 	            case Gen3D_InputElement_Kind.StrInput:
@@ -164,20 +164,20 @@ namespace spz {
 	        object data = null;
 	        switch (kind){
 	            case Gen3D_InputElement_Kind.CircleSlider:
-	                data = _circle_slider.value;
+	                data = _circle_slider != null ? _circle_slider.value : null;
 	                break;
         
 	            case Gen3D_InputElement_Kind.Toggle:
-	                data = _toggle.isOn;
+	                data = _toggle != null ? (object)_toggle.isOn : null;
 	                break;
         
 	            case Gen3D_InputElement_Kind.Int_Horiz:
 	            case Gen3D_InputElement_Kind.Int_Vertical:
-	                data = _int_input.recentVal;
+	                data = _int_input != null ? _int_input.recentVal : null;
 	                break;
         
 	            case Gen3D_InputElement_Kind.StrInput:
-	                data = _str_input.text;
+	                data = _str_input != null ? _str_input.text : null;
 	                break;
         
 	            case Gen3D_InputElement_Kind.SingleMultiImageInputs:
@@ -188,11 +188,11 @@ namespace spz {
 	                break;
         
 	            case Gen3D_InputElement_Kind.Dropdown:
-	                data = _dropdown.value;
+	                data = _dropdown != null ? (object)_dropdown.value : null;
 	                break;
         
 	            case Gen3D_InputElement_Kind.TextPrompt:
-	                data = _text_prompt.prompt;
+	                data = _text_prompt != null ? _text_prompt.prompt : null;
 	                break;
         
 	            case Gen3D_InputElement_Kind.Button:
@@ -213,34 +213,35 @@ namespace spz {
 	        bool caresAboutTheOperation = _min_amount_toAllowGenerate.TryGetValue(operation_type, out int minNumber);
 	        if (caresAboutTheOperation == false){ return true; }//true - no minimum is enforced.
 
-	        if(kind == Gen3D_InputElement_Kind.SingleMultiImageInputs){
-	            return _imageInputs.numImages() >= minNumber; 
+	        if (kind == Gen3D_InputElement_Kind.SingleMultiImageInputs){
+	            return _imageInputs != null && _imageInputs.numImages() >= minNumber;
 	        }
-	        if(kind == Gen3D_InputElement_Kind.TextPrompt){ 
-	            return _text_prompt.prompt.Length >= minNumber; 
+	        if(kind == Gen3D_InputElement_Kind.TextPrompt){
+	            string prompt = _text_prompt != null ? _text_prompt.prompt : null;
+	            return prompt != null && prompt.Length >= minNumber;
 	        }
-	        if(kind == Gen3D_InputElement_Kind.StrInput){ 
-	            return _str_input.text.Length >= minNumber;
+	        if(kind == Gen3D_InputElement_Kind.StrInput){
+	            string txt = _str_input != null ? _str_input.text : null;
+	            return txt != null && txt.Length >= minNumber;
 	        }
 	        return true;
 	    }
 
 	    public bool OnDragAndDropImages(List<string> files, Vector2Int screenCoord){
-	        if(kind != Gen3D_InputElement_Kind.SingleMultiImageInputs) { return false; }//files are irrelevant to us.
+	        if(kind != Gen3D_InputElement_Kind.SingleMultiImageInputs || _imageInputs == null) { return false; }//files are irrelevant to us.
 	        bool consumed = _imageInputs.OnDragAndDropImages(files, screenCoord);
 	        return consumed;
 	    }
 
 	    void Update(){
-	        if (_circle_slider_numberTxt != null){
-	            string txt = _circle_slider.value.ToString($"F{_float_show_n_decimals}");
-	            int numChars = txt.Length;
+	        if (_circle_slider_numberTxt == null || _circle_slider == null) return;
+	        string txt = _circle_slider.value.ToString($"F{_float_show_n_decimals}");
+	        int numChars = txt.Length;
 
-	                if(numChars >= 4){ txt = $"<size=87%>{txt}</size>"; }
-	           else if(numChars >= 3){ txt = $"<size=90%>{txt}</size>"; }
+	        if(numChars >= 4){ txt = $"<size=87%>{txt}</size>"; }
+	        else if(numChars >= 3){ txt = $"<size=90%>{txt}</size>"; }
 
-	            _circle_slider_numberTxt.text = txt;
-	        }
+	        _circle_slider_numberTxt.text = txt;
 	    }//end update
 
 	}

@@ -15,24 +15,24 @@ namespace spz {
 
 	    public int numImages(){
 	        //'_singleImage.gameObject' because script might be on separate go object (always active)
-	        if (_singleImage.gameObject.activeSelf){
+	        if (_singleImage != null && _singleImage.gameObject.activeSelf){
 	            return _singleImage.NumImages();
 	        }
-	        return _multiImage.NumImages();
+	        return _multiImage != null ? _multiImage.NumImages() : 0;
 	    }
 
 	    public List<string> get_images_asBase64(){
-	        if (_singleImage.gameObject.activeSelf){
+	        if (_singleImage != null && _singleImage.gameObject.activeSelf){
 	            return _singleImage.get_images_asBase64();
 	        }
-	        return _multiImage.get_images_asBase64();
+	        return _multiImage != null ? _multiImage.get_images_asBase64() : new List<string>();
 	    }
 
 	    public bool OnDragAndDropImages(List<string> files, Vector2Int screenCoord){
 	        var rectTransf = transform as RectTransform;
         
-	        bool multi_on = _multiImage.gameObject.activeSelf;
-	        bool single_on = _singleImage.gameObject.activeSelf;
+	        bool multi_on = _multiImage != null && _multiImage.gameObject.activeSelf;
+	        bool single_on = _singleImage != null && _singleImage.gameObject.activeSelf;
 	        if (!multi_on &&  !single_on){ return false; }
 
 	        Debug.Log("Gen3D_All_ImageInputs_UI checking if can consume");
@@ -59,15 +59,17 @@ namespace spz {
 	    }
 
 	    void OnTab_SingleImage(bool isOn){
-	        if (!isOn) { return; }
-	        _singleImage_toggle.SetIsOnWithoutNotify(true);
+	        if (!isOn || _singleImage == null || _multiImage == null) { return; }
+	        if (_singleImage_toggle != null)
+	            _singleImage_toggle.SetIsOnWithoutNotify(true);
 	        _singleImage.gameObject.SetActive(true);
 	        _multiImage.gameObject.SetActive(false);
 	    }
 
 	    void OnTab_MultiImage(bool isOn){
-	        if(!isOn){ return; }
-	        _multiImage_toggle.SetIsOnWithoutNotify(true);
+	        if(!isOn || _singleImage == null || _multiImage == null){ return; }
+	        if (_multiImage_toggle != null)
+	            _multiImage_toggle.SetIsOnWithoutNotify(true);
 	        _singleImage.gameObject.SetActive(false);
 	        _multiImage.gameObject.SetActive(true);
 	    }
@@ -85,9 +87,12 @@ namespace spz {
 	    }
     
 	    void Awake(){
-	        _singleImage_toggle.onValueChanged.AddListener(OnTab_SingleImage);
-	        _multiImage_toggle.onValueChanged.AddListener(OnTab_MultiImage);
-	        OnTab_MultiImage(true);
+	        if (_singleImage_toggle != null)
+	            _singleImage_toggle.onValueChanged.AddListener(OnTab_SingleImage);
+	        if (_multiImage_toggle != null)
+	            _multiImage_toggle.onValueChanged.AddListener(OnTab_MultiImage);
+	        if (_multiImage != null)
+	            OnTab_MultiImage(true);
 	    }
 
 	}

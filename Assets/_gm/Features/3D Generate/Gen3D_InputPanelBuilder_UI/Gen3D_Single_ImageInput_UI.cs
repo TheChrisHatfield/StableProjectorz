@@ -13,14 +13,16 @@ namespace spz {
 	{
 	     [SerializeField] Trellis_ImageSlot _mySlot;
 
-	    public override int NumImages() => _mySlot.has_image()? 1 : 0;
+	    public override int NumImages() => _mySlot != null && _mySlot.has_image() ? 1 : 0;
 
-	    public override List<string> get_images_asBase64()
-	        => new List<string>{ _mySlot.image_as_base64() };
+	    public override List<string> get_images_asBase64() {
+	        if (_mySlot == null || !_mySlot.has_image()) return new List<string>();
+	        return OmitBlankBase64(new[] { _mySlot.image_as_base64() });
+	    }
 
 
 	    protected override void OnTakeScreenshotTexture(Vector2 screen_min01, Vector2 screen_max01, Texture2D tex2D_takeOwnership){ 
-	        if(gameObject.activeSelf==false){ return; }
+	        if(gameObject.activeSelf==false || _mySlot == null){ return; }
 	        _mySlot.SwapWithNewImage(tex2D_takeOwnership);
 	    }
 
@@ -35,7 +37,7 @@ namespace spz {
 	    }
 
 	    protected override void OnImage_Mirrored(Trellis_ImageSlot slot){
-	        if (slot != _mySlot){ return; }
+	        if (slot != _mySlot || slot == null || slot.visibleTexture_ref == null || _mirrorImage_mat == null){ return; }
 	        var mirrored_rt = new RenderTexture( slot.visibleTexture_ref.width, slot.visibleTexture_ref.height, 
 	                                              depth:0,  GraphicsFormat.R8G8B8A8_UNorm,  mipCount:1 );
 	        TextureTools_SPZ.Blit(slot.visibleTexture_ref, mirrored_rt, base._mirrorImage_mat);
@@ -45,13 +47,13 @@ namespace spz {
 	    }
 
 	    public override void OnDragAndDroppedTextures(List<string> filepaths){
-	        if (gameObject.activeSelf == false){ return; }
-	        if (filepaths.Count > 1){ 
+	        if (gameObject.activeSelf == false || _mySlot == null || filepaths == null || filepaths.Count == 0){ return; }
+	        if (filepaths.Count > 1){
 	            filepaths.RemoveRange(1, filepaths.Count-1);//only keep 1 entry
 	        }
 	        //will only contain 1 entry
 	        List<Texture2D> texList = TextureTools_SPZ.LoadTextures_FromFiles(filepaths);
-	        if(texList.Count > 0 && texList[0]!=null){
+	        if(texList != null && texList.Count > 0 && texList[0]!=null){
 	            _mySlot.SwapWithNewImage(tex_takeOwnership: texList[0]);
 	        }
 	    }
@@ -128,7 +130,18 @@ namespace spz {
 	        Trellis_ImageSlot._Act_OnImageFile  += OnImportedImage;
 	        Trellis_ImageSlot._Act_onCloseButton += OnImportedImage_Closed;
 	        Trellis_ImageSlot._Act_onMirrorButton += OnImage_Mirrored;
-	        _mirrorImage_mat = new Material(_mirrorImage_shader);
+	        if (_mirrorImage_shader != null)
+	            _mirrorImage_mat = new Material(_mirrorImage_shader);
+	    }
+
+	    /// <summary>Drop empty encodings so a slot with no picture is not sent as a blank image.</summary>
+	    public static List<string> OmitBlankBase64(IEnumerable<string> images){
+	        var list = new List<string>();
+	        if (images == null) return list;
+	        foreach (var s in images){
+	            if (!string.IsNullOrEmpty(s)) list.Add(s);
+	        }
+	        return list;
 	    }
 
 	    protected virtual void Start(){

@@ -18,15 +18,31 @@ namespace spz {
 	    List<Trellis_ImageSlot> _currentSlots = new List<Trellis_ImageSlot>();
 
 
-	    public override int NumImages() => _currentSlots.Count();
+	    public override int NumImages(){
+	        if (_currentSlots == null) return 0;
+	        int n = 0;
+	        for (int i = 0; i < _currentSlots.Count; i++){
+	            var s = _currentSlots[i];
+	            if (s != null && s.has_image()) n++;
+	        }
+	        return n;
+	    }
 
 
-	    public override List<string> get_images_asBase64()
-	        => _currentSlots.Select(s=>s.image_as_base64()).ToList();
+	    public override List<string> get_images_asBase64(){
+	        if (_currentSlots == null) return new List<string>();
+	        var raw = new List<string>(_currentSlots.Count);
+	        for (int i = 0; i < _currentSlots.Count; i++){
+	            var s = _currentSlots[i];
+	            if (s == null) continue;
+	            raw.Add(s.image_as_base64());
+	        }
+	        return Gen3D_ImageInputs_UI.OmitBlankBase64(raw);
+	    }
 
 
 	    bool isMySlot(Trellis_ImageSlot slot)//if true - maybe it's be from SingleImage_inputs, so skip.
-	    => slot.transform.parent == _grid.transform;
+	    => slot != null && _grid != null && slot.transform.parent == _grid.transform;
 
 	    void FocusSlotInScrollCenter(RectTransform slotRt){
 	        if(slotRt == null){ return; }
@@ -91,11 +107,12 @@ namespace spz {
 	        slot.DisposeTheImage();
 	        slot.DestroySelf();
 	        //2 because the slot hasn't destroyed itself this frame yet:
-	        _multiFiles_hint_text.gameObject.SetActive( _grid.get_enabledCells().Count == 2);
+	        if (_multiFiles_hint_text != null && _grid != null)
+	            _multiFiles_hint_text.gameObject.SetActive( _grid.get_enabledCells().Count == 2);
 	    }
 
 	    protected override void OnImage_Mirrored(Trellis_ImageSlot slot){
-	        if (!isMySlot(slot)){ return; }
+	        if (!isMySlot(slot) || slot.visibleTexture_ref == null || _slot_PREFAB == null || _grid == null || _mirrorImage_mat == null){ return; }
 	        var mirrored_rt = new RenderTexture( slot.visibleTexture_ref.width, slot.visibleTexture_ref.height, 
 	                                              depth:0,  GraphicsFormat.R8G8B8A8_UNorm,  mipCount:1 );
 	        TextureTools_SPZ.Blit(slot.visibleTexture_ref, mirrored_rt, base._mirrorImage_mat);
