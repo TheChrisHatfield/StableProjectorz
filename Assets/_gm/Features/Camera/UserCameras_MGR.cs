@@ -1062,7 +1062,7 @@ namespace spz {
 	        RenderUdims.SetNumUdims(udims, _normals_mat);
 	        TextureTools_SPZ.SetKeyword_Material(_normals_mat, "NORMALMAP_IS_EMPTY", uv_normalsTex==null);
 
-	        Objects_Renderer_MGR.instance.EquipMaterial_on_Specific(ModelsHandler_3D.instance.selectedMeshes, _normals_mat);
+	        Objects_Renderer_MGR.instance?.EquipMaterial_on_Specific(ModelsHandler_3D.instance.selectedMeshes, _normals_mat);
 	    }
 
 	#endregion
