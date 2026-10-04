@@ -787,7 +787,7 @@ namespace spz {
 			// If unload times out (server down), still delete the folder — otherwise Uninstall appears dead forever.
 			if (Addon_MGR.instance != null) {
 				bool unloadDone = false;
-				Addon_MGR.instance.UnloadAddon(addonId, () => unloadDone = true);
+				Addon_MGR.instance?.UnloadAddon(addonId, () => unloadDone = true);
 				float waitUnload = 0f;
 				const float unloadTimeoutSec = 45f;
 				while (!unloadDone && waitUnload < unloadTimeoutSec) {
