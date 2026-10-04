@@ -47,7 +47,7 @@ namespace spz {
 
 	    void OnIcon_Some_Blending_Slider(){
 	        if (ModelsHandler_3D.instance == null || _myMeshes == null){ return; }
-	        ModelsHandler_3D.instance.DoForIsolatedMeshes(_myMeshes, doSomething:Render_the_Visibilities);
+	        ModelsHandler_3D.instance?.DoForIsolatedMeshes(_myMeshes, doSomething:Render_the_Visibilities);
 	        Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 	    }
 
