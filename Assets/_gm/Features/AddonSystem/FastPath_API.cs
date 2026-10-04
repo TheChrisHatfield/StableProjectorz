@@ -2631,7 +2631,7 @@ namespace spz {
 		public bool SetBrushRoundness01(float r01) {
 			if (!IsValidFloat(r01) || r01 < 0f || r01 > 1f) return false;
 			if (BrushRibbon_UI.instance != null) {
-				BrushRibbon_UI.instance.SetBrushRoundness(r01);
+				BrushRibbon_UI.instance?.SetBrushRoundness(r01);
 				return true;
 			}
 			if (BrushRibbon_UI_Size.instance != null) {
