@@ -544,8 +544,8 @@ namespace spz {
 	    // composite, we capture that as init_images, mask from same composite, redo
 	    // slider = denoising_strength, prompt from UI. So the generative model receives
 	    // prompt + init + mask + denoising and runs the full diffusion (generalizes),
-	    // not just reproducing the init. Denoising is clamped to a minimum >0 when
-	    // using Original fill so SD always runs at least a little diffusion.
+	    // not just reproducing the init. Original fill sends the redo slider as-is
+	    // (OG: 0 means the server returns the init image unchanged).
 	    // -------------------------------------------------------------------------
 
 	    // If we have bg, we will produce screenMask of the entireShape.
@@ -633,11 +633,11 @@ namespace spz {
         
 	            inpaint_fill_ = WorkflowRibbon_UI.instance.Get_InpaintFill();
         
-	            // Same as traditional: when Original (Color/NoColor), use redo slider so SD runs diffusion and uses the prompt. Enforce minimum >0 so we never send 0 (which would make SD return the init image unchanged).
+	            // OG: Color and No Color use Original fill, and denoising_strength is the redo slider exactly (including 0).
 	            if (inpaint_fill_ == InpaintingFill.Original)
 	            {
 		            float redo = SD_WorkflowOptionsRibbon_UI.instance != null ? SD_WorkflowOptionsRibbon_UI.instance.denoisingStrength : 0.5f;
-		            denoiseStrength_ = Mathf.Max(redo, 0.01f);
+		            denoiseStrength_ = redo;
 	            }
 	            else
 		            denoiseStrength_ = 1.0f;
@@ -715,7 +715,7 @@ namespace spz {
 	        float strength = 1f;
 	        if (fill == InpaintingFill.Original){
 	            float redo = opts != null ? opts.denoisingStrength : 0.5f;
-	            strength = Mathf.Clamp01(Mathf.Max(redo, 0.01f));
+	            strength = Mathf.Clamp01(redo);
 	        }
 	        intermediates_.kleinSoftInpaintBlend = softAllowed;
 	        intermediates_.kleinInpaintBlendStrength = strength;

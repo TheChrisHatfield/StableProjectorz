@@ -225,10 +225,9 @@ namespace spz {
 	            }//give time for cameras to render the target textures.
 	            if (_cancelRequested){ AbortPrepAfterCancel(); yield break; }
 
-	            // Apply visible layer paint to mesh; img2img_GetTextures_andFill calls EnsureInpaint again right before capture.
-	            if (!isMakingBackgrounds && Objects_Renderer_MGR.instance != null)
-	                Objects_Renderer_MGR.instance?.EnsureInpaintColorLayerAppliedForCapture();
-	            // Wait until after rendering so OnUpdate/ProcessMeshes cannot clear accumulation after EnsureInpaint but before ReadPixels.
+	            // Wait for this frame's render to finish, then Create_img2img_payload blits the color layer once
+	            // and reads the content camera. A blit here as well stacks a second premultiplied composite:
+	            // WaitForEndOfFrame does not run another Update between the two.
 	            yield return new WaitForEndOfFrame();
 	            if (_cancelRequested){ AbortPrepAfterCancel(); yield break; }
 
@@ -305,9 +304,8 @@ namespace spz {
 	                yield return null;
 	            }//give time for cameras to render the target textures.
 	            if (_cancelRequested){ AbortPrepAfterCancel(); yield break; }
-	            if (Objects_Renderer_MGR.instance != null)
-	                Objects_Renderer_MGR.instance?.EnsureInpaintColorLayerAppliedForCapture();
-	            yield return new WaitForEndOfFrame();//same ordering as img2img: avoid capture before end-of-frame render after layer sync
+	            // Create_upscale_payload blits the color layer once after this wait. Do not blit here too.
+	            yield return new WaitForEndOfFrame();
 	            if (_cancelRequested){ AbortPrepAfterCancel(); yield break; }
 	            } finally {
 	                // Always unlock — success path previously leaked Force_KeepRenderingCameras(true).

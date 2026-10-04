@@ -204,10 +204,9 @@ namespace spz {
 	    }
 
 	    /// <summary>
-	    /// Klein Gen Art is forced txt2img (RefControl). Reconstruct Inpaint semantics locally:
-	    /// Soft Inpaint → soft lerp by WE alpha; redo → blend strength; invert already baked into WE;
-	    /// flip option XORs edit weight. Always runs when bake mask was captured (not Settings-gated),
-	    /// because Neo never saw a mask.
+	    /// Klein Gen Art is forced txt2img (RefControl). Neo never receives an inpaint mask, so this
+	    /// composite is the mask application itself. It still runs when strict isolation is off.
+	    /// Strict on only drops soft leakage; classic img2img is the path that skips a post rewrite.
 	    /// </summary>
 	    void TryApplyKleinTxt2imgInpaintComposite(Texture2D[] generatedTexs){
 	        if (generatedTexs == null || generatedTexs.Length == 0) return;

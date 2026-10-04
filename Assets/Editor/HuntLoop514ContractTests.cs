@@ -6,8 +6,9 @@ public sealed class HuntLoop514ContractTests {
 		File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), Path.Combine(parts)));
 
 	[Test]
-	public void Loop514_NullSafeCall() {
+	public void Loop514_HelperDoesNotBlitBeforeThePayloadCapture() {
 		string src = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_GenRequests_Helper.cs");
-		Assert.That(src, Does.Contain("Objects_Renderer_MGR.instance?.EnsureInpaintColorLayerAppliedForCapture();"));
+		Assert.That(src, Does.Not.Contain("EnsureInpaintColorLayerAppliedForCapture"));
+		Assert.That(src, Does.Contain("WaitForEndOfFrame"));
 	}
 }

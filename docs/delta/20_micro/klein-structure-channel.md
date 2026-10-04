@@ -55,7 +55,7 @@ Flow:
 
 1. `ShouldCaptureInpaintBakeMaskForTxt2img` → every Inpaint mode (not only brush/auto present).
 2. `CaptureKleinTxt2imgInpaintBakeMask` → ContentCam + WE/NE + soft/strength/invert flags.
-3. `TryApplyKleinTxt2imgInpaintComposite` → lerp gen↔init by edit weight (always; Neo never saw a mask).
+3. `TryApplyKleinTxt2imgInpaintComposite` → lerp gen↔init by edit weight even when strict isolation is off (Neo never saw a mask; the composite is the inpaint). Strict on only drops soft leakage. Classic img2img is the path that leaves the model image alone when the toggle is off.
 4. Projection `_ScreenMaskTexture` = WE (already inverted when needed).
 
 Settings **Inpaint outside brush mask** (`inpainting_mask_invert=1`) means edit *outside* the brush. For “only affect inside the mask”, leave that toggle **off**.

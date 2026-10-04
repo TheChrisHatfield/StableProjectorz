@@ -59,11 +59,26 @@ namespace spz {
 	            return;
 	        if (ribbon.currentMode()==WorkflowRibbon_CurrMode.WhereEmpty){
 	            _masker_emptyNothing.RenderScreenMask( objectUV_brushedColorRGBA );
+	            RestoreMeshColorAfterMaskRender();
 	            return; 
 	        }
 	        if (objectUV_brushedColorRGBA == null) { return; }
 	        _masker_original.RenderScreenMask( objectUV_brushedColorRGBA );
+	        RestoreMeshColorAfterMaskRender();
 	    }//end()
+
+	    /// <summary>
+	    /// OG litmus: the screen mask is a separate texture. The mesh keeps the painted color
+	    /// (accumulation). RenderScreenMask equips the mask shader on every renderer and does not
+	    /// put the color back; a later content-camera shot would photograph the mask instead of the paint.
+	    /// </summary>
+	    void RestoreMeshColorAfterMaskRender(){
+	        var renderer = Objects_Renderer_MGR.instance;
+	        if (renderer == null) return;
+	        RenderUdims color = renderer.accumulationTextures_ref();
+	        if (color == null || color.texArray == null) return;
+	        renderer.ShowFinalMat_on_ALL(color);
+	    }
 
 
 	    void OnUpdate()
