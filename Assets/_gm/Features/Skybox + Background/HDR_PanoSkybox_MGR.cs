@@ -322,7 +322,7 @@ namespace spz {
 	        if(response == null || json == "{}" || response.images == null){
 	            GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
 	            if (GenData2D_Archive.instance != null)
-	                GenData2D_Archive.instance.OnTerminatedGeneration(_latestGenData);
+	                GenData2D_Archive.instance?.OnTerminatedGeneration(_latestGenData);
 	            _latestGenData = null;
 	            _sphereGenIterCompleted = true;
 	            _sphereGen_error = true; 
