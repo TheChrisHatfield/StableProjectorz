@@ -285,7 +285,7 @@ namespace spz {
 	                                   DilateByChannel.R, null, isRunInstantly: true);
 	        dil.isExpand = arg.dilationIsExpand;
 	        dil.rule = DilationRule.One_of_4_samples;
-	        TextureDilation_MGR.instance.Dillate(dil);
+	        TextureDilation_MGR.instance?.Dillate(dil);
 	    }
 
 
