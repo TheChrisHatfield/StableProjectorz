@@ -1181,7 +1181,7 @@ namespace spz {
 		    if (Cursor_UI.instance == null || sd == null) return;
 		    // Smudge hover owns the ring tint while smudging — do not fight it.
 		    if (sd.isSmudge) return;
-		    Cursor_UI.instance.SetCursorColor(sd.isPositive ? Color.white : Color.black);
+		    Cursor_UI.instance?.SetCursorColor(sd.isPositive ? Color.white : Color.black);
 	    }
 
 	    /// <summary>While smudge is active, tint the viewport brush ring from the mesh accumulation color under the cursor (throttled GPU readback).</summary>
