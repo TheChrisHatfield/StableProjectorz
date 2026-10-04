@@ -354,7 +354,7 @@ namespace spz {
 			
 			// Register with Addon_MGR
 			if (Addon_MGR.instance != null) {
-				Addon_MGR.instance.RegisterAddonUI(addonId, panelObj);
+				Addon_MGR.instance?.RegisterAddonUI(addonId, panelObj);
 			}
 			EnsureAddonPanelScrollForCreate(addonId, panelObj);
 			SpzUiThemeOps.ApplyToAddonUiRoot(panelObj);
