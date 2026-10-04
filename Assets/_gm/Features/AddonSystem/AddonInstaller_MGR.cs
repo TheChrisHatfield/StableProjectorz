@@ -183,7 +183,7 @@ namespace spz {
 				wasEnabledBeforeOverwrite = wasRegistered && Addon_MGR.instance.IsAddonEnabled(addonId);
 				if (wasRegistered) {
 					bool unloadDone = false;
-					Addon_MGR.instance.UnloadAddon(addonId, () => unloadDone = true);
+					Addon_MGR.instance?.UnloadAddon(addonId, () => unloadDone = true);
 					float waitUnload = 0f;
 					const float unloadTimeoutSec = 45f;
 					while (!unloadDone && waitUnload < unloadTimeoutSec) {
