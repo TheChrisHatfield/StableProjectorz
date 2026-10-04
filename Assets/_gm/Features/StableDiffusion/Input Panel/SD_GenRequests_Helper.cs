@@ -709,7 +709,7 @@ namespace spz {
 	        _latestGenData = null;
 
 	        if (Art2D_IconsUI_List.instance != null){
-	            Art2D_IconsUI_List.instance.disable_IsSolo_inAllGroups( anotherGroupRemains_asSolo: false, sendEventsToIcons: true );
+	            Art2D_IconsUI_List.instance?.disable_IsSolo_inAllGroups( anotherGroupRemains_asSolo: false, sendEventsToIcons: true );
 	            if (latestGuid != default)
 	                Art2D_IconsUI_List.instance.EnsureGenerationVisibleInViewport( latestGuid );
 	        }
