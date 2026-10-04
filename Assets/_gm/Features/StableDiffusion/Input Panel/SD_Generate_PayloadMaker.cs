@@ -622,7 +622,7 @@ namespace spz {
 	            // Apply layer stack immediately before content-cam capture so init matches the viewport
 	            // (Objects_Renderer can rebuild accumulation in OnUpdate the same frame).
 	            if (!forceFullWhiteMask && Objects_Renderer_MGR.instance != null)
-		            Objects_Renderer_MGR.instance.EnsureInpaintColorLayerAppliedForCapture();
+		            Objects_Renderer_MGR.instance?.EnsureInpaintColorLayerAppliedForCapture();
 	            viewTex_ = camerasMGR.camTextures.GetDisposable_ContentCamTexture();
 	        }
 	        }
