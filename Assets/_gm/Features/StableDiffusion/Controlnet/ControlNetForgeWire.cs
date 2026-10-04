@@ -81,7 +81,7 @@ namespace spz {
 	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(cnModelName)) return false;
 	        string n = cnModelName.ToLowerInvariant().Replace('\\', '/');
 	        if (n.Equals("none")) return false;
-	        bool fluxish = n.Contains("flux") || n.Contains("xlabs");
+	        bool fluxish = SD_VAE.VaeLabelContainsToken(n, "flux") || n.Contains("xlabs");
 	        if (!fluxish) return false;
 	        // Redux / IP-Adapter filenames are Flux-adjacent but not InstantX mesh-depth ControlNet.
 	        if (n.Contains("redux") || n.Contains("ip-adapter") || n.Contains("ipadapter")

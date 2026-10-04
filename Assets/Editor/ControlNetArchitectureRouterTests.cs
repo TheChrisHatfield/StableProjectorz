@@ -395,6 +395,15 @@ public sealed class ControlNetArchitectureRouterTests {
 		Assert.That(SD_OptionsPacket.CheckpointLooksFlux1("notflux1.safetensors"), Is.False);
 		Assert.That(SD_OptionsPacket.CheckpointLooksFlux1Schnell("flux1-schnell-fp8"), Is.True);
 		Assert.That(SD_OptionsPacket.CheckpointLooksFlux1Schnell("flux1-notschnell"), Is.False);
+		Assert.That(ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2ByFileName(
+			"FLUX.2-dev-Fun-Controlnet-Union"), Is.True);
+		Assert.That(ControlNetUnit_Dropdowns.ControlNetModelLooksFlux2ByFileName(
+			"notflux2-depth"), Is.False);
+		Assert.That(ControlNetUnit_Dropdowns.ControlNetModelLooksFlux1Union(
+			"notflux1-union-pro"), Is.False);
+		Assert.That(ControlNetForgeWire.ControlNetModelLooksFluxDedicated("notflux-depth"), Is.False);
+		Assert.That(ControlNetForgeWire.ControlNetModelLooksFluxDedicated(
+			"flux-depth-controlnet-v3"), Is.True);
 	}
 
 	[Test]

@@ -435,8 +435,11 @@ namespace spz {
 	        if (string.IsNullOrEmpty(cnModelName)) return false;
 	        string n = cnModelName.ToLowerInvariant().Replace('\\', '/');
 	        if (n.Equals("none")) return false;
-	        return n.Contains("flux.2") || n.Contains("flux2")
-	            || n.Contains("fun-controlnet") || n.Contains("fun_controlnet");
+	        // "notflux2" contains the letters but is not a Flux.2 weight.
+	        return SD_VAE.VaeLabelContainsToken(n, "flux.2")
+	            || SD_VAE.VaeLabelContainsToken(n, "flux2")
+	            || SD_VAE.VaeLabelContainsToken(n, "fun-controlnet")
+	            || SD_VAE.VaeLabelContainsToken(n, "fun_controlnet");
 	    }
 
 	    /// <summary>Flux.2 / Fun-Controlnet (depth-capable). Keys first, then filename.</summary>
@@ -455,13 +458,12 @@ namespace spz {
 	        string n = cnModelName.ToLowerInvariant().Replace('\\', '/');
 	        if (n.Equals("none")) return false;
 	        if (ControlNetModelLooksFlux2ByFileName(cnModelName)) return false;
-	        // union_pro also appears in SDXL union_promax — require flux marker for underscore form.
-	        bool unionPro = n.Contains("union-pro")
-	            || (n.Contains("union_pro")
-	                && (n.Contains("flux.1") || n.Contains("flux1") || n.Contains("flux-1")));
-	        bool flux1Union = (n.Contains("flux.1") || n.Contains("flux1") || n.Contains("flux-1"))
-	            && n.Contains("union");
-	        return unionPro || flux1Union;
+	        // union_pro also appears in SDXL union_promax — require a Flux.1 token.
+	        bool hasFlux1 = SD_VAE.VaeLabelContainsToken(n, "flux.1")
+	            || SD_VAE.VaeLabelContainsToken(n, "flux1")
+	            || SD_VAE.VaeLabelContainsToken(n, "flux-1");
+	        if (!hasFlux1) return false;
+	        return SD_VAE.VaeLabelContainsToken(n, "union");
 	    }
 
 	    /// <summary>True when CN weight family does not match active SD checkpoint (Neo crashes: y is None).</summary>
