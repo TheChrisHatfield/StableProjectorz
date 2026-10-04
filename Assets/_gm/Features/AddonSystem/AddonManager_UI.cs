@@ -1408,7 +1408,7 @@ namespace spz {
 					if (want == kvp.Value.isEnabled) continue;
 					changed++;
 					if (want)
-						Addon_MGR.instance.EnableAddon(kvp.Key);
+						Addon_MGR.instance?.EnableAddon(kvp.Key);
 					else
 						Addon_MGR.instance.DisableAddon(kvp.Key);
 				}
