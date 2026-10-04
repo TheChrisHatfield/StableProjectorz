@@ -169,7 +169,7 @@ namespace spz {
 	        // leftover centers that appear as offset POV digits the moment multi-view enables
 	        // them (before auto-layout / Order Pins). Inactive cams keep Content_UserCamera's
 	        // default 0.5 center; MultiView_Ribbon_UI auto-layout places them when N>1.
-	        UserCameras_MGR.instance.Set_ProjMatrixCenter_ofCamera( 0, Vector2.one * 0.5f );
+	        UserCameras_MGR.instance?.Set_ProjMatrixCenter_ofCamera( 0, Vector2.one * 0.5f );
 	    }
 
 	    IEnumerator WaitForMgr_AndInit(){
