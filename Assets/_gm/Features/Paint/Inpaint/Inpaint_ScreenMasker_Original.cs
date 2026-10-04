@@ -157,7 +157,7 @@ namespace spz {
 	        var erodeArg  = new DilationArg(_screenMaskRT_fixedRes_antiEdge, 1, DilateByChannel.R, null, isRunInstantly:true);
 	        erodeArg.isExpand = false;
 	        TextureDilation_MGR.instance?.Dillate(dilateArg);
-	        TextureDilation_MGR.instance.Dillate(erodeArg);
+	        TextureDilation_MGR.instance?.Dillate(erodeArg);
 	    }
 
 
