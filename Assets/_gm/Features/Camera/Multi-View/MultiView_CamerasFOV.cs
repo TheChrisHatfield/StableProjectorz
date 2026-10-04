@@ -34,7 +34,7 @@ namespace spz {
 	        if(wasntPressed){ OnFovSliderPressed(); }
 	        _fov_isSendingCallback = true;
 	        if( UserCameras_MGR.instance != null )
-		        UserCameras_MGR.instance.SetFieldOfView_allCameras(value);
+		        UserCameras_MGR.instance?.SetFieldOfView_allCameras(value);
 	        _fov_isSendingCallback = false;
 	        if(wasntPressed){ OnFovSliderReleased(); }
 	    }
