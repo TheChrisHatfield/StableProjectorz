@@ -419,7 +419,7 @@ namespace spz {
 				
 				// Trigger add-on discovery
 				if (Addon_MGR.instance != null) {
-					Addon_MGR.instance.DiscoverAddons();
+					Addon_MGR.instance?.DiscoverAddons();
 					if (wasEnabledBeforeOverwrite && !string.IsNullOrEmpty(addonId))
 						Addon_MGR.instance.EnableAddon(addonId);
 				}
