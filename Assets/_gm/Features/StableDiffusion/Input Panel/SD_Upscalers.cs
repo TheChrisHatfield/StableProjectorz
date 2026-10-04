@@ -96,7 +96,7 @@ namespace spz {
 	    void OnDestroy(){
 	        SD_Options_Fetcher.Act_onWillSendOptions_AmmendPlz -= OnWillSendOptions_AmmendPlz;
 	        if (_catalogFetch != null && Coroutines_MGR.instance != null)
-	            Coroutines_MGR.instance.StopCoroutine(_catalogFetch);
+	            Coroutines_MGR.instance?.StopCoroutine(_catalogFetch);
 	        if (instance == this) instance = null;
 	    }
 
