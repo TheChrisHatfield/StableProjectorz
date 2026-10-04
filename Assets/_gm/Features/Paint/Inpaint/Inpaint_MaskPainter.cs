@@ -1836,7 +1836,7 @@ namespace spz {
 		    }
 
 		    if (Objects_Renderer_MGR.instance != null)
-			    Objects_Renderer_MGR.instance.ReRenderAll_soon();
+			    Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 	    }
 
 	    /// <summary>Retry ensuring new layer has Content next frame, then inject composite below into it (same as OnLayerAdded_InjectScene).</summary>
