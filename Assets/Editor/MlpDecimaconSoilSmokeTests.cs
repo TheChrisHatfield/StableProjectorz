@@ -75,15 +75,27 @@ public sealed class MlpDecimaconSoilSmokeTests {
 	}
 
 	[Test]
-	public void ProductGate_Propose_Always_Runs_And_Updates_Bandit() {
+	public void ProductGate_ForwardConfidence_DoesNotPoisonBandit() {
 		DecimaconProductGate.ResetForTests(5);
 		var d = DecimaconProductGate.BeginPropose();
 		Assert.That(DecimaconProductGate.LastRunForward, Is.True);
 		float a0 = DecimaconProductGate.Scheduler.GetAlpha(d.SelectedArm);
+		float b0 = DecimaconProductGate.Scheduler.GetBeta(d.SelectedArm);
 		DecimaconProductGate.ReportForwardQuality(routeConfidence01: 0.9f, headConfidence01: 0.85f);
 		DecimaconProductGate.EndInference(d, elapsedMs: 2f, ranForward: true);
-		// Success under budget may bump alpha
-		Assert.That(DecimaconProductGate.Scheduler.GetAlpha(d.SelectedArm), Is.GreaterThanOrEqualTo(a0));
+		Assert.That(DecimaconProductGate.Scheduler.GetAlpha(d.SelectedArm), Is.EqualTo(a0).Within(1e-6f));
+		Assert.That(DecimaconProductGate.Scheduler.GetBeta(d.SelectedArm), Is.EqualTo(b0).Within(1e-6f));
+	}
+
+	[Test]
+	public void ProductGate_ExplicitMiss_IncreasesBetaOnly() {
+		DecimaconProductGate.ResetForTests(5);
+		var d = DecimaconProductGate.BeginPropose();
+		float a0 = DecimaconProductGate.Scheduler.GetAlpha(d.SelectedArm);
+		float b0 = DecimaconProductGate.Scheduler.GetBeta(d.SelectedArm);
+		DecimaconProductGate.EndInference(d, elapsedMs: 2f, ranForward: true, accuracy: 0.4f);
+		Assert.That(DecimaconProductGate.Scheduler.GetAlpha(d.SelectedArm), Is.EqualTo(a0).Within(1e-6f));
+		Assert.That(DecimaconProductGate.Scheduler.GetBeta(d.SelectedArm), Is.GreaterThan(b0));
 	}
 
 	[Test]

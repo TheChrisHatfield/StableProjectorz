@@ -118,7 +118,8 @@ namespace spz {
 			else
 				proposal.OpacityHint01 = Mathf.Lerp(proposal.OpacityHint01, OpacityForPlane(plane), 0.65f);
 			if (!ValuePaintProposalApplier.TryLiveArm(proposal, out reason)) {
-				DecimaconProductGate.EndInference(lavd, DecimaconProductGate.ElapsedMs(sw), ranForward: neuralForward, accuracy: 0.4f);
+				// A mode/tool refusal is not a measured model miss. Hitch only.
+				DecimaconProductGate.EndInference(lavd, DecimaconProductGate.ElapsedMs(sw), ranForward: neuralForward);
 				return false;
 			}
 			DecimaconProductGate.EndInference(lavd, DecimaconProductGate.ElapsedMs(sw), ranForward: neuralForward);

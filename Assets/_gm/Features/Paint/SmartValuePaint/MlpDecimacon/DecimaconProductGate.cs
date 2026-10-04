@@ -76,19 +76,20 @@ namespace spz.MlpDecimacon {
 		}
 
 		public static void EndInference(SchedulerSignalPacket signal, float elapsedMs, bool ranForward, float? accuracy = null) {
-			if (!ranForward) {
-				_scheduler.ObserveHitchMs(elapsedMs);
-				return;
-			}
-			float acc = accuracy ?? _lastForwardQuality;
-			if (!float.IsFinite(acc) || acc <= 0f) acc = 0.5f;
+			_scheduler.ObserveHitchMs(elapsedMs);
+			// Soil bandit_success is actual_accuracy > 0.95. Head/route confidence sits
+			// around 0.8 and was fed in as that accuracy, so every Live tick and Propose
+			// recorded a failure and pushed Beta up. Confidence is not a measured outcome.
+			// Accept/Dismiss pass an explicit accuracy through ReportUserOutcome.
+			if (!ranForward || !accuracy.HasValue) return;
+			float acc = accuracy.Value;
+			if (!float.IsFinite(acc) || acc <= 0f) return;
 			acc = Mathf.Clamp(acc, 0.2f, 0.99f);
 			_scheduler.UpdateBandit(new PerformanceFeedback {
 				SelectedArm = signal != null ? signal.SelectedArm : BanditArm.Throughput,
 				ActualLatencyMs = elapsedMs,
 				ActualAccuracy = acc,
 			});
-			_scheduler.ObserveHitchMs(elapsedMs);
 		}
 
 		public static Stopwatch StartTimer() => Stopwatch.StartNew();
