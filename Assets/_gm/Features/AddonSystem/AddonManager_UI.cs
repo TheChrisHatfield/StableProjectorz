@@ -1168,7 +1168,7 @@ namespace spz {
 			RecomputeDraftDirtyFromLive();
 			// Late ribbon / prior migrate give-up: retry park→shell while the user has the manager open.
 			if (AddonUI_MGR.instance != null)
-				AddonUI_MGR.instance.RequestMigrateParkedPanelsNow();
+				AddonUI_MGR.instance?.RequestMigrateParkedPanelsNow();
 			
 			if (_panel == null) {
 				Debug.LogError("[AddonManager_UI] Failed to open panel: _panel is null and could not be created.");
