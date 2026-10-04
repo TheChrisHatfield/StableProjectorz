@@ -508,7 +508,7 @@ namespace spz {
 	        if (_toggleDepthMode_button != null)
 	            _toggleDepthMode_button.SetIsOnWithoutNotify(false);
 	        if (MainViewport_UI.instance != null)
-	            MainViewport_UI.instance.ToggleShowDepth(false);
+	            MainViewport_UI.instance?.ToggleShowDepth(false);
 	        SnapshotNomadChromeSelection();
 	    }
 
