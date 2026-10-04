@@ -450,7 +450,7 @@ namespace spz {
 
 	    void OnToggleDepthMode_button(bool isOn){
 	        if (MainViewport_UI.instance != null)
-	            MainViewport_UI.instance.ToggleShowDepth(isOn);
+	            MainViewport_UI.instance?.ToggleShowDepth(isOn);
 	    }
 
     
