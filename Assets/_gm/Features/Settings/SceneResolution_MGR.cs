@@ -104,7 +104,7 @@ namespace spz {
 	            toggle.SetIsOnWithoutNotify(toggle.isOn);
 	        }
 	        if(!isOn){ RefreshFilterToggleChrome(); return; }
-	        Objects_Renderer_MGR.instance.ReRenderAll_soon();
+	        Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 	        // Toggle-group doesn't work on these toggles because some might be hidden (slide out panel is concealed).
 	        // So, untoggling them manually:
 	        if(toggle == _textureFilterPoint_toggle){  
