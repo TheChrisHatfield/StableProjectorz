@@ -132,7 +132,7 @@ namespace spz {
 	        if (StableDiffusion_Hub.instance == null) return;
 	        bool can_genArt;
 	        bool can_genBG;
-	        StableDiffusion_Hub.instance.isCanGenerate(out can_genArt, out can_genBG);
+	        StableDiffusion_Hub.instance?.isCanGenerate(out can_genArt, out can_genBG);
 
 	        bool interactable = can_genArt || can_genBG;
 
