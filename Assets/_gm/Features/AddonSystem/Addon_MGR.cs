@@ -1793,7 +1793,7 @@ namespace spz {
 				if (ShouldShowInCommandRibbon(addonId))
 					EnsureRibbonShellForEnabledAddon(addonId);
 				if (AddonUI_MGR.instance != null)
-					AddonUI_MGR.instance.EnsureNativeFallbackUiWhenPythonMissing(addonId, force: true);
+					AddonUI_MGR.instance?.EnsureNativeFallbackUiWhenPythonMissing(addonId, force: true);
 				OnAddonEnabledStateChanged?.Invoke(addonId);
 				return;
 			}
