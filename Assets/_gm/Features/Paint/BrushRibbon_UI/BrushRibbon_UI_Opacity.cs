@@ -72,7 +72,8 @@ namespace spz {
 	        _maskBrushOpacity = brushOpacity;
 
 	        int opacityInt = Mathf.RoundToInt(brushOpacity * 100);
-	        _brushOpacityText.text = opacityInt == 100 ? $"<size=85%>{opacityInt}</size>" : opacityInt.ToString();
+	        if (_brushOpacityText != null)
+		        _brushOpacityText.text = opacityInt == 100 ? $"<size=85%>{opacityInt}</size>" : opacityInt.ToString();
 	        if (!quiet)
 		        ValuePaintProposalApplier.NotifyUserOpacityChanged(brushOpacity);
 	    }
