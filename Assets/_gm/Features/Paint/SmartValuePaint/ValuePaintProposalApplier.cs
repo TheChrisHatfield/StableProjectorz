@@ -51,11 +51,13 @@ namespace spz {
 		public static void SuppressLiveSoftArm() {
 			RestoreUserBrushSnapshot_IfHeld();
 			_suppressLiveSoftArm = true;
-			_haveLiveChromaBase = false;
+			if (!_haveUserBrushSnapshot)
+				_haveLiveChromaBase = false;
 		}
 		public static void ClearLiveSoftArmSuppress() {
 			_suppressLiveSoftArm = false;
-			_haveLiveChromaBase = false;
+			if (!_haveUserBrushSnapshot)
+				_haveLiveChromaBase = false;
 		}
 
 		/// <summary>
@@ -161,15 +163,18 @@ namespace spz {
 		/// <summary>Restore user brush state captured at Live session start (Live off / Dismiss / Assist off).</summary>
 		static void RestoreUserBrushSnapshot_IfHeld() {
 			if (!_haveUserBrushSnapshot) return;
+			var sd = SD_WorkflowOptionsRibbon_UI.instance;
+			// Dropping the snapshot before the ribbon can take the color forgot the user's
+			// brush: the next Live session then captured the still-shifted color as the baseline.
+			if (sd == null) return;
+			if (!sd.SetBrushColorQuietFromApi(_snapshotColor.r, _snapshotColor.g, _snapshotColor.b, 1f))
+				return;
 			_haveUserBrushSnapshot = false;
 			_lastLiveAppliedSize01 = float.NaN;
 			_lastLiveAppliedOpacity01 = -1f;
 			_liveHardnessUserOverride = false;
 			_liveSizeUserOverride = false;
 			_liveOpacityUserOverride = false;
-			var sd = SD_WorkflowOptionsRibbon_UI.instance;
-			if (sd == null) return;
-			sd.SetBrushColorQuietFromApi(_snapshotColor.r, _snapshotColor.g, _snapshotColor.b, 1f);
 			// Size was soft-armed into BrushRibbon_UI_Size — restore the pre-Live traditional size.
 			if (float.IsFinite(_snapshotSize01) && BrushRibbon_UI_Size.instance != null)
 				sd.SetBrushSize(_snapshotSize01);
@@ -470,12 +475,16 @@ namespace spz {
 			// End of assist session — hand the brush back exactly as the user had set it.
 			// (Accept drops the snapshot on success, so an accepted state is never rolled back.)
 			RestoreUserBrushSnapshot_IfHeld();
+			bool restored = !_haveUserBrushSnapshot;
 			_armed = false;
 			_sawApplyOnArmedTarget = false;
 			_armedViaLive = false;
 			_armedProposal = default;
 			_lastLiveHardnessIx = int.MinValue;
-			_haveLiveChromaBase = false;
+			// A failed restore still holds the snapshot. Dropping the chroma lock here made the
+			// next Live tick re-base on the shifted brush while the original snapshot waited.
+			if (restored)
+				_haveLiveChromaBase = false;
 		}
 
 		/// <summary>

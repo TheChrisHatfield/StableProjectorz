@@ -1117,8 +1117,12 @@ namespace spz {
 			    return;
 		    }
 
-		    if (!TryViewportToAccumTexel(vp, sampleSrc, out int slice, out int px, out int py))
+		    if (!TryViewportToAccumTexel(vp, sampleSrc, out int slice, out int px, out int py)) {
+			    // Hovering the viewport but missing the mesh used to return with no reason,
+			    // so Live ON read as Idle (B2.2b).
+			    ValuePaintLivePredictor.NoteSamplerSkip("no surface under cursor");
 			    return;
+		    }
 
 		    _valueAssistLiveReadInFlight = true;
 		    _valueAssistLiveLastVp01 = vp;

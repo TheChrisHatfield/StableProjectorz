@@ -71,9 +71,15 @@ namespace spz {
 				return ProposeFromLuminance(0.5f, strokeState);
 
 			float sum = 0f;
-			for (int i = 0; i < patch.Length; i++)
+			int counted = 0;
+			for (int i = 0; i < patch.Length; i++) {
+				if (patch[i].a < StrokeFeatureExtractor.EmptyTexelAlpha) continue;
 				sum += Luminance01(patch[i]);
-			return ProposeFromLuminance(sum / patch.Length, strokeState);
+				counted++;
+			}
+			if (counted == 0)
+				return ProposeFromLuminance(0.5f, strokeState);
+			return ProposeFromLuminance(sum / counted, strokeState);
 		}
 
 		/// <summary>

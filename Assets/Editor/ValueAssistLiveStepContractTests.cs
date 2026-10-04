@@ -295,6 +295,48 @@ public sealed class ValueAssistLiveStepContractTests {
 	}
 
 	[Test]
+	public void PatchFeatures_IgnoreTransparentTexels() {
+		var patch = new[] {
+			new Color(0f, 0f, 0f, 0f),
+			new Color(0.92f, 0.92f, 0.92f, 1f),
+		};
+		var dst = new float[ValuePaintFeatureBuilder.FeatureDim];
+		StrokeFeatureExtractor.ExtractFromColors(patch, dst, width: 2);
+		Assert.That(dst[0], Is.GreaterThan(0.85f),
+			"a cleared neighbor must not pull the patch luminance toward black");
+		var band = DeterministicValuePaintAssist.BandFromLuminance(dst[0]);
+		Assert.That(band, Is.EqualTo(ValuePaintBand.Highlight));
+
+		var allEmpty = new[] { new Color(0f, 0f, 0f, 0f), new Color(0f, 0f, 0f, 0f) };
+		StrokeFeatureExtractor.ExtractFromColors(allEmpty, dst, width: 2);
+		Assert.That(dst[0], Is.EqualTo(0.5f).Within(1e-4f));
+
+		var det = new DeterministicValuePaintAssist();
+		var proposal = det.ProposeFromColors(patch);
+		Assert.That(proposal.CurrentBin, Is.EqualTo(ValuePaintBand.Highlight));
+		var emptyProposal = det.ProposeFromColors(allEmpty);
+		Assert.That(emptyProposal.CurrentBin, Is.EqualTo(ValuePaintBand.Midtone));
+	}
+
+	[Test]
+	public void RestoreKeepsSnapshotUntilRibbonAcceptsColor_Source() {
+		string applier = System.IO.File.ReadAllText(System.IO.Path.Combine(
+			Application.dataPath, "_gm", "Features", "Paint", "SmartValuePaint",
+			"ValuePaintProposalApplier.cs"));
+		int restore = applier.IndexOf("static void RestoreUserBrushSnapshot_IfHeld", System.StringComparison.Ordinal);
+		int next = applier.IndexOf("public static Color GrayForBand", System.StringComparison.Ordinal);
+		Assert.That(restore, Is.GreaterThanOrEqualTo(0));
+		Assert.That(next, Is.GreaterThan(restore));
+		string body = applier.Substring(restore, next - restore);
+		int nullCheck = body.IndexOf("if (sd == null) return;", System.StringComparison.Ordinal);
+		int drop = body.IndexOf("_haveUserBrushSnapshot = false;", System.StringComparison.Ordinal);
+		Assert.That(nullCheck, Is.GreaterThanOrEqualTo(0));
+		Assert.That(drop, Is.GreaterThan(nullCheck),
+			"the snapshot must survive a missing ribbon so the next leave can still restore it");
+		Assert.That(body, Does.Contain("if (!sd.SetBrushColorQuietFromApi"));
+	}
+
+	[Test]
 	public void SamplerSkip_WiringFromMaskPainter_Source() {
 		string painter = System.IO.File.ReadAllText(System.IO.Path.Combine(
 			Application.dataPath, "_gm", "Features", "Paint", "Inpaint",
@@ -305,6 +347,8 @@ public sealed class ValueAssistLiveStepContractTests {
 		Assert.That(painter, Does.Contain("NoteSamplerSkip(\"no paint target\")"));
 		Assert.That(painter, Does.Contain("NoteSamplerSkip(\"gpu read error\")"));
 		Assert.That(painter, Does.Contain("NoteSamplerSkip(\"eyedropper open\")"));
+		Assert.That(painter, Does.Contain("NoteSamplerSkip(\"no surface under cursor\")"),
+			"a viewport hover that misses the mesh must not leave Live looking Idle");
 
 		string applier = System.IO.File.ReadAllText(System.IO.Path.Combine(
 			Application.dataPath, "_gm", "Features", "Paint", "SmartValuePaint",

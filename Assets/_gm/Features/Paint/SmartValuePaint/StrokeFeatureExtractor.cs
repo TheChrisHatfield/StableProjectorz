@@ -8,6 +8,9 @@ namespace spz {
 	/// </summary>
 	public static class StrokeFeatureExtractor {
 
+		/// <summary>Same cutoff as Live's empty-texel gate. Transparent samples are not paint.</summary>
+		public const float EmptyTexelAlpha = 0.04f;
+
 		/// <summary>Build T9 features from a flat color patch (row-major if width known).</summary>
 		public static void ExtractFromColors(Color[] patch, float[] dst7, int width = 0) {
 			if (dst7 == null || dst7.Length < ValuePaintFeatureBuilder.FeatureDim)
@@ -27,22 +30,27 @@ namespace spz {
 			float sumLum = 0f;
 			float edgeAcc = 0f;
 			int edgeCount = 0;
+			int counted = 0;
 
 			for (int i = 0; i < n; i++) {
+				// Cleared texels are (0,0,0,0). Counting them as black pulled every neighborhood
+				// histogram toward AccentDark, the same class of miss as the 1-texel Live gate.
+				if (patch[i].a < EmptyTexelAlpha) continue;
 				float lum = DeterministicValuePaintAssist.Luminance01(patch[i]);
 				sumLum += lum;
 				hist[(int)DeterministicValuePaintAssist.BandFromLuminance(lum)] += 1f;
+				counted++;
 
 				int x = i % w;
 				int y = i / w;
-				if (x + 1 < w && i + 1 < n) {
+				if (x + 1 < w && i + 1 < n && patch[i + 1].a >= EmptyTexelAlpha) {
 					float r = DeterministicValuePaintAssist.Luminance01(patch[i + 1]);
 					edgeAcc += Mathf.Abs(lum - r);
 					edgeCount++;
 				}
 				if (y + 1 < h) {
 					int below = i + w;
-					if (below < n) {
+					if (below < n && patch[below].a >= EmptyTexelAlpha) {
 						float d = DeterministicValuePaintAssist.Luminance01(patch[below]);
 						edgeAcc += Mathf.Abs(lum - d);
 						edgeCount++;
@@ -50,7 +58,12 @@ namespace spz {
 				}
 			}
 
-			float inv = 1f / n;
+			if (counted == 0) {
+				ValuePaintFeatureBuilder.FromLuminance(0.5f, dst7);
+				return;
+			}
+
+			float inv = 1f / counted;
 			dst7[0] = sumLum * inv;
 			for (int b = 0; b < 5; b++)
 				dst7[1 + b] = hist[b] * inv;
