@@ -63,44 +63,50 @@ namespace spz {
 	    public static Action<bool, GameObject> Act_onImportComplete { get; set; } = null;
 
 
-	    public bool hasModelRootGO => o3d.currModelRootGO != null;
-	    public string currModelRootGO_name() => o3d.currModelRootGO_name();
+	    static readonly IReadOnlyList<SD_3D_Mesh> EmptyMeshes = Array.Empty<SD_3D_Mesh>();
+	    static readonly IReadOnlyList<Renderer> EmptyRenderers = Array.Empty<Renderer>();
+
+	    public bool hasModelRootGO => o3d != null && o3d.currModelRootGO != null;
+	    public string currModelRootGO_name() => o3d != null ? o3d.currModelRootGO_name() : "";
 	   //into local space of the model. Useful because we rescaled and moved it on import.
 	    public Vector3 currModel_InverseTransformPoint(Vector3 worldPos){
-	        if (o3d.currModelRootGO == null){ return worldPos; }
+	        if (o3d == null || o3d.currModelRootGO == null){ return worldPos; }
 	        return o3d.currModelRootGO.transform.InverseTransformPoint(worldPos);
 	    }
 
 
 	    public IReadOnlyList<UDIM_Sector> _allKnownUdims{
 	        get { 
-	            var list = UDIMs_Helper._allKnownUdims; 
-	            list = list.Count>0?  list  :  new List<UDIM_Sector>(){ new UDIM_Sector(0,0) };
+	            var list = UDIMs_Helper._allKnownUdims;
+	            if (list == null || list.Count == 0){ list = new List<UDIM_Sector>(){ new UDIM_Sector(0,0) }; }
 	            return list;
 	        }
 	    }
 	    public IReadOnlyList<UDIM_Sector> _allSelectedUdims => UDIMs_Helper._allSelectedUdims;
 
 
-	    public IReadOnlyList<SD_3D_Mesh> meshes => o3d.meshes;
-	    public IReadOnlyList<SD_3D_Mesh> selectedMeshes => o3d.selectedMeshes;
-	    public IReadOnlyList<SD_3D_Mesh> nonSelectedMeshes => o3d.nonSelectedMeshes;
+	    public IReadOnlyList<SD_3D_Mesh> meshes => o3d != null && o3d.meshes != null ? o3d.meshes : EmptyMeshes;
+	    public IReadOnlyList<SD_3D_Mesh> selectedMeshes => o3d != null && o3d.selectedMeshes != null ? o3d.selectedMeshes : EmptyMeshes;
+	    public IReadOnlyList<SD_3D_Mesh> nonSelectedMeshes => o3d != null && o3d.nonSelectedMeshes != null ? o3d.nonSelectedMeshes : EmptyMeshes;
 
 
-	    public IReadOnlyList<Renderer> renderers => o3d.renderers;
-	    public IReadOnlyList<Renderer> selectedRenderers => o3d.selectedRenderers;
+	    public IReadOnlyList<Renderer> renderers => o3d != null && o3d.renderers != null ? o3d.renderers : EmptyRenderers;
+	    public IReadOnlyList<Renderer> selectedRenderers => o3d != null && o3d.selectedRenderers != null ? o3d.selectedRenderers : EmptyRenderers;
 
 
 	    //only valid inside the scope of our DoForIsolatedMeshes(). Cleared outside of it.
-	    public IReadOnlyList<SD_3D_Mesh> isolatedMeshes => o3d.isolatedMeshes;
-	    public IReadOnlyList<Renderer> isolatedRenderers => o3d.isolatedRenderers;
+	    public IReadOnlyList<SD_3D_Mesh> isolatedMeshes => o3d != null && o3d.isolatedMeshes != null ? o3d.isolatedMeshes : EmptyMeshes;
+	    public IReadOnlyList<Renderer> isolatedRenderers => o3d != null && o3d.isolatedRenderers != null ? o3d.isolatedRenderers : EmptyRenderers;
 
 
 	    // Each mesh has an 16-bit integer that it generates during its Awake(). We can find all neeeded meshes, given their ids.
-	    public List<SD_3D_Mesh> getMeshes_by_uniqueIDs(List<ushort> unique_ids) 
-	        => o3d.getMeshes_by_uniqueIDs(unique_ids);
+	    public List<SD_3D_Mesh> getMeshes_by_uniqueIDs(List<ushort> unique_ids){
+	        if (o3d == null){ return new List<SD_3D_Mesh>(); }
+	        return o3d.getMeshes_by_uniqueIDs(unique_ids);
+	    }
     
 	    public SD_3D_Mesh getMesh_byUniqueID(ushort unique_id){//returns null if not found
+	        if (o3d == null || o3d.meshID_to_mesh == null){ return null; }
 	        SD_3D_Mesh m = null;
 	        o3d.meshID_to_mesh.TryGetValue(unique_id, out m);
 	        return m;
@@ -121,10 +127,10 @@ namespace spz {
 
 
 	    //box that encapsulates all mesh renderers.
-	    public Bounds GetTotalBounds_ofSelectedMeshes() => o3d.GetTotalBounds_ofSelectedMeshes();
+	    public Bounds GetTotalBounds_ofSelectedMeshes() => o3d != null ? o3d.GetTotalBounds_ofSelectedMeshes() : new Bounds();
 
 	    /// <summary>Bounds of every loaded mesh (whole scene) — used to frame the full model, not just the selection.</summary>
-	    public Bounds GetTotalBounds_ofAllMeshes() => o3d.GetTotalBounds_ofAllMeshes();
+	    public Bounds GetTotalBounds_ofAllMeshes() => o3d != null ? o3d.GetTotalBounds_ofAllMeshes() : new Bounds();
 
     /// <summary>
     /// Orbit/pan/zoom reference world point under the cursor.
