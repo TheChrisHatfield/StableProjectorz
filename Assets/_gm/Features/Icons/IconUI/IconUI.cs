@@ -128,7 +128,7 @@ namespace spz {
     
 	    void OnCopySeedButton() {
 		    if (_genData == null || SD_InputPanel_UI.instance == null) return;
-		    SD_InputPanel_UI.instance.PasteSeedValue(_genData.seed());
+		    SD_InputPanel_UI.instance?.PasteSeedValue(_genData.seed());
 	    }
 
 
