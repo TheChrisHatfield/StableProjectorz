@@ -112,7 +112,7 @@ namespace spz {
 	        SD_Options_Fetcher.Act_onWillSendOptions_AmmendPlz -= OnWillSendOptions_AmmendPlz;
 	        SD_Options_Fetcher.Act_OnSendOptions_done -= OnSendOptions_done;
 	        if (_catalogFetch != null && Coroutines_MGR.instance != null)
-	            Coroutines_MGR.instance.StopCoroutine(_catalogFetch);
+	            Coroutines_MGR.instance?.StopCoroutine(_catalogFetch);
 	        if (ReferenceEquals(instance, this))
 	            instance = null;
 	    }
