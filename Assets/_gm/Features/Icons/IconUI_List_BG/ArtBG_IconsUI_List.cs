@@ -76,7 +76,7 @@ namespace spz {
 
 	    void On_import_BG_from_currView(){
 	        if (Screenshot_MGR.instance == null){ return; }
-	        Screenshot_MGR.instance.ScreenshotViewport_viaScript(Vector2.zero, Vector2.one, OnHaveScreenshot);
+	        Screenshot_MGR.instance?.ScreenshotViewport_viaScript(Vector2.zero, Vector2.one, OnHaveScreenshot);
         
 	        void OnHaveScreenshot( Vector2 min_px,  Vector2 max_px, 
 	                               Texture2D textureTakeOwnership ){
