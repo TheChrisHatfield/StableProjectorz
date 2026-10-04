@@ -147,7 +147,7 @@ namespace spz {
 	    void OnAllowTakeScreenshots(bool isOn){
 	        if(Screenshot_MGR.instance == null){ return; }
 	        if (isOn){
-	            Screenshot_MGR.instance.PrefferCaptureSnippets(requestor:this);
+	            Screenshot_MGR.instance?.PrefferCaptureSnippets(requestor:this);
 	        }else { 
 	            Screenshot_MGR.instance.PrefferAvoidSnippets(originalRequestor:this);
 	        }
