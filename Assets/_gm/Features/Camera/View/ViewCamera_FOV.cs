@@ -57,7 +57,7 @@ namespace spz {
 	    /// <summary>Stop an in-progress FOV lerp so a synchronous snap is not overwritten on the next frame.</summary>
 	    public void CancelRestoreFieldOfView(){
 		    if (_restoreFovCrtn != null && Coroutines_MGR.instance != null) {
-			    Coroutines_MGR.instance.StopCoroutine(_restoreFovCrtn);
+			    Coroutines_MGR.instance?.StopCoroutine(_restoreFovCrtn);
 		    }
 		    _restoreFovCrtn = null;
 	    }
