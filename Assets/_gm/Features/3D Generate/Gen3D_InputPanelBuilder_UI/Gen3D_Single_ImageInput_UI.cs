@@ -167,7 +167,7 @@ namespace spz {
 	        // unsubscribe as soon as inactive, to avoid receiving a personal texture2D copy when a screenshot is done:
 	        if (Screenshot_MGR.instance != null) {
 	            Screenshot_MGR.instance._Act_OnTakeScreenshotTexture -= OnTakeScreenshotTexture;
-	            Screenshot_MGR.instance.PrefferAvoidSnippets(originalRequestor:this);
+	            Screenshot_MGR.instance?.PrefferAvoidSnippets(originalRequestor:this);
 	        }
 	    }
 
