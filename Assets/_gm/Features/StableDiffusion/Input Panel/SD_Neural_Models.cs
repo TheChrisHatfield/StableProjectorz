@@ -465,6 +465,7 @@ namespace spz {
 	        _modelsDropdown.RefreshShownValue();
 	        resolvedName = GetSelectedModel_name();
 	        EnsureKleinSdVaeSelected(resolvedName);
+	        EnsureKrea2SdVaeSelected(resolvedName);
 	        try {
 	            SD_ControlNetsList_UI.instance?.TryHealFamilyMismatchedModels();
 	        } catch { /* CN list may be unavailable during early boot */ }
@@ -490,6 +491,28 @@ namespace spz {
 	            // Prefer exact module filename, then stem.
 	            selected = vae.TrySelectVAEByName(SD_OptionsPacket.KleinVaeModule, out _, out _)
 	                || vae.TrySelectVAEByName("flux2_klein_4b_vae", out _, out _);
+	        }
+	        if (selected)
+	            SD_Options_Fetcher.instance?.SubmitOptions_Asap();
+	        return selected;
+	    }
+
+	    /// <summary>
+	    /// Krea-2 encodes through the Qwen image VAE. Leaving the dropdown on ae / None
+	    /// desyncs the saved SPZ from the VAE the options packet forces on send.
+	    /// </summary>
+	    public static bool EnsureKrea2SdVaeSelected(string checkpointName = null){
+	        if (string.IsNullOrEmpty(checkpointName))
+	            checkpointName = instance != null ? instance.GetSelectedModel_name() : null;
+	        if (!SD_OptionsPacket.CheckpointNeedsKrea2Modules(checkpointName)) return false;
+	        var vae = SD_VAE.instance;
+	        if (vae == null) return false;
+	        string cur = vae.selectedVAE_name ?? "";
+	        bool selected = cur.IndexOf("qwen_image_vae", StringComparison.OrdinalIgnoreCase) >= 0;
+	        if (!selected){
+	            selected = vae.TrySelectVAEByName(SD_OptionsPacket.Krea2VaeModule, out _, out _)
+	                || vae.TrySelectVAEByName("qwen_image_vae", out _, out _)
+	                || vae.TrySelectVAEByName("qwen_image", out _, out _);
 	        }
 	        if (selected)
 	            SD_Options_Fetcher.instance?.SubmitOptions_Asap();
@@ -539,6 +562,7 @@ namespace spz {
 	        if(selectedModel == ""){ return; }
 	        SdAdaptiveModelStack.NotifyUserAdjustedStack();
 	        EnsureKleinSdVaeSelected(selectedModel);
+	        EnsureKrea2SdVaeSelected(selectedModel);
 	        SD_Options_Fetcher.instance?.SubmitOptions_Asap();
 
 	        // Klein ↔ SD1.5/XL: swap leftover ControlNet weights that would be skipped at generate time.

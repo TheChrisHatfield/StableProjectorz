@@ -386,6 +386,22 @@ namespace spz {
 	        return chosen;
 	    }
 
+	    /// <summary>True when <paramref name="needle"/> is its own token in <paramref name="haystack"/>.</summary>
+	    public static bool VaeLabelContainsToken(string haystack, string needle){
+	        if (string.IsNullOrEmpty(haystack) || string.IsNullOrEmpty(needle)) return false;
+	        int from = 0;
+	        while (from < haystack.Length){
+	            int at = haystack.IndexOf(needle, from, StringComparison.OrdinalIgnoreCase);
+	            if (at < 0) return false;
+	            bool startOk = at == 0 || !char.IsLetterOrDigit(haystack[at - 1]);
+	            int end = at + needle.Length;
+	            bool endOk = end >= haystack.Length || !char.IsLetterOrDigit(haystack[end]);
+	            if (startOk && endOk) return true;
+	            from = at + 1;
+	        }
+	        return false;
+	    }
+
 	    /// <summary>Agent / MCP: select VAE by dropdown label (partial match ok).</summary>
 	    public bool TrySelectVAEByName(string name, out string resolvedName, out string error){
 	        resolvedName = "";
@@ -399,8 +415,9 @@ namespace spz {
 	        int ix = _vaeDropdown.options.FindIndex(opt =>
 	            string.Equals(opt.text, want, StringComparison.OrdinalIgnoreCase));
 	        if (ix < 0){
+	            // "ae" is inside "vae". Match only on a name boundary so ae.safetensors still hits.
 	            ix = _vaeDropdown.options.FindIndex(opt =>
-	                opt.text != null && opt.text.IndexOf(want, StringComparison.OrdinalIgnoreCase) >= 0);
+	                opt.text != null && VaeLabelContainsToken(opt.text, want));
 	        }
 	        if (ix < 0){
 	            error = "VAE not in dropdown: " + want;
