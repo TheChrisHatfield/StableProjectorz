@@ -136,15 +136,38 @@ namespace spz {
 	    }
 
 	    /// <summary>
-	    /// Neo Flux/Klein requires init+mask same pixel size (uniform scale). Build encode refs without
-	    /// mutating projection byproducts. Prefer screen-mask size (viewport frustum). Init is fitted with
-	    /// Crop-and-Resize (not stretch) so CustomFile aspect is preserved. Caller must Destroy
-	    /// <paramref name="disposeA"/> / <paramref name="disposeB"/> when non-null.
+	    /// Screen-mask size is the usual target so projection bake matches the viewport.
+	    /// <paramref name="fitMaskToInit"/> keeps the init (Krea-2 depth plate is already gen resolution).
+	    /// </summary>
+	    public static void ChooseImg2ImgEncodeSize(
+	        int initW, int initH, int maskW, int maskH, bool fitMaskToInit,
+	        out int width, out int height){
+	        bool initOk = initW > 0 && initH > 0;
+	        bool maskOk = maskW > 0 && maskH > 0;
+	        if (fitMaskToInit && initOk){
+	            width = initW;
+	            height = initH;
+	            return;
+	        }
+	        if (maskOk){
+	            width = maskW;
+	            height = maskH;
+	            return;
+	        }
+	        width = initOk ? initW : 0;
+	        height = initOk ? initH : 0;
+	    }
+
+	    /// <summary>
+	    /// Neo requires init and mask at the same pixel size. Does not mutate the source textures.
+	    /// Init is crop-and-resized when it is the one that changes size. Caller destroys
+	    /// <paramref name="disposeA"/> and <paramref name="disposeB"/> when they are non-null.
 	    /// </summary>
 	    public static void PrepareImg2ImgEncodePair(
 	        Texture2D srcInit, Texture2D srcMask,
 	        out Texture2D encodeInit, out Texture2D encodeMask,
-	        out Texture2D disposeA, out Texture2D disposeB){
+	        out Texture2D disposeA, out Texture2D disposeB,
+	        bool fitMaskToInit = false){
 	        encodeInit = srcInit;
 	        encodeMask = srcMask;
 	        disposeA = null;
@@ -152,12 +175,9 @@ namespace spz {
 	        if (srcInit == null || srcMask == null) return;
 	        if (srcInit.width == srcMask.width && srcInit.height == srcMask.height) return;
 
-	        int tw = srcMask.width;
-	        int th = srcMask.height;
-	        if (tw <= 0 || th <= 0){
-	            tw = srcInit.width;
-	            th = srcInit.height;
-	        }
+	        ChooseImg2ImgEncodeSize(
+	            srcInit.width, srcInit.height, srcMask.width, srcMask.height, fitMaskToInit,
+	            out int tw, out int th);
 	        if (srcInit.width != tw || srcInit.height != th){
 	            disposeA = FitTexture2D_CropAndResize_KeepSrc(srcInit, tw, th);
 	            encodeInit = disposeA;

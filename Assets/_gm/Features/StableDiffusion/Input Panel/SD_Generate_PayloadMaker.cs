@@ -30,8 +30,6 @@ namespace spz {
 	        if (!isMakingBackgrounds && StableDiffusion_Hub.IsActiveCheckpointKlein()){
 	            KleinStructureTrace.BeginRequest();
 	            SD_KleinStructureChannel.AppendRefControlToPrompt(ref positivePrompt);
-	        } else if (!isMakingBackgrounds && StableDiffusion_Hub.IsKrea2DepthGenArt()){
-	            SD_Krea2DepthChannel.AppendDepthLoRAToPrompt(ref positivePrompt);
 	        }
 
 	        payload_ = new SD_txt2img_payload{
@@ -303,11 +301,16 @@ namespace spz {
 	        Texture2D encodeMask;
 	        Texture2D encodeDisposeA;
 	        Texture2D encodeDisposeB;
+	        // Krea-2 init is the gen-resolution depth plate. Fitting it down to the screen mask
+	        // throws away that resolution. Fit the (full white) mask up to the plate instead.
+	        bool kreaDepthPlate = !isMakingBackgrounds && StableDiffusion_Hub.IsKrea2DepthGenArt();
 	        TextureTools_SPZ.PrepareImg2ImgEncodePair(
 	            viewTex, screenMask_skipAntiEdge,
-	            out encodeInit, out encodeMask, out encodeDisposeA, out encodeDisposeB);
-	        // Neo output size must match encode init/mask (ContentCam frustum). Using panel WxH when
-	        // capture aspect differs stretches the result and warps projection bake.
+	            out encodeInit, out encodeMask, out encodeDisposeA, out encodeDisposeB,
+	            fitMaskToInit: kreaDepthPlate);
+	        // Neo output size must match encode init/mask. ContentCam follows the screen mask.
+	        // The Krea depth plate keeps its own size. Using panel WxH when capture aspect
+	        // differs stretches the result and warps projection bake.
 	        int payloadW = outW;
 	        int payloadH = outH;
 	        if (encodeInit != null && encodeInit.width > 0 && encodeInit.height > 0){

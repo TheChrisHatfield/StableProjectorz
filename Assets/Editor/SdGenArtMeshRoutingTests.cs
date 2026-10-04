@@ -59,6 +59,16 @@ public sealed class SdGenArtMeshRoutingTests {
 	}
 
 	[Test]
+	public void Krea2DepthPlate_EncodeKeepsGenResolution(){
+		TextureTools_SPZ.ChooseImg2ImgEncodeSize(1024, 1024, 512, 512, fitMaskToInit: true, out int w, out int h);
+		Assert.That(w, Is.EqualTo(1024));
+		Assert.That(h, Is.EqualTo(1024));
+		TextureTools_SPZ.ChooseImg2ImgEncodeSize(1024, 1024, 512, 512, fitMaskToInit: false, out int maskW, out int maskH);
+		Assert.That(maskW, Is.EqualTo(512));
+		Assert.That(maskH, Is.EqualTo(512));
+	}
+
+	[Test]
 	public void Krea2_UsesFullFrameGenResolutionDepth(){
 		Assert.That(UserCameras_MGR.CheckpointWantsIndependentSdDepth("krea2_turbo_fp8_scaled"), Is.True);
 		Assert.That(UserCameras_MGR.CheckpointWantsIndependentSdDepth("juggernautXL_ragnarokBy"), Is.False);
