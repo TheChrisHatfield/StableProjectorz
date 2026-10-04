@@ -273,7 +273,7 @@ namespace spz {
 	        _aoCamera_focuser.Ensure_BoundsVisible(ref meshesBounds, _pivot);
 	        _screenSpaceAO_bake_matCopy.SetVector("_CameraWorldPos", _ao_Camera.transform.position);
 
-	        Objects_Renderer_MGR.instance.EquipMaterial_on_ALL( _screenSpaceAO_bake_matCopy );
+	        Objects_Renderer_MGR.instance?.EquipMaterial_on_ALL( _screenSpaceAO_bake_matCopy );
 
 	        //render objects with a cheap shader, to get screen-space depth, into a square 2D texture.
 	        //putting depth into 2d texture is cheaper than making texture-array support the depth bits.
