@@ -146,7 +146,8 @@ namespace spz {
 	        bool flux1 = SD_OptionsPacket.TryClampFlux1ForgeSampling(ckpt, ref steps, ref cfg);
 	        bool flux2 = !flux1 && SD_OptionsPacket.TryClampFlux2ForgeSampling(ckpt, ref steps, ref cfg);
 	        bool anima = !flux1 && !flux2 && SD_OptionsPacket.TryClampAnimaForgeSampling(ckpt, ref steps, ref cfg);
-	        if (!flux1 && !flux2 && !anima) return;
+	        bool krea = !flux1 && !flux2 && !anima && SD_OptionsPacket.TryClampKrea2ForgeSampling(ckpt, ref steps, ref cfg);
+	        if (!flux1 && !flux2 && !anima && !krea) return;
 	        payload.steps = steps;
 	        payload.cfg_scale = cfg;
 	        Viewport_StatusText.instance?.ShowStatusText(
@@ -154,7 +155,9 @@ namespace spz {
 	                ? $"FLUX.1 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
 	                : flux2
 	                    ? $"FLUX.2 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
-	                    : $"Anima sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored).",
+	                    : krea
+	                        ? $"Krea-2 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
+	                        : $"Anima sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored).",
 	            false, 5f, false);
 	    }
 
@@ -166,7 +169,8 @@ namespace spz {
 	        bool flux1 = SD_OptionsPacket.TryClampFlux1ForgeSampling(ckpt, ref steps, ref cfg);
 	        bool flux2 = !flux1 && SD_OptionsPacket.TryClampFlux2ForgeSampling(ckpt, ref steps, ref cfg);
 	        bool anima = !flux1 && !flux2 && SD_OptionsPacket.TryClampAnimaForgeSampling(ckpt, ref steps, ref cfg);
-	        if (!flux1 && !flux2 && !anima) return;
+	        bool krea = !flux1 && !flux2 && !anima && SD_OptionsPacket.TryClampKrea2ForgeSampling(ckpt, ref steps, ref cfg);
+	        if (!flux1 && !flux2 && !anima && !krea) return;
 	        payload.steps = steps;
 	        payload.cfg_scale = cfg;
 	        Viewport_StatusText.instance?.ShowStatusText(
@@ -174,7 +178,9 @@ namespace spz {
 	                ? $"FLUX.1 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
 	                : flux2
 	                    ? $"FLUX.2 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
-	                    : $"Anima sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored).",
+	                    : krea
+	                        ? $"Krea-2 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
+	                        : $"Anima sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored).",
 	            false, 5f, false);
 	    }
 
@@ -376,6 +382,7 @@ namespace spz {
 	            || SD_OptionsPacket.CheckpointLooksAnima(fluxCkptForSoft);
 	        SoftInpaintingArgs softInpaint_args =  WorkflowRibbon_UI.instance != null && WorkflowRibbon_UI.instance.is_allow_SoftInpaint()
 	            && !StableDiffusion_Hub.IsActiveCheckpointKlein()
+	            && !StableDiffusion_Hub.IsActiveCheckpointKrea2()
 	            && !skipSoftInpaintFlux1
 	            && !Connection_MGR.is_cloud_inference
 	            && !isMakingBackgrounds
@@ -397,6 +404,12 @@ namespace spz {
 	                   && Viewport_StatusText.instance != null){
 	            Viewport_StatusText.instance?.ShowStatusText(
 	                "Soft Inpaint skipped on Flux.2 Klein (Neo compatibility).", false, 3f, false);
+	        } else if (StableDiffusion_Hub.IsActiveCheckpointKrea2()
+	                   && SD_WorkflowOptionsRibbon_UI.instance != null
+	                   && SD_WorkflowOptionsRibbon_UI.instance.isSoftInpaint
+	                   && Viewport_StatusText.instance != null){
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                "Soft Inpaint skipped on Krea-2 (depth init is not a color plate).", false, 3f, false);
 	        } else if (skipSoftInpaintFlux1
 	                   && SD_WorkflowOptionsRibbon_UI.instance != null
 	                   && SD_WorkflowOptionsRibbon_UI.instance.isSoftInpaint

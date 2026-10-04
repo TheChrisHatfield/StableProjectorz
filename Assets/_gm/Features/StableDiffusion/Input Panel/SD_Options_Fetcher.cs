@@ -246,6 +246,16 @@ namespace spz {
 	        return true;
 	    }
 
+	    /// <summary>
+	    /// Krea-2 turbo is distilled at CFG 1. A leftover SDXL CFG of 7+ reconstructs the depth plate.
+	    /// </summary>
+	    public static bool TryClampKrea2ForgeSampling(string checkpointName, ref int steps, ref float cfgScale){
+	        if (!CheckpointLooksKrea2(checkpointName)) return false;
+	        if (cfgScale < 5f) return false;
+	        cfgScale = 1f;
+	        return true;
+	    }
+
 	    /// <summary>Anima LLLite + leftover CFG 7.5 overfits the control plate. Cap like FLUX.1-dev.</summary>
 	    public static bool TryClampAnimaForgeSampling(string checkpointName, ref int steps, ref float cfgScale){
 	        if (!CheckpointLooksAnima(checkpointName)) return false;
