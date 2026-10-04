@@ -291,7 +291,7 @@ namespace spz {
 	        blurArg.blurByChannel = BlurByChannel.G;//because our texture has only R and G channel (for compactness).
 	        blurArg.is_for_uv_chunks = true;
 	        blurArg.farSteps_amplification01 = 0.8f;
-	        BlurTextures_MGR.instance.Blur_texture(blurArg);
+	        BlurTextures_MGR.instance?.Blur_texture(blurArg);
 	    }
 
 	    IEnumerator BakeAO_FinalDilate_crtn(){
