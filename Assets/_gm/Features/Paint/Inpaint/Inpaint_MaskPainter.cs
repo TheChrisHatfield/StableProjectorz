@@ -1117,9 +1117,10 @@ namespace spz {
 			    return;
 		    }
 
-		    if (!TryViewportToAccumTexel(vp, sampleSrc, out int slice, out int px, out int py)) {
-			    // Hovering the viewport but missing the mesh used to return with no reason,
-			    // so Live ON read as Idle (B2.2b).
+		    if (!TryViewportToAccumTexel(vp, sampleSrc, out int slice, out int px, out int py)
+		        || !IsTexelReadInRange(sampleSrc.width, sampleSrc.height, px, py)) {
+			    // Hovering the viewport but missing the mesh, or a 0-size buffer, used to return
+			    // with no reason — or set the in-flight flag and then throw, which stuck Live off.
 			    ValuePaintLivePredictor.NoteSamplerSkip("no surface under cursor");
 			    return;
 		    }
@@ -1129,8 +1130,13 @@ namespace spz {
 		    _valueAssistLiveLastTime = Time.unscaledTime;
 		    _valueAssistLivePendingFormat = sampleSrc.texArray.graphicsFormat;
 
-		    AsyncGPUReadback.Request(sampleSrc.texArray, 0, px, 1, py, 1, slice, 1, _valueAssistLivePendingFormat,
-			    OnValueAssistLiveReadbackComplete);
+		    try {
+			    AsyncGPUReadback.Request(sampleSrc.texArray, 0, px, 1, py, 1, slice, 1, _valueAssistLivePendingFormat,
+				    OnValueAssistLiveReadbackComplete);
+		    } catch (Exception) {
+			    _valueAssistLiveReadInFlight = false;
+			    ValuePaintLivePredictor.NoteSamplerSkip("gpu read error");
+		    }
 	    }
 
 	    void OnValueAssistLiveReadbackComplete(AsyncGPUReadbackRequest req)
@@ -1215,19 +1221,33 @@ namespace spz {
 
 		    if (!TryViewportToAccumTexel(vp, acc, out int slice, out int px, out int py))
 			    return;
+		    if (!IsTexelReadInRange(acc.width, acc.height, px, py))
+			    return;
 
 		    _smudgeCursorReadInFlight = true;
 		    _smudgeCursorLastReadVp01 = vp;
 		    _smudgeCursorLastReadTime = Time.unscaledTime;
 		    _smudgeCursorPendingReadbackFormat = acc.texArray.graphicsFormat;
 
-		    AsyncGPUReadback.Request(acc.texArray, 0, px, 1, py, 1, slice, 1, _smudgeCursorPendingReadbackFormat,
-			    OnSmudgeCursorReadbackComplete);
+		    try {
+			    AsyncGPUReadback.Request(acc.texArray, 0, px, 1, py, 1, slice, 1, _smudgeCursorPendingReadbackFormat,
+				    OnSmudgeCursorReadbackComplete);
+		    } catch (Exception) {
+			    _smudgeCursorReadInFlight = false;
+		    }
 	    }
 
 	    static bool TryViewportToAccumTexel(Vector2 viewport01, RenderUdims accum, out int slice, out int px, out int py)
 	    {
 		    return ViewportUvInspectPaintCoords.TryViewport01ToAccumTexel(viewport01, accum, out slice, out px, out py);
+	    }
+
+	    /// <summary>
+	    /// A 0-size buffer makes <c>Mathf.Clamp(..., 0, width-1)</c> return -1. Requesting that
+	    /// texel throws, and the in-flight flag was already set, so Live/smudge never sampled again.
+	    /// </summary>
+	    public static bool IsTexelReadInRange(int width, int height, int px, int py) {
+		    return width >= 1 && height >= 1 && px >= 0 && py >= 0 && px < width && py < height;
 	    }
 
 	    void OnSmudgeCursorReadbackComplete(AsyncGPUReadbackRequest req)

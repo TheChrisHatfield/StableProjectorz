@@ -337,6 +337,25 @@ public sealed class ValueAssistLiveStepContractTests {
 	}
 
 	[Test]
+	public void TexelRead_RejectsZeroSizeAndNegativeOrigin() {
+		Assert.That(Inpaint_MaskPainter.IsTexelReadInRange(0, 64, 0, 0), Is.False);
+		Assert.That(Inpaint_MaskPainter.IsTexelReadInRange(64, 0, 0, 0), Is.False);
+		Assert.That(Inpaint_MaskPainter.IsTexelReadInRange(64, 64, -1, 0), Is.False);
+		Assert.That(Inpaint_MaskPainter.IsTexelReadInRange(64, 64, 64, 0), Is.False);
+		Assert.That(Inpaint_MaskPainter.IsTexelReadInRange(64, 64, 0, 63), Is.True);
+	}
+
+	[Test]
+	public void GpuReadRequest_ClearsInFlightIfRequestThrows_Source() {
+		string painter = System.IO.File.ReadAllText(System.IO.Path.Combine(
+			Application.dataPath, "_gm", "Features", "Paint", "Inpaint",
+			"Inpaint_MaskPainter.cs"));
+		Assert.That(painter, Does.Contain("IsTexelReadInRange(sampleSrc.width, sampleSrc.height, px, py)"));
+		Assert.That(painter, Does.Contain("_valueAssistLiveReadInFlight = false;"));
+		Assert.That(painter, Does.Contain("_smudgeCursorReadInFlight = false;"));
+	}
+
+	[Test]
 	public void SamplerSkip_WiringFromMaskPainter_Source() {
 		string painter = System.IO.File.ReadAllText(System.IO.Path.Combine(
 			Application.dataPath, "_gm", "Features", "Paint", "Inpaint",
