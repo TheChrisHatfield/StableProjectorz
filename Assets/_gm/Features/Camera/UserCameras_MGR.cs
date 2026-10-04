@@ -1014,7 +1014,7 @@ namespace spz {
 
 	            bool overridden = false;
 	            if(clear && SkyboxBackground_MGR.instance != null){
-		            SkyboxBackground_MGR.instance.MomentaryOverride_Texture(bgNormals_tex);
+		            SkyboxBackground_MGR.instance?.MomentaryOverride_Texture(bgNormals_tex);
 		            overridden = true;
 	            }
 	            try {
