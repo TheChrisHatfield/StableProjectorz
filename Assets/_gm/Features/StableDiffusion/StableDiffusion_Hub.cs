@@ -27,7 +27,7 @@ namespace spz {
 	    }
 
 	    void OnExportViewTextures_Button(){//save whatever the camera is observing (view,depth,normals,etc)
-	        Save_MGR.instance.SaveViewTextures();
+	        Save_MGR.instance?.SaveViewTextures();
 	    }
 
 
