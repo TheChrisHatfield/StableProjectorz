@@ -74,7 +74,7 @@ namespace spz {
 	        Move();
 	        Rotate();
 	        if (CameraOrbit_ClickPivot.instance != null)
-	            CameraOrbit_ClickPivot.instance.ForceInFrontOfCamera(_cam);
+	            CameraOrbit_ClickPivot.instance?.ForceInFrontOfCamera(_cam);
 	    }
 
 
