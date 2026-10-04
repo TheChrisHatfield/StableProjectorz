@@ -316,7 +316,7 @@ namespace spz {
 	        }
 #endif
 	        if (Addon_MGR.instance != null)
-	            Addon_MGR.instance.ApplyExternalProcessWindowsSettingInSession(wantShow);
+	            Addon_MGR.instance?.ApplyExternalProcessWindowsSettingInSession(wantShow);
 	    }
 
 	    /// <summary>One CUDA device as reported by nvidia-smi (index is PCI order; uuid is stable across enumeration).</summary>
