@@ -1297,7 +1297,7 @@ namespace spz {
 			if (Addon_MGR.instance == null || !Addon_MGR.instance.IsAddonEnabled(Addon_MGR.RibbonOnlyFullscreenAddonId))
 				return;
 			if (!isActiveAndEnabled || !gameObject.activeInHierarchy) {
-				Addon_MGR.instance.RefitRibbonOnlyFullscreenDockAfterHostUi();
+				Addon_MGR.instance?.RefitRibbonOnlyFullscreenDockAfterHostUi();
 				return;
 			}
 			if (_refitFullscreenDockAfterCloseCo != null)
