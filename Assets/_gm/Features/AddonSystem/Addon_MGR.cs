@@ -495,7 +495,7 @@ namespace spz {
 			}
 			try {
 				if (Addon_SocketServer.instance != null)
-					Addon_SocketServer.instance.ShutdownNetworkingForQuit();
+					Addon_SocketServer.instance?.ShutdownNetworkingForQuit();
 			} catch (Exception e) {
 				UnityEngine.Debug.LogWarning("[Addon_MGR] ShutdownAddonApiBeforeQuit (socket): " + e.Message);
 			}
