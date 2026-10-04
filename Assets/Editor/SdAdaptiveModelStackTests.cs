@@ -1,0 +1,60 @@
+using NUnit.Framework;
+using spz;
+
+public sealed class SdAdaptiveModelStackTests {
+
+	[TearDown]
+	public void TearDown(){
+		SdAdaptiveModelStack.ResetForTests();
+		ControlNetArchitectureRouter.ClearTestKeys();
+		ForgeNeoCheckpointRouter.ClearTestKeys();
+	}
+
+	[Test]
+	public void ChooseBest_PrefersFlux1WhenUnionProIsInstalled(){
+		string[] ckpts = {
+			"juggernautXL_ragnarokBy",
+			"flux1-dev-fp8",
+		};
+		string[] cn = { "diffusers_xl_depth_full", "FLUX.1-dev-ControlNet-Union-Pro" };
+		string best = SdAdaptiveModelStack.ChooseBestCheckpoint(ckpts, cn, "juggernautXL_ragnarokBy");
+		Assert.That(best, Is.EqualTo("flux1-dev-fp8"));
+	}
+
+	[Test]
+	public void ChooseBest_KeepsXlWhenFluxControlNetIsMissing(){
+		string[] ckpts = { "juggernautXL_ragnarokBy", "flux1-dev-fp8" };
+		string[] cn = { "diffusers_xl_depth_full" };
+		string best = SdAdaptiveModelStack.ChooseBestCheckpoint(ckpts, cn, "juggernautXL_ragnarokBy");
+		Assert.That(best, Is.EqualTo("juggernautXL_ragnarokBy"));
+	}
+
+	[Test]
+	public void Recommend_SchnellStaysCfg1AndFewSteps(){
+		var r = SdAdaptiveModelStack.Recommend("flux1-schnell-fp8");
+		Assert.That(r.Steps, Is.EqualTo(4));
+		Assert.That(r.Cfg, Is.EqualTo(1f));
+	}
+
+	[Test]
+	public void Save_SilosOnlyWhenTheOpenFileLeftTheAppliedRecipe(){
+		var baseline = new SdStackSnapshot("flux1-dev-fp8", "Euler", "Simple", 20, 3.5f, "ae.safetensors");
+		var same = baseline;
+		var otherVae = new SdStackSnapshot("flux1-dev-fp8", "Euler", "Simple", 20, 3.5f, "qwen_image_vae.safetensors");
+		Assert.That(SdAdaptiveModelStack.ShouldSiloOnSave(false, true, baseline, same), Is.False);
+		Assert.That(SdAdaptiveModelStack.ShouldSiloOnSave(false, true, baseline, otherVae), Is.True);
+		Assert.That(SdAdaptiveModelStack.ShouldSiloOnSave(true, true, baseline, same), Is.True);
+		Assert.That(SdAdaptiveModelStack.ShouldSiloOnSave(false, false, baseline, otherVae), Is.False);
+		var emptyVae = new SdStackSnapshot("flux1-dev-fp8", "Euler", "Simple", 20, 3.5f, "");
+		var pickedVae = new SdStackSnapshot("flux1-dev-fp8", "Euler", "Simple", 20, 3.5f, "ae.safetensors");
+		Assert.That(SdAdaptiveModelStack.SnapshotsMatch(emptyVae, pickedVae), Is.False);
+	}
+
+	[Test]
+	public void Recommend_Krea2UsesEightSteps(){
+		var r = SdAdaptiveModelStack.Recommend("krea2_turbo_fp8_scaled");
+		Assert.That(r.Steps, Is.EqualTo(8));
+		Assert.That(r.Cfg, Is.EqualTo(1f));
+		Assert.That(r.VaeContains, Does.Contain("qwen_image"));
+	}
+}

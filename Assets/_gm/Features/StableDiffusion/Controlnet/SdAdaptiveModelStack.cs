@@ -1,0 +1,283 @@
+using System;
+using System.Collections.Generic;
+
+namespace spz {
+
+	/// <summary>Sampler, scheduler, steps, and CFG that match a checkpoint family.</summary>
+	public readonly struct SdStackRecipe {
+	    public readonly string Sampler;
+	    public readonly string Scheduler;
+	    public readonly int Steps;
+	    public readonly float Cfg;
+	    public readonly string VaeContains;
+
+	    public SdStackRecipe(string sampler, string scheduler, int steps, float cfg, string vaeContains){
+	        Sampler = sampler ?? "";
+	        Scheduler = scheduler ?? "";
+	        Steps = steps;
+	        Cfg = cfg;
+	        VaeContains = vaeContains ?? "";
+	    }
+	}
+
+	/// <summary>What the adaptive pass last wrote, so a later save can see that the user changed it.</summary>
+	public readonly struct SdStackSnapshot {
+	    public readonly string Checkpoint;
+	    public readonly string Sampler;
+	    public readonly string Scheduler;
+	    public readonly int Steps;
+	    public readonly float Cfg;
+	    public readonly string Vae;
+
+	    public SdStackSnapshot(string checkpoint, string sampler, string scheduler, int steps, float cfg, string vae){
+	        Checkpoint = checkpoint ?? "";
+	        Sampler = sampler ?? "";
+	        Scheduler = scheduler ?? "";
+	        Steps = steps;
+	        Cfg = cfg;
+	        Vae = vae ?? "";
+	    }
+	}
+
+	/// <summary>
+	/// On a fresh session, or when the open SPZ is not siloed, pick the on-disk checkpoint whose
+	/// depth stack is present and apply that family's sampler / scheduler / steps / CFG / VAE.
+	/// Saving a file the user edited sets <c>adaptiveStackSiloed</c> on that file only. The recipe
+	/// itself stays the default for every other file.
+	/// </summary>
+	public static class SdAdaptiveModelStack {
+	    /// <summary>The open file asked not to have defaults reapplied.</summary>
+	    public static bool ActiveFileSiloed { get; private set; }
+	    public static bool AppliedThisSession { get; private set; }
+
+	    static bool _haveBaseline;
+	    static SdStackSnapshot _baseline;
+	    static bool _applying;
+	    /// <summary>User changed the stack before the first apply. Do not overwrite that edit.</summary>
+	    static bool _userAdjustedBeforeApply;
+
+	    /// <summary>Call when an SPZ is opened. Siloed files skip the adaptive pass; others may receive it.</summary>
+	    public static void NoteFileOpened(bool adaptiveStackSiloed){
+	        ActiveFileSiloed = adaptiveStackSiloed;
+	        AppliedThisSession = adaptiveStackSiloed;
+	        _userAdjustedBeforeApply = false;
+	        if (!adaptiveStackSiloed)
+	            _haveBaseline = false;
+	    }
+
+	    /// <summary>Dropdown edit that did not come from the adaptive pass.</summary>
+	    public static void NotifyUserAdjustedStack(){
+	        if (_applying || AppliedThisSession || ActiveFileSiloed) return;
+	        _userAdjustedBeforeApply = true;
+	    }
+
+	    public static void ResetForTests(){
+	        ActiveFileSiloed = false;
+	        AppliedThisSession = false;
+	        _haveBaseline = false;
+	        _baseline = default;
+	        _applying = false;
+	        _userAdjustedBeforeApply = false;
+	    }
+
+	    public static bool SnapshotsMatch(SdStackSnapshot a, SdStackSnapshot b){
+	        return string.Equals(a.Checkpoint, b.Checkpoint, StringComparison.OrdinalIgnoreCase)
+	            && string.Equals(a.Sampler, b.Sampler, StringComparison.OrdinalIgnoreCase)
+	            && string.Equals(a.Scheduler, b.Scheduler, StringComparison.OrdinalIgnoreCase)
+	            && a.Steps == b.Steps
+	            && Math.Abs(a.Cfg - b.Cfg) < 0.05f
+	            && VaeMatches(a.Vae, b.Vae);
+	    }
+
+	    static bool VaeMatches(string baseline, string current){
+	        baseline = baseline ?? "";
+	        current = current ?? "";
+	        if (string.Equals(baseline, current, StringComparison.OrdinalIgnoreCase)) return true;
+	        if (string.IsNullOrEmpty(baseline) || string.IsNullOrEmpty(current)) return false;
+	        return current.IndexOf(baseline, StringComparison.OrdinalIgnoreCase) >= 0
+	            || baseline.IndexOf(current, StringComparison.OrdinalIgnoreCase) >= 0;
+	    }
+
+	    /// <summary>
+	    /// True when this save should mark the file siloed. An already-siloed file stays siloed.
+	    /// A file still sitting on the last applied recipe stays on the shared default.
+	    /// </summary>
+	    public static bool ShouldSiloOnSave(bool alreadySiloed, bool haveBaseline, SdStackSnapshot baseline, SdStackSnapshot current){
+	        if (alreadySiloed) return true;
+	        if (!haveBaseline) return false;
+	        return !SnapshotsMatch(baseline, current);
+	    }
+
+	    public static SdStackRecipe Recommend(string checkpointName){
+	        if (SD_OptionsPacket.CheckpointLooksFlux1Schnell(checkpointName))
+	            return new SdStackRecipe("Euler", "Simple", 4, 1f, "");
+	        if (SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName))
+	            return new SdStackRecipe("Euler", "Simple", 4, 1f, "flux2_klein");
+	        if (SD_OptionsPacket.CheckpointLooksKrea2(checkpointName))
+	            return new SdStackRecipe("Euler", "Simple", 8, 1f, "qwen_image");
+	        if (SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName))
+	            return new SdStackRecipe("Euler", "Simple", 20, 3.5f, "");
+	        if (SD_OptionsPacket.CheckpointLooksFlux1(checkpointName)
+	            || SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName))
+	            return new SdStackRecipe("Euler", "Simple", 20, 3.5f, "");
+	        if (SD_OptionsPacket.CheckpointLooksAnima(checkpointName))
+	            return new SdStackRecipe("Euler", "Simple", 20, 4f, "");
+	        if (ControlNetUnit_Dropdowns.CheckpointLooksXl(checkpointName))
+	            return new SdStackRecipe("DPM++ 2M", "Karras", 30, 7f, "");
+	        return new SdStackRecipe("Euler", "Simple", 20, 7f, "");
+	    }
+
+	    /// <summary>
+	    /// Higher is a better default. A checkpoint only scores for gen-resolution depth when a matching
+	    /// ControlNet (or Klein/Krea path) is in the catalog — missing weights are not chosen.
+	    /// </summary>
+	    public static int ScoreCheckpoint(string checkpointName, string[] controlNetNames){
+	        if (string.IsNullOrEmpty(checkpointName)) return int.MinValue;
+	        var profile = SdGenArtMeshRouting.Resolve(checkpointName);
+	        int depthIx = ControlNetUnit_Dropdowns.FindPreferredDepthModelIndex(controlNetNames, checkpointName);
+	        bool depthReady = depthIx >= 0
+	            || profile.UsesKleinStructureChannel
+	            || profile.UsesKrea2DepthLoRA;
+
+	        int score = profile.MeshDepthPath switch {
+	            GenArtMeshDepthPath.Flux1UnionDepth => 100,
+	            GenArtMeshDepthPath.Flux2FunUnionDepth => 90,
+	            GenArtMeshDepthPath.Krea2DepthLoRA => 85,
+	            GenArtMeshDepthPath.AnimaLlLiteDepth => 80,
+	            GenArtMeshDepthPath.KleinStructureChannel => 70,
+	            GenArtMeshDepthPath.SdxlClassicDepth => 40,
+	            GenArtMeshDepthPath.Sd15ClassicDepth => 20,
+	            GenArtMeshDepthPath.DiTWithoutForgeMeshCn => 10,
+	            _ => 0,
+	        };
+	        if (!depthReady && profile.RequiresMeshControlNetCatalog)
+	            score -= 60;
+	        if (profile.IndependentSubjectScale && profile.UsesGenResolutionMeshDepth)
+	            score += 5;
+	        return score;
+	    }
+
+	    public static string ChooseBestCheckpoint(string[] checkpointNames, string[] controlNetNames, string currentName){
+	        if (checkpointNames == null || checkpointNames.Length == 0) return currentName ?? "";
+	        string best = currentName ?? "";
+	        int bestScore = string.IsNullOrEmpty(currentName)
+	            ? int.MinValue
+	            : ScoreCheckpoint(currentName, controlNetNames);
+	        for (int i = 0; i < checkpointNames.Length; i++){
+	            string name = checkpointNames[i];
+	            if (string.IsNullOrEmpty(name)) continue;
+	            int score = ScoreCheckpoint(name, controlNetNames);
+	            if (score > bestScore){
+	                bestScore = score;
+	                best = name;
+	            }
+	        }
+	        return best;
+	    }
+
+	    /// <summary>
+	    /// One-shot after catalogs exist for the open file. Skipped when that file is siloed,
+	    /// and not repeated until another unsiloed file is opened.
+	    /// </summary>
+	    public static bool TryApplyStartupDefaults(){
+	        if (ActiveFileSiloed || AppliedThisSession || _userAdjustedBeforeApply) return false;
+	        var models = SD_Neural_Models.instance;
+	        if (models == null || !models.HasValidModels) return false;
+	        if (models.HasPendingProjectModel) return false;
+
+	        var cn = SD_ControlNetsList_UI.instance;
+	        string[] cnNames = cn != null ? cn.CatalogModelNames : null;
+	        if (cnNames == null || cnNames.Length == 0) return false;
+
+	        string current = models.selectedModel_name;
+	        var names = models.ListCheckpointNames();
+	        string best = ChooseBestCheckpoint(names.ToArray(), cnNames, current);
+	        if (string.IsNullOrEmpty(best)) return false;
+
+	        _applying = true;
+	        try {
+	        if (!string.Equals(best, current, StringComparison.OrdinalIgnoreCase)){
+	            if (!models.TrySelectModelByName(best, out _, out _))
+	                return false;
+	        }
+
+	        cn.TryHealFamilyMismatchedModels();
+	        var recipe = Recommend(best);
+	        var applied = ApplyRecipe(recipe);
+	        _baseline = new SdStackSnapshot(best, applied.Sampler, applied.Scheduler, recipe.Steps, recipe.Cfg, applied.Vae);
+	        _haveBaseline = true;
+	        AppliedThisSession = true;
+	        return true;
+	        } finally {
+	            _applying = false;
+	        }
+	    }
+
+	    /// <summary>Flag to write into this SPZ. Does not change the shared recipe.</summary>
+	    public static bool SiloFlagForSave(){
+	        bool silo = _userAdjustedBeforeApply
+	            || ShouldSiloOnSave(ActiveFileSiloed, _haveBaseline, _baseline, ReadCurrentSnapshot());
+	        if (silo)
+	            ActiveFileSiloed = true;
+	        return silo;
+	    }
+
+	    static SdStackSnapshot ReadCurrentSnapshot(){
+	        string ckpt = SD_Neural_Models.instance != null ? SD_Neural_Models.instance.selectedModel_name : "";
+	        string sampler = SD_Samplers.instance != null && SD_Samplers.instance.value != null
+	            ? SD_Samplers.instance.value.name : "";
+	        string scheduler = SD_Scheduler.instance != null && SD_Scheduler.instance.value != null
+	            ? SD_Scheduler.instance.value.name : "";
+	        var panel = SD_InputPanel_UI.instance;
+	        int steps = panel != null && panel.sampleSteps_slider != null
+	            ? (int)Math.Round(panel.sampleSteps_slider.value) : 0;
+	        float cfg = panel != null && panel.CFG_scale_slider != null
+	            ? panel.CFG_scale_slider.value : 0f;
+	        string vae = SD_VAE.instance != null ? SD_VAE.instance.selectedVAE_name : "";
+	        return new SdStackSnapshot(ckpt, sampler, scheduler, steps, cfg, vae);
+	    }
+
+	    readonly struct AppliedNames {
+	        public readonly string Sampler;
+	        public readonly string Scheduler;
+	        public readonly string Vae;
+	        public AppliedNames(string sampler, string scheduler, string vae){
+	            Sampler = sampler ?? "";
+	            Scheduler = scheduler ?? "";
+	            Vae = vae ?? "";
+	        }
+	    }
+
+	    static AppliedNames ApplyRecipe(SdStackRecipe recipe){
+	        string sampler = recipe.Sampler;
+	        string scheduler = recipe.Scheduler;
+	        string vae = recipe.VaeContains;
+	        var samplers = SD_Samplers.instance;
+	        if (samplers != null && !string.IsNullOrEmpty(recipe.Sampler)
+	            && samplers.TrySelectSamplerByName(recipe.Sampler, out string resolvedSampler, out _)
+	            && !string.IsNullOrEmpty(resolvedSampler))
+	            sampler = resolvedSampler;
+	        var sched = SD_Scheduler.instance;
+	        if (sched != null && !string.IsNullOrEmpty(recipe.Scheduler)
+	            && sched.TrySelectSchedulerByName(recipe.Scheduler, out string resolvedSched, out _)
+	            && !string.IsNullOrEmpty(resolvedSched))
+	            scheduler = resolvedSched;
+	        var panel = SD_InputPanel_UI.instance;
+	        if (panel != null){
+	            if (panel.sampleSteps_slider != null)
+	                panel.sampleSteps_slider.SetSliderValue(recipe.Steps, true);
+	            if (panel.CFG_scale_slider != null)
+	                panel.CFG_scale_slider.SetSliderValue(recipe.Cfg, true);
+	        }
+	        if (!string.IsNullOrEmpty(recipe.VaeContains)){
+	            var vaeUi = SD_VAE.instance;
+	            if (vaeUi != null && vaeUi.TrySelectVAEByName(recipe.VaeContains, out string resolvedVae, out _)
+	                && !string.IsNullOrEmpty(resolvedVae))
+	                vae = resolvedVae;
+	        } else if (SD_VAE.instance != null) {
+	            vae = SD_VAE.instance.selectedVAE_name ?? "";
+	        }
+	        return new AppliedNames(sampler, scheduler, vae);
+	    }
+	}
+}

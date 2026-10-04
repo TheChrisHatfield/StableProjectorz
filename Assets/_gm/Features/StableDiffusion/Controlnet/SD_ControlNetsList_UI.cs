@@ -70,6 +70,9 @@ namespace spz {
 	    /// <summary>
 	    /// Get ControlNet unit by index (for add-on API)
 	    /// </summary>
+	    /// <summary>Forge ControlNet weight names currently listed (may be null before the catalog fetch).</summary>
+	    public string[] CatalogModelNames => _models != null ? _models.model_list : null;
+
 	    public ControlNetUnit_UI GetUnit(int index) {
 	        if (index < 0 || index >= _controlNet_units.Count) return null;
 	        return _controlNet_units[index];

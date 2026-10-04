@@ -151,6 +151,8 @@ namespace spz {
 	        if (fill_this == null) return;
 	        models?.Save(fill_this);
 	        samplers?.Save(fill_this);
+	        scheduler?.Save(fill_this);
+	        SD_VAE.instance?.Save(fill_this);
 	        sd_upscaler?.Save(fill_this);
 	        if (_sampleSteps_slider != null)
 	            fill_this.sampleSteps = Mathf.RoundToInt(_sampleSteps_slider.value);
@@ -163,12 +165,18 @@ namespace spz {
 	        fill_this.height = height;
 	        fill_this.batch_count = batch_count;
 	        fill_this.batch_size = batch_size;
+	        // Silo is per file. The shared adaptive recipe is not rewritten.
+	        fill_this.adaptiveStackSiloed = SdAdaptiveModelStack.SiloFlagForSave();
 	    }
 
 	    public void Load( StableProjectorz_SL spz ){
 	        if (spz == null || spz.sd_genSettingsInput == null) return;
+	        // Only this file opts out. An unsiloed SPZ can still receive the shared default stack.
+	        SdAdaptiveModelStack.NoteFileOpened(spz.sd_genSettingsInput.adaptiveStackSiloed);
 	        models?.Load(spz.sd_genSettingsInput);
 	        samplers?.Load(spz.sd_genSettingsInput);
+	        scheduler?.Load(spz.sd_genSettingsInput);
+	        SD_VAE.instance?.Load(spz.sd_genSettingsInput);
 	        sd_upscaler?.Load(spz.sd_genSettingsInput);
 	        if (_sampleSteps_slider != null)
 	            _sampleSteps_slider.SetSliderValue(spz.sd_genSettingsInput.sampleSteps, true);

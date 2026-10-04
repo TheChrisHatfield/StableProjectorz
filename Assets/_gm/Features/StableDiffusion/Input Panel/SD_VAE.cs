@@ -416,6 +416,7 @@ namespace spz {
 	    void OnDropdown_EntryPicked(int ix){
 	        string chosen = GetSelectedVAE_name();
 	        if(chosen == ""){ return; }
+	        SdAdaptiveModelStack.NotifyUserAdjustedStack();
 	        SD_Options_Fetcher.instance?.SubmitOptions_Asap();
 
 	        _timeOf_SelectedTheVAE  =  Time.time;

@@ -117,6 +117,9 @@ namespace spz {
 	    //But we can try to find it as soon a we connect next time;
 	    string _preferedModelName_viaLoad = "";
 
+	    /// <summary>True while a loaded SPZ named a checkpoint that is not in the dropdown yet.</summary>
+	    public bool HasPendingProjectModel => !string.IsNullOrEmpty(_preferedModelName_viaLoad);
+
 
 	    public void Save(SD_GenSettingsInput_UI settingsSL){
 	        settingsSL.neural_models = new SD_InputNeuralModels_SL();
@@ -286,6 +289,7 @@ namespace spz {
 	                yield return Coroutines_MGR.instance.StartCoroutine( GetModels_crtn() );
 	            }
 	            dropdown_LoadedSavedModel_maybe();
+	            SdAdaptiveModelStack.TryApplyStartupDefaults();
 	            yield return new WaitForSeconds(3f);
 	        }
 	    }
@@ -529,6 +533,7 @@ namespace spz {
 	    void OnDropdown_EntryPicked(int ix){
 	        string selectedModel = GetSelectedModel_name();
 	        if(selectedModel == ""){ return; }
+	        SdAdaptiveModelStack.NotifyUserAdjustedStack();
 	        EnsureKleinSdVaeSelected(selectedModel);
 	        SD_Options_Fetcher.instance?.SubmitOptions_Asap();
 

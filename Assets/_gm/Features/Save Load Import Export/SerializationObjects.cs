@@ -131,6 +131,11 @@ namespace spz {
 	    public int height;
 	    public int batch_count;
 	    public int batch_size;
+	    /// <summary>
+	    /// This file opted out of the adaptive SD stack. The global recipe is unchanged;
+	    /// opening this SPZ must not reapply sampler, VAE, steps, or checkpoint defaults.
+	    /// </summary>
+	    public bool adaptiveStackSiloed;
 	}
 
 
