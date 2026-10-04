@@ -83,7 +83,7 @@ namespace spz {
 	            _maskWithSphere_DEBUG = maskWithSphere;
 
 	            if (SD_WorkflowOptionsRibbon_UI.instance != null){
-	                SD_WorkflowOptionsRibbon_UI.instance.SetIsTileable_from_script(false);
+	                SD_WorkflowOptionsRibbon_UI.instance?.SetIsTileable_from_script(false);
 	                SD_WorkflowOptionsRibbon_UI.instance.SetIsSoftInpaint_from_script(false);
 	            }
 
