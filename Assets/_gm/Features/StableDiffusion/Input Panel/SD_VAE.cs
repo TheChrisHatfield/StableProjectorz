@@ -139,7 +139,7 @@ namespace spz {
 	    public void RequestImmediateVAEFetch(){
 	        if (_isFetchingVAEs) return;
 	        if (Coroutines_MGR.instance == null) return;
-	        Coroutines_MGR.instance.StartCoroutine(GetVAEs_crtn());
+	        Coroutines_MGR.instance?.StartCoroutine(GetVAEs_crtn());
 	    }
 
 	    /// <summary>Prefer this VAE after list refresh (also selects immediately if already listed).</summary>
