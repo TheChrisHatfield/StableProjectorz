@@ -270,7 +270,7 @@ namespace spz {
 	    //Expand EXACTLY by 1 texel. Earlier we eroded by 1 texel. This ensures it's back where it started from.
 	    void Expand_the_NoBlurMask(){
 	        var dilArg = new DilationArg(_screenMaskRT_fixedRes_noBlur, 1, DilateByChannel.R, null, isRunInstantly:true);
-	        TextureDilation_MGR.instance.Dillate(dilArg);
+	        TextureDilation_MGR.instance?.Dillate(dilArg);
 	    }
 
 
