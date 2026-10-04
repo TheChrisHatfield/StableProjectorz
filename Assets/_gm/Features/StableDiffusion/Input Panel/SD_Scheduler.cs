@@ -128,7 +128,7 @@ namespace spz {
 
 	    void OnDestroy(){
 	        if (_catalogFetch != null && Coroutines_MGR.instance != null)
-	            Coroutines_MGR.instance.StopCoroutine(_catalogFetch);
+	            Coroutines_MGR.instance?.StopCoroutine(_catalogFetch);
 	        if (ReferenceEquals(instance, this))
 	            instance = null;
 	    }
