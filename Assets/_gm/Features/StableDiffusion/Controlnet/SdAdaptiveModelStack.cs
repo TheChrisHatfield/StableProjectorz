@@ -115,13 +115,34 @@ namespace spz {
 	        current = current ?? "";
 	        if (string.Equals(baseline, current, StringComparison.OrdinalIgnoreCase)) return true;
 	        if (string.IsNullOrEmpty(baseline) || string.IsNullOrEmpty(current)) return false;
-	        return VaeNameContains(current, baseline) || VaeNameContains(baseline, current);
+	        string stemA = VaeStem(baseline);
+	        string stemB = VaeStem(current);
+	        if (string.Equals(stemA, stemB, StringComparison.OrdinalIgnoreCase)) return true;
+	        // "qwen_image" is the prefix of "qwen_image_vae". "vae" is only a suffix of that name.
+	        return VaeStemIsPrefix(stemA, stemB) || VaeStemIsPrefix(stemB, stemA);
 	    }
 
-	    /// <summary>Stem match for module names. Short tokens such as "ae" sit inside "vae" and must not count.</summary>
-	    static bool VaeNameContains(string haystack, string needle){
-	        if (string.IsNullOrEmpty(needle) || needle.Length < 6) return false;
-	        return haystack.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0;
+	    static string VaeStem(string name){
+	        string n = name.Trim();
+	        int bracket = n.LastIndexOf('[');
+	        if (bracket > 0) n = n.Substring(0, bracket).TrimEnd();
+	        n = n.Replace('\\', '/');
+	        int slash = n.LastIndexOf('/');
+	        if (slash >= 0 && slash < n.Length - 1) n = n.Substring(slash + 1);
+	        if (n.EndsWith(".safetensors", StringComparison.OrdinalIgnoreCase))
+	            n = n.Substring(0, n.Length - ".safetensors".Length);
+	        else if (n.EndsWith(".ckpt", StringComparison.OrdinalIgnoreCase))
+	            n = n.Substring(0, n.Length - ".ckpt".Length);
+	        else if (n.EndsWith(".pt", StringComparison.OrdinalIgnoreCase))
+	            n = n.Substring(0, n.Length - ".pt".Length);
+	        return n;
+	    }
+
+	    static bool VaeStemIsPrefix(string prefix, string longer){
+	        if (string.IsNullOrEmpty(prefix) || prefix.Length < 6) return false;
+	        if (string.IsNullOrEmpty(longer) || longer.Length <= prefix.Length) return false;
+	        if (!longer.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return false;
+	        return !char.IsLetterOrDigit(longer[prefix.Length]);
 	    }
 
 	    /// <summary>

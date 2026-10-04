@@ -61,6 +61,10 @@ public sealed class SdAdaptiveModelStackTests {
 		var qwenStem = new SdStackSnapshot("flux1-dev-fp8", "Euler", "Simple", 20, 3.5f, "qwen_image");
 		Assert.That(SdAdaptiveModelStack.SnapshotsMatch(shortAe, qwenVae), Is.False);
 		Assert.That(SdAdaptiveModelStack.SnapshotsMatch(qwenStem, qwenVae), Is.True);
+		var classicVae = new SdStackSnapshot("flux1-dev-fp8", "Euler", "Simple", 20, 3.5f, "vae.safetensors");
+		Assert.That(SdAdaptiveModelStack.SnapshotsMatch(classicVae, qwenVae), Is.False);
+		var aeFile = new SdStackSnapshot("flux1-dev-fp8", "Euler", "Simple", 20, 3.5f, "ae.safetensors");
+		Assert.That(SdAdaptiveModelStack.SnapshotsMatch(shortAe, aeFile), Is.True);
 		Assert.That(SD_VAE.VaeLabelContainsToken("qwen_image_vae.safetensors", "ae"), Is.False);
 		Assert.That(SD_VAE.VaeLabelContainsToken("ae.safetensors", "ae"), Is.True);
 		Assert.That(SD_VAE.VaeLabelContainsToken("qwen_image_vae.safetensors", "qwen_image"), Is.True);
