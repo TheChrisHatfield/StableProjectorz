@@ -265,7 +265,7 @@ namespace spz {
 	        IconUI.Act_OnSomeIconClicked(icon, icon._genData.kind);
 
 	        if (UserCameras_MGR.instance != null)
-	            UserCameras_MGR.instance.Restore_CamerasPlacements(icon._genData);
+	            UserCameras_MGR.instance?.Restore_CamerasPlacements(icon._genData);
 	    }
 
 
