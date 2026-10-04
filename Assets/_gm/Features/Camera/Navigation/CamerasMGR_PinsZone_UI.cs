@@ -708,7 +708,7 @@ namespace spz {
 	            RectTransformUtility.ScreenPointToLocalPointInRectangle(vp.innerViewportRect, pinScreenPos, null, out localPoint);
 	            Vector2 cursorPos01 = NormalizedPositionInRect_unclamped(vp.innerViewportRect.rect, localPoint);
 
-	            UserCameras_MGR.instance.Set_ProjMatrixCenter_ofCamera(i, cursorPos01);
+	            UserCameras_MGR.instance?.Set_ProjMatrixCenter_ofCamera(i, cursorPos01);
 	            _cameraPins[i].transform.position = pinScreenPos;
 	        }
 	    }
