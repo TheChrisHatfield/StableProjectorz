@@ -2618,7 +2618,7 @@ namespace spz {
 		public bool SetBrushAngleDeg(float deg) {
 			if (!IsValidFloat(deg)) return false;
 			if (BrushRibbon_UI.instance != null) {
-				BrushRibbon_UI.instance.SetBrushAngle(deg);
+				BrushRibbon_UI.instance?.SetBrushAngle(deg);
 				return true;
 			}
 			if (BrushRibbon_UI_Size.instance != null) {
