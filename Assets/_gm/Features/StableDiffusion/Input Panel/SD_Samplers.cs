@@ -172,7 +172,7 @@ namespace spz {
 	                yield return new WaitForSeconds(0.211f); 
 	                continue; 
 	            }
-	            Coroutines_MGR.instance.StartCoroutine( GetSamplers_crtn() );
+	            Coroutines_MGR.instance?.StartCoroutine( GetSamplers_crtn() );
 	            dropdown_LoadedSavedSampler_maybe();
 
 	            yield return new WaitForSeconds(4f);
