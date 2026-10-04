@@ -20,7 +20,7 @@ namespace spz {
 				else
 					PaintUndo_MGR.instance?.TryUndo();
 			} else if (kb.yKey.wasPressedThisFrame) {
-				PaintUndo_MGR.instance.TryRedo();
+				PaintUndo_MGR.instance?.TryRedo();
 			}
 		}
 	}
