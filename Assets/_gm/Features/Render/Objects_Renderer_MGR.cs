@@ -235,7 +235,7 @@ namespace spz {
 
 
 	    void RenderProjection( ProjectorCamera projCam, int guidsSorted_ix){
-	        ProjectorCameras_MGR.instance.RenderProjCamera( projCam, guidsSorted_ix, _accumulation_uv_RT);
+	        ProjectorCameras_MGR.instance?.RenderProjCamera( projCam, guidsSorted_ix, _accumulation_uv_RT);
 	    }
 
 
