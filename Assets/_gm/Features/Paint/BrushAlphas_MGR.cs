@@ -303,7 +303,7 @@ namespace spz {
 			{
 				BrushRibbon_UI.instance?.SetBrushSize(DefaultBrushSize01);
 				BrushRibbon_UI.instance?.SetBrushSpacing(0f);
-				BrushRibbon_UI.instance.SetBrushAngle(0f);
+				BrushRibbon_UI.instance?.SetBrushAngle(0f);
 				BrushRibbon_UI.instance.SetBrushRoundness(1f);
 			}
 		}
