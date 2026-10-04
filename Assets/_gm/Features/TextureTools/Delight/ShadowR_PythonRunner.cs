@@ -142,7 +142,7 @@ namespace spz {
 	        KillActiveShadowRProcess();
 	        StopAllCoroutines();
 	        GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
-	        StableDiffusion_Hub.instance.MarkCustomWorkflow_Done();
+	        StableDiffusion_Hub.instance?.MarkCustomWorkflow_Done();
 	    }
 
 	    void KillActiveShadowRProcess(){
