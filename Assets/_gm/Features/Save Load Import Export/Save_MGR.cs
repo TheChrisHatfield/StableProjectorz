@@ -774,7 +774,7 @@ namespace spz {
 	                var dilationArg = new DilationArg(albedoUdims.texArray, numDilationIters, DilateByChannel.A, _ => dilateDone = true);
 	                dilationArg.bordersWiderBlur = true;
 	                dilationArg.isRunInstantly = false; // spread the hundreds of blits over frames
-	                TextureDilation_MGR.instance.Dillate(dilationArg);
+	                TextureDilation_MGR.instance?.Dillate(dilationArg);
 	                // Watchdog: Dillate completes on TextureDilation_MGR's OWN coroutine, so a throw in its
 	                // preliminaries, or that manager being disabled/destroyed mid-export, leaves the callback
 	                // unfired. Waiting unconditionally would strand the export busy forever (spinner on screen,
