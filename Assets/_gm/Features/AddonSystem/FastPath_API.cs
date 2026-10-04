@@ -2590,7 +2590,7 @@ namespace spz {
 		public bool SetBrushSize01(float size01) {
 			if (!IsValidFloat(size01) || size01 < 0f || size01 > 1f) return false;
 			if (BrushRibbon_UI.instance != null) {
-				BrushRibbon_UI.instance.SetBrushSize(size01);
+				BrushRibbon_UI.instance?.SetBrushSize(size01);
 				ValuePaintProposalApplier.NotifyUserSizeChanged(size01);
 				return true;
 			}
