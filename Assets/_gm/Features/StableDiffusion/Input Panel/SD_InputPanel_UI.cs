@@ -171,6 +171,9 @@ namespace spz {
 
 	    public void Load( StableProjectorz_SL spz ){
 	        if (spz == null || spz.sd_genSettingsInput == null) return;
+	        // Dropdown and slider callbacks during restore are not user edits.
+	        SdAdaptiveModelStack.BeginFileLoad();
+	        try {
 	        // Only this file opts out. An unsiloed SPZ can still receive the shared default stack.
 	        SdAdaptiveModelStack.NoteFileOpened(spz.sd_genSettingsInput.adaptiveStackSiloed);
 	        models?.Load(spz.sd_genSettingsInput);
@@ -192,6 +195,9 @@ namespace spz {
 	            _batch_count_input.SetValue( spz.sd_genSettingsInput.batch_count.ToString() );
 	        if (_batch_size_input != null)
 	            _batch_size_input.SetValue( spz.sd_genSettingsInput.batch_size.ToString() );
+	        } finally {
+	            SdAdaptiveModelStack.EndFileLoad();
+	        }
 	    }
 
 
@@ -231,6 +237,10 @@ namespace spz {
 	    }
 
 	    void Start(){
+	        if (_sampleSteps_slider != null)
+	            _sampleSteps_slider.onValueChanged.AddListener(_ => SdAdaptiveModelStack.NotifyUserAdjustedStack());
+	        if (_CFG_scale_slider != null)
+	            _CFG_scale_slider.onValueChanged.AddListener(_ => SdAdaptiveModelStack.NotifyUserAdjustedStack());
 	        WireResolutionPreset(_resolutionPreset_512, 512);
 	        WireResolutionPreset(_resolutionPreset_768, 768);
 	        WireResolutionPreset(_resolutionPreset_1024, 1024);

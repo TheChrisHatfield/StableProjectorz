@@ -51,6 +51,16 @@ public sealed class SdAdaptiveModelStackTests {
 	}
 
 	[Test]
+	public void FileLoad_DoesNotCountAsAUserEdit(){
+		SdAdaptiveModelStack.BeginFileLoad();
+		SdAdaptiveModelStack.NotifyUserAdjustedStack();
+		SdAdaptiveModelStack.EndFileLoad();
+		Assert.That(SdAdaptiveModelStack.UserHeldStackBeforeApply, Is.False);
+		SdAdaptiveModelStack.NotifyUserAdjustedStack();
+		Assert.That(SdAdaptiveModelStack.UserHeldStackBeforeApply, Is.True);
+	}
+
+	[Test]
 	public void Recommend_Krea2UsesEightSteps(){
 		var r = SdAdaptiveModelStack.Recommend("krea2_turbo_fp8_scaled");
 		Assert.That(r.Steps, Is.EqualTo(8));

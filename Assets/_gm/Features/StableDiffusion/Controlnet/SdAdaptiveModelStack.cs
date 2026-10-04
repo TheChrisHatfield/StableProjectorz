@@ -53,8 +53,14 @@ namespace spz {
 	    static bool _haveBaseline;
 	    static SdStackSnapshot _baseline;
 	    static bool _applying;
+	    static bool _loadingFile;
 	    /// <summary>User changed the stack before the first apply. Do not overwrite that edit.</summary>
 	    static bool _userAdjustedBeforeApply;
+
+	    public static bool UserHeldStackBeforeApply => _userAdjustedBeforeApply;
+
+	    public static void BeginFileLoad(){ _loadingFile = true; }
+	    public static void EndFileLoad(){ _loadingFile = false; }
 
 	    /// <summary>Call when an SPZ is opened. Siloed files skip the adaptive pass; others may receive it.</summary>
 	    public static void NoteFileOpened(bool adaptiveStackSiloed){
@@ -67,7 +73,7 @@ namespace spz {
 
 	    /// <summary>Dropdown edit that did not come from the adaptive pass.</summary>
 	    public static void NotifyUserAdjustedStack(){
-	        if (_applying || AppliedThisSession || ActiveFileSiloed) return;
+	        if (_applying || _loadingFile || AppliedThisSession || ActiveFileSiloed) return;
 	        _userAdjustedBeforeApply = true;
 	    }
 
@@ -77,6 +83,7 @@ namespace spz {
 	        _haveBaseline = false;
 	        _baseline = default;
 	        _applying = false;
+	        _loadingFile = false;
 	        _userAdjustedBeforeApply = false;
 	    }
 
@@ -203,8 +210,9 @@ namespace spz {
 
 	        cn.TryHealFamilyMismatchedModels();
 	        var recipe = Recommend(best);
-	        var applied = ApplyRecipe(recipe);
-	        _baseline = new SdStackSnapshot(best, applied.Sampler, applied.Scheduler, recipe.Steps, recipe.Cfg, applied.Vae);
+	        ApplyRecipe(recipe);
+	        var live = ReadCurrentSnapshot();
+	        _baseline = new SdStackSnapshot(best, live.Sampler, live.Scheduler, live.Steps, live.Cfg, live.Vae);
 	        _haveBaseline = true;
 	        AppliedThisSession = true;
 	        return true;
