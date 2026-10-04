@@ -286,7 +286,7 @@ namespace spz {
 	            bArg.skipSample_if_differenceGrtr = 1;//don't skip anything for final blurs. Helps to smooth sharp edges.
 
 	            for(int i=0; i<numInvoke; ++i){
-	                BlurTextures_MGR.instance.Blur_texture( bArg );
+	                BlurTextures_MGR.instance?.Blur_texture( bArg );
 	            }
 	        }
 	        } finally {
