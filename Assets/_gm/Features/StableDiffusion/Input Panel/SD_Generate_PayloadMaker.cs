@@ -684,7 +684,7 @@ namespace spz {
 	        }
 
 	        if (Objects_Renderer_MGR.instance != null)
-	            Objects_Renderer_MGR.instance.EnsureInpaintColorLayerAppliedForCapture();
+	            Objects_Renderer_MGR.instance?.EnsureInpaintColorLayerAppliedForCapture();
 
 	        Texture2D viewTex = cams.GetDisposable_ContentCamTexture();
 	        painter.GetDisposable_ScreenMask(forceFullWhite: false,
