@@ -83,7 +83,7 @@ namespace spz {
 	            if(files == null || files.Length == 0 || string.IsNullOrEmpty(files[0])){ return; }
 	            if (ModelsHandler_3D.instance == null) return;
 	            // files[0] gives the path string directly
-	            ModelsHandler_3D.instance.ImportModel_via_Filepath( files[0],  keep_art_icons:_is_importAndKeepIcons);
+	            ModelsHandler_3D.instance?.ImportModel_via_Filepath( files[0],  keep_art_icons:_is_importAndKeepIcons);
 	        }
 	    }
 
