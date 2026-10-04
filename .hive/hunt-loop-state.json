@@ -1,7 +1,7 @@
 {
   "target_iterations": 50,
-  "last_completed_loop": 290,
-  "next_loop": 291,
+  "last_completed_loop": 340,
+  "next_loop": 341,
   "theme": "uv-paint-wiring-and-null-safety",
-  "notes": "Loops 241-290: null-conditional Viewport_StatusText, progress, sticky WebUI load text, add-on modal visibility, welcome/update panels, and skybox color workbench so a missing instance does not throw."
+  "notes": "Loops 291-340: null-conditional statement calls on singletons so a missing instance skips the call instead of throwing."
 }
