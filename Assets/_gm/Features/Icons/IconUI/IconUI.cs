@@ -31,6 +31,7 @@ namespace spz {
 	        public IReadOnlyList<Guid> texture_guids => _texture_guids;
 	    public void Set_Texture_guids( IReadOnlyList<Guid> newGuids)
 	    {
+	        if (newGuids == null) newGuids = System.Array.Empty<Guid>();
 	        IReadOnlyList<Guid> oldGuids = _texture_guids.ToList();//copy
 	        _texture_guids = newGuids.ToList();
 	        Act_OnSomeIcon_TextureGuidsChanged?.Invoke(this, oldGuids, newGuids);//invoke AFTER updating _texture_guids.
@@ -38,7 +39,7 @@ namespace spz {
 
 	    // this icon might "belong" to some generation. There could be several icons in the same generation.
 	    // For example, 2 batches of 4 icons each, would have 8 total.
-	    public Guid generation_guid => _genData.total_GUID;
+	    public Guid generation_guid => _genData != null ? _genData.total_GUID : Guid.Empty;
 	    public GenData2D _genData { get; private set; } = null; //from Generations_Dictionary. Assigned during Init
 
 	    //icon, old guids, new guids.

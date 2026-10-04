@@ -23,7 +23,7 @@ namespace spz {
 	    public enum GroupVisibility { Hide, DontHide, Solo, DontSolo };
 
 	    public IconUI getIconUI(int initial_ix){
-	        if(initial_ix >= icons.Length){ return null; }
+	        if (icons == null || initial_ix < 0 || initial_ix >= icons.Length){ return null; }
 	        IconUI icon =  icons[initial_ix];
 	        //might be null, if was already destroyed.
 	        //Monobehaviour specifies override for '==' so returning 'null' manually.
@@ -45,19 +45,26 @@ namespace spz {
 	                         DraggableItems_Grid_UI grid_spawnHere,  List<bool> skip_these_icons=null){
 	        this.myList = myList;
 	        this.myGenData = genData;
+	        if (genData == null || icon_PREFAB == null || grid_spawnHere == null){
+	            icons = System.Array.Empty<IconUI>();
+	            return;
+	        }
 	        int num_icons =  genData.use_many_icons?  genData.n_total : 1;
+	        if (num_icons < 0) num_icons = 0;
 	        icons = new IconUI[num_icons];
 
 	        //even though we could hold 8 icons, some might be 'true', meaning we'll keep them null.
 	        int iconsCount = skip_these_icons?.Count(s=>s==false) ??  num_icons;
          
 	        List<DraggableItem_GridSquare_UI> squares =  grid_spawnHere.SpawnSquares(iconsCount);
+	        if (squares == null) return;
 	        List<DraggableItem_UI> dragItems =  new List<DraggableItem_UI>();
 
 	        int squareIX = 0;
 	        for (int i=0; i<num_icons; ++i){
-	            bool skip_icon =  skip_these_icons!=null  &&  skip_these_icons[i];
+	            bool skip_icon =  skip_these_icons!=null && i < skip_these_icons.Count && skip_these_icons[i];
 	            if(skip_icon){ continue; }//don't increment squareIX, just continue to next i.
+	            if (squareIX >= squares.Count) break;
             
 	            var icon = GameObject.Instantiate(icon_PREFAB);
 	            // NOTICE: DO NOT INSTANTIATE INTO THE PARENT SQUARE.
@@ -75,8 +82,15 @@ namespace spz {
 
 	            // NOTICE: not i, but squareIX! Else there will be bug when loading save file,
 	            // if batch has some icons skipped/deleted (null). (August 2024)
-	            List<Guid> textureGuids   = genData.use_many_icons?  new List<Guid>{genData.textureGuidsOrdered[squareIX] } 
-	                                                               : genData.textureGuidsOrdered.ToList();
+	            IReadOnlyList<Guid> ordered = genData.textureGuidsOrdered;
+	            List<Guid> textureGuids;
+	            if (genData.use_many_icons){
+	                textureGuids = (ordered != null && squareIX < ordered.Count)
+	                    ? new List<Guid>{ ordered[squareIX] }
+	                    : new List<Guid>();
+	            } else {
+	                textureGuids = ordered != null ? ordered.ToList() : new List<Guid>();
+	            }
 	            icon.OnAfterInstantiated(this, textureGuids);
 	            icons[i] = icon;
 	            squareIX++;

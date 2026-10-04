@@ -414,13 +414,14 @@ namespace spz {
 	        => _generatedTextures.Update_PendingImages(iterIx, batch_size, combinedTex_base64);
 
 	    public void Complete_PendingImages( string[] base64_images )//textures in all iterations.
-	        => _generatedTextures.Finish_PendingImages(base64_images);
+	        => _generatedTextures?.Finish_PendingImages(base64_images);
 
 
 	    public void AssignTextures_Manual( RenderTexture textureArray_withoutOwner, 
 	                                       IReadOnlyList<UDIM_Sector> udims=null ){
 	        List<Guid> slicesGuids;
 	        Dictionary<Guid,UDIM_Sector> udimsDict;
+	        if (textureArray_withoutOwner == null || _generatedTextures == null) return;
 	        make_textures_guids(out slicesGuids, out udimsDict, textureArray_withoutOwner.volumeDepth, udims);
 	        _generatedTextures.Assign_TextureArray_Direct(textureArray_withoutOwner, slicesGuids, udimsDict);
 	    }
@@ -428,6 +429,7 @@ namespace spz {
 
 	    public void AssignTextures_Manual( List<Texture2D> textures_withoutOwner,
 	                                       IReadOnlyList<UDIM_Sector> udims=null ){
+	        if (textures_withoutOwner == null || _generatedTextures == null) return;
 	        bool cleanupTextures;
 	        if (is_use_TextureArray(kind)){
 	            RenderTexture texArray = null;
@@ -449,6 +451,7 @@ namespace spz {
 	                                       IReadOnlyList<Guid> orderedGuids,
 	                                       Dictionary<Guid,Texture2D> textures_withoutOwner,
 	                                       Dictionary<Guid,UDIM_Sector> udims ){ 
+	        if (textures_withoutOwner == null || _generatedTextures == null) return;
 	        bool cleanupTextures;
 	        if (is_use_TextureArray(kind)){
 	            RenderTexture texArray = null;

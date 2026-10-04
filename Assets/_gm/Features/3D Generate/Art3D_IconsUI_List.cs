@@ -88,37 +88,48 @@ namespace spz {
 	        }
 	        // Add new icons
 	        foreach (var newIcon in _iconsToAdd){
-	            // Create a new 3D icon
 	            Icon3D_UI new3DIcon = CreateNew_3DIcon(newIcon);
-	            _artIconTo3DIcon.Add(newIcon, new3DIcon);
+	            if (new3DIcon != null)
+	                _artIconTo3DIcon.Add(newIcon, new3DIcon);
 	        }
 	    }
 
 
 	    Icon3D_UI CreateNew_3DIcon(IconUI iconBG){
-	        GenData2D genData = iconBG._genData;
+	        if (iconBG == null || _draggableItemsGrid == null || _icon3d_PREFAB == null) return null;
 
 	        List<DraggableItem_GridSquare_UI> squares = _draggableItemsGrid.SpawnSquares(1);
+	        if (squares == null || squares.Count == 0) return null;
 	        List<DraggableItem_UI> dragItems = new List<DraggableItem_UI>();
 
-	        Vector2 cellSize_px = _draggableItemsGrid.cellSize_px / (_draggableItemsGrid.cellSize_pcntOfGrid / 0.5f);
+	        float pcnt = _draggableItemsGrid.cellSize_pcntOfGrid;
+	        Vector2 cellSize_px = Mathf.Abs(pcnt) > 0.0001f
+	            ? _draggableItemsGrid.cellSize_px / (pcnt / 0.5f)
+	            : _draggableItemsGrid.cellSize_px;
 	        cellSize_px +=  Vector2.one * 2; //2 pixels wider (this helps to cover gaps/imprecisions between icons)
 	                                         //icon prefab has -2 pixels on visual-element so it cancel-out visually 
         
 	        var icon3d = GameObject.Instantiate(_icon3d_PREFAB);
+	        if (icon3d == null) return null;
 	        var iconRectTransf = icon3d.transform as RectTransform;
+	        if (iconRectTransf == null){
+	            Object.Destroy(icon3d.gameObject);
+	            return null;
+	        }
 	        iconRectTransf.anchorMin = Vector2.one * 0.5f;
 	        iconRectTransf.anchorMax = Vector2.one * 0.5f;
 	        iconRectTransf.sizeDelta = cellSize_px;
 	        icon3d.transform.SetParent(squares[0].transform);//AFTER the rectTranfs vals were updated (while parent was null)
 
 	        var itm = icon3d.GetComponent<DraggableItem_UI>();
+	        if (itm == null){
+	            Object.Destroy(icon3d.gameObject);
+	            return null;
+	        }
 	        dragItems.Add(itm);
 
 	        itm.Init(squares[0], dragItems, squares);
 
-	        List<Guid> textureGuids = genData.use_many_icons ? new List<Guid>{ genData.textureGuidsOrdered[0] }
-	                                                         : genData.textureGuidsOrdered.ToList();
 	        icon3d.OnAfterInstantiated(iconBG);
 	        return icon3d;
 	    }

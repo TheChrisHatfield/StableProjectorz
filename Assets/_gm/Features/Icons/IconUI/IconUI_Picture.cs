@@ -136,29 +136,29 @@ namespace spz {
 
 
 	    void OnImportCustomImage_OK( GenerationData_Kind kind,  Dictionary<Texture2D,UDIM_Sector> texturesWithoutOwner ){
+	        if (texturesWithoutOwner == null || genData == null) return;
 
 	        var textures = texturesWithoutOwner.Keys.ToList();
 	        var udims    = texturesWithoutOwner.Values.ToList();
 
 	        genData.AssignTextures_Manual( textures, udims );
-	        _icon.Set_Texture_guids( genData.textureGuidsOrdered );
+	        _icon?.Set_Texture_guids( genData.textureGuidsOrdered );
 
 	        //forget them if they got cleaned up by genData (likely converted into tex array)
 	        if (texturesWithoutOwner.Any(kvp => kvp.Key == null)){ textures = null; }
 	        GenData_TextureRef texRef0 = genData.GetTexture_ref0();
-        
-	        if (genData.use_many_icons){
-	            //one icon is meant to contain one texture (not several textures).
-	            Debug.Assert(genData.textureGuidsOrdered.Count == 1);
-	        }
 
 	        bool is_img_stack =  genData.use_many_icons==false  &&  genData.n_total>1;
-	        _stackSheets_lines.gameObject.SetActive( is_img_stack );
-	        _num_textureSlices_txt.gameObject.SetActive( is_img_stack );
-	        _num_textureSlices_txt.text =  genData.n_total.ToString();
+	        if (_stackSheets_lines != null)
+	            _stackSheets_lines.gameObject.SetActive( is_img_stack );
+	        if (_num_textureSlices_txt != null){
+	            _num_textureSlices_txt.gameObject.SetActive( is_img_stack );
+	            _num_textureSlices_txt.text =  genData.n_total.ToString();
+	        }
 
 	        Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 
+	        if (_rawImageElem == null || texRef0 == null) return;
 	        // Clean up existing textures first:
 	        _rawImageElem.RemoveLatestTexture_ifExists();
 	        _rawImageElem.ShowTexture_dontOwn( texRef0.tex_by_preference(),  mySliceIx_ifArray:0,  isGenerated:false,   
