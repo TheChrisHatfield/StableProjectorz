@@ -49,7 +49,7 @@ namespace spz {
 
 	    void StopMoveRotate(){
 	        if (_currentMover == this && UserCameras_MGR.instance != null) {
-		        UserCameras_MGR.instance.ClearNavigationCameraLock(this);
+		        UserCameras_MGR.instance?.ClearNavigationCameraLock(this);
 	        }
 	        _currentMover =  _currentMover==this?  null : _currentMover;
 	    }
