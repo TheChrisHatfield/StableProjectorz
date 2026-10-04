@@ -4039,7 +4039,7 @@ namespace spz {
 				ui._pendingUninstallAddonId = null;
 			}
 			if (alsoAbortPopup && ConfirmPopup_UI.instance != null)
-				ConfirmPopup_UI.instance.AbortAndRestoreUi();
+				ConfirmPopup_UI.instance?.AbortAndRestoreUi();
 		}
 
 		/// <summary>
