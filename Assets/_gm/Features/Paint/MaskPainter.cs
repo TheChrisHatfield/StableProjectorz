@@ -293,6 +293,8 @@ namespace spz {
 
 	        // Raw cursor only for stroke direction, spacing path, and symmetry — scatter jitter applies to stamp positions only.
 	        Vector2 cursorRaw01 = getViewportCursorPos01();
+	        Vector2 prevForStroke = _prevPaintPosition;
+	        ViewportUvInspectPaintCoords.PrepareBrushStrokeCoords(ref prevForStroke, ref cursorRaw01);
 	        float scale = getBrushExtraScaling_due_viewport();
 	        float scatterMul = BrushRibbon_UI_Size.GetBrushScatterJitterMul();
 
@@ -303,7 +305,7 @@ namespace spz {
 	        float angleDeg = BrushRibbon_UI_Size.GetBrushAngleDeg();
 	        if (BrushRibbon_UI_Size.GetBrushTipFollowsStroke() && !_isFirstFrameOfStroke)
 	        {
-		        Vector2 strokeDelta = cursorRaw01 - _prevPaintPosition;
+		        Vector2 strokeDelta = cursorRaw01 - prevForStroke;
 		        if (strokeDelta.sqrMagnitude > 1e-12f)
 			        angleDeg = Mathf.Repeat(angleDeg + Mathf.Atan2(strokeDelta.y, strokeDelta.x) * Mathf.Rad2Deg, 360f);
 	        }
@@ -325,7 +327,7 @@ namespace spz {
 	        {
 	            float step = spacing01 * brushSize * scale;
 	            if (step < 0.001f) step = 0.001f;
-	            Vector2 from = _prevPaintPosition;
+	            Vector2 from = prevForStroke;
 	            Vector2 to = cursorRaw01;
 	            float dist = Vector2.Distance(from, to);
 	            if (dist >= step)
@@ -386,13 +388,14 @@ namespace spz {
 			        PaintSymmetryMesh.ComputeScreenMirrorAngleDelta(_prevPaintPosition, cursorRaw01));
 	        } else {
 		        // 2D screen mirror (background painter).
-		        PaintSymmetryMesh.SetMaterialSymmetry(_brushMaterial, paintCam, _prevPaintPosition, cursorRaw01, symXOn, false);
+		        PaintSymmetryMesh.SetMaterialSymmetry(_brushMaterial, paintCam, prevForStroke, cursorRaw01, symXOn, false);
 	        }
 
+	        ViewportUvInspectPaintCoords.EnsureBrushShaderGlobals(_brushMaterial);
 	        _brushMaterial.SetVectorArray(_StampPosSizeStr_ID, _stampPosSizeStr);
 	        _brushMaterial.SetInt(_StampCount_ID, stampCount);
 
-	        _brushMaterial.SetVector("_PrevNewBrushScreenCoord", new Vector4(_prevPaintPosition.x, _prevPaintPosition.y, brushEndpointForRender01.x, brushEndpointForRender01.y)); 
+	        _brushMaterial.SetVector("_PrevNewBrushScreenCoord", new Vector4(prevForStroke.x, prevForStroke.y, brushEndpointForRender01.x, brushEndpointForRender01.y)); 
 	        _brushMaterial.SetVector("_BrushSize_andFirstFrameFlag", brushSizeVec );
 	        _brushMaterial.SetFloat("_ScreenAspectRatio", GetGameWindowAspectForBrushShader());
 	        _brushMaterial.SetFloat(_ClickDepth01_ID, _clickDepth01);
@@ -401,9 +404,6 @@ namespace spz {
 	            : 0f;
 	        _brushMaterial.SetFloat(_DepthFalloffRange_ID, depthRange);
 
-	        // Brushing runs in Update; UV layout globals are normally set in LateUpdate view render — refresh so stamps align with the flat UV sheet.
-	        UserCameras_MGR.instance?.PushUvInspectShaderGlobals();
-        
 	        OnRenderIntoCurrTex_please( _prevBrushPath_R8, _currBrushPath_R8, _isFirstFrameOfStroke, suggested_brushOpacity);
 
 	        _prevPaintPosition = cursorRaw01;

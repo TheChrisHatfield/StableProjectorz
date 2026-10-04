@@ -1220,51 +1220,7 @@ namespace spz {
 
 	    static bool TryViewportToAccumTexel(Vector2 viewport01, RenderUdims accum, out int slice, out int px, out int py)
 	    {
-		    slice = 0;
-		    px = py = 0;
-		    var cams = UserCameras_MGR.instance;
-		    var viewCam = cams?._curr_viewCamera?.myCamera;
-		    if (cams != null && DimensionMode_MGR.instance?.allows_sd_viewport_paint == true
-		        && UvInspectViewportUtil.ShouldUseFlatUvSampling(cams.UvWarpIntoUv01)) {
-			    float invAspect = viewCam != null ? 1f / Mathf.Max(0.0001f, viewCam.aspect) : 1f;
-			    if (UvInspectViewportUtil.TryViewport01ToAccumTexel(viewport01, accum, invAspect, cams.InspectUvNavigate,
-				        out slice, out px, out py))
-				    return true;
-		    }
-
-		    if (viewCam == null) return false;
-		    var cam = viewCam;
-		    if (!PaintSymmetryMesh.TryPreferredRaycast(cam, viewport01, out RaycastHit hit)) return false;
-
-		    Vector2 uv = hit.textureCoord;
-		    int sx = Mathf.Max(0, Mathf.CeilToInt(uv.x) - 1);
-		    int sy = Mathf.Max(0, Mathf.CeilToInt(uv.y) - 1);
-		    float uLoc = uv.x - sx;
-		    float vLoc = uv.y - sy;
-		    uLoc = Mathf.Repeat(uLoc, 1f);
-		    vLoc = Mathf.Repeat(vLoc, 1f);
-
-		    var targetSector = new UDIM_Sector(sx, sy);
-		    slice = 0;
-		    bool foundSector = false;
-		    for (int i = 0; i < accum.udims_sectors.Count; i++)
-		    {
-			    var sec = accum.udims_sectors[i];
-			    if (sec.x == targetSector.x && sec.y == targetSector.y)
-			    {
-				    slice = i;
-				    foundSector = true;
-				    break;
-			    }
-		    }
-		    if (!foundSector)
-			    return false;
-		    if (slice < 0 || slice >= accum.texArray.volumeDepth)
-			    return false;
-
-		    px = Mathf.Clamp((int)(uLoc * accum.width), 0, accum.width - 1);
-		    py = Mathf.Clamp((int)(vLoc * accum.height), 0, accum.height - 1);
-		    return true;
+		    return ViewportUvInspectPaintCoords.TryViewport01ToAccumTexel(viewport01, accum, out slice, out px, out py);
 	    }
 
 	    void OnSmudgeCursorReadbackComplete(AsyncGPUReadbackRequest req)
@@ -1561,6 +1517,7 @@ namespace spz {
 	        }
         
 	        RenderUdims.SetNumUdims(target, _brushMaterial);
+	        ViewportUvInspectPaintCoords.EnsureBrushShaderGlobals(_brushMaterial);
 
 	        _brushMaterial.SetFloat("_ExtraVisibility", 1);
 	        _brushMaterial.SetFloat("_FadeByNormal", 0);

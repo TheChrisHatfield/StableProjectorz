@@ -214,6 +214,7 @@ namespace spz {
 	        RenderUdims visibil =  genData._masking_utils._ObjectUV_visibilityR8G8[povIx];
 	        if (visibil == null) return;
 	        RenderUdims.SetNumUdims(visibil, _brushMaterial);
+	        ViewportUvInspectPaintCoords.EnsureBrushShaderGlobals(_brushMaterial);
 
 	        _brushMaterial.SetTexture("_ProjVisibility", visibil.texArray );
 	        _brushMaterial.SetTexture("_PrevBrushPathTex", prevBrushStroke_R8);

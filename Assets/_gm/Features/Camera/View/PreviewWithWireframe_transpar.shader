@@ -44,6 +44,7 @@ Shader "Custom/PreviewWithWireframe_transpar (Unlit Texture)"
             #include "UnityCG.cginc"
             #include "Assets/_gm/_Core/Shader_Includes/TextureArrays_AutoDefines.cginc"
             #include "Assets/_gm/_Core/Shader_Includes/UDIM_AutoDefines.cginc"
+            #include "Assets/_gm/_Core/Shader_Includes/SpvUvInspectBrushSpace.cginc"
 
 
             DECLARE_TEXTURE2D_OR_ARRAY(_MainTex) //depending on  'multi_compile USING_TEXTURE_ARRAY'
@@ -58,14 +59,7 @@ Shader "Custom/PreviewWithWireframe_transpar (Unlit Texture)"
               SamplerState sampler_LinearClamp;
             #endif
 
-            // allows us to change the from the final position into uv space-position.
-            // This allows us to achieve a cool animation effect where the model's fragments 
-            // morph from 3D into UV representation.
-            // Set as a Shader.SetGlobalFloat()
-            float _GLOBAL_WarpIntoUVSpace01;
-            float _GLOBAL_inv_cameraAspect01; // height/width
-            float4 _GLOBAL_InspectUV_Navigate; // XY: offset, ZW: scale (for zooming)
-
+            // Warp / inspect navigate uniforms live in SpvUvInspectBrushSpace.cginc (shared with the brush).
 
             struct appdata{
                 float4 vertex : POSITION;
@@ -95,23 +89,7 @@ Shader "Custom/PreviewWithWireframe_transpar (Unlit Texture)"
 
 
             float4 get_uv_pos(float2 uv) {
-                // First flip Y and do aspect ratio correction
-                float2 flippedUV = float2(uv.x * _GLOBAL_inv_cameraAspect01, 1-uv.y);
-
-                // Center on screen
-                float offsetX = (1.0 - _GLOBAL_inv_cameraAspect01) * 0.5;
-                flippedUV.x += offsetX;
-
-                // Apply pan offset
-                flippedUV += _GLOBAL_InspectUV_Navigate.xy;
-
-                // Convert to clip space
-                float2 clipUV = flippedUV * 2.0 - 1.0;
-    
-                // Apply zoom in clip space (where 0,0 is screen center)
-                clipUV = clipUV / _GLOBAL_InspectUV_Navigate.z;
-
-                return float4(clipUV.x, clipUV.y, 0.5, 1);
+                return SpvUvInspectLayoutClipPos(uv);
             }
 
 

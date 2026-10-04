@@ -49,7 +49,7 @@ Shader "Custom/Object3d_BrushShader"{
             #include "UnityCG.cginc"
             #include "Assets/_gm/_Core/Shader_Includes/TextureArrays_AutoDefines.cginc"
             #include "Assets/_gm/_Core/Shader_Includes/UDIM_AutoDefines.cginc"
-            #include "Assets/_gm/_Core/Shader_Includes/UvInspectViewport.cginc"
+            #include "Assets/_gm/_Core/Shader_Includes/SpvUvInspectBrushSpace.cginc"
 
 
             sampler2D _LastCameraDepthTexture;
@@ -131,6 +131,8 @@ Shader "Custom/Object3d_BrushShader"{
                 // Such fragments must not receive a primary evaluation — the old geom cull protected the
                 // reverse side from direct painting, and that protection must survive symmetry.
                 float keptForMirrorOnly : TEXCOORD7;
+                // Viewport screen pos (ComputeScreenPos) for this texel in UV-inspect layout — matches PreviewWithWireframe warp.
+                float4 uvLayoutScreenPos : TEXCOORD8;
             };
 
 
@@ -144,11 +146,12 @@ Shader "Custom/Object3d_BrushShader"{
             }
 
 
-            PixelInput Init_pixelInput(in GeomInput g, uint renderIx, float keptForMirrorOnly){
+            PixelInput Init_pixelInput(in GeomInput g, uint renderIx, float keptForMirrorOnly, float2 meshUvRawForLayout){
                 PixelInput pix;
                 
                 pix.renderIx = renderIx;
                 pix.keptForMirrorOnly = keptForMirrorOnly;
+                pix.uvLayoutScreenPos = SpvMeshUvRawToComputeScreenPos(meshUvRawForLayout);
                 g.uv = loopUV(g.uv);//so that UDIMs can sample textures like usual, in [0,1] space.
                 pix.uv = g.uv;
 
@@ -195,7 +198,9 @@ Shader "Custom/Object3d_BrushShader"{
                 // Discard the triangle if it's facing away
                 bool isFacingPrimary =  dot(normal, viewDir) >= 0;
                 bool keptForMirrorOnly = false;
-                if( !isFacingPrimary && _SymmetryMode > 2.5 ){
+                // UV inspect draws every island. 3D backface cull would drop texels that are on screen in the atlas.
+                bool paintFlattenedAtlas = _GLOBAL_WarpIntoUVSpace01 >= 0.5;
+                if( !isFacingPrimary && _SymmetryMode > 2.5 && !paintFlattenedAtlas ){
                     // Object mirror: keep triangles whose plane-reflected twin faces the camera, so the
                     // mirror side still receives symmetric paint when it is angled away from the view.
                     // Marked keptForMirrorOnly: their fragments get the MIRROR evaluation only — the
@@ -209,12 +214,12 @@ Shader "Custom/Object3d_BrushShader"{
                     float3 centroidM = ReflectWorldAcrossSymmetryPlane((wA + wB + wC) / 3.0, nUnit);
                     keptForMirrorOnly = dot(wFaceNM, _WorldSpaceCameraPos.xyz - centroidM) >= 0;
                 }
-                if( !isFacingPrimary && !keptForMirrorOnly ){ return; }
+                if( !paintFlattenedAtlas && !isFacingPrimary && !keptForMirrorOnly ){ return; }
 
                 uint renderIx = max(0, uv_to_renderTargIX(vertices[0].uv));
 
                 for (int i=0; i<3; i++){
-                    PixelInput pix = Init_pixelInput(vertices[i], renderIx, keptForMirrorOnly ? 1.0 : 0.0);
+                    PixelInput pix = Init_pixelInput(vertices[i], renderIx, keptForMirrorOnly ? 1.0 : 0.0, vertices[i].uv);
                     triStream.Append(pix);
                 }
             } 
@@ -234,8 +239,15 @@ Shader "Custom/Object3d_BrushShader"{
 
 
 
+            float2 SpvBrushTestScreenPos(PixelInput i){
+                float2 screen3d = i.fragScreenSpaceUV.xy / i.fragScreenSpaceUV.w;
+                float2 screenUv = i.uvLayoutScreenPos.xy / max(i.uvLayoutScreenPos.w, 1e-6);
+                return lerp(screen3d, screenUv, saturate(_GLOBAL_WarpIntoUVSpace01));
+            }
+
             float frag (PixelInput i) : SV_Target{
                 i.fragScreenSpaceUV.xyz /= i.fragScreenSpaceUV.w;
+                float2 brushTestScreen = SpvBrushTestScreenPos(i);
 
                 float3 uv_withSliceIx =  float3(i.uv.xy, i.renderIx);
 
@@ -246,7 +258,10 @@ Shader "Custom/Object3d_BrushShader"{
                 float isVis     = isVisibleToProjCamera(uv_withSliceIx);
                 
                 //prevent painting on surfaces that are behind the camera:
-                float isInFront = isOutsideScreen_or_behind(i.fragScreenSpaceUV) ? 0 : 1;
+                float isInFront = 1.0;
+                if (_GLOBAL_WarpIntoUVSpace01 < 0.999) {
+                    isInFront = isOutsideScreen_or_behind(i.fragScreenSpaceUV) ? 0 : 1;
+                }
 
                 // notice, '0.001f' was causing painting-through the belt of leather bag.
                 // It depends on Near & Far clip planes. [0.25, 1000] needs 0.00003 (three-hundred-thousandth), it's a good value.
@@ -258,21 +273,17 @@ Shader "Custom/Object3d_BrushShader"{
                 // NOTICE: it's also affected by directional light. 
                 // It must exist in the scene (WITH SHADOWS ENABLED), else camera depth will be severely degraded by unity.
                 float depthOffset = 0.00003;
-                float depth   = Linear01Depth(tex2D(_LastCameraDepthTexture, i.fragScreenSpaceUV).r);// Sample the depth texture.
-                float myDepth = Linear01Depth(i.fragScreenSpaceUV.z) - depthOffset;
-                float notObscured = myDepth <= depth ?  1 : 0;
-
-                // Depth-distance falloff: fade brush to zero for surfaces far from click depth
+                float notObscured = 1.0;
                 float depthFalloff = 1.0;
-                if (_DepthFalloffRange > 0.0001 && _ClickDepth01 > 0.0001) {
-                    float depthDist = abs(myDepth - _ClickDepth01);
-                    depthFalloff = saturate(1.0 - depthDist / _DepthFalloffRange);
+                if (_GLOBAL_WarpIntoUVSpace01 < 0.999) {
+                    float depth   = Linear01Depth(tex2D(_LastCameraDepthTexture, i.fragScreenSpaceUV).r);// Sample the depth texture.
+                    float myDepth = Linear01Depth(i.fragScreenSpaceUV.z) - depthOffset;
+                    notObscured = myDepth <= depth ?  1 : 0;
+                    if (_DepthFalloffRange > 0.0001 && _ClickDepth01 > 0.0001) {
+                        float depthDist = abs(myDepth - _ClickDepth01);
+                        depthFalloff = saturate(1.0 - depthDist / _DepthFalloffRange);
+                    }
                 }
-
-                float2 fragPaintUV = i.fragScreenSpaceUV.xy;
-                float warp01 = saturate(_GLOBAL_WarpIntoUVSpace01);
-                SPZ_ApplyUvInspectBrushFragCoords(i.uv, warp01, i.fragScreenSpaceUV,
-                    fragPaintUV, isInFront, notObscured, depthFalloff);
 
                 float gateP = isVis * isInFront * notObscured * depthFalloff;
                 // Triangle survived the cull only for its mirror twin: no direct painting on it.
@@ -310,7 +321,7 @@ Shader "Custom/Object3d_BrushShader"{
 
                 PaintInBrushStroke_Input pibs_input;
                 pibs_input.screenAspectRatio  = _ScreenAspectRatio;
-                pibs_input.fragScreenSpaceUV  = fragPaintUV;
+                pibs_input.fragScreenSpaceUV  = brushTestScreen;
                 pibs_input.PrevNewBrushScreenCoord      = _PrevNewBrushScreenCoord;
                 pibs_input.BrushSizes_andFirstFrameFlag = _BrushSize_andFirstFrameFlag;
                 pibs_input.BrushStrength01 = abs(_BrushStrength.xy);
