@@ -184,7 +184,7 @@ namespace spz {
 	            var arg = new BlurTextures_MGR.BlurTextureArg( _currentBG_texture_clone, null, blurBoxHalfSize_1_to_12:8,
 	                                                           bgBlends.blur_01 );
 	            arg.farSteps_amplification01 = 0.35f;
-	            BlurTextures_MGR.instance.Blur_texture(arg);
+	            BlurTextures_MGR.instance?.Blur_texture(arg);
 	        }
 	    }
 
