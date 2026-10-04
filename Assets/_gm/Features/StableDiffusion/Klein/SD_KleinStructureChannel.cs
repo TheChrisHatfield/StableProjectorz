@@ -251,7 +251,7 @@ namespace spz {
 	                UserCameras_Permissions.LockOrUnlock_ByType(CameraTexType.ContentUserCam, contentLock, isLock: true);
 	                try {
 	                    if (Objects_Renderer_MGR.instance != null)
-	                        Objects_Renderer_MGR.instance.EnsureInpaintColorLayerAppliedForCapture();
+	                        Objects_Renderer_MGR.instance?.EnsureInpaintColorLayerAppliedForCapture();
 	                    var cams = UserCameras_MGR.instance.camTextures;
 	                    if (cams._contentCam_RT_ref != null)
 	                        style = cams.GetDisposable_ContentCamTexture();
