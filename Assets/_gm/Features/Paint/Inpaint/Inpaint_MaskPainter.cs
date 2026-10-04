@@ -1686,7 +1686,7 @@ namespace spz {
 	        AsyncGPUReadback.Request(rt, 0, req => {
 	            if (req.hasError) return;
 	            if (Objects_Renderer_MGR.instance != null)
-	                Objects_Renderer_MGR.instance.ReRenderAll_soon();
+	                Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 	        });
 	    }
 
