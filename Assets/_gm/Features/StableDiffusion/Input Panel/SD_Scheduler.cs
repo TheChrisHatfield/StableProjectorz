@@ -67,11 +67,19 @@ namespace spz {
 
 	    public string selectedScheduler_name => value?.name ?? "";
 	    public bool HasSchedulerCatalog => _schedulers_dropdown != null && _schedulers_dropdown.options.Count > 0;
+	    public bool HasLiveSchedulerCatalog => SdAdaptiveModelStack.CatalogLooksLive(
+	        _schedulers_dropdown != null ? _schedulers_dropdown.options.Count : 0,
+	        _schedulers_dropdown != null && _schedulers_dropdown.options.Count > 0
+	            ? _schedulers_dropdown.options[0].text : null);
 
 	    public void ClearPreferredFromLoad(){ _preferredScheduler_viaLoad = ""; }
 
 	    /// <summary>Agent / MCP: select scheduler by name/label (partial match ok).</summary>
 	    public bool TrySelectSchedulerByName(string name, out string resolvedName, out string error){
+	        return TrySelectSchedulerByName(name, out resolvedName, out error, exactOnly: false);
+	    }
+
+	    public bool TrySelectSchedulerByName(string name, out string resolvedName, out string error, bool exactOnly){
 	        resolvedName = "";
 	        error = null;
 	        if (string.IsNullOrEmpty(name)){ error = "scheduler name is empty"; return false; }
@@ -80,11 +88,13 @@ namespace spz {
 	            return false;
 	        }
 	        string want = name.Trim();
-	        int ix = _schedulers_dropdown.options.FindIndex(opt =>
-	            string.Equals(opt.text, want, StringComparison.OrdinalIgnoreCase));
-	        if (ix < 0){
-	            ix = _schedulers_dropdown.options.FindIndex(opt =>
-	                opt.text != null && opt.text.IndexOf(want, StringComparison.OrdinalIgnoreCase) >= 0);
+	        var labels = new List<string>(_schedulers_dropdown.options.Count);
+	        for (int i = 0; i < _schedulers_dropdown.options.Count; i++)
+	            labels.Add(_schedulers_dropdown.options[i].text);
+	        int ix = SdAdaptiveModelStack.FindExactCatalogName(labels, want);
+	        if (ix < 0 && !exactOnly){
+	            ix = labels.FindIndex(opt =>
+	                opt != null && opt.IndexOf(want, StringComparison.OrdinalIgnoreCase) >= 0);
 	        }
 	        if (ix < 0){
 	            error = "scheduler not in dropdown: " + want;

@@ -109,6 +109,14 @@ public sealed class SdAdaptiveModelStackTests {
 	}
 
 	[Test]
+	public void RecipeSampler_DoesNotBindEulerToEulerA(){
+		Assert.That(SdAdaptiveModelStack.FindExactCatalogName(new[] { "Euler a", "Euler" }, "Euler"), Is.EqualTo(1));
+		Assert.That(SdAdaptiveModelStack.FindExactCatalogName(new[] { "Euler a" }, "Euler"), Is.EqualTo(-1));
+		Assert.That(SdAdaptiveModelStack.CatalogLooksLive(1, "Diffusion Model Not Yet Connected"), Is.False);
+		Assert.That(SdAdaptiveModelStack.CatalogLooksLive(2, "Euler"), Is.True);
+	}
+
+	[Test]
 	public void Anima_DoesNotKeepTheKreaVae(){
 		Assert.That(SdAdaptiveModelStack.VaeIsForeignToCheckpoint(
 			"qwen_image_vae.safetensors", "anima-base-v1.0"), Is.True);

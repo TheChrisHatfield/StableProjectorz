@@ -80,6 +80,10 @@ namespace spz {
 
 	    public string selectedSampler_name => value?.name ?? "";
 	    public bool HasSamplerCatalog => _samplers_dropdown != null && _samplers_dropdown.options.Count > 0;
+	    public bool HasLiveSamplerCatalog => SdAdaptiveModelStack.CatalogLooksLive(
+	        _samplers_dropdown != null ? _samplers_dropdown.options.Count : 0,
+	        _samplers_dropdown != null && _samplers_dropdown.options.Count > 0
+	            ? _samplers_dropdown.options[0].text : null);
 
 	    public void ClearPreferredFromLoad(){ _prefferedSampler_viaLoad = ""; }
 
@@ -93,6 +97,10 @@ namespace spz {
 
 	    /// <summary>Agent / MCP: select sampler by name (e.g. Euler). Partial match allowed.</summary>
 	    public bool TrySelectSamplerByName(string name, out string resolvedName, out string error){
+	        return TrySelectSamplerByName(name, out resolvedName, out error, exactOnly: false);
+	    }
+
+	    public bool TrySelectSamplerByName(string name, out string resolvedName, out string error, bool exactOnly){
 	        resolvedName = "";
 	        error = null;
 	        if (string.IsNullOrEmpty(name)){ error = "sampler name is empty"; return false; }
@@ -101,11 +109,13 @@ namespace spz {
 	            return false;
 	        }
 	        string want = name.Trim();
-	        int ix = _samplers_dropdown.options.FindIndex(opt =>
-	            string.Equals(opt.text, want, StringComparison.OrdinalIgnoreCase));
-	        if (ix < 0){
-	            ix = _samplers_dropdown.options.FindIndex(opt =>
-	                opt.text != null && opt.text.IndexOf(want, StringComparison.OrdinalIgnoreCase) >= 0);
+	        var labels = new List<string>(_samplers_dropdown.options.Count);
+	        for (int i = 0; i < _samplers_dropdown.options.Count; i++)
+	            labels.Add(_samplers_dropdown.options[i].text);
+	        int ix = SdAdaptiveModelStack.FindExactCatalogName(labels, want);
+	        if (ix < 0 && !exactOnly){
+	            ix = labels.FindIndex(opt =>
+	                opt != null && opt.IndexOf(want, StringComparison.OrdinalIgnoreCase) >= 0);
 	        }
 	        if (ix < 0){
 	            error = "sampler not in dropdown: " + want;

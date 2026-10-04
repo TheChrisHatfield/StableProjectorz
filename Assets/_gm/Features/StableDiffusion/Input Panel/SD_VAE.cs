@@ -46,6 +46,9 @@ namespace spz {
 
 	    public string selectedVAE_name => GetSelectedVAE_name();
 	    public bool HasVaeCatalog => _vaeDropdown != null && _vaeDropdown.options.Count > 0;
+	    public bool HasLiveVaeCatalog => SdAdaptiveModelStack.CatalogLooksLive(
+	        _vaeDropdown != null ? _vaeDropdown.options.Count : 0,
+	        _vaeDropdown != null && _vaeDropdown.options.Count > 0 ? _vaeDropdown.options[0].text : null);
 
 	    public void ClearPreferredFromLoad(){ _preferedVAEname_viaLoad = ""; }
 	    bool _isFetchingVAEs = false;

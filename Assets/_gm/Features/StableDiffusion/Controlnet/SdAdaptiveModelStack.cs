@@ -333,7 +333,7 @@ namespace spz {
 	        bool mustWrite = !string.IsNullOrEmpty(recipe.VaeContains)
 	            || VaeIsForeignToCheckpoint(vae.selectedVAE_name, checkpointName);
 	        if (!mustWrite) return true;
-	        return vae.HasVaeCatalog;
+	        return vae.HasLiveVaeCatalog;
 	    }
 
 	    static void TryArmPendingControlNet(){
@@ -408,18 +408,36 @@ namespace spz {
 	        }
 	    }
 
+	    /// <summary>A disconnect placeholder is not a catalog the recipe can write into.</summary>
+	    public static bool CatalogLooksLive(int optionCount, string firstOption){
+	        if (optionCount <= 0) return false;
+	        if (optionCount == 1 && SdDisconnectPlaceholder.IsPlaceholder(firstOption)) return false;
+	        return true;
+	    }
+
+	    /// <summary>Exact label, or -1. A partial match would bind "Euler" to "Euler a".</summary>
+	    public static int FindExactCatalogName(IList<string> options, string want){
+	        if (options == null || string.IsNullOrEmpty(want)) return -1;
+	        string needle = want.Trim();
+	        for (int i = 0; i < options.Count; i++){
+	            if (string.Equals(options[i], needle, StringComparison.OrdinalIgnoreCase))
+	                return i;
+	        }
+	        return -1;
+	    }
+
 	    static bool RecipeCatalogsReady(SdStackRecipe recipe){
 	        if (!string.IsNullOrEmpty(recipe.Sampler)){
 	            var samplers = SD_Samplers.instance;
-	            if (samplers == null || !samplers.HasSamplerCatalog) return false;
+	            if (samplers == null || !samplers.HasLiveSamplerCatalog) return false;
 	        }
 	        if (!string.IsNullOrEmpty(recipe.Scheduler)){
 	            var sched = SD_Scheduler.instance;
-	            if (sched == null || !sched.HasSchedulerCatalog) return false;
+	            if (sched == null || !sched.HasLiveSchedulerCatalog) return false;
 	        }
 	        if (!string.IsNullOrEmpty(recipe.VaeContains)){
 	            var vae = SD_VAE.instance;
-	            if (vae == null || !vae.HasVaeCatalog) return false;
+	            if (vae == null || !vae.HasLiveVaeCatalog) return false;
 	        }
 	        return true;
 	    }
@@ -430,12 +448,12 @@ namespace spz {
 	        string vae = recipe.VaeContains;
 	        var samplers = SD_Samplers.instance;
 	        if (samplers != null && !string.IsNullOrEmpty(recipe.Sampler)
-	            && samplers.TrySelectSamplerByName(recipe.Sampler, out string resolvedSampler, out _)
+	            && samplers.TrySelectSamplerByName(recipe.Sampler, out string resolvedSampler, out _, exactOnly: true)
 	            && !string.IsNullOrEmpty(resolvedSampler))
 	            sampler = resolvedSampler;
 	        var sched = SD_Scheduler.instance;
 	        if (sched != null && !string.IsNullOrEmpty(recipe.Scheduler)
-	            && sched.TrySelectSchedulerByName(recipe.Scheduler, out string resolvedSched, out _)
+	            && sched.TrySelectSchedulerByName(recipe.Scheduler, out string resolvedSched, out _, exactOnly: true)
 	            && !string.IsNullOrEmpty(resolvedSched))
 	            scheduler = resolvedSched;
 	        var panel = SD_InputPanel_UI.instance;
