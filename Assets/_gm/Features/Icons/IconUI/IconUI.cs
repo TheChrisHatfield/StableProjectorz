@@ -160,7 +160,7 @@ namespace spz {
 
 	    void OnMightUpscale_Button(float possible_upscaleFactor) {
 	        if (SD_Upscalers.instance != null)
-	            SD_Upscalers.instance.PlayAttentionAnim();
+	            SD_Upscalers.instance?.PlayAttentionAnim();
 	    }
 
 	    void OnUpscaleButton(float upscaleFactor){
