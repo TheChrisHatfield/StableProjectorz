@@ -112,7 +112,7 @@ namespace spz {
 	            bool wasOn_beforeClick = newRes != 4096;
 	            if (toggle != null) toggle.SetIsOnWithoutNotify(wasOn_beforeClick);
 	            if (ConfirmPopup_UI.instance == null) return;
-	            ConfirmPopup_UI.instance.Show(confirmMsg, onYes: OnYes, OnNo);
+	            ConfirmPopup_UI.instance?.Show(confirmMsg, onYes: OnYes, OnNo);
 	        }
 	        void OnYes() {
 	            _brushPrecision_res = newRes;
