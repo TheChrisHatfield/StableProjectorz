@@ -1410,7 +1410,7 @@ namespace spz {
 					if (want)
 						Addon_MGR.instance?.EnableAddon(kvp.Key);
 					else
-						Addon_MGR.instance.DisableAddon(kvp.Key);
+						Addon_MGR.instance?.DisableAddon(kvp.Key);
 				}
 				Addon_MGR.instance.PersistEnabledAddonSelectionNow();
 				Addon_MGR.instance.PersistAddonPrefsNow();
