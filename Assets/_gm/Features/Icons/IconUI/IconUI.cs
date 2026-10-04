@@ -173,7 +173,7 @@ namespace spz {
 	        if(_genData == null){ return; }
 	        Texture tex = texture0().tex_by_preference();
 	        if (tex == null || ImagePreview_in_Viewport_MGR.instance == null) return;
-	        ImagePreview_in_Viewport_MGR.instance.ShowImage( tex );
+	        ImagePreview_in_Viewport_MGR.instance?.ShowImage( tex );
 	    }
 
 	    void OnDelight_ShadowR_Button(){
