@@ -14,7 +14,7 @@ namespace spz {
 	        if (_anim != null){ _anim.gameObject.SetActive(true); }
 
 	        if (Cursor_UI.instance != null && _brushAdd_Toggle != null){
-	            Cursor_UI.instance.SetCursorColor(_brushAdd_Toggle.isOn ? Color.white : Color.black );
+	            Cursor_UI.instance?.SetCursorColor(_brushAdd_Toggle.isOn ? Color.white : Color.black );
 	        }
 	    }
 
