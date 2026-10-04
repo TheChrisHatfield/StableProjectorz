@@ -239,6 +239,7 @@ namespace spz {
 	        if (ActiveFileSiloed || AppliedThisSession || _userAdjustedBeforeApply) return false;
 	        var models = SD_Neural_Models.instance;
 	        if (models == null || !models.HasValidModels) return false;
+	        models.AbandonPendingProjectModelIfMissing();
 	        if (models.HasPendingProjectModel) return false;
 
 	        var cn = SD_ControlNetsList_UI.instance;
@@ -266,7 +267,8 @@ namespace spz {
 	        SD_Scheduler.instance?.ClearPreferredFromLoad();
 	        SD_VAE.instance?.ClearPreferredFromLoad();
 	        var live = ReadCurrentSnapshot();
-	        _baseline = new SdStackSnapshot(best, live.Sampler, live.Scheduler, live.Steps, live.Cfg, live.Vae);
+	        string ckpt = string.IsNullOrEmpty(live.Checkpoint) ? best : live.Checkpoint;
+	        _baseline = new SdStackSnapshot(ckpt, live.Sampler, live.Scheduler, live.Steps, live.Cfg, live.Vae);
 	        _haveBaseline = true;
 	        AppliedThisSession = true;
 	        return true;

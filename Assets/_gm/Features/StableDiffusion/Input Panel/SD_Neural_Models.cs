@@ -120,6 +120,28 @@ namespace spz {
 	    /// <summary>True while a loaded SPZ named a checkpoint that is not in the dropdown yet.</summary>
 	    public bool HasPendingProjectModel => !string.IsNullOrEmpty(_preferedModelName_viaLoad);
 
+	    /// <summary>
+	    /// The saved checkpoint is not in a populated catalog. Stop blocking the adaptive default.
+	    /// An empty catalog still waits.
+	    /// </summary>
+	    public bool AbandonPendingProjectModelIfMissing(){
+	        if (string.IsNullOrEmpty(_preferedModelName_viaLoad)) return false;
+	        if (_modelsDropdown == null || _modelsDropdown.options.Count == 0) return false;
+	        if (CatalogContainsCheckpoint(ListCheckpointNames(), _preferedModelName_viaLoad)) return false;
+	        _preferedModelName_viaLoad = "";
+	        return true;
+	    }
+
+	    public static bool CatalogContainsCheckpoint(System.Collections.Generic.IList<string> catalog, string wanted){
+	        if (catalog == null || catalog.Count == 0 || string.IsNullOrEmpty(wanted)) return false;
+	        string want = NormalizeCheckpointPrefer(wanted);
+	        for (int i = 0; i < catalog.Count; i++){
+	            if (string.Equals(NormalizeCheckpointPrefer(catalog[i]), want, StringComparison.OrdinalIgnoreCase))
+	                return true;
+	        }
+	        return false;
+	    }
+
 
 	    public void Save(SD_GenSettingsInput_UI settingsSL){
 	        settingsSL.neural_models = new SD_InputNeuralModels_SL();
@@ -545,11 +567,11 @@ namespace spz {
 	                SD_OptionsPacket.Krea2VaeModule,
 	            };
 	            string vaeName = SD_VAE.instance != null ? SD_VAE.instance.selectedVAE_name : null;
-	            if (!string.IsNullOrEmpty(vaeName)
-	                && vaeName.IndexOf("qwen_image_vae", StringComparison.OrdinalIgnoreCase) >= 0)
-	                payload.sd_vae = vaeName;
-	            else
-	                payload.sd_vae = SD_OptionsPacket.Krea2VaeModule;
+	            bool vaeUnset = string.IsNullOrEmpty(vaeName)
+	                || vaeName.Equals("None", StringComparison.OrdinalIgnoreCase)
+	                || vaeName.Equals("Automatic", StringComparison.OrdinalIgnoreCase);
+	            // A siloed file may use another VAE. Only fill qwen when the dropdown has not chosen one.
+	            payload.sd_vae = vaeUnset ? SD_OptionsPacket.Krea2VaeModule : vaeName;
 	        } else {
 	            // Leaving Klein/Krea modules without clearing sticks on SD1.5/XL loads.
 	            payload.forge_additional_modules = System.Array.Empty<string>();

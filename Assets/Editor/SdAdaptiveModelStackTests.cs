@@ -85,6 +85,16 @@ public sealed class SdAdaptiveModelStackTests {
 	}
 
 	[Test]
+	public void CatalogContainsCheckpoint_IgnoresAMissingSavedName(){
+		Assert.That(SD_Neural_Models.CatalogContainsCheckpoint(
+			new[] { "flux1-dev-fp8", "juggernautXL_ragnarokBy" },
+			"deleted-model.safetensors"), Is.False);
+		Assert.That(SD_Neural_Models.CatalogContainsCheckpoint(
+			new[] { "krea2_turbo_fp8_scaled" },
+			"krea2_turbo_fp8_scaled.safetensors"), Is.True);
+	}
+
+	[Test]
 	public void Recommend_Krea2UsesEightSteps(){
 		var r = SdAdaptiveModelStack.Recommend("krea2_turbo_fp8_scaled");
 		Assert.That(r.Steps, Is.EqualTo(8));
