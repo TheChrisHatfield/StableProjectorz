@@ -2630,7 +2630,7 @@ namespace spz {
 							UserCameras_MGR.instance?.SyncOrbitCaptureCameraEnabled();
 							result["success"] = UserCameras_MGR.instance != null;
 						} else {
-							MultiView_Ribbon_UI.instance.ExitOrbitToSingleStation();
+							MultiView_Ribbon_UI.instance?.ExitOrbitToSingleStation();
 							result["success"] = true;
 						}
 						break;
