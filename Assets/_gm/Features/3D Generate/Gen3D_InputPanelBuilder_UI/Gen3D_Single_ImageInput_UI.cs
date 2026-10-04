@@ -182,7 +182,7 @@ namespace spz {
 
 	        if (Screenshot_MGR.instance != null){ 
 	            Screenshot_MGR.instance._Act_OnTakeScreenshotTexture -= OnTakeScreenshotTexture;
-	            Screenshot_MGR.instance.PrefferAvoidSnippets(originalRequestor:this);
+	            Screenshot_MGR.instance?.PrefferAvoidSnippets(originalRequestor:this);
 	        }
 	        DestroyImmediate(_mirrorImage_mat);
 	    }
