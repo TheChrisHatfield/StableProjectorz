@@ -688,7 +688,7 @@ namespace spz {
 		    p01.x = Mathf.Clamp01(p01.x);
 		    p01.y = Mathf.Clamp01(p01.y);
 		    if (writePerspectiveCenter) {
-			    UserCameras_MGR.instance.Set_ProjMatrixCenter_ofCamera(cameraIndex, p01);
+			    UserCameras_MGR.instance?.Set_ProjMatrixCenter_ofCamera(cameraIndex, p01);
 		    }
 		    RepositionPinUIToPerspectiveCenter01(cameraIndex, p01);
 		    return true;
