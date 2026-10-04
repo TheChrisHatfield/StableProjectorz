@@ -1,7 +1,7 @@
 {
   "target_iterations": 50,
-  "last_completed_loop": 340,
-  "next_loop": 341,
+  "last_completed_loop": 390,
+  "next_loop": 391,
   "theme": "uv-paint-wiring-and-null-safety",
-  "notes": "Loops 291-340: null-conditional statement calls on singletons so a missing instance skips the call instead of throwing."
+  "notes": "Loops 341-390: null-conditional statement calls on singletons so a missing instance skips the call instead of throwing."
 }
