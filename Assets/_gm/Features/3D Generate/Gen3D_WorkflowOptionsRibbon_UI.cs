@@ -60,7 +60,7 @@ namespace spz {
 	            destroyInputTextures_whenDone = false,
 	            onReady = OnBackgroundRemoved,
 	        };
-	        Rembg_PythonRunner.instance.RemoveBackground_Rembg(rembg_arg);
+	        Rembg_PythonRunner.instance?.RemoveBackground_Rembg(rembg_arg);
 	    }
 
 	    void OnBackgroundRemoved( List<Texture2D> texs ){
