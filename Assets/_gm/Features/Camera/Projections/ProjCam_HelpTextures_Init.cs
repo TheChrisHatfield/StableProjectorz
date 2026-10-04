@@ -245,7 +245,7 @@ namespace spz {
 
 	        TextureTools_SPZ.Blit( h.alignIxs_rgba8.texArray,  dArg.separate_UVchunks_R8_WillAlter );//clear by indexes again.
 	        dArg.this_and_intoHere = h.alignIxs_rgba8.texArray; //dilate ixs
-	        TextureDilation_MGR.instance.Dillate(dArg);
+	        TextureDilation_MGR.instance?.Dillate(dArg);
 
 	        TextureTools_SPZ.Dispose_RT(ref dArg.separate_UVchunks_R8_WillAlter, true);
 	    }
