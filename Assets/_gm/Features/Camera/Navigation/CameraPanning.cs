@@ -108,7 +108,7 @@ namespace spz {
 	        int camIx = UserCameras_MGR.instance != null
 		        ? UserCameras_MGR.instance.ix_specificViewCam(_myViewCam) : -1;
 	        if (UserCameras_MGR.instance != null) {
-		        UserCameras_MGR.instance.ClearNavigationCameraLock(this);
+		        UserCameras_MGR.instance?.ClearNavigationCameraLock(this);
 	        }
 	        _theCurrentlyPanning = null;
 	        _haveBeenPanningFor = 0;
