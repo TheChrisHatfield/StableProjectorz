@@ -926,7 +926,7 @@ namespace spz {
 				}
 
 				if (Addon_MGR.instance != null) {
-					Addon_MGR.instance.DiscoverAddons();
+					Addon_MGR.instance?.DiscoverAddons();
 				}
 				return true;
 			} catch (Exception e) {
