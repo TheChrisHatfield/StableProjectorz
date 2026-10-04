@@ -1456,7 +1456,7 @@ namespace spz {
 	        TextureTools_SPZ.ClearRenderTexture(currBrushPath_, Color.black);
 
 	        if (PaintLayerStack_MGR.instance != null)
-		        PaintLayerStack_MGR.instance.EnsureResolution(new Vector3Int(width, height, numSlices));
+		        PaintLayerStack_MGR.instance?.EnsureResolution(new Vector3Int(width, height, numSlices));
 
 	        // Guarantee single-layer color buffer when we have a model: use same UDIM source as maskResolution()
 	        // so GetPaintTarget() always has a fallback and strokes never commit to null.
