@@ -324,6 +324,15 @@ public sealed class ControlNetArchitectureRouterTests {
 			"anima-lllite.safetensors", "flux1-schnell-fp8.safetensors"), Is.True);
 		Assert.That(ControlNetArchitectureRouter.IsAnimaLlLiteAlwaysOnCandidate(
 			"foo_lllite_dit.safetensors"), Is.True);
+		Assert.That(ControlNetUnit_Dropdowns.ControlNetModelLooksAnimaLlLiteByFileName(
+			"anima-lllite-depth-1"), Is.True);
+		Assert.That(ControlNetUnit_Dropdowns.ControlNetModelLooksAnimaLlLiteByFileName(
+			"control_lllite_sd15"), Is.False);
+		Assert.That(ControlNetUnit_Dropdowns.FindPreferredAnimaLlLiteIndex(new[] {
+			"None",
+			"diffusers_xl_depth_full.safetensors",
+			"anima-lllite-depth-1.safetensors",
+		}), Is.EqualTo(2));
 		Assert.That(ControlNetArchitectureRouter.ModelListHasAnimaLlLiteCandidate(new[] {
 			"control_v11f1p_sd15_depth.safetensors",
 			"foo_lllite_dit.safetensors",

@@ -304,12 +304,22 @@ namespace spz {
 	            var arch = ControlNetArchitectureRouter.Classify(c);
 	            if (arch.kind == ControlNetArchitecture.Kind.AnimaLlLite && bestKeys < 0)
 	                bestKeys = i;
-	            string n = c.ToLowerInvariant();
-	            if (nameHit < 0 && n.Contains("lllite_dit"))
+	            if (nameHit < 0 && ControlNetModelLooksAnimaLlLiteByFileName(c))
 	                nameHit = i;
 	        }
 	        if (bestKeys >= 0) return bestKeys;
 	        return nameHit;
+	    }
+
+	    /// <summary>
+	    /// Filename only. Anima LLLite ships as <c>lllite_dit</c> or <c>anima-lllite-depth</c>.
+	    /// A generic LLLite weight without "anima" is not this family.
+	    /// </summary>
+	    public static bool ControlNetModelLooksAnimaLlLiteByFileName(string cnModelName){
+	        if (string.IsNullOrEmpty(cnModelName)) return false;
+	        string n = cnModelName.ToLowerInvariant().Replace('\\', '/');
+	        if (n.Contains("lllite_dit")) return true;
+	        return n.Contains("anima") && n.Contains("lllite");
 	    }
 
 	    /// <summary>Filename only. Header classification must not call this (it calls Classify).</summary>

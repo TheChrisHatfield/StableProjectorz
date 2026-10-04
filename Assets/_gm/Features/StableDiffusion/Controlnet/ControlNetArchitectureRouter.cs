@@ -304,9 +304,8 @@ namespace spz {
 	            return new ControlNetArchitecture(ControlNetArchitecture.Kind.DiffusersUnion, "filename_union");
 	        if (ControlNetForgeWire.ControlNetModelLooksFluxDedicated(modelListName))
 	            return new ControlNetArchitecture(ControlNetArchitecture.Kind.InstantXFluxDedicated, "filename_flux_dedicated");
-	        string n = (modelListName ?? "").ToLowerInvariant();
-	        if (n.Contains("lllite_dit"))
-	            return new ControlNetArchitecture(ControlNetArchitecture.Kind.AnimaLlLite, "filename_lllite_dit");
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksAnimaLlLiteByFileName(modelListName))
+	            return new ControlNetArchitecture(ControlNetArchitecture.Kind.AnimaLlLite, "filename_anima_lllite");
 	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksKrea2DepthLoRA(modelListName))
 	            return new ControlNetArchitecture(ControlNetArchitecture.Kind.Krea2DepthLoRA, "filename_krea2_depth_lora");
 	        return new ControlNetArchitecture(ControlNetArchitecture.Kind.Unknown, "filename_unknown");
