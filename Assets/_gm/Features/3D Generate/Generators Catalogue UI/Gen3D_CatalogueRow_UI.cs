@@ -297,7 +297,7 @@ namespace spz {
 	        string url = _activeDownloadUrl;
 	        _activeDownloadUrl = null;
 	        if (!string.IsNullOrEmpty(url) && Download_MGR.instance != null)
-	            Download_MGR.instance.CancelDownload(url);
+	            Download_MGR.instance?.CancelDownload(url);
 	        if (_download_info == null || string.IsNullOrEmpty(_download_info.extract_path))
 	            return;
 	        string zipPath = Path.Combine(_download_info.extract_path, _download_info.zip_name);
