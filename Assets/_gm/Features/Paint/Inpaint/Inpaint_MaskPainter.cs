@@ -1857,7 +1857,7 @@ namespace spz {
 			    newLayer.HasReceivedSceneInject = true;
 		    }
 		    if (Objects_Renderer_MGR.instance != null)
-			    Objects_Renderer_MGR.instance.ReRenderAll_soon();
+			    Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 	    }
 
 	    /// <summary>Ensure stack resolution matches scene buffer so CompositeToOnTopOfBase can create temps; prevents first layer disappearing when 2+ layers.</summary>
