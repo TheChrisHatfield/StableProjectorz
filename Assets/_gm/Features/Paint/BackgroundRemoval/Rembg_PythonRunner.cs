@@ -48,7 +48,7 @@ namespace spz {
 	            return;
 	        }
 	        if (SD_Neural_Models.instance != null)
-	            SD_Neural_Models.instance.UnloadModelCheckpoint();
+	            SD_Neural_Models.instance?.UnloadModelCheckpoint();
 	        StartCoroutine( Rembg_crtn(arg) );
 	    }
 
