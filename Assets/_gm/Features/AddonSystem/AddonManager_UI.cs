@@ -1412,7 +1412,7 @@ namespace spz {
 					else
 						Addon_MGR.instance?.DisableAddon(kvp.Key);
 				}
-				Addon_MGR.instance.PersistEnabledAddonSelectionNow();
+				Addon_MGR.instance?.PersistEnabledAddonSelectionNow();
 				Addon_MGR.instance.PersistAddonPrefsNow();
 				SeedDraftFromLiveAddons();
 				SnapshotShowInRibbonPrefs();
