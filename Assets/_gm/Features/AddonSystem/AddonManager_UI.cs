@@ -1333,7 +1333,7 @@ namespace spz {
 				yield return null;
 			yield return null;
 			if (Addon_MGR.instance != null)
-				Addon_MGR.instance.RebuildRibbonOnlyFullscreenDockAfterHostUi();
+				Addon_MGR.instance?.RebuildRibbonOnlyFullscreenDockAfterHostUi();
 			_rebuildDockAfterFlushCo = null;
 		}
 		
