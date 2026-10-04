@@ -238,7 +238,7 @@ namespace spz {
 
 	        int previousWanted = _prevSliderValue;
 	        UserCameras_MGR.OrbitPresetArmed = false;
-	        UserCameras_MGR.instance.ClearOrbitPresetHold();
+	        UserCameras_MGR.instance?.ClearOrbitPresetHold();
 	        bool restoreScreenCameras = UserCameras_MGR.OrbitCaptureHidesExtraViews;
 	        if (restoreScreenCameras) {
 		        UserCameras_MGR.OrbitCaptureHidesExtraViews = false;
