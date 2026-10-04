@@ -108,7 +108,7 @@ namespace spz {
 	            // Mesh Assimp/UDIM import is async — finish UI when Act_onImportComplete fires.
 	            suppressAutoComplete = true,
 	        };
-	        Gen3D_API.instance.StartGeneration(Gen3D_API.GenerateWhat.make_meshes_and_tex, all_values, callbacks);
+	        Gen3D_API.instance?.StartGeneration(Gen3D_API.GenerateWhat.make_meshes_and_tex, all_values, callbacks);
 	        // Honesty: server-down path invokes onError sync and never starts a coroutine — do not report success.
 	        return Gen3D_API.instance != null && Gen3D_API.instance.isBusy;
 	    }
