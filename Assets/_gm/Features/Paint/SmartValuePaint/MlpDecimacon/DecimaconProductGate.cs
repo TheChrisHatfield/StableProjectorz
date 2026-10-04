@@ -38,7 +38,7 @@ namespace spz.MlpDecimacon {
 			_runForward = true;
 			_skipReason = "";
 			_lastForwardQuality = 0.55f;
-			if (_last.SelectedArm == BanditArm.EnergyBalance && tel.LatencyBudgetMs <= 10f) {
+			if (_last.SelectedArm == BanditArm.EnergyBalance && _last.LatencyBudget <= 10f) {
 				_runForward = false;
 				_skipReason = "ultra_lean_budget";
 			}

@@ -96,6 +96,29 @@ public sealed class MlpDecimaconSoilSmokeTests {
 	}
 
 	[Test]
+	public void LiveSkip_UsesAllocatedPacketBudget() {
+		DecimaconProductGate.ResetForTests(2);
+		DecimaconProductGate.Scheduler.ForceArmForTests = BanditArm.EnergyBalance;
+		try {
+			// Hitch in (12, 16] leaves ForLive's own budget at 50, but queued work clamps
+			// the packet to 10 whenever E-cores are reported. The skip must follow that
+			// allocated budget. Checking the pre-clamp telemetry left the MLP running
+			// on an ultra-lean packet.
+			for (int i = 0; i < 4; i++)
+				DecimaconProductGate.Scheduler.ObserveHitchMs(14f);
+			float hitch = DecimaconProductGate.Scheduler.HitchEwmaMs;
+			Assert.That(hitch, Is.GreaterThan(12f).And.LessThanOrEqualTo(16f));
+			var live = DecimaconProductGate.BeginLive();
+			if (live.LatencyBudget > 10f)
+				Assert.Ignore("this host did not clamp the live budget");
+			Assert.That(DecimaconProductGate.LastRunForward, Is.False);
+			Assert.That(DecimaconProductGate.LastSkipReason, Is.EqualTo("ultra_lean_budget"));
+		} finally {
+			DecimaconProductGate.Scheduler.ForceArmForTests = null;
+		}
+	}
+
+	[Test]
 	public void ProductGate_ForwardConfidence_DoesNotPoisonBandit() {
 		DecimaconProductGate.ResetForTests(5);
 		var d = DecimaconProductGate.BeginPropose();
