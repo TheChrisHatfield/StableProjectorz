@@ -95,6 +95,32 @@ public sealed class SdAdaptiveModelStackTests {
 	}
 
 	[Test]
+	public void UserCheckpointPick_WaitsForCatalogsInsteadOfReplacingTheModel(){
+		SdAdaptiveModelStack.BeginFileLoad();
+		Assert.That(SdAdaptiveModelStack.ApplyForUserCheckpointPick("anima-base-v1.0"), Is.False);
+		SdAdaptiveModelStack.EndFileLoad();
+		Assert.That(SdAdaptiveModelStack.HasPendingUserCheckpoint, Is.False);
+
+		Assert.That(SdAdaptiveModelStack.ApplyForUserCheckpointPick("anima-base-v1.0"), Is.False);
+		Assert.That(SdAdaptiveModelStack.HasPendingUserCheckpoint, Is.True);
+		Assert.That(SdAdaptiveModelStack.UserHeldStackBeforeApply, Is.False);
+		Assert.That(SdAdaptiveModelStack.TryApplyStartupDefaults(), Is.False);
+		Assert.That(SdAdaptiveModelStack.HasPendingUserCheckpoint, Is.True);
+	}
+
+	[Test]
+	public void Anima_DoesNotKeepTheKreaVae(){
+		Assert.That(SdAdaptiveModelStack.VaeIsForeignToCheckpoint(
+			"qwen_image_vae.safetensors", "anima-base-v1.0"), Is.True);
+		Assert.That(SdAdaptiveModelStack.VaeIsForeignToCheckpoint(
+			"qwen_image_vae.safetensors", "krea2_turbo_fp8_scaled"), Is.False);
+		var anima = SdAdaptiveModelStack.Recommend("anima-base-v1.0");
+		Assert.That(anima.Steps, Is.EqualTo(20));
+		Assert.That(anima.Cfg, Is.EqualTo(4f));
+		Assert.That(anima.Sampler, Is.EqualTo("Euler"));
+	}
+
+	[Test]
 	public void Recommend_Krea2UsesEightSteps(){
 		var r = SdAdaptiveModelStack.Recommend("krea2_turbo_fp8_scaled");
 		Assert.That(r.Steps, Is.EqualTo(8));

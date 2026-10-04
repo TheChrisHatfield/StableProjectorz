@@ -612,6 +612,14 @@ namespace spz {
 	    // We can use what's already in 'intermediates' arg, or actually add stuff to it.
 	    // NOTICE: some unit might refuse to participate (if some conditions are not met).
 	    // If so, the array inside the args will be shorter.
+	    /// <summary>Heal a mismatched unit and arm the depth ControlNet that matches the active checkpoint.</summary>
+	    public void ArmMeshDepthForActiveCheckpoint(){
+	        TryHealFamilyMismatchedModels();
+	        TryEnsureFlux1UnionDepthUnitArmed();
+	        TryEnsureFlux2FunUnionDepthUnitArmed();
+	        TryEnsureAnimaLlLiteDepthUnitArmed();
+	    }
+
 	    public ControlNet_NetworkArgs GetArgs_forGenerationRequest( SD_GenRequestArgs_byproducts intermediates ){
 
 	        // Once per generate, not from the per-frame Gen Art gate (that snapped the dropdown).

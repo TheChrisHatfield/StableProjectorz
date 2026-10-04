@@ -57,8 +57,12 @@ namespace spz {
 	    static int _programmaticDepth;
 	    /// <summary>User changed the stack before the first apply. Do not overwrite that edit.</summary>
 	    static bool _userAdjustedBeforeApply;
+	    /// <summary>Checkpoint the user picked before sampler/VAE catalogs could accept the recipe.</summary>
+	    static string _pendingUserCheckpoint;
+	    static bool _pendingControlNetArm;
 
 	    public static bool UserHeldStackBeforeApply => _userAdjustedBeforeApply;
+	    public static bool HasPendingUserCheckpoint => !string.IsNullOrEmpty(_pendingUserCheckpoint);
 
 	    public static void BeginFileLoad(){ _loadingFile = true; }
 	    public static void EndFileLoad(){ _loadingFile = false; }
@@ -80,6 +84,8 @@ namespace spz {
 	        ActiveFileSiloed = adaptiveStackSiloed;
 	        AppliedThisSession = adaptiveStackSiloed;
 	        _userAdjustedBeforeApply = false;
+	        _pendingUserCheckpoint = null;
+	        _pendingControlNetArm = false;
 	        if (!adaptiveStackSiloed)
 	            _haveBaseline = false;
 	    }
@@ -99,6 +105,8 @@ namespace spz {
 	        _loadingFile = false;
 	        _programmaticDepth = 0;
 	        _userAdjustedBeforeApply = false;
+	        _pendingUserCheckpoint = null;
+	        _pendingControlNetArm = false;
 	    }
 
 	    public static bool SnapshotsMatch(SdStackSnapshot a, SdStackSnapshot b){
@@ -236,6 +244,9 @@ namespace spz {
 	    /// and not repeated until another unsiloed file is opened.
 	    /// </summary>
 	    public static bool TryApplyStartupDefaults(){
+	        if (TryFlushUserCheckpointRecipe()) return true;
+	        TryArmPendingControlNet();
+	        if (HasPendingUserCheckpoint) return false;
 	        if (ActiveFileSiloed || AppliedThisSession || _userAdjustedBeforeApply) return false;
 	        var models = SD_Neural_Models.instance;
 	        if (models == null || !models.HasValidModels) return false;
@@ -275,6 +286,91 @@ namespace spz {
 	        } finally {
 	            _applying = false;
 	        }
+	    }
+
+	    /// <summary>
+	    /// User picked a checkpoint in the dropdown. Fill that family's sampler, scheduler,
+	    /// steps, CFG, VAE, and mesh-depth ControlNet. A file load does not come through here.
+	    /// If the catalogs are not ready yet, the pick is kept and flushed by the startup poll
+	    /// so the adaptive best-checkpoint pass cannot replace the model the user just chose.
+	    /// </summary>
+	    public static bool ApplyForUserCheckpointPick(string checkpointName){
+	        if (_loadingFile || _applying || _programmaticDepth > 0 || string.IsNullOrEmpty(checkpointName))
+	            return false;
+	        _pendingUserCheckpoint = checkpointName;
+	        return TryFlushUserCheckpointRecipe();
+	    }
+
+	    public static bool TryFlushUserCheckpointRecipe(){
+	        if (string.IsNullOrEmpty(_pendingUserCheckpoint)) return false;
+	        if (_loadingFile || _applying) return false;
+	        string checkpoint = _pendingUserCheckpoint;
+	        var recipe = Recommend(checkpoint);
+	        if (!RecipeCatalogsReady(recipe)) return false;
+	        if (!VaeCatalogReadyForPick(checkpoint, recipe)) return false;
+
+	        bool applied = false;
+	        _applying = true;
+	        try {
+	            ApplyRecipe(recipe);
+	            if (!ClearForeignFamilyVae(checkpoint)) return false;
+	            _pendingUserCheckpoint = null;
+	            _pendingControlNetArm = true;
+	            applied = true;
+	        } finally {
+	            _applying = false;
+	        }
+	        if (applied)
+	            TryArmPendingControlNet();
+	        if (applied && !AppliedThisSession && !ActiveFileSiloed)
+	            _userAdjustedBeforeApply = true;
+	        return applied;
+	    }
+
+	    static bool VaeCatalogReadyForPick(string checkpointName, SdStackRecipe recipe){
+	        var vae = SD_VAE.instance;
+	        if (vae == null) return true;
+	        bool mustWrite = !string.IsNullOrEmpty(recipe.VaeContains)
+	            || VaeIsForeignToCheckpoint(vae.selectedVAE_name, checkpointName);
+	        if (!mustWrite) return true;
+	        return vae.HasVaeCatalog;
+	    }
+
+	    static void TryArmPendingControlNet(){
+	        if (!_pendingControlNetArm || _loadingFile || _applying) return;
+	        if (!ControlNetCatalogReadyForPick()) return;
+	        _applying = true;
+	        try {
+	            SD_ControlNetsList_UI.instance?.ArmMeshDepthForActiveCheckpoint();
+	        } catch { /* CN list may be unavailable during early boot */ }
+	        finally {
+	            _applying = false;
+	        }
+	        _pendingControlNetArm = false;
+	    }
+
+	    static bool ControlNetCatalogReadyForPick(){
+	        var cn = SD_ControlNetsList_UI.instance;
+	        if (cn == null) return false;
+	        var names = cn.CatalogModelNames;
+	        return names != null && names.Length > 0;
+	    }
+
+	    /// <summary>True when this VAE module belongs to a different checkpoint family.</summary>
+	    public static bool VaeIsForeignToCheckpoint(string vaeName, string checkpointName){
+	        if (string.IsNullOrEmpty(vaeName)) return false;
+	        bool kleinVae = vaeName.IndexOf("flux2_klein", StringComparison.OrdinalIgnoreCase) >= 0;
+	        bool kreaVae = vaeName.IndexOf("qwen_image", StringComparison.OrdinalIgnoreCase) >= 0;
+	        if (kleinVae && !SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName)) return true;
+	        if (kreaVae && !SD_OptionsPacket.CheckpointLooksKrea2(checkpointName)) return true;
+	        return false;
+	    }
+
+	    static bool ClearForeignFamilyVae(string checkpointName){
+	        var vae = SD_VAE.instance;
+	        if (vae == null) return true;
+	        if (!VaeIsForeignToCheckpoint(vae.selectedVAE_name, checkpointName)) return true;
+	        return vae.TrySelectVAEByName("Automatic", out _, out _);
 	    }
 
 	    /// <summary>Flag to write into this SPZ. Does not change the shared recipe.</summary>

@@ -582,15 +582,12 @@ namespace spz {
 	    void OnDropdown_EntryPicked(int ix){
 	        string selectedModel = GetSelectedModel_name();
 	        if(selectedModel == ""){ return; }
-	        SdAdaptiveModelStack.NotifyUserAdjustedStack();
+	        // Populate VAE, sampler, steps, CFG, and ControlNet for this checkpoint.
+	        // A project load is ignored inside ApplyForUserCheckpointPick.
+	        SdAdaptiveModelStack.ApplyForUserCheckpointPick(selectedModel);
 	        EnsureKleinSdVaeSelected(selectedModel);
 	        EnsureKrea2SdVaeSelected(selectedModel);
 	        SD_Options_Fetcher.instance?.SubmitOptions_Asap();
-
-	        // Klein ↔ SD1.5/XL: swap leftover ControlNet weights that would be skipped at generate time.
-	        try {
-	            SD_ControlNetsList_UI.instance?.TryHealFamilyMismatchedModels();
-	        } catch { /* CN list may be unavailable during early boot */ }
 
 	        _timeOf_SelectedTheModel =  Time.time;
 	        ActivateDropdown(false);
