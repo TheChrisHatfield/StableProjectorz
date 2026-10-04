@@ -1234,7 +1234,7 @@ namespace spz {
 					ViewportFullViewOnScreen_Driver.SyncFromCurrentSkeleton();
 					FullView_OuterPanel_Chrome_Binder.SyncChromeToDriver();
 					if (Global_Skeleton_UI.instance != null) {
-						Global_Skeleton_UI.instance.ForceLayoutRefreshAfterPanelResize();
+						Global_Skeleton_UI.instance?.ForceLayoutRefreshAfterPanelResize();
 					}
 				}
 				result["success"] = ok2;
