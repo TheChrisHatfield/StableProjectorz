@@ -621,7 +621,7 @@ namespace spz {
 	            });
 	            return;
 	        }
-	        Coroutines_MGR.instance.StartCoroutine(ConfirmGenerateStarted_crtn(hub, backgrounds, ok, fail));
+	        Coroutines_MGR.instance?.StartCoroutine(ConfirmGenerateStarted_crtn(hub, backgrounds, ok, fail));
 	    }
 
 
