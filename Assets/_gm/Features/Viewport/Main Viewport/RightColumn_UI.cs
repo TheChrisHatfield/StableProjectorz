@@ -8,7 +8,7 @@ namespace spz {
 	{
 		void Update(){
 			if (Global_Skeleton_UI.instance == null) return;
-			Global_Skeleton_UI.instance.Place_onto_RightColumn(transform as RectTransform);
+			Global_Skeleton_UI.instance?.Place_onto_RightColumn(transform as RectTransform);
 		}
 	}
 }//end namespace
