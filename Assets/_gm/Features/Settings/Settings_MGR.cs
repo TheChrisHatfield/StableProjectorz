@@ -120,7 +120,7 @@ namespace spz {
 	            if (toggle != null) toggle.SetIsOnWithoutNotify(newRes == 4096);
 
 	            if (GenData2D_Archive.instance != null){ 
-	                GenData2D_Archive.instance.Dispose_ALL_genData();
+	                GenData2D_Archive.instance?.Dispose_ALL_genData();
 	            }
 	        }
 	        void OnNo() {
