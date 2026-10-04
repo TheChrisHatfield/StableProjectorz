@@ -178,7 +178,7 @@ namespace spz {
 
 	    void OnDelight_ShadowR_Button(){
 	        if (_genData == null || Delight_MGR.instance == null) return;
-	        Delight_MGR.instance.ReduceShadows_ShadowR( _genData );
+	        Delight_MGR.instance?.ReduceShadows_ShadowR( _genData );
 	    }
 
 
