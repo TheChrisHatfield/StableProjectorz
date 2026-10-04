@@ -278,7 +278,7 @@ namespace spz {
 	    void StopCurrentLerpAndRestoreParent(){
 	        if(_lerpFlyCamera_crtn != null){
 	            if(Coroutines_MGR.instance != null){
-	                Coroutines_MGR.instance.StopCoroutine(_lerpFlyCamera_crtn);
+	                Coroutines_MGR.instance?.StopCoroutine(_lerpFlyCamera_crtn);
 	            }
 	            _lerpFlyCamera_crtn = null;
 	        }
