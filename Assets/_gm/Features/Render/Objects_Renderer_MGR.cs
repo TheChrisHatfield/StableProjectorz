@@ -173,7 +173,7 @@ namespace spz {
 
 	    void ProcessMeshes(){//hide all meshes, every camera will unhide/hide those it needs, when rendering:
 	        List<SD_3D_Mesh> nothing = new List<SD_3D_Mesh>();
-	        ModelsHandler_3D.instance.DoForIsolatedMeshes( isolateAndEnable:nothing,  DoStuff );
+	        ModelsHandler_3D.instance?.DoForIsolatedMeshes( isolateAndEnable:nothing,  DoStuff );
 
 	        void DoStuff(){ 
 	            IconUI latest_AO_icon = null;
