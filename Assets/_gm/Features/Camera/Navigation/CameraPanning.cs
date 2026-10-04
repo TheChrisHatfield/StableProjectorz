@@ -74,7 +74,7 @@ namespace spz {
 		        if(pressedThisFrame && hovering){ 
 	            _theCurrentlyPanning = this;
 	            _haveBeenPanningFor = 0;
-	            UserCameras_MGR.instance.LockNavigationCamera(UserCameras_MGR.instance.ix_specificViewCam(_myViewCam), this);
+	            UserCameras_MGR.instance?.LockNavigationCamera(UserCameras_MGR.instance.ix_specificViewCam(_myViewCam), this);
 	            _havePanAnchorWorld = ModelsHandler_3D.instance != null
 	                && ModelsHandler_3D.instance.TryGetNavigationReferenceWorldPoint(_myViewCam, out _panAnchorWorld);
 	            _lockedPanDistance = ResolvePanDistanceScale();
