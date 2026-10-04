@@ -158,17 +158,23 @@ namespace spz {
 	    public static void TightPlanes_around_meshes( Camera cam, float smallestAllowedNearPlane, 
 	                                                  IReadOnlyList<SD_3D_Mesh> aroundThese,
 	                                                  out float nearClipPlane_, out float farClipPlane_){ 
-	        if(aroundThese.Count == 0){
-	            nearClipPlane_ = cam.nearClipPlane;
-	            farClipPlane_ = cam.farClipPlane;
+	        if (cam == null || aroundThese == null || aroundThese.Count == 0){
+	            nearClipPlane_ = cam != null ? cam.nearClipPlane : 0.25f;
+	            farClipPlane_ = cam != null ? cam.farClipPlane : 1000f;
 	            return; 
 	        }
 	        float smallestDist = float.MaxValue;
 	        float greatestDist = float.MinValue;
 
 	        for(int i=0; i<aroundThese.Count; ++i){
+	            if (aroundThese[i] == null){ continue; }
 	            aroundThese[i].NearestFurthest_BoundBoxCoords( cam.transform.position,  cam.transform.position+cam.transform.forward*50000,
 	                                                           ref smallestDist,  ref greatestDist);
+	        }
+	        if (smallestDist == float.MaxValue){
+	            nearClipPlane_ = cam.nearClipPlane;
+	            farClipPlane_ = cam.farClipPlane;
+	            return;
 	        }
 	        //ensure the camera's plane doesn't become negative.
 	        //That can happen if we fly into the bounding box of the 3d model.
@@ -278,8 +284,9 @@ namespace spz {
 	        if(useClearingColor || clearTheDepth){ 
 	            Cmd.ClearRenderTarget(clearDepth:clearTheDepth, clearColor:useClearingColor, clearColor);
 	        }
-	        foreach(var r in renderers){
-	            Cmd.DrawRenderer(r, material);
+	        for (int i = 0; i < renderers.Count; i++){
+	            if (renderers[i] == null){ continue; }
+	            Cmd.DrawRenderer(renderers[i], material);
 	        }
 	        Graphics.ExecuteCommandBuffer(Cmd);
 	        onPostRender?.Invoke();
@@ -309,8 +316,9 @@ namespace spz {
 	        if(useClearingColor || clearTheDepth){ 
 	            Cmd.ClearRenderTarget(clearDepth:clearTheDepth, clearColor:useClearingColor, clearColor);
 	        }
-	        foreach(var r in renderers){ 
-	            Cmd.DrawRenderer(r,material);
+	        for (int ri = 0; ri < renderers.Count; ri++){
+	            if (renderers[ri] == null){ continue; }
+	            Cmd.DrawRenderer(renderers[ri], material);
 	        }
 	        Graphics.ExecuteCommandBuffer(Cmd);
 	        onPostRender?.Invoke();

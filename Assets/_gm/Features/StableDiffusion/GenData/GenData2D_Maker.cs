@@ -32,13 +32,26 @@ namespace spz {
 	    }
 
 
+	    static bool SceneReadyForGenData(GenerationData_Kind kind){
+	        if (ModelsHandler_3D.instance == null || UserCameras_MGR.instance == null){ return false; }
+	        if (kind == GenerationData_Kind.SD_ProjTextures && ProjectorCameras_MGR.instance == null){ return false; }
+	        return true;
+	    }
+
+	    static ProjectorCamera SpawnProjCameraIfNeeded(GenerationData_Kind kind){
+	        if (kind != GenerationData_Kind.SD_ProjTextures){ return null; }
+	        return ProjectorCameras_MGR.instance.Spawn_ProjCamera();
+	    }
+
 	    public static GenData2D make_txt2img( SD_txt2img_payload txt2imgReq,  SD_GenRequestArgs_byproducts intermediates,
 	                                          GenerationData_Kind kind){
 
-	        ProjectorCamera projCam  = (kind==GenerationData_Kind.SD_ProjTextures) ? ProjectorCameras_MGR.instance.Spawn_ProjCamera()
-	                                                                               : null;
+	        if (!SceneReadyForGenData(kind)){ return null; }
+	        ProjectorCamera projCam = SpawnProjCameraIfNeeded(kind);
+	        if (kind == GenerationData_Kind.SD_ProjTextures && projCam == null){ return null; }
 	        Bounds bounds  = ModelsHandler_3D.instance.GetTotalBounds_ofSelectedMeshes();
 	        List<CameraPovInfo> camerasInfos = UserCameras_MGR.instance.get_viewCams_PovInfos();
+	        if (camerasInfos == null){ return null; }
 
 	        GenData2D genData = new GenData2D( kind, use_many_icons:true,  bounds.center,  camerasInfos, projCam,
 	                                           txt2imgReq, null, null, intermediates );
@@ -54,10 +67,12 @@ namespace spz {
 	    public static GenData2D make_img2img( SD_img2img_payload img2imgReq,  SD_GenRequestArgs_byproducts intermediates,
 	                                          GenerationData_Kind kind ){
 
-	        ProjectorCamera projCam  = (kind==GenerationData_Kind.SD_ProjTextures)? ProjectorCameras_MGR.instance.Spawn_ProjCamera()
-	                                                                              : null;
+	        if (!SceneReadyForGenData(kind)){ return null; }
+	        ProjectorCamera projCam = SpawnProjCameraIfNeeded(kind);
+	        if (kind == GenerationData_Kind.SD_ProjTextures && projCam == null){ return null; }
 	        Bounds bounds = ModelsHandler_3D.instance.GetTotalBounds_ofSelectedMeshes();
 	        List<CameraPovInfo> camerasInfos = UserCameras_MGR.instance.get_viewCams_PovInfos();
+	        if (camerasInfos == null){ return null; }
 
 	        GenData2D genData = new GenData2D( kind, use_many_icons:true,  bounds.center,  camerasInfos,
 	                                           projCam, null, img2imgReq, null, intermediates);
@@ -112,10 +127,13 @@ namespace spz {
 	    static GenData2D make_img2extra( SD_img2extra_payload img2extraReq,  SD_GenRequestArgs_byproducts intermediates ){
 	        //we are upscaling the View. Create a new projection camera from the current location:
 	        GenerationData_Kind kind = GenerationData_Kind.SD_ProjTextures;
-	        ProjectorCamera projCam  = ProjectorCameras_MGR.instance.Spawn_ProjCamera();
+	        if (!SceneReadyForGenData(GenerationData_Kind.SD_ProjTextures)){ return null; }
+	        ProjectorCamera projCam  = SpawnProjCameraIfNeeded(GenerationData_Kind.SD_ProjTextures);
+	        if (projCam == null){ return null; }
 
 	        Bounds bounds = ModelsHandler_3D.instance.GetTotalBounds_ofSelectedMeshes();
 	        List<CameraPovInfo> camerasInfos = UserCameras_MGR.instance.get_viewCams_PovInfos();
+	        if (camerasInfos == null){ return null; }
 
 	        GenData2D genData = new GenData2D( kind, use_many_icons:true,  bounds.center,  camerasInfos, projCam, 
 	                                           null, null, img2extraReq, intermediates );
@@ -129,10 +147,14 @@ namespace spz {
 	    public static GenData2D make_AmbientOcclusion( RenderTexture textureArray_takeOwnership, 
 	                                                   IReadOnlyList<UDIM_Sector> udims=null ){
 
-	        Debug.Assert( textureArray_takeOwnership.dimension==TextureDimension.Tex2DArray, 
-	                      $"{nameof(GenData2D_Maker)}.{nameof(make_AmbientOcclusion)} expected a textureArray." );
+	        if (textureArray_takeOwnership == null
+	            || textureArray_takeOwnership.dimension != TextureDimension.Tex2DArray){
+	            return null;
+	        }
+	        if (!SceneReadyForGenData(GenerationData_Kind.AmbientOcclusion)){ return null; }
 
 	        List<CameraPovInfo> camInfos =  UserCameras_MGR.instance.get_viewCams_PovInfos();
+	        if (camInfos == null){ return null; }
 	        Bounds bounds =  ModelsHandler_3D.instance.GetTotalBounds_ofSelectedMeshes();
 
 	        var kind = GenerationData_Kind.AmbientOcclusion;
@@ -151,15 +173,21 @@ namespace spz {
 	                                                       List<Texture2D> textures_withoutOwner,
 	                                                       List<UDIM_Sector> udims=null ){
 
+	        if (textures_withoutOwner == null || textures_withoutOwner.Count == 0 || textures_withoutOwner[0] == null){
+	            return null;
+	        }
 	        bool isProjection =  kind == GenerationData_Kind.SD_ProjTextures;
 	        udims =  CanUseUdims(kind)? udims : null;//drop udims if not expected for this kind (projection,bg,etc)
+	        if (!SceneReadyForGenData(kind)){ return null; }
 
 	        Bounds bounds = ModelsHandler_3D.instance.GetTotalBounds_ofSelectedMeshes();
 
 	        bool onlyAllowOnePOV =  isProjection?false:true;
 	        List<CameraPovInfo> camInfos = UserCameras_MGR.instance.get_viewCams_PovInfos(maxOneActive:onlyAllowOnePOV);
+	        if (camInfos == null){ return null; }
 
-	        ProjectorCamera projCam =  isProjection ? ProjectorCameras_MGR.instance.Spawn_ProjCamera() : null;
+	        ProjectorCamera projCam = SpawnProjCameraIfNeeded(kind);
+	        if (isProjection && projCam == null){ return null; }
 	        var byproducts =  new SD_GenRequestArgs_byproducts();
 
 	        bool use_many_icons =  ImportedFiles_use_several_icons(kind);

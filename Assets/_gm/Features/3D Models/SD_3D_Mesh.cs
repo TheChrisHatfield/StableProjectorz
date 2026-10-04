@@ -108,7 +108,8 @@ namespace spz {
 	            if(isDeselectOthers){ _Act_onDeselectAll?.Invoke(this); }//specify 'this' to sure we remain selected.
 	        }
 	        else{//deselect:
-	            bool noneSelected =  ModelsHandler_3D.instance.selectedMeshes.Count <= 1;
+	            var selected = ModelsHandler_3D.instance != null ? ModelsHandler_3D.instance.selectedMeshes : null;
+	            bool noneSelected = selected == null || selected.Count <= 1;
 	            if (noneSelected && preventDeselect_ifLast){
 	                isSuccess_=false;  return;//there has to be at least 1 mesh selected.
 	            }
@@ -120,6 +121,7 @@ namespace spz {
     
 	    public void NearestFurthest_BoundBoxCoords( Vector3 measureFromHere,  Vector3 measureFromOpposite, 
 	                                                ref float smallestDist,  ref float greatestDist ){
+	        if (_meshCollider == null){ return; }
 	        Vector3 closest  = _meshCollider.ClosestPoint(measureFromHere);
 	        Vector3 furthest = _meshCollider.ClosestPoint(measureFromOpposite);
 

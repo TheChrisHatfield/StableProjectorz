@@ -184,6 +184,13 @@ namespace spz {
 	            }
 
 	            _latestGenData = GenData2D_Maker.make_txt2img(payload, intermediates, genData_kind);
+	            if (_latestGenData == null){
+	                intermediates?.Dispose();
+	                AbortFailedPrep();
+	                Viewport_StatusText.instance?.ShowStatusText(
+	                    "txt2img aborted: scene cameras or model are not ready.", false, 5f, false);
+	                yield break;
+	            }
 
 	            Finalize_GenerationRequest( payload.width,  payload.height,  payload.n_iter,  
 	                                        payload.batch_size, "txt2img" );
@@ -258,6 +265,13 @@ namespace spz {
 	            }
 
 	            _latestGenData = GenData2D_Maker.make_img2img(payload, intermediates, genData_kind);
+	            if (_latestGenData == null){
+	                intermediates?.Dispose();
+	                AbortFailedPrep();
+	                Viewport_StatusText.instance?.ShowStatusText(
+	                    "img2img aborted: scene cameras or model are not ready.", false, 5f, false);
+	                yield break;
+	            }
 
 	            Finalize_GenerationRequest( payload.width,  payload.height,  payload.n_iter,  
 	                                        payload.batch_size, "img2img" );
@@ -304,6 +318,10 @@ namespace spz {
 	        SD_GenRequestArgs_byproducts intermediates = null;
 	        SD_img2extra_payload payload = null;
 
+	        if (_payload_maker == null){
+	            AbortFailedPrep();
+	            yield break;
+	        }
 	        if(fromGen_canBeNull != null){
 	            _payload_maker.Create_upscale_payload(tex2D, upscaleBy, out payload);
 	        }else{
@@ -312,6 +330,15 @@ namespace spz {
 
 	        if (payload == null) {
 	            intermediates?.Dispose();
+	            yield break;
+	        }
+	        if (fromGen_canBeNull == null
+	            && (ModelsHandler_3D.instance == null || UserCameras_MGR.instance == null
+	                || ProjectorCameras_MGR.instance == null)){
+	            intermediates?.Dispose();
+	            AbortFailedPrep();
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                "Upscale aborted: scene cameras or model are not ready.", false, 5f, false);
 	            yield break;
 	        }
 
@@ -324,6 +351,13 @@ namespace spz {
 	        _generate_sender.Send_GenerateRequest(payload, OnProgressResponse, OnGeneratedResult);
         
 	        _latestGenData = GenData2D_Maker.make_img2extra(payload, fromGen_canBeNull, intermediates);
+	        if (_latestGenData == null){
+	            intermediates?.Dispose();
+	            AbortFailedPrep();
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                "Upscale aborted: scene cameras or model are not ready.", false, 5f, false);
+	            yield break;
+	        }
 
 	        Finalize_GenerationRequest( payload.rslt_imageWidths,  payload.rslt_imageHeights, 
 	                                    1, 1, "img2extra", noSdxlAdvice:true );

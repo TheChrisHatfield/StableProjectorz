@@ -209,6 +209,13 @@ namespace spz {
 	                                      : "a perfect mirrored reflective chrome ball sphere";
 
 	        _latestGenData = GenData2D_Maker.make_img2img(sphere_payload,  intermediates, kind);
+	        if (_latestGenData == null || StableDiffusion_Hub.instance == null){
+	            _sphereGen_error = true;
+	            _sphereGenIterCompleted = true;
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                "HDR sphere: scene cameras or model are not ready.", false, 5f, false);
+	            yield break;
+	        }
 	        _sphere_renders.Add(_latestGenData);
 
 	        _sphereGenIterCompleted = false;

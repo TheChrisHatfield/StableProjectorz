@@ -12,17 +12,26 @@ namespace spz {
 	    [SerializeField] TextMeshProUGUI _curr_3D_Obj_text;
 
 	    public void ShowTextProjCamera(int cameraIx, string generationGUID, int curr_artIx_ofCamera){
+	        if (_currProj_cam_text == null){ return; }
 	        _currProj_cam_text.text = "Camera " +cameraIx + "\t\t"+ generationGUID + "\t\tart " + curr_artIx_ofCamera;
 	    }
 
 	    public void UpdateInfo(){
+	        if (_curr_3D_Obj_text == null){ return; }
+	        if (ModelsHandler_3D.instance == null){
+	            _curr_3D_Obj_text.text = "";
+	            return;
+	        }
 	        StringBuilder sb = new StringBuilder();
-	        // Append the model name:
 	        string wholeModelName = ModelsHandler_3D.instance.currModelRootGO_name();
 	        sb.AppendLine(wholeModelName);
-	        // Append the names of all meshes, with indentation:
 	        IReadOnlyList<SD_3D_Mesh> selected = ModelsHandler_3D.instance.selectedMeshes;
-	        selected.ForEach( m=>sb.AppendLine("\t" + m.name) );
+	        if (selected != null){
+	            for (int i = 0; i < selected.Count; i++){
+	                if (selected[i] == null){ continue; }
+	                sb.AppendLine("\t" + selected[i].name);
+	            }
+	        }
 
 	        _curr_3D_Obj_text.text = sb.ToString();
 	    }
@@ -31,7 +40,7 @@ namespace spz {
 	    void Awake(){
 	        if(instance != null){  DestroyImmediate(this.gameObject); return;  }
 	        instance = this;
-	        _currProj_cam_text.text = "";
+	        if (_currProj_cam_text != null){ _currProj_cam_text.text = ""; }
 	    }
 
 	}

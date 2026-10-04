@@ -275,7 +275,9 @@ Shader "Custom/Object3d_BrushShader"{
                 float gateM = 0.0;
                 float2 mirrorUV = i.fragScreenSpaceUV.xy;
                 float normalDotViewM = 1.0;
-                if (_SymmetryMode > 2.5) {
+                // Full UV layout stores the brush in atlas screen space. Mode 3's mirror UV is a 3D
+                // projection of the reflected world point, so testing it here stamps the wrong island.
+                if (_SymmetryMode > 2.5 && _GLOBAL_WarpIntoUVSpace01 < 0.999) {
                     float4 uvM = i.fragScreenSpaceUV_M;
                     // Reflected point can land behind the camera (w<=0). Dividing then aliases UV/depth
                     // back into valid range and can open gateM on the wrong surface — same class of bug

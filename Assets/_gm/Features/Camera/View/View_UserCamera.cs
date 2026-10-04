@@ -118,6 +118,7 @@ namespace spz {
 	    public void RenderImmediate_Arr( RenderTexture renderIntoHere,  bool ignore_nonSelected_meshes,  Material withThisMat,
 	                                     bool useClearingColor, Color clearingColor, bool dontFrustumCull=false){
 
+	        if (renderIntoHere == null || _camera == null || ModelsHandler_3D.instance == null){ return; }
 	        Debug.Assert(renderIntoHere.dimension == TextureDimension.Tex2DArray, 
 	                     "use RenderImmediate if destination texture is not an array.");
         
@@ -132,6 +133,11 @@ namespace spz {
 
 	            var renderers =  ignore_nonSelected_meshes? ModelsHandler_3D.instance.selectedRenderers
 	                                                      : ModelsHandler_3D.instance.renderers;
+	            if (renderers == null || withThisMat == null){
+	                cmd.Dispose();
+	                prevParams.RestoreCam(_camera);
+	                return;
+	            }
 	            bool clearDepth = useClearingColor;
 	            cmd.RenderIntoTextureArray( _camera,  renderers,  withThisMat,  useClearingColor, clearDepth, clearingColor, 
 	                                        renderIntoHere,  sliceIndex:-1, OnPreCull, OnPreRender, OnPostRender);
