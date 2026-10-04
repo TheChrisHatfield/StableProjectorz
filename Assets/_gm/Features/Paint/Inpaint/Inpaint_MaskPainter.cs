@@ -919,7 +919,7 @@ namespace spz {
 		    ClearSmudgePreferArtIconUntilLayerPaint();
 		    _inpaintLayerColorCommitSerial++;
 		    if (Objects_Renderer_MGR.instance != null)
-			    Objects_Renderer_MGR.instance.ReRenderAll_soon();
+			    Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 		    UnityEngine.Debug.Log("[Inpaint_MaskPainter] CollapseLayersIntoScene: composite → scene buffer → single enumerated Collapse N layer (synchronous).");
 		    Viewport_StatusText.instance?.ShowStatusText("Layers collapsed into scene.", false, 2.5f, false);
 		    return true;
