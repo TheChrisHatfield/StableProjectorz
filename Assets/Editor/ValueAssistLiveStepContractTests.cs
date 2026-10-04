@@ -249,12 +249,59 @@ public sealed class ValueAssistLiveStepContractTests {
 		}
 	}
 
+	// B2.1 — cleared accumulation is (0,0,0,0). Forcing alpha to 1 made Live treat it as
+	// opaque black and predict AccentDark. Smudge ring tint stays opaque.
+	[Test]
+	public void EmptyTexel_KeepsAlpha_SmudgeRingStaysOpaque() {
+		var empty = Inpaint_MaskPainter.CursorTexelColor(0f, 0f, 0f, 0f, keepAlpha: true);
+		Assert.That(empty.a, Is.LessThan(0.04f));
+		var paintedBlack = Inpaint_MaskPainter.CursorTexelColor(0f, 0f, 0f, 1f, keepAlpha: true);
+		Assert.That(paintedBlack.a, Is.GreaterThan(0.04f));
+		var ring = Inpaint_MaskPainter.CursorTexelColor(0f, 0f, 0f, 0f, keepAlpha: false);
+		Assert.That(ring.a, Is.EqualTo(1f).Within(1e-4f));
+	}
+
+	// Ultra-lean skip used to return before EndInference, so hitch EWMA never decayed and
+	// every later EnergyBalance tick skipped the MLP.
+	[Test]
+	public void LiveUltraLeanSkip_DecaysHitchWithoutScoringBandit() {
+		bool prevEnabled = PaintTab_ValueAssistOptions.Enabled;
+		bool prevLive = PaintTab_ValueAssistOptions.LivePredict;
+		try {
+			PaintTab_ValueAssistOptions.SetEnabled(true);
+			PaintTab_ValueAssistOptions.SetLivePredict(true);
+			ValuePaintLivePredictor.InvalidateAssist();
+			DecimaconProductGate.ResetForTests(4);
+			DecimaconProductGate.Scheduler.ForceArmForTests = BanditArm.EnergyBalance;
+			for (int i = 0; i < 12; i++)
+				DecimaconProductGate.Scheduler.ObserveHitchMs(48f);
+			float before = DecimaconProductGate.Scheduler.HitchEwmaMs;
+			Assert.That(before, Is.GreaterThan(16f));
+			float beta0 = DecimaconProductGate.Scheduler.GetBeta(BanditArm.EnergyBalance);
+			bool ok = ValuePaintLivePredictor.TryPredictFromSurface(
+				new Color(0.5f, 0.5f, 0.5f, 1f), out string reason);
+			Assert.That(ok, Is.False);
+			Assert.That(reason, Does.Contain("lavd skip"));
+			Assert.That(DecimaconProductGate.Scheduler.HitchEwmaMs, Is.LessThan(before));
+			Assert.That(DecimaconProductGate.Scheduler.GetBeta(BanditArm.EnergyBalance),
+				Is.EqualTo(beta0).Within(1e-4f));
+		} finally {
+			DecimaconProductGate.Scheduler.ForceArmForTests = null;
+			DecimaconProductGate.ResetForTests();
+			PaintTab_ValueAssistOptions.SetLivePredict(prevLive);
+			PaintTab_ValueAssistOptions.SetEnabled(prevEnabled);
+			ValuePaintLivePredictor.InvalidateAssist();
+		}
+	}
+
 	[Test]
 	public void SamplerSkip_WiringFromMaskPainter_Source() {
 		string painter = System.IO.File.ReadAllText(System.IO.Path.Combine(
 			Application.dataPath, "_gm", "Features", "Paint", "Inpaint",
 			"Inpaint_MaskPainter.cs"));
 		Assert.That(painter, Does.Contain("NoteSamplerSkip(\"empty texel\")"));
+		Assert.That(painter, Does.Contain("keepAlpha: true"),
+			"Live must keep texel alpha; the smudge ring decode forces opaque and hides empty texels");
 		Assert.That(painter, Does.Contain("NoteSamplerSkip(\"no paint target\")"));
 		Assert.That(painter, Does.Contain("NoteSamplerSkip(\"gpu read error\")"));
 		Assert.That(painter, Does.Contain("NoteSamplerSkip(\"eyedropper open\")"));

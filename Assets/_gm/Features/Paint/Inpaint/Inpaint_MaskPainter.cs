@@ -1144,7 +1144,10 @@ namespace spz {
 			    RestoreValueAssistCursorTint_IfHeld();
 			    return;
 		    }
-		    if (!TryDecodeSmudgeCursorReadback(req, _valueAssistLivePendingFormat, out Color c)) {
+		    // keepAlpha: the smudge ring decode forces a=1. Live's empty-texel gate is c.a < 0.04,
+		    // so that shared path treated cleared accumulation (0,0,0,0) as opaque black and
+		    // fed AccentDark into the MLP.
+		    if (!TryDecodeSmudgeCursorReadback(req, _valueAssistLivePendingFormat, out Color c, keepAlpha: true)) {
 			    ValuePaintLivePredictor.NoteSamplerSkip("gpu decode failed");
 			    return;
 		    }
@@ -1238,7 +1241,8 @@ namespace spz {
 	    }
 
 	    /// <summary>Decode one texel from <see cref="AsyncGPUReadback.Request"/> using the same <paramref name="readbackFormat"/> passed to that API. One typed/native read per callback.</summary>
-	    static bool TryDecodeSmudgeCursorReadback(AsyncGPUReadbackRequest req, GraphicsFormat readbackFormat, out Color c)
+	    /// <param name="keepAlpha">Smudge ring tint forces opaque. Value Assist must keep alpha so an empty texel (α &lt; 0.04) is not read as paint.</param>
+	    static bool TryDecodeSmudgeCursorReadback(AsyncGPUReadbackRequest req, GraphicsFormat readbackFormat, out Color c, bool keepAlpha = false)
 	    {
 		    c = Color.white;
 		    try
@@ -1246,19 +1250,19 @@ namespace spz {
 			    switch (readbackFormat)
 			    {
 				    case GraphicsFormat.R32G32B32A32_SFloat:
-					    return TryDecodeSmudgeReadback_Rgba32F(req, out c);
+					    return TryDecodeSmudgeReadback_Rgba32F(req, keepAlpha, out c);
 				    case GraphicsFormat.R16G16B16A16_SFloat:
-					    return TryDecodeSmudgeReadback_Rgba16F(req, out c);
+					    return TryDecodeSmudgeReadback_Rgba16F(req, keepAlpha, out c);
 				    case GraphicsFormat.R16G16B16A16_UNorm:
-					    return TryDecodeSmudgeReadback_Rgba16UNorm(req, out c);
+					    return TryDecodeSmudgeReadback_Rgba16UNorm(req, keepAlpha, out c);
 				    case GraphicsFormat.B8G8R8A8_UNorm:
 				    case GraphicsFormat.B8G8R8A8_SRGB:
-					    return TryDecodeSmudgeReadback_Bgra8(req, out c);
+					    return TryDecodeSmudgeReadback_Bgra8(req, keepAlpha, out c);
 				    case GraphicsFormat.R8G8B8A8_UNorm:
 				    case GraphicsFormat.R8G8B8A8_SRGB:
-					    return TryDecodeSmudgeReadback_Rgba8(req, out c);
+					    return TryDecodeSmudgeReadback_Rgba8(req, keepAlpha, out c);
 				    default:
-					    return TryDecodeSmudgeReadback_GuessFromBytes(req, out c);
+					    return TryDecodeSmudgeReadback_GuessFromBytes(req, keepAlpha, out c);
 			    }
 		    }
 		    catch (Exception)
@@ -1267,24 +1271,33 @@ namespace spz {
 		    }
 	    }
 
-	    static Color ClampRgbForCursorRing(float r, float g, float b)
-	    {
+	    /// <summary>
+	    /// RGB clamp shared by cursor-ring and Live decodes. <paramref name="keepAlpha"/> false
+	    /// (smudge ring) forces opaque so an empty texel still tints; true (Value Assist) keeps
+	    /// the texel alpha so the empty-texel gate can refuse it.
+	    /// </summary>
+	    public static Color CursorTexelColor(float r, float g, float b, float a, bool keepAlpha) {
 		    if (!float.IsFinite(r)) r = 1f;
 		    if (!float.IsFinite(g)) g = 1f;
 		    if (!float.IsFinite(b)) b = 1f;
-		    return new Color(Mathf.Clamp01(r), Mathf.Clamp01(g), Mathf.Clamp01(b), 1f);
+		    float outA = 1f;
+		    if (keepAlpha) {
+			    if (!float.IsFinite(a)) a = 1f;
+			    outA = Mathf.Clamp01(a);
+		    }
+		    return new Color(Mathf.Clamp01(r), Mathf.Clamp01(g), Mathf.Clamp01(b), outA);
 	    }
 
-	    static bool TryDecodeSmudgeReadback_Rgba32F(AsyncGPUReadbackRequest req, out Color c)
+	    static bool TryDecodeSmudgeReadback_Rgba32F(AsyncGPUReadbackRequest req, bool keepAlpha, out Color c)
 	    {
 		    c = Color.white;
 		    var f = req.GetData<float>();
 		    if (f.Length < 4) return false;
-		    c = ClampRgbForCursorRing(f[0], f[1], f[2]);
+		    c = CursorTexelColor(f[0], f[1], f[2], f[3], keepAlpha);
 		    return true;
 	    }
 
-	    static bool TryDecodeSmudgeReadback_Rgba16F(AsyncGPUReadbackRequest req, out Color c)
+	    static bool TryDecodeSmudgeReadback_Rgba16F(AsyncGPUReadbackRequest req, bool keepAlpha, out Color c)
 	    {
 		    c = Color.white;
 		    var bytes = req.GetData<byte>();
@@ -1292,11 +1305,12 @@ namespace spz {
 		    float r = HalfUShortToFloat((ushort)(bytes[0] | (bytes[1] << 8)));
 		    float g = HalfUShortToFloat((ushort)(bytes[2] | (bytes[3] << 8)));
 		    float b = HalfUShortToFloat((ushort)(bytes[4] | (bytes[5] << 8)));
-		    c = ClampRgbForCursorRing(r, g, b);
+		    float a = keepAlpha ? HalfUShortToFloat((ushort)(bytes[6] | (bytes[7] << 8))) : 1f;
+		    c = CursorTexelColor(r, g, b, a, keepAlpha);
 		    return true;
 	    }
 
-	    static bool TryDecodeSmudgeReadback_Rgba16UNorm(AsyncGPUReadbackRequest req, out Color c)
+	    static bool TryDecodeSmudgeReadback_Rgba16UNorm(AsyncGPUReadbackRequest req, bool keepAlpha, out Color c)
 	    {
 		    c = Color.white;
 		    var bytes = req.GetData<byte>();
@@ -1304,26 +1318,29 @@ namespace spz {
 		    float r = (ushort)(bytes[0] | (bytes[1] << 8)) / 65535f;
 		    float g = (ushort)(bytes[2] | (bytes[3] << 8)) / 65535f;
 		    float b = (ushort)(bytes[4] | (bytes[5] << 8)) / 65535f;
-		    c = ClampRgbForCursorRing(r, g, b);
+		    float a = keepAlpha ? (ushort)(bytes[6] | (bytes[7] << 8)) / 65535f : 1f;
+		    c = CursorTexelColor(r, g, b, a, keepAlpha);
 		    return true;
 	    }
 
-	    static bool TryDecodeSmudgeReadback_Rgba8(AsyncGPUReadbackRequest req, out Color c)
+	    static bool TryDecodeSmudgeReadback_Rgba8(AsyncGPUReadbackRequest req, bool keepAlpha, out Color c)
 	    {
 		    c = Color.white;
 		    var bytes = req.GetData<byte>();
 		    if (bytes.Length < 4) return false;
-		    c = new Color(bytes[0] / 255f, bytes[1] / 255f, bytes[2] / 255f, 1f);
+		    float a = keepAlpha ? bytes[3] / 255f : 1f;
+		    c = CursorTexelColor(bytes[0] / 255f, bytes[1] / 255f, bytes[2] / 255f, a, keepAlpha);
 		    return true;
 	    }
 
-	    static bool TryDecodeSmudgeReadback_Bgra8(AsyncGPUReadbackRequest req, out Color c)
+	    static bool TryDecodeSmudgeReadback_Bgra8(AsyncGPUReadbackRequest req, bool keepAlpha, out Color c)
 	    {
 		    c = Color.white;
 		    var bytes = req.GetData<byte>();
 		    if (bytes.Length < 4) return false;
 		    // B, G, R, A
-		    c = new Color(bytes[2] / 255f, bytes[1] / 255f, bytes[0] / 255f, 1f);
+		    float a = keepAlpha ? bytes[3] / 255f : 1f;
+		    c = CursorTexelColor(bytes[2] / 255f, bytes[1] / 255f, bytes[0] / 255f, a, keepAlpha);
 		    return true;
 	    }
 
@@ -1336,7 +1353,7 @@ namespace spz {
 		           | ((uint)bytes[offset + 3] << 24);
 	    }
 
-	    static bool TryDecodeSmudgeReadback_GuessFromBytes(AsyncGPUReadbackRequest req, out Color c)
+	    static bool TryDecodeSmudgeReadback_GuessFromBytes(AsyncGPUReadbackRequest req, bool keepAlpha, out Color c)
 	    {
 		    c = Color.white;
 		    var bytes = req.GetData<byte>();
@@ -1350,7 +1367,12 @@ namespace spz {
 			    float g = MemoryMarshal.Read<float>(s);
 			    BinaryPrimitives.WriteUInt32LittleEndian(s, SmudgeReadbackU32LE(bytes, 8));
 			    float b = MemoryMarshal.Read<float>(s);
-			    c = ClampRgbForCursorRing(r, g, b);
+			    float a = 1f;
+			    if (keepAlpha) {
+				    BinaryPrimitives.WriteUInt32LittleEndian(s, SmudgeReadbackU32LE(bytes, 12));
+				    a = MemoryMarshal.Read<float>(s);
+			    }
+			    c = CursorTexelColor(r, g, b, a, keepAlpha);
 			    return true;
 		    }
 		    if (bytes.Length == 8)
@@ -1358,12 +1380,14 @@ namespace spz {
 			    float r = HalfUShortToFloat((ushort)(bytes[0] | (bytes[1] << 8)));
 			    float g = HalfUShortToFloat((ushort)(bytes[2] | (bytes[3] << 8)));
 			    float b = HalfUShortToFloat((ushort)(bytes[4] | (bytes[5] << 8)));
-			    c = ClampRgbForCursorRing(r, g, b);
+			    float a = keepAlpha ? HalfUShortToFloat((ushort)(bytes[6] | (bytes[7] << 8))) : 1f;
+			    c = CursorTexelColor(r, g, b, a, keepAlpha);
 			    return true;
 		    }
 		    if (bytes.Length >= 4)
 		    {
-			    c = new Color(bytes[0] / 255f, bytes[1] / 255f, bytes[2] / 255f, 1f);
+			    float a = keepAlpha ? bytes[3] / 255f : 1f;
+			    c = CursorTexelColor(bytes[0] / 255f, bytes[1] / 255f, bytes[2] / 255f, a, keepAlpha);
 			    return true;
 		    }
 		    return false;

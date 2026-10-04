@@ -98,6 +98,10 @@ namespace spz {
 			}
 			var lavd = DecimaconProductGate.BeginLive();
 			if (!DecimaconProductGate.LastRunForward) {
+				// The skip did no MLP work. Record that cheap sample so a one-time hitch
+				// can decay. Leaving EWMA stuck above 16 made every later EnergyBalance
+				// tick skip again, and Live stayed dark until some other arm happened to run.
+				DecimaconProductGate.EndInference(lavd, 0.05f, ranForward: false);
 				reason = "lavd skip:" + (DecimaconProductGate.LastSkipReason ?? "ultra_lean");
 				return false;
 			}
