@@ -545,7 +545,7 @@ namespace spz {
 	                Texture2D viewTex =  intermediates.usualView_disposableTexture;
 	                if(viewTex == null){
 	                    if (cams == null) return null;
-	                    viewTex = cams.GetDisposable_ContentCamTexture();
+	                    viewTex = cams.GetDisposable_ContentCamTexture(applyInpaintColorLayer: true);
 	                    intermediates.usualView_disposableTexture = viewTex;
 	                }
 	                return viewTex;

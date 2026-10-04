@@ -207,7 +207,8 @@ namespace spz {
 	    }
 
 	    /// <summary>
-	    /// RefControl reference image (RGB). Prefer loaded CustomFile (prepare arms it), then
+	    /// RefControl reference image (RGB). Inpaint Color with paint leads with that ContentCam
+	    /// (a small stroke must not be dropped for low mean chroma). Otherwise CustomFile, then
 	    /// ContentCam; reject near-gray / depth-like plates. Fall back to synthetic warm seed.
 	    /// </summary>
 	    static bool TryCaptureStyleRefBase64(
@@ -222,8 +223,24 @@ namespace spz {
 	        bool destroyStyle = false;
 	        object contentLock = typeof(SD_KleinStructureChannel);
 	        try {
+	            // Inpaint Color / No Color strokes must be the RGB the network sees. A loaded
+	            // CustomFile or a low mean-chroma reject used to drop them before ImageStitch.
+	            if (InpaintBrushShouldLeadStyleRef()
+	                && TryCaptureContentCamStyle(contentLock, out style)){
+	                kind = WorkflowRibbon_UI.instance != null
+	                    && WorkflowRibbon_UI.instance.currentMode() == WorkflowRibbon_CurrMode.Inpaint_NoColor
+	                    ? "ContentCam_nocolor_inpaint"
+	                    : "ContentCam_color_inpaint";
+	                destroyStyle = true;
+	                if (!IsUsableColorInpaintStyleRef(style, depthForCompare)){
+	                    Object.DestroyImmediate(style);
+	                    style = null;
+	                    kind = "none";
+	                    destroyStyle = false;
+	                }
+	            }
 	            // CustomFile first — layout may deactivate the unit but keep the bitmap.
-	            if (SD_ControlNetsList_UI.instance != null
+	            if (style == null && SD_ControlNetsList_UI.instance != null
 	                && SD_ControlNetsList_UI.instance.TryGetDisposableLoadedCustomFileBitmap(out style, out _)){
 	                kind = "CustomFile";
 	                destroyStyle = true;
@@ -283,6 +300,64 @@ namespace spz {
 	            if (destroyStyle && style != null)
 	                Object.DestroyImmediate(style);
 	        }
+	    }
+
+	    /// <summary>True when Inpaint Color or No Color has a committed stroke. Those photos lead the style ref.</summary>
+	    public static bool InpaintBrushShouldLeadStyleRef(){
+	        var wf = WorkflowRibbon_UI.instance;
+	        if (wf == null) return false;
+	        var mode = wf.currentMode();
+	        if (mode != WorkflowRibbon_CurrMode.Inpaint_Color
+	            && mode != WorkflowRibbon_CurrMode.Inpaint_NoColor)
+	            return false;
+	        var painter = Inpaint_MaskPainter.instance;
+	        return painter != null && painter.isPaintMaskEmpty == false;
+	    }
+
+	    /// <summary>True when the user is in Inpaint Color and a stroke has been committed.</summary>
+	    public static bool InpaintColorHasBrushPaint(){
+	        var wf = WorkflowRibbon_UI.instance;
+	        if (wf == null || wf.currentMode() != WorkflowRibbon_CurrMode.Inpaint_Color)
+	            return false;
+	        return InpaintBrushShouldLeadStyleRef();
+	    }
+
+	    static bool TryCaptureContentCamStyle(object contentLock, out Texture2D style){
+	        style = null;
+	        if (UserCameras_MGR.instance == null || UserCameras_MGR.instance.camTextures == null)
+	            return false;
+	        UserCameras_Permissions.LockOrUnlock_ByType(CameraTexType.ContentUserCam, contentLock, isLock: true);
+	        try {
+	            var cams = UserCameras_MGR.instance.camTextures;
+	            if (cams._contentCam_RT_ref == null) return false;
+	            // This path has not composited yet. Payload captures already did, so they pass false.
+	            style = cams.GetDisposable_ContentCamTexture(applyInpaintColorLayer: true);
+	            return style != null;
+	        } finally {
+	            UserCameras_Permissions.LockOrUnlock_ByType(CameraTexType.ContentUserCam, contentLock, isLock: false);
+	        }
+	    }
+
+	    /// <summary>
+	    /// Inpaint Color / No Color may be a small saturated stroke, or gray value-paint, on a gray mesh.
+	    /// Mean chroma then stays under the gray-plate cutoff and the stroke was replaced by a synthetic seed.
+	    /// A photo that is actually the depth plate stays rejected. Anything else the user painted is kept.
+	    /// </summary>
+	    public static bool IsUsableColorInpaintStyleRef(Texture2D style, Texture2D depth){
+	        if (style == null) return false;
+	        if (IsUsableStyleRef(style, depth)) return true;
+	        if (HasLocalizedPaintChroma(style)) return true;
+	        if (depth == null) return true;
+	        float diff = MeanAbsLumaDiff01(style, depth);
+	        // Same pixels as the depth plate: the stroke is not in this photo.
+	        if (diff >= 0f && diff < 0.02f) return false;
+	        return true;
+	    }
+
+	    /// <summary>True when some sampled pixel is actually colored (not a gray depth plate).</summary>
+	    public static bool HasLocalizedPaintChroma(Texture2D style){
+	        float peak = PeakChroma01(style);
+	        return peak >= 0.2f;
 	    }
 
 	    /// <summary>False when style is missing, near-gray, or too similar to the depth plate.</summary>
@@ -396,6 +471,35 @@ namespace spz {
 	                }
 	            }
 	            return n > 0 ? sum / n : -1f;
+	        } catch (System.Exception){
+	            return -1f;
+	        }
+	    }
+
+	    /// <summary>Max chroma (max-min RGB) over the same grid as <see cref="MeanChroma01"/>. -1 if unreadable.</summary>
+	    public static float PeakChroma01(Texture2D tex){
+	        if (tex == null) return -1f;
+	        int w = Mathf.Min(tex.width, 64);
+	        int h = Mathf.Min(tex.height, 64);
+	        if (w < 4 || h < 4) return -1f;
+	        try {
+	            Color[] c = tex.GetPixels();
+	            if (c == null || c.Length == 0) return -1f;
+	            float peak = 0f;
+	            bool any = false;
+	            for (int y = 0; y < h; y++){
+	                int yy = (y * (tex.height - 1)) / Mathf.Max(1, h - 1);
+	                for (int x = 0; x < w; x++){
+	                    int xx = (x * (tex.width - 1)) / Mathf.Max(1, w - 1);
+	                    Color p = c[yy * tex.width + xx];
+	                    float mx = Mathf.Max(p.r, Mathf.Max(p.g, p.b));
+	                    float mn = Mathf.Min(p.r, Mathf.Min(p.g, p.b));
+	                    float chroma = mx - mn;
+	                    if (!any || chroma > peak) peak = chroma;
+	                    any = true;
+	                }
+	            }
+	            return any ? peak : -1f;
 	        } catch (System.Exception){
 	            return -1f;
 	        }

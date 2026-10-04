@@ -82,6 +82,14 @@ public sealed class KleinStructureChannelContractTests {
 		Assert.That(ch, Does.Contain("ContentCam_reuse"));
 		Assert.That(ch, Does.Contain("synthetic_albedo_seed"));
 		Assert.That(ch, Does.Contain("IsUsableStyleRef"));
+		Assert.That(ch, Does.Contain("ContentCam_color_inpaint"));
+		Assert.That(ch, Does.Contain("ContentCam_nocolor_inpaint"));
+		Assert.That(ch, Does.Contain("IsUsableColorInpaintStyleRef"));
+		Assert.That(ch, Does.Contain("InpaintBrushShouldLeadStyleRef"));
+		Assert.That(ch, Does.Contain("GetDisposable_ContentCamTexture(applyInpaintColorLayer: true)"));
+		string cams = Read("Assets", "_gm", "Features", "Camera", "UserCameras_MGR_CamTextures.cs");
+		Assert.That(cams, Does.Contain("bool applyInpaintColorLayer = false"));
+		Assert.That(cams, Does.Contain("if (applyInpaintColorLayer)"));
 		// RefControl HF: reference left, depth right → style then depth in ImageStitch list.
 		Assert.That(ch, Does.Contain("styleB64, depthB64"));
 	}
@@ -170,6 +178,27 @@ public sealed class KleinStructureChannelContractTests {
 				}
 			gray.Apply();
 			depth.Apply();
+			Assert.That(SD_KleinStructureChannel.IsUsableStyleRef(gray, depth), Is.False);
+			Assert.That(SD_KleinStructureChannel.HasLocalizedPaintChroma(gray), Is.False);
+			Assert.That(SD_KleinStructureChannel.IsUsableColorInpaintStyleRef(gray, depth), Is.False,
+				"a photo that is the depth plate is not an inpaint style ref");
+			var clay = new Texture2D(8, 8, TextureFormat.RGBA32, false);
+			try {
+				for (int y = 0; y < 8; y++)
+					for (int x = 0; x < 8; x++)
+						clay.SetPixel(x, y, new Color(0.72f, 0.72f, 0.72f, 1f));
+				clay.Apply();
+				Assert.That(SD_KleinStructureChannel.IsUsableStyleRef(clay, depth), Is.False);
+				Assert.That(SD_KleinStructureChannel.IsUsableColorInpaintStyleRef(clay, depth), Is.True,
+					"gray value-paint that is not the depth plate still reaches the network");
+			} finally {
+				UnityEngine.Object.DestroyImmediate(clay);
+			}
+			gray.SetPixel(4, 4, new Color(1f, 0f, 0f, 1f));
+			gray.Apply();
+			Assert.That(SD_KleinStructureChannel.MeanChroma01(gray), Is.LessThan(0.04f));
+			Assert.That(SD_KleinStructureChannel.HasLocalizedPaintChroma(gray), Is.True);
+			Assert.That(SD_KleinStructureChannel.IsUsableColorInpaintStyleRef(gray, depth), Is.True);
 			Assert.That(SD_KleinStructureChannel.IsUsableStyleRef(gray, depth), Is.False);
 			var synth = SD_KleinStructureChannel.MakeSyntheticAlbedoStyle(64, 64);
 			try {

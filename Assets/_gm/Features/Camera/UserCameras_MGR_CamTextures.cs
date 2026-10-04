@@ -62,7 +62,14 @@ namespace spz {
 	    public Texture2D GetDisposable_VertexColorsTexture()
 	        => TextureTools_SPZ.RenderTextureToTexture2D(_vertexColorsCam_RT_ref);
 
-	    public Texture2D GetDisposable_ContentCamTexture(){
+	    /// <param name="applyInpaintColorLayer">
+	    /// Composite inpaint color before the snapshot. Leave false when the caller already
+	    /// called <c>EnsureInpaintColorLayerAppliedForCapture</c> — a second blit composites
+	    /// semi-transparent strokes twice and the network receives a darker paint layer.
+	    /// </param>
+	    public Texture2D GetDisposable_ContentCamTexture(bool applyInpaintColorLayer = false){
+	        if (applyInpaintColorLayer)
+	            Objects_Renderer_MGR.instance?.EnsureInpaintColorLayerAppliedForCapture();
 	        _manualRenderNow_contentCamera(_contentCam_RT_ref);
 	        return TextureTools_SPZ.RenderTextureToTexture2D(_contentCam_RT_ref);
 	    }

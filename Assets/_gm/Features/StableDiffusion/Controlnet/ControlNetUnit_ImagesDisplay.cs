@@ -193,7 +193,7 @@ namespace spz {
 	        if (_whatImageToSend == WhatImageToSend_CTRLNET.ContentCam){
 	            var cams = UserCameras_MGR.instance != null ? UserCameras_MGR.instance.camTextures : null;
 	            if (cams == null) return null;
-	            Texture2D view = cams.GetDisposable_ContentCamTexture();
+	            Texture2D view = cams.GetDisposable_ContentCamTexture(applyInpaintColorLayer: true);
 	            if (view == null) return null;
 	            sourceLabel = "ContentCam";
 	            return view;

@@ -288,9 +288,11 @@ namespace spz {
 	        // Gen BG keeps normal img2img routing (no structure RefControl contract).
 	        bool kleinGenArt = !isMakingBackgrounds && IsActiveCheckpointKlein();
 	        bool krea2DepthGenArt = !isMakingBackgrounds && IsKrea2DepthGenArt();
-	        // FLUX.1 Union-Pro Gen Art must stay txt2img + baked Depth alwayson.
-	        // Inpaint Color/No Color + Original fill sends ContentCam clay as init_images; InstantX
-	        // then reconstructs that orange silhouette instead of painting from the prompt.
+	        // FLUX.1 Union-Pro with no brush mask must stay txt2img + baked Depth alwayson.
+	        // An unmasked ContentCam clay init makes InstantX reconstruct the orange silhouette.
+	        // Inpaint Color with a real brush is different: the painted RGB is the init the
+	        // network must denoise, and the brush mask is the edit region. Klein cannot take
+	        // that init (ini_latent breaks RefControl); its color goes out as the ImageStitch style ref.
 	        string fluxCkpt = null;
 	        try { fluxCkpt = SD_InputPanel_UI.instance?.models?.selectedModel_name; } catch { /* */ }
 	        bool flux1GenArt = !isMakingBackgrounds
@@ -302,7 +304,12 @@ namespace spz {
 	        bool animaGenArt = !isMakingBackgrounds
 	            && !kleinGenArt
 	            && SD_OptionsPacket.CheckpointLooksAnima(fluxCkpt);
-	        if (kleinGenArt || flux1GenArt || flux2GenArt || animaGenArt)
+	        bool colorInpaintFeedsNetwork = hasBrushedMask
+	            && workflow != null
+	            && workflow.currentMode() == WorkflowRibbon_CurrMode.Inpaint_Color;
+	        bool forceTxt2Img = kleinGenArt
+	            || ((flux1GenArt || flux2GenArt || animaGenArt) && !colorInpaintFeedsNetwork);
+	        if (forceTxt2Img)
 	            do_img2Img = false;
 	        // Krea-2 depth LoRA: depth plate as img2img init (per-view gen-res depth RT), not Union-Pro CN.
 	        if (krea2DepthGenArt)

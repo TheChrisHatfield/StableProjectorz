@@ -699,7 +699,7 @@ namespace spz {
 		        return;
 	        }
 
-	        Texture2D content = camTex.GetDisposable_ContentCamTexture();
+	        Texture2D content = camTex.GetDisposable_ContentCamTexture(applyInpaintColorLayer: true);
 	        Texture2D depth  = camTex.GetDisposable_DepthTexture();
 	        Texture2D normals = camTex.GetDisposable_NormalsTexture();
 	        Texture2D vertCols = camTex.GetDisposable_VertexColorsTexture();
