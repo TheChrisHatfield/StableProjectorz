@@ -223,7 +223,8 @@ namespace spz {
 	    /// <summary>Distilled FLUX.1 schnell — Forge sampling must stay CFG 1 / few steps.</summary>
 	    public static bool CheckpointLooksFlux1Schnell(string checkpointName){
 	        if (!CheckpointLooksFlux1(checkpointName)) return false;
-	        return checkpointName.ToLowerInvariant().Contains("schnell");
+	        // "notschnell" contains the letters but is not the distilled stack.
+	        return SD_VAE.VaeLabelContainsToken(checkpointName, "schnell");
 	    }
 
 	    /// <summary>

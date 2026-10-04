@@ -330,6 +330,8 @@ public sealed class ControlNetArchitectureRouterTests {
 			"control_lllite_sd15"), Is.False);
 		Assert.That(ControlNetUnit_Dropdowns.ControlNetModelLooksAnimaLlLiteByFileName(
 			"animation_lllite"), Is.False);
+		Assert.That(ControlNetUnit_Dropdowns.ControlNetModelLooksAnimaLlLiteByFileName(
+			"animal-lllite-depth"), Is.False);
 		Assert.That(ControlNetUnit_Dropdowns.FindPreferredAnimaLlLiteIndex(new[] {
 			"None",
 			"diffusers_xl_depth_full.safetensors",
@@ -391,6 +393,8 @@ public sealed class ControlNetArchitectureRouterTests {
 		Assert.That(SD_OptionsPacket.CheckpointLooksKrea2("notkrea2.safetensors"), Is.False);
 		Assert.That(SD_OptionsPacket.CheckpointLooksKrea2("krea2_turbo_fp8"), Is.True);
 		Assert.That(SD_OptionsPacket.CheckpointLooksFlux1("notflux1.safetensors"), Is.False);
+		Assert.That(SD_OptionsPacket.CheckpointLooksFlux1Schnell("flux1-schnell-fp8"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksFlux1Schnell("flux1-notschnell"), Is.False);
 	}
 
 	[Test]

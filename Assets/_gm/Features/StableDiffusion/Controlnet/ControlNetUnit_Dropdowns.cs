@@ -330,8 +330,9 @@ namespace spz {
 	        if (string.IsNullOrEmpty(cnModelName)) return false;
 	        string n = cnModelName.ToLowerInvariant().Replace('\\', '/');
 	        if (n.Contains("lllite_dit")) return true;
-	        if (n.Contains("animation")) return false;
-	        return n.Contains("anima") && n.Contains("lllite");
+	        // "animal" and "animation" contain the letters "anima" but are not Anima weights.
+	        if (!SD_VAE.VaeLabelContainsToken(n, "anima")) return false;
+	        return SD_VAE.VaeLabelContainsToken(n, "lllite");
 	    }
 
 	    /// <summary>Filename only. Header classification must not call this (it calls Classify).</summary>
