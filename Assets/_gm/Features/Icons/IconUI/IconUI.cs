@@ -165,7 +165,7 @@ namespace spz {
 
 	    void OnUpscaleButton(float upscaleFactor){
 	        if (StableDiffusion_Hub.instance == null || _myOwnerList == null || _genData == null) return;
-	        StableDiffusion_Hub.instance.ManuallyUpscale(upscaleFactor, texture0().guid, _genData);
+	        StableDiffusion_Hub.instance?.ManuallyUpscale(upscaleFactor, texture0().guid, _genData);
 	        _myOwnerList.ChangeVisibility_of_IconGroup(this, ArtIconsGroup.GroupVisibility.Hide);
 	    }
 
