@@ -114,7 +114,7 @@ namespace spz {
 	        if (_theCurrentlyOrbiting == this) {
 		        ClearPivotLock();
 		        if (UserCameras_MGR.instance != null) {
-			        UserCameras_MGR.instance.ClearNavigationCameraLock(this);
+			        UserCameras_MGR.instance?.ClearNavigationCameraLock(this);
 		        }
 	        }
 	        _theCurrentlyOrbiting =  _theCurrentlyOrbiting==this?  null : _theCurrentlyOrbiting;
