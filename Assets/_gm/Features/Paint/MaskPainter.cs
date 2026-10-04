@@ -492,7 +492,7 @@ namespace spz {
 		        DestroyImmediate(destTemp);
 	        }
 
-	        Objects_Renderer_MGR.instance.ReRenderAll_soon();
+	        Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 	    }
 
 
