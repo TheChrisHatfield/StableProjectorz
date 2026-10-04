@@ -711,7 +711,7 @@ namespace spz {
 	        if (Art2D_IconsUI_List.instance != null){
 	            Art2D_IconsUI_List.instance?.disable_IsSolo_inAllGroups( anotherGroupRemains_asSolo: false, sendEventsToIcons: true );
 	            if (latestGuid != default)
-	                Art2D_IconsUI_List.instance.EnsureGenerationVisibleInViewport( latestGuid );
+	                Art2D_IconsUI_List.instance?.EnsureGenerationVisibleInViewport( latestGuid );
 	        }
 
 	        Objects_Renderer_MGR.instance?.ReRenderAll_soon();
