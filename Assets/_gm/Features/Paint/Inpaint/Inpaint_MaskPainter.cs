@@ -1528,7 +1528,7 @@ namespace spz {
 	        _brushMaterial.SetVector("_BrushStrength", new Vector4(_prevStrength,suggested_brushStrength,0,0));
 
 	        var selectedMeshes = ModelsHandler_3D.instance.selectedMeshes;
-	        Objects_Renderer_MGR.instance.EquipMaterial_on_Specific( selectedMeshes, _brushMaterial );
+	        Objects_Renderer_MGR.instance?.EquipMaterial_on_Specific( selectedMeshes, _brushMaterial );
 
 	        UserCameras_MGR.instance._curr_viewCamera.RenderImmediate_Arr( renderIntoHere:currBrushStroke_R8,  ignore_nonSelected_meshes:true,
 	                                                                       _brushMaterial,  useClearingColor:false,  Color.clear, dontFrustumCull:true);
