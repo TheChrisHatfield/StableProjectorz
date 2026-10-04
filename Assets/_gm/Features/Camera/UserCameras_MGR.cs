@@ -1022,7 +1022,7 @@ namespace spz {
 	                vcam.normalsCam.RenderNormals(ct._normalsCam_RT_ref, ignore_nonSelected_meshes:true, flags);
 	            } finally {
 		            if (overridden && SkyboxBackground_MGR.instance != null)
-			            SkyboxBackground_MGR.instance.EndMomentaryOverride();
+			            SkyboxBackground_MGR.instance?.EndMomentaryOverride();
 	            }
 
 	            clear = false;
