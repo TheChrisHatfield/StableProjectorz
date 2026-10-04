@@ -295,7 +295,7 @@ namespace spz {
 	    }
 
 	    IEnumerator BakeAO_FinalDilate_crtn(){
-	        Objects_Renderer_MGR.instance.ShowFinalMat_on_ALL(finalTextureColor: _ao_accumulation_uvTex);
+	        Objects_Renderer_MGR.instance?.ShowFinalMat_on_ALL(finalTextureColor: _ao_accumulation_uvTex);
         
 	        bool dilationDone = false;
 	        System.Action<RenderTexture> onDilated = (rt) => dilationDone = true;
