@@ -84,7 +84,7 @@ namespace spz {
 		    }
 		    Canvas.ForceUpdateCanvases();
 		    if (MainViewport_UI.instance != null) {
-			    MainViewport_UI.instance.ReapplyInnerRibbonLayoutFromSettings();
+			    MainViewport_UI.instance?.ReapplyInnerRibbonLayoutFromSettings();
 		    }
 	    }
 
