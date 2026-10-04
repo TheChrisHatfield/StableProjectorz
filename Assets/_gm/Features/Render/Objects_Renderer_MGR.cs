@@ -281,7 +281,7 @@ namespace spz {
 	    void ApplyAmbientOcclusion(IconUI fromIcon){
 	        if(_skip_AO_blit){ return; }
 	        if(fromIcon == null){ return; }
-	        AmbientOcclusion_Baker.instance.Blend_AO_into_some_RT( fromIcon, _accumulation_uv_RT );
+	        AmbientOcclusion_Baker.instance?.Blend_AO_into_some_RT( fromIcon, _accumulation_uv_RT );
 	    }
 
 	    void AntiSeams_maybe(){
