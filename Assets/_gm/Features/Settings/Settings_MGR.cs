@@ -498,7 +498,7 @@ namespace spz {
 		    var inputField = EventsBinder.FindComponent<IntegerInputField>("Settings:set_paintUndo_maxDepth");
 		    if (inputField != null) inputField.SetValueWithoutNotify(_paintUndo_maxDepth.ToString());
 		    if (PaintUndo_MGR.instance != null)
-			    PaintUndo_MGR.instance.ApplyMaxDepthFromSettings();
+			    PaintUndo_MGR.instance?.ApplyMaxDepthFromSettings();
 	    }
 	    void tryLoad_paintUndo_maxDepth() {
 		    int raw = PlayerPrefs.GetInt("paintUndo_maxDepth", 8);
