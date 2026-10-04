@@ -2114,7 +2114,7 @@ namespace spz {
 			// Must not require a live registry entry: Discover may Remove the add-on while
 			// CoPythonUnloadThenDestroyUi is still pending after HTTP unload.
 			if (AddonUI_MGR.instance != null)
-				AddonUI_MGR.instance.DestroyAddonUI(addonId);
+				AddonUI_MGR.instance?.DestroyAddonUI(addonId);
 			var ribbon = AddonRibbonIntegration.ResolveCommandRibbon();
 			if (ribbon != null)
 				ribbon.RemoveAddonPanel(addonId);
