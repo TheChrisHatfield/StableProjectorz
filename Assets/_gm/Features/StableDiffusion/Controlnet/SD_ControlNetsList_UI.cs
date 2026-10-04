@@ -73,12 +73,15 @@ namespace spz {
 	    /// <summary>Forge ControlNet weight names currently listed (may be null before the catalog fetch).</summary>
 	    public string[] CatalogModelNames {
 	        get {
-	            // Null until the first successful fetch. A fetched list with no weights is empty,
-	            // which is different from "still waiting."
+	            // _models is constructed at load, so the object existing is not a fetch.
+	            // model_list stays null until Forge answers. An empty array is a finished fetch.
 	            if (_models == null) return null;
-	            return _models.model_list ?? System.Array.Empty<string>();
+	            return _models.model_list;
 	        }
 	    }
+
+	    public bool HasControlNetUnitSlot =>
+	        _controlNet_units != null && _controlNet_units.Count > 0;
 
 	    public ControlNetUnit_UI GetUnit(int index) {
 	        if (index < 0 || index >= _controlNet_units.Count) return null;

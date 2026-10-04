@@ -266,6 +266,7 @@ namespace spz {
 	        string best = ChooseBestCheckpoint(names.ToArray(), cnNames, current);
 	        if (string.IsNullOrEmpty(best)) return false;
 
+	        bool applied = false;
 	        _applying = true;
 	        try {
 	        var recipe = Recommend(best);
@@ -279,7 +280,6 @@ namespace spz {
 	                return false;
 	        }
 
-	        cn.TryHealFamilyMismatchedModels();
 	        ApplyRecipe(recipe);
 	        if (!ClearForeignFamilyVae(best)) return false;
 	        SD_Samplers.instance?.ClearPreferredFromLoad();
@@ -290,10 +290,17 @@ namespace spz {
 	        _baseline = new SdStackSnapshot(ckpt, live.Sampler, live.Scheduler, live.Steps, live.Cfg, live.Vae);
 	        _haveBaseline = true;
 	        AppliedThisSession = true;
-	        return true;
+	        // Heal swaps a mismatched weight. It does not fill an empty unit.
+	        // Arm after _applying drops, and again on the next poll if the units are not built yet.
+	        if (cnNames.Length > 0)
+	            _pendingControlNetArm = true;
+	        applied = true;
 	        } finally {
 	            _applying = false;
 	        }
+	        if (applied)
+	            TryArmPendingControlNet();
+	        return applied;
 	    }
 
 	    /// <summary>
@@ -352,6 +359,9 @@ namespace spz {
 	    static void TryArmPendingControlNet(){
 	        if (!_pendingControlNetArm || _loadingFile || _applying) return;
 	        if (!ControlNetCatalogReadyForPick()) return;
+	        var cn = SD_ControlNetsList_UI.instance;
+	        // The model list can arrive before any unit exists. Dropping the flag then never retries.
+	        if (cn == null || !cn.HasControlNetUnitSlot) return;
 	        _applying = true;
 	        try {
 	            SD_ControlNetsList_UI.instance?.ArmMeshDepthForActiveCheckpoint();
