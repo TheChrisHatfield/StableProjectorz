@@ -1308,7 +1308,7 @@ namespace spz {
 		IEnumerator CoRefitFullscreenDockAfterClose() {
 			yield return null;
 			if (Addon_MGR.instance != null)
-				Addon_MGR.instance.RefitRibbonOnlyFullscreenDockAfterHostUi();
+				Addon_MGR.instance?.RefitRibbonOnlyFullscreenDockAfterHostUi();
 			_refitFullscreenDockAfterCloseCo = null;
 		}
 
