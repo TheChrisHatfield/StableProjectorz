@@ -331,7 +331,7 @@ namespace spz {
 	                if (Art2D_IconsUI_List.instance == null){
 	                    throw new InvalidOperationException("Art2D icon list unavailable — retexture textures dropped");
 	                }
-	                Art2D_IconsUI_List.instance.ImportCustomImages(GenerationData_Kind.UvTextures_FromFile, textures_list);
+	                Art2D_IconsUI_List.instance?.ImportCustomImages(GenerationData_Kind.UvTextures_FromFile, textures_list);
 	            }
 	        }
 	        catch (Exception e){
