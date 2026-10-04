@@ -3991,7 +3991,7 @@ namespace spz {
 					if (isOn)
 						Addon_MGR.instance?.EnableAddon(id);
 					else
-						Addon_MGR.instance.DisableAddon(id);
+						Addon_MGR.instance?.DisableAddon(id);
 					ApplyStatusDialVisual(rowToggle, isOn);
 					RefreshStatusCountsOnly();
 					bool showRibbon = Addon_MGR.instance.ShouldShowInCommandRibbon(id);
