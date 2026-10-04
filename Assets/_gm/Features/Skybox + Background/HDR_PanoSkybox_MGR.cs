@@ -302,7 +302,7 @@ namespace spz {
 	                        " ..Maybe you are mixing SDXL model with SD 1.5 Controlnet?"  : "";
 	            Viewport_StatusText.instance?.ShowStatusText("Error: " + json, false, 15, progressVisibility:false);
 	            if (GenData2D_Archive.instance != null)
-	                GenData2D_Archive.instance.OnTerminatedGeneration(_latestGenData);
+	                GenData2D_Archive.instance?.OnTerminatedGeneration(_latestGenData);
 	            _latestGenData = null;
 	            _sphereGenIterCompleted = true;
 	            _sphereGen_error = true;
