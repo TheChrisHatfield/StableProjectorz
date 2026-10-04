@@ -1190,7 +1190,7 @@ namespace spz {
 						// (ActiveChanged may also be null after Play without domain reload).
 						FullView_OuterPanel_Chrome_Binder.SyncChromeToDriver();
 						if (Global_Skeleton_UI.instance != null) {
-							Global_Skeleton_UI.instance.ForceLayoutRefreshAfterPanelResize();
+							Global_Skeleton_UI.instance?.ForceLayoutRefreshAfterPanelResize();
 						}
 						ViewportFullViewOnScreen_Driver.NotifyLayoutRefreshedForPendingGenRefit();
 					} else {
