@@ -265,7 +265,7 @@ namespace spz {
 	    /// <summary>Ensure layer paint is on accumulation and mesh is updated before capturing for img2img. Call immediately before GetDisposable_ContentCamTexture() so the init image sent to SD includes current layer stack paint (blue/green/red strokes). Bypasses view/mode checks so capture always gets the layer composite.</summary>
 	    public void EnsureInpaintColorLayerAppliedForCapture(){
 	        if (Inpaint_MaskPainter.instance != null)
-	            Inpaint_MaskPainter.instance.ApplyColorLayer_To_UV_Textures( _accumulation_uv_RT, forStableDiffusionCapture: true );
+	            Inpaint_MaskPainter.instance?.ApplyColorLayer_To_UV_Textures( _accumulation_uv_RT, forStableDiffusionCapture: true );
 	        _finalMat_Helper.ShowFinalMat_on_ALL( _accumulation_uv_RT );
 	        // Layer composite uses Graphics.Blit / texture arrays; flush so the content camera render reads finished GPU work (see continual-learning/paint-layers-sd-bridge.md).
 	        GL.Flush();
