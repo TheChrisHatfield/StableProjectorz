@@ -16,7 +16,7 @@ namespace spz {
 			bool shift = KeyMousePenInput.isKey_Shift_pressed();
 			if (kb.zKey.wasPressedThisFrame) {
 				if (shift)
-					PaintUndo_MGR.instance.TryRedo();
+					PaintUndo_MGR.instance?.TryRedo();
 				else
 					PaintUndo_MGR.instance.TryUndo();
 			} else if (kb.yKey.wasPressedThisFrame) {
