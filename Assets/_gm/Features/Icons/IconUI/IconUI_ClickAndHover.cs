@@ -120,7 +120,7 @@ namespace spz {
 	            OnClicked_WholeIconButton(1);
 	            return; 
 	        }
-	        UserCameras_MGR.instance.Restore_CamerasPlacements(genData);
+	        UserCameras_MGR.instance?.Restore_CamerasPlacements(genData);
 	    }
 
 
