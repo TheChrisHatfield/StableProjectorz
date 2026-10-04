@@ -81,7 +81,7 @@ namespace spz {
         
 	        void onYes(){
 	            if (Save_MGR.instance == null) return;
-	            Save_MGR.instance.MergeIcons( onHaveAlbedo );
+	            Save_MGR.instance?.MergeIcons( onHaveAlbedo );
 	        }
 
 	        void onHaveAlbedo( Dictionary<Texture2D,UDIM_Sector> albedoDict_withoutOwner){
