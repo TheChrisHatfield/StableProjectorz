@@ -85,7 +85,7 @@ namespace spz {
 	        // picked mesh's collider).
 	        if (hasALT && !_havePivotLock) {
 		        if (UserCameras_MGR.instance != null) {
-			        UserCameras_MGR.instance.LockNavigationCamera(UserCameras_MGR.instance.ix_specificViewCam(_myViewCam), this);
+			        UserCameras_MGR.instance?.LockNavigationCamera(UserCameras_MGR.instance.ix_specificViewCam(_myViewCam), this);
 		        }
 		        if (ModelsHandler_3D.instance != null
 		            && ClickSelect_Meshes_MGR.TryPickSelectedMeshAndPoint(_myViewCam, out var smHit, out var hitPt) && smHit != null) {
