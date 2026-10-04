@@ -1962,7 +1962,7 @@ namespace spz {
 		/// <summary>Settings strict inpaint isolation. Off leaves classic redo as OG. Persists in PlayerPrefs.</summary>
 		public bool SetSdStrictMaskIsolation(bool on) {
 			if (Settings_MGR.instance == null) return false;
-			Settings_MGR.instance.set_sd_strictMaskIsolation(on);
+			Settings_MGR.instance?.set_sd_strictMaskIsolation(on);
 			return true;
 		}
 
