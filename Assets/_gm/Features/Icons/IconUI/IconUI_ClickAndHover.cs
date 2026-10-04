@@ -91,7 +91,7 @@ namespace spz {
 	        isMovingAround |= cam.cameraDolly != null && cam.cameraDolly._isZooming;
 
 	        if (specialKey && !isMovingAround && genData._projCamera != null && ProjectorCameras_MGR.instance != null){
-	            ProjectorCameras_MGR.instance.HighlightProjCamera(genData._projCamera );
+	            ProjectorCameras_MGR.instance?.HighlightProjCamera(genData._projCamera );
 	        }
 	    }
 
