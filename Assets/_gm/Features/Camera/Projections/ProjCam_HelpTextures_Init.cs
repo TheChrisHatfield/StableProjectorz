@@ -186,7 +186,7 @@ namespace spz {
 
 	    void DilateVisibility( RenderUdims renderHere ){
 	        var dArg = new DilationArg(renderHere.texArray, numberOfTexelsExpand:2, DilateByChannel.G, null, isRunInstantly:true);
-	        TextureDilation_MGR.instance.Dillate(dArg);
+	        TextureDilation_MGR.instance?.Dillate(dArg);
 	    }
      
     
