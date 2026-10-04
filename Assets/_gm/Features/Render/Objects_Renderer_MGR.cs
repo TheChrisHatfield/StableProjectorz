@@ -190,15 +190,18 @@ namespace spz {
 
 	    void cycle_through_generations(bool onlyProjections, out IconUI latest_AO_icon_){
 	        latest_AO_icon_ = null;
+	        var icons = Art2D_IconsUI_List.instance;
+	        if (icons == null){ return; }
 	        //obtain generation ids as they appear in the ui-grid (maybe user did drag-and-drop rearrangements)
-	        List<Guid> guidsOrdered_ref = Art2D_IconsUI_List.instance.guid_ordered_in_grid_refDontAlter();
-	        bool anyIconGroup_asSolo    = Art2D_IconsUI_List.instance.Any_IconGroup_withSoloFlag();
+	        List<Guid> guidsOrdered_ref = icons.guid_ordered_in_grid_refDontAlter();
+	        if (guidsOrdered_ref == null){ return; }
+	        bool anyIconGroup_asSolo    = icons.Any_IconGroup_withSoloFlag();
 
 	        int cnt = guidsOrdered_ref.Count;
 	        for(int ix=0; ix<cnt; ++ix){
 	            Guid guid   = guidsOrdered_ref[ix];
-	            IconUI icon = Art2D_IconsUI_List.instance.GetIcon_of_GenerationGroup(guid, ix_in_generation:-1, justGetChosenIcon:true);
-	            if(icon == null){ continue; }
+	            IconUI icon = icons.GetIcon_of_GenerationGroup(guid, ix_in_generation:-1, justGetChosenIcon:true);
+	            if(icon == null || icon._myIconGroup == null){ continue; }
 	            GenData2D genData = icon._genData;
 	            if(genData == null){ continue; }
 
@@ -221,12 +224,12 @@ namespace spz {
 	    void ApplyUvTexture( GenData2D genData, Material blit_mat ){
 	        GenData_TextureRef texRef = genData.GetTexture_ref0();
 	        GenData_Masks genMasks    = genData._masking_utils;
-	        if (genMasks == null || texRef == null) return;
+	        if (genMasks == null || texRef == null || blit_mat == null) return;
+	        if (_accumulation_uv_RT == null || _accumulation_uv_RT.texArray == null) return;
 	        if (!genMasks.TryGetFirstEnabledPovMasks(out var brush, out _, out _)) return;
 	        if (brush?.texArray == null) return;
+	        if (texRef.texArray == null || texRef.texArray.dimension != TextureDimension.Tex2DArray) return;
 
-	        Debug.Assert( texRef.texArray != null  &&  texRef.texArray.dimension == TextureDimension.Tex2DArray,
-	                     "expected array for UV texture, (for udim support)");
 	        blit_mat.SetTexture("_uvMask", brush.texArray );
 
 	        RenderUdims.SetNumUdims(true, _accumulation_uv_RT.texArray.volumeDepth,  blit_mat,  sh:null);
@@ -266,7 +269,7 @@ namespace spz {
 	    public void EnsureInpaintColorLayerAppliedForCapture(){
 	        if (Inpaint_MaskPainter.instance != null)
 	            Inpaint_MaskPainter.instance?.ApplyColorLayer_To_UV_Textures( _accumulation_uv_RT, forStableDiffusionCapture: true );
-	        _finalMat_Helper.ShowFinalMat_on_ALL( _accumulation_uv_RT );
+	        _finalMat_Helper?.ShowFinalMat_on_ALL( _accumulation_uv_RT );
 	        // Layer composite uses Graphics.Blit / texture arrays; flush so the content camera render reads finished GPU work (see continual-learning/paint-layers-sd-bridge.md).
 	        GL.Flush();
 	    }
@@ -286,6 +289,7 @@ namespace spz {
 
 	    void AntiSeams_maybe(){
 	        if(TextureDilation_MGR.instance ==null){ return; }
+	        if (_accumulation_uv_RT == null || _accumulation_uv_RT.texArray == null || _uvChunks_RT == null){ return; }
 
 	        int numUDIMsTotal = _accumulation_uv_RT.UdimsCount;
 	        if(numUDIMsTotal==0){ return; }
@@ -294,6 +298,10 @@ namespace spz {
 	        var dilationArg = new DilationArg(_accumulation_uv_RT.texArray, 5, DilateByChannel.Use_Separate_UVChunksR8, null);//used to be 2px, requested to be 5, by user 'obsc', discord 25/04/2024
 
 	        RenderUdims chunksCpy = _uvChunks_RT.Clone();
+	        if (chunksCpy == null || chunksCpy.texArray == null){
+	            chunksCpy?.Dispose();
+	            return;
+	        }
 	        dilationArg.separate_UVchunks_R8_WillAlter = chunksCpy.texArray;
 	        dilationArg.isRunInstantly = true;
 	        dilationArg.findUVchunkBorders_thenBlurThem = false;

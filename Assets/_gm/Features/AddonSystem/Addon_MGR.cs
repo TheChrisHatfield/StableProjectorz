@@ -2137,8 +2137,10 @@ namespace spz {
 		/// <summary>
 		/// Gets list of discovered add-ons
 		/// </summary>
+		static readonly Dictionary<string, AddonInfo> EmptyAddons = new Dictionary<string, AddonInfo>();
+
 		public IReadOnlyDictionary<string, AddonInfo> GetAddons() {
-			return _registeredAddons;
+			return _registeredAddons ?? EmptyAddons;
 		}
 
 		/// <summary>
