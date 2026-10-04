@@ -56,6 +56,10 @@ namespace spz {
 	    }
 
 	    void renderCam(RenderTexture rt, float nearPlane, float farPlane,  bool ensureLinearDepth, int viewCameraIndex = -1){
+	        if (_camera == null || rt == null || _depthShader == null
+	            || _blitDepthLatestCamera_add_mat == null || UserCameras_MGR.instance == null){
+	            return;
+	        }
 	        _camera.nearClipPlane = nearPlane;
 	        _camera.farClipPlane  = farPlane;
 	        CameraTools.Set_POVs_properties_into_mat(null, _camera,  UserCameras_MGR.instance.get_viewCams_PovInfos() );
