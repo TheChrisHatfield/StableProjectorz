@@ -319,6 +319,7 @@ namespace spz {
 	        if (string.IsNullOrEmpty(cnModelName)) return false;
 	        string n = cnModelName.ToLowerInvariant().Replace('\\', '/');
 	        if (n.Contains("lllite_dit")) return true;
+	        if (n.Contains("animation")) return false;
 	        return n.Contains("anima") && n.Contains("lllite");
 	    }
 

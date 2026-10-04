@@ -328,6 +328,8 @@ public sealed class ControlNetArchitectureRouterTests {
 			"anima-lllite-depth-1"), Is.True);
 		Assert.That(ControlNetUnit_Dropdowns.ControlNetModelLooksAnimaLlLiteByFileName(
 			"control_lllite_sd15"), Is.False);
+		Assert.That(ControlNetUnit_Dropdowns.ControlNetModelLooksAnimaLlLiteByFileName(
+			"animation_lllite"), Is.False);
 		Assert.That(ControlNetUnit_Dropdowns.FindPreferredAnimaLlLiteIndex(new[] {
 			"None",
 			"diffusers_xl_depth_full.safetensors",
