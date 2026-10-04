@@ -2645,7 +2645,7 @@ namespace spz {
 			if (!IsValidFloat(opacity01) || opacity01 < 0f || opacity01 > 1f) return false;
 			bool any = false;
 			if (BrushRibbon_UI.instance != null) {
-				BrushRibbon_UI.instance.SetBrushOpacity01(opacity01);
+				BrushRibbon_UI.instance?.SetBrushOpacity01(opacity01);
 				any = true;
 			}
 			// Smudge / SD mask paint read SD_WorkflowOptionsRibbon_UI.maskBrushOpacity — keep both in sync.
