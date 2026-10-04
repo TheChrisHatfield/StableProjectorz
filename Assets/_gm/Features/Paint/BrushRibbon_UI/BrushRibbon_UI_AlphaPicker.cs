@@ -419,7 +419,7 @@ namespace spz {
 			{
 				if (suggestedSize01 > 0f) BrushRibbon_UI.instance.SetBrushSize(suggestedSize01);
 				BrushRibbon_UI.instance?.SetBrushSpacing(suggestedSpacing01);
-				BrushRibbon_UI.instance.SetBrushAngle(suggestedAngleDeg);
+				BrushRibbon_UI.instance?.SetBrushAngle(suggestedAngleDeg);
 				BrushRibbon_UI.instance.SetBrushRoundness(suggestedRoundness01 > 0f ? suggestedRoundness01 : 1f);
 			}
 		}
