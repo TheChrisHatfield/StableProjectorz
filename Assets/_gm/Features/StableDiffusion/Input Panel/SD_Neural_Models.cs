@@ -183,7 +183,7 @@ namespace spz {
 	    public void RequestImmediateModelsFetch(){
 	        if (_isFetchingModels) return;
 	        if (Coroutines_MGR.instance == null) return;
-	        Coroutines_MGR.instance.StartCoroutine(GetModels_crtn());
+	        Coroutines_MGR.instance?.StartCoroutine(GetModels_crtn());
 	    }
 
 	    /// <summary>Prefer this checkpoint after list refresh (also selects immediately if already listed).</summary>
