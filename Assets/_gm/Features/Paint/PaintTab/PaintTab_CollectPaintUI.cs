@@ -1505,7 +1505,7 @@ namespace spz {
 			{
 				if (ColorPalette_MGR.instance == null) return;
 				// Seed defaults first so AddSwatch does not replace the 16 UI-only defaults with one color.
-				ColorPalette_MGR.instance.EnsureDefaultPaletteIfEmpty();
+				ColorPalette_MGR.instance?.EnsureDefaultPaletteIfEmpty();
 				var brushColors = FindObjectOfType<BrushRibbon_UI_Colors>(true);
 				Color c = brushColors != null ? brushColors._brushColor : Color.gray;
 				ColorPalette_MGR.instance.AddSwatch(c);
