@@ -306,7 +306,7 @@ namespace spz {
 	            }//give time for cameras to render the target textures.
 	            if (_cancelRequested){ AbortPrepAfterCancel(); yield break; }
 	            if (Objects_Renderer_MGR.instance != null)
-	                Objects_Renderer_MGR.instance.EnsureInpaintColorLayerAppliedForCapture();
+	                Objects_Renderer_MGR.instance?.EnsureInpaintColorLayerAppliedForCapture();
 	            yield return new WaitForEndOfFrame();//same ordering as img2img: avoid capture before end-of-frame render after layer sync
 	            if (_cancelRequested){ AbortPrepAfterCancel(); yield break; }
 	            } finally {
