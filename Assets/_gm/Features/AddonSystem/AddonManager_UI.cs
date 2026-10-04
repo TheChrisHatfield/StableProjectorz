@@ -1979,7 +1979,7 @@ namespace spz {
 		public void RescanAndRefreshAddonsList() {
 			try {
 				if (Addon_MGR.instance != null)
-					Addon_MGR.instance.RefreshAddons();
+					Addon_MGR.instance?.RefreshAddons();
 			} catch (System.Exception e) {
 				Debug.LogError($"[AddonManager_UI] RescanAndRefreshAddonsList: Discover failed: {e.Message}\n{e.StackTrace}");
 				ShowStatus("Rescan failed — list may be stale.", false);
