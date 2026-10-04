@@ -2185,7 +2185,7 @@ namespace spz {
 			if (IsAddonEnabled(addonId) && ShouldShowInCommandRibbon(addonId)) {
 				EnsureRibbonShellForEnabledAddon(addonId);
 				if (AddonUI_MGR.instance != null)
-					AddonUI_MGR.instance.RequestMigrateParkedPanelsNow();
+					AddonUI_MGR.instance?.RequestMigrateParkedPanelsNow();
 				return;
 			}
 			if (IsAddonEnabled(addonId) && !ShouldShowInCommandRibbon(addonId)) {
