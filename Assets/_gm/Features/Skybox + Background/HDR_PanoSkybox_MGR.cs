@@ -133,7 +133,7 @@ namespace spz {
 
 	        bool isError = false;
 	        SD_ControlnetDetect_Response response = null;
-	        StableDiffusion_Hub.instance.ManuallyControlnetDetect(ctrlPayload, onDetected);
+	        StableDiffusion_Hub.instance?.ManuallyControlnetDetect(ctrlPayload, onDetected);
 
 	        void onDetected(SD_ControlnetDetect_Response resp ){
 	            isError =  resp==null;
