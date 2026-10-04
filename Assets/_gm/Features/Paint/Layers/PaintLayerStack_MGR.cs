@@ -189,7 +189,8 @@ namespace spz {
 			bool anyLayerContentRebuilt = false;
 			for (int i = 0; i < _layers.Count; i++)
 			{
-				if (_layers[i].EnsureContent(udims, _resolution, GenData_Masks.colorBrushFormat, GenData_Masks.colorBrushFilter))
+				var layer = _layers[i];
+				if (layer != null && layer.EnsureContent(udims, _resolution, GenData_Masks.colorBrushFormat, GenData_Masks.colorBrushFilter))
 					anyLayerContentRebuilt = true;
 			}
 			EnsureAtLeastOneLayer();
@@ -292,7 +293,8 @@ namespace spz {
 		{
 			if (RefuseLayerEditDuringScheduledCollapse("remove")) return;
 			if (index < 0 || index >= _layers.Count) return;
-			_layers[index].Dispose();
+			var removed = _layers[index];
+			if (removed != null) removed.Dispose();
 			_layers.RemoveAt(index);
 			if (_layers.Count == 0)
 			{
@@ -365,8 +367,9 @@ namespace spz {
 		public void SetLayerVisible(int index, bool visible)
 		{
 			if (index < 0 || index >= _layers.Count) return;
-			if (_layers[index].Visible == visible) return;
-			_layers[index].Visible = visible;
+			var layer = _layers[index];
+			if (layer == null || layer.Visible == visible) return;
+			layer.Visible = visible;
 			if (Objects_Renderer_MGR.instance != null)
 				Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 		}
@@ -378,11 +381,13 @@ namespace spz {
 		public void SetLayerName(int index, string name)
 		{
 			if (index < 0 || index >= _layers.Count) return;
+			var layer = _layers[index];
+			if (layer == null) return;
 			string n = string.IsNullOrWhiteSpace(name) ? DefaultLayerDisplayName(index) : name.Trim();
 			if (n.Length > MaxLayerNameLength)
 				n = n.Substring(0, MaxLayerNameLength);
-			if (_layers[index].Name == n) return;
-			_layers[index].Name = n;
+			if (layer.Name == n) return;
+			layer.Name = n;
 		}
 
 		/// <summary>Fallback label when the user clears the name field (1-based index for display).</summary>
@@ -863,7 +868,8 @@ namespace spz {
 			// count hits 0, and a trailing AddLayer would leave two layers).
 			for (int i = _layers.Count - 1; i >= 0; i--)
 			{
-				_layers[i].Dispose();
+				var layer = _layers[i];
+				if (layer != null) layer.Dispose();
 				_layers.RemoveAt(i);
 			}
 			_activeIndex = 0;
@@ -876,7 +882,9 @@ namespace spz {
 		public void SetLayerOpacity(int index, float opacity)
 		{
 			if (index < 0 || index >= _layers.Count) return;
-			_layers[index].Opacity = Mathf.Clamp01(opacity);
+			var layer = _layers[index];
+			if (layer == null) return;
+			layer.Opacity = Mathf.Clamp01(opacity);
 			if (Objects_Renderer_MGR.instance != null)
 				Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 		}
