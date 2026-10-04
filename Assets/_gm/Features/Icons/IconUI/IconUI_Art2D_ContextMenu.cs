@@ -167,7 +167,7 @@ namespace spz {
 
 
 	    void OnRestoreCameraButton(){
-	        UserCameras_MGR.instance.Restore_CamerasPlacements(_myIcon._genData);
+	        UserCameras_MGR.instance?.Restore_CamerasPlacements(_myIcon._genData);
 	    }
 
 	    void OnCloneButton(){
