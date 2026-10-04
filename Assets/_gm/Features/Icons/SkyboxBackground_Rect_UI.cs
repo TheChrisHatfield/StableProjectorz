@@ -19,7 +19,7 @@ namespace spz {
 
 	    void Start(){
 	        if (SkyboxBackground_MGR.instance != null){
-	            SkyboxBackground_MGR.instance.InitOther(this);
+	            SkyboxBackground_MGR.instance?.InitOther(this);
 	        }
 	    }
 
