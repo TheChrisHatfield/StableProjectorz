@@ -417,7 +417,7 @@ namespace spz {
 			if (!_addonUIElements[addonId].Contains(best))
 				_addonUIElements[addonId].Add(best);
 			if (Addon_MGR.instance != null)
-				Addon_MGR.instance.RegisterAddonUI(addonId, best);
+				Addon_MGR.instance?.RegisterAddonUI(addonId, best);
 			// Same rebuild as in-shell reuse: keep-alive must not preserve croissant Subject / LoRA widgets.
 			RecycleAddonPanelForPythonRebuild(best, title);
 			EnsureAddonPanelScrollForCreate(addonId, best);
