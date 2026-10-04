@@ -2718,7 +2718,7 @@ namespace spz {
 
 		public bool SetBrushTipFollowsStroke(bool follows) {
 			if (BrushRibbon_UI_Size.instance == null) return false;
-			BrushRibbon_UI_Size.instance.SetTipAngleMode(follows ? BrushTipAngleMode.FollowStroke : BrushTipAngleMode.FixedAngle);
+			BrushRibbon_UI_Size.instance?.SetTipAngleMode(follows ? BrushTipAngleMode.FollowStroke : BrushTipAngleMode.FixedAngle);
 			return true;
 		}
 
