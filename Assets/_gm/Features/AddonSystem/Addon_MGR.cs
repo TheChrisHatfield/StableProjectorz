@@ -1800,7 +1800,7 @@ namespace spz {
 			addon.isEnabled = false;
 			// Eager EnableAddon may have created a ribbon shell before Python failed — tear it down.
 			if (AddonUI_MGR.instance != null)
-				AddonUI_MGR.instance.DestroyAddonUI(addonId);
+				AddonUI_MGR.instance?.DestroyAddonUI(addonId);
 			var ribbon = AddonRibbonIntegration.ResolveCommandRibbon();
 			if (ribbon != null)
 				ribbon.RemoveAddonPanel(addonId);
