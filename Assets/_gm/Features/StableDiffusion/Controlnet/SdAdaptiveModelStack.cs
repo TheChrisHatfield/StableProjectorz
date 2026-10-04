@@ -66,6 +66,8 @@ namespace spz {
 
 	    public static void BeginFileLoad(){ _loadingFile = true; }
 	    public static void EndFileLoad(){ _loadingFile = false; }
+	    public static bool IsLoadingFile => _loadingFile;
+	    public static bool IsProgrammaticWrite => _programmaticDepth > 0;
 
 	    /// <summary>Catalog refresh and saved-name restore. Not a user edit.</summary>
 	    public static ProgrammaticStackWrite SuppressUserAdjust(){
@@ -274,6 +276,7 @@ namespace spz {
 
 	        cn.TryHealFamilyMismatchedModels();
 	        ApplyRecipe(recipe);
+	        if (!ClearForeignFamilyVae(best)) return false;
 	        SD_Samplers.instance?.ClearPreferredFromLoad();
 	        SD_Scheduler.instance?.ClearPreferredFromLoad();
 	        SD_VAE.instance?.ClearPreferredFromLoad();
@@ -376,6 +379,7 @@ namespace spz {
 	    /// <summary>Flag to write into this SPZ. Does not change the shared recipe.</summary>
 	    public static bool SiloFlagForSave(){
 	        bool silo = _userAdjustedBeforeApply
+	            || HasPendingUserCheckpoint
 	            || ShouldSiloOnSave(ActiveFileSiloed, _haveBaseline, _baseline, ReadCurrentSnapshot());
 	        if (silo)
 	            ActiveFileSiloed = true;

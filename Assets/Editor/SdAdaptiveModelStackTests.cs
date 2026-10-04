@@ -106,6 +106,7 @@ public sealed class SdAdaptiveModelStackTests {
 		Assert.That(SdAdaptiveModelStack.UserHeldStackBeforeApply, Is.False);
 		Assert.That(SdAdaptiveModelStack.TryApplyStartupDefaults(), Is.False);
 		Assert.That(SdAdaptiveModelStack.HasPendingUserCheckpoint, Is.True);
+		Assert.That(SdAdaptiveModelStack.SiloFlagForSave(), Is.True);
 	}
 
 	[Test]

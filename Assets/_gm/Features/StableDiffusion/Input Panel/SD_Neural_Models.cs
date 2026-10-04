@@ -585,8 +585,12 @@ namespace spz {
 	        // Populate VAE, sampler, steps, CFG, and ControlNet for this checkpoint.
 	        // A project load is ignored inside ApplyForUserCheckpointPick.
 	        SdAdaptiveModelStack.ApplyForUserCheckpointPick(selectedModel);
-	        EnsureKleinSdVaeSelected(selectedModel);
-	        EnsureKrea2SdVaeSelected(selectedModel);
+	        // A project load or catalog refresh restores a saved VAE. Forcing the family VAE here
+	        // puts qwen_image back on a file that already chose a different one.
+	        if (!SdAdaptiveModelStack.IsLoadingFile && !SdAdaptiveModelStack.IsProgrammaticWrite){
+	            EnsureKleinSdVaeSelected(selectedModel);
+	            EnsureKrea2SdVaeSelected(selectedModel);
+	        }
 	        SD_Options_Fetcher.instance?.SubmitOptions_Asap();
 
 	        _timeOf_SelectedTheModel =  Time.time;
