@@ -335,6 +335,14 @@ public sealed class ControlNetArchitectureRouterTests {
 			"diffusers_xl_depth_full.safetensors",
 			"anima-lllite-depth-1.safetensors",
 		}), Is.EqualTo(2));
+		Assert.That(ControlNetArchitectureRouter.IsAnimaLlLiteAlwaysOnCandidate(
+			"anima-lllite-depth-1.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.ShouldAutoArmDepth(
+			"anima-lllite-depth-1.safetensors", "anima-base-v1.0"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"anima-lllite-depth-1.safetensors", "anima-base-v1.0"), Is.False);
+		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"anima-lllite-depth-1.safetensors", "flux1-dev-fp8.safetensors"), Is.True);
 		Assert.That(ControlNetArchitectureRouter.ModelListHasAnimaLlLiteCandidate(new[] {
 			"control_v11f1p_sd15_depth.safetensors",
 			"foo_lllite_dit.safetensors",

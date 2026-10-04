@@ -592,7 +592,8 @@ namespace spz {
 	        if (!pick.isActivated && !pick.TrySetActivated(true))
 	            return 0;
 	        string cnName = pick.currModelName() ?? "";
-	        if (ControlNetArchitectureRouter.ShouldAutoArmDepth(cnName, sdCkpt))
+	        if (ControlNetArchitectureRouter.ShouldAutoArmDepth(cnName, sdCkpt)
+	            || cnName.IndexOf("depth", StringComparison.OrdinalIgnoreCase) >= 0)
 	            pick.TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false);
 	        return pick.isActivated ? 1 : 0;
 	    }

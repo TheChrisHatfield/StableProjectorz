@@ -170,6 +170,8 @@ namespace spz {
 	        if (string.IsNullOrEmpty(modelListName)
 	            || modelListName.Equals("None", StringComparison.OrdinalIgnoreCase))
 	            return false;
+	        if (ControlNetUnit_Dropdowns.ControlNetModelLooksAnimaLlLiteByFileName(modelListName))
+	            return true;
 	        return Classify(modelListName).kind == ControlNetArchitecture.Kind.AnimaLlLite;
 	    }
 
@@ -213,7 +215,8 @@ namespace spz {
 	            return SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName);
 	        if (arch.kind == ControlNetArchitecture.Kind.FluxIpAdapter)
 	            return false;
-	        if (arch.kind == ControlNetArchitecture.Kind.AnimaLlLite)
+	        if (arch.kind == ControlNetArchitecture.Kind.AnimaLlLite
+	            || ControlNetUnit_Dropdowns.ControlNetModelLooksAnimaLlLiteByFileName(modelListName))
 	            return SD_OptionsPacket.CheckpointLooksAnima(checkpointName);
 	        if (arch.IsFlux2FunUnion)
 	            return SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName);
@@ -242,7 +245,8 @@ namespace spz {
 	            return !SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName);
 	        if (arch.kind == ControlNetArchitecture.Kind.FluxIpAdapter)
 	            return !SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName);
-	        if (arch.kind == ControlNetArchitecture.Kind.AnimaLlLite)
+	        if (arch.kind == ControlNetArchitecture.Kind.AnimaLlLite
+	            || ControlNetUnit_Dropdowns.ControlNetModelLooksAnimaLlLiteByFileName(controlNetModelName))
 	            return !SD_OptionsPacket.CheckpointLooksAnima(checkpointName);
 	        if (arch.IsFlux2FunUnion)
 	            return !SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName);
