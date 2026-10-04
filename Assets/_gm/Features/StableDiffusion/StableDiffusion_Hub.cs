@@ -23,7 +23,7 @@ namespace spz {
 
        
 	    void OnExportFinalTex_Button(bool isDilate){//dilation allows to "spread" the texture outwards from uv-chunks. Helps to avoid seams.
-	        Save_MGR.instance.SaveProjectionTextures(isDilate);
+	        Save_MGR.instance?.SaveProjectionTextures(isDilate);
 	    }
 
 	    void OnExportViewTextures_Button(){//save whatever the camera is observing (view,depth,normals,etc)
