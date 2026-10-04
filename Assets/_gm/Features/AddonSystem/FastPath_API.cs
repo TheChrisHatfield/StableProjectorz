@@ -1975,7 +1975,7 @@ namespace spz {
 		/// <summary>WebUI <c>inpainting_mask_invert</c>: when true, SD inpaints outside the brush mask (see Settings).</summary>
 		public bool SetSdInpaintingMaskInvert(bool on) {
 			if (Settings_MGR.instance == null) return false;
-			Settings_MGR.instance.set_sd_inpaintingMaskInvert_from_api(on);
+			Settings_MGR.instance?.set_sd_inpaintingMaskInvert_from_api(on);
 			return true;
 		}
 
