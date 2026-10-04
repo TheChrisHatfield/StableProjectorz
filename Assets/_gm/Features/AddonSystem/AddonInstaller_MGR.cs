@@ -421,7 +421,7 @@ namespace spz {
 				if (Addon_MGR.instance != null) {
 					Addon_MGR.instance?.DiscoverAddons();
 					if (wasEnabledBeforeOverwrite && !string.IsNullOrEmpty(addonId))
-						Addon_MGR.instance.EnableAddon(addonId);
+						Addon_MGR.instance?.EnableAddon(addonId);
 				}
 				
 				installSucceeded = true;
