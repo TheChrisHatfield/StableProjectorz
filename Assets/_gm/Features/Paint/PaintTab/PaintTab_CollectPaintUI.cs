@@ -1518,7 +1518,7 @@ namespace spz {
 				if (swatches != null && swatches.SelectedSwatchIndex >= 0)
 				{
 					if (ColorPalette_MGR.instance != null)
-						ColorPalette_MGR.instance.EnsureDefaultPaletteIfEmpty();
+						ColorPalette_MGR.instance?.EnsureDefaultPaletteIfEmpty();
 					bool removed = swatches.RemoveSelectedSwatch();
 					if (Viewport_StatusText.instance != null)
 						Viewport_StatusText.instance?.ShowStatusText(
