@@ -413,7 +413,7 @@ namespace spz {
 				if (suggestedSize01 > 0f) SD_WorkflowOptionsRibbon_UI.instance.SetBrushSize(suggestedSize01);
 				SD_WorkflowOptionsRibbon_UI.instance?.SetBrushSpacing(suggestedSpacing01);
 				SD_WorkflowOptionsRibbon_UI.instance?.SetBrushAngle(suggestedAngleDeg);
-				SD_WorkflowOptionsRibbon_UI.instance.SetBrushRoundness(suggestedRoundness01 > 0f ? suggestedRoundness01 : 1f);
+				SD_WorkflowOptionsRibbon_UI.instance?.SetBrushRoundness(suggestedRoundness01 > 0f ? suggestedRoundness01 : 1f);
 			}
 			else if (BrushRibbon_UI.instance != null)
 			{
