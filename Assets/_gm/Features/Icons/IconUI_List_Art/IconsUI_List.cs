@@ -253,7 +253,7 @@ namespace spz {
 	                if (iconsGrp == null || iconsGrp.hideMyIcons_please == false){ continue; }//not hidden, skip
 	                iconsGrp.DeleteAllIcons_ExceptChosen( deleteEvenSelected_maybe:true);
 	                if (GenData2D_Archive.instance != null)
-	                    GenData2D_Archive.instance.DisposeGenerationData(guid);
+	                    GenData2D_Archive.instance?.DisposeGenerationData(guid);
 	            }
 	            _hovered_icon = null;
 	        }
