@@ -297,7 +297,7 @@ namespace spz {
 				SD_WorkflowOptionsRibbon_UI.instance?.SetBrushSize(DefaultBrushSize01);
 				SD_WorkflowOptionsRibbon_UI.instance?.SetBrushSpacing(0f);
 				SD_WorkflowOptionsRibbon_UI.instance?.SetBrushAngle(0f);
-				SD_WorkflowOptionsRibbon_UI.instance.SetBrushRoundness(1f);
+				SD_WorkflowOptionsRibbon_UI.instance?.SetBrushRoundness(1f);
 			}
 			else if (BrushRibbon_UI.instance != null)
 			{
