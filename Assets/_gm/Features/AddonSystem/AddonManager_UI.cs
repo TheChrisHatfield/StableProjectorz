@@ -1242,7 +1242,7 @@ namespace spz {
 			
 			try {
 				if (Addon_MGR.instance != null)
-					Addon_MGR.instance.RefreshAddons();
+					Addon_MGR.instance?.RefreshAddons();
 				RefreshAddonsList();
 			} catch (System.Exception e) {
 				Debug.LogError($"[AddonManager_UI] RefreshAddonsList threw: {e.Message}\n{e.StackTrace}");
