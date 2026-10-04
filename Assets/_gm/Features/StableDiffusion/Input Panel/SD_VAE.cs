@@ -45,6 +45,9 @@ namespace spz {
 	    bool _loadFromDiskWired;
 
 	    public string selectedVAE_name => GetSelectedVAE_name();
+	    public bool HasVaeCatalog => _vaeDropdown != null && _vaeDropdown.options.Count > 0;
+
+	    public void ClearPreferredFromLoad(){ _preferedVAEname_viaLoad = ""; }
 	    bool _isFetchingVAEs = false;
 
 	    bool knowsValidVAE(){
@@ -87,6 +90,7 @@ namespace spz {
 	            _preferedVAEname_viaLoad = v.selectedVAE_name;
 	            return;
 	        }
+	        _preferedVAEname_viaLoad = "";
 	        _vaeDropdown.value = newIndex;//will invoke our callback, and send JSON to SD.
 	    }
 
@@ -331,7 +335,8 @@ namespace spz {
 	                || string.Equals(Path.GetFileNameWithoutExtension(opt.text), wantStem, StringComparison.OrdinalIgnoreCase)));
 	        if(vaeIndex >= 0){ 
 	            _preferedVAEname_viaLoad = "";//found, no longer need to search for it.
-	            _vaeDropdown.value = vaeIndex;//will invoke our callback, and send JSON to SD.
+	            using (SdAdaptiveModelStack.SuppressUserAdjust())
+	                _vaeDropdown.value = vaeIndex;//will invoke our callback, and send JSON to SD.
 	        }
 	    }
 
@@ -354,10 +359,12 @@ namespace spz {
 	            int prevIx = _vaeDropdown.value;
 	            string previousSelection = prevIx >= 0 && prevIx < _vaeDropdown.options.Count
 	                ? _vaeDropdown.options[prevIx].text : "";
+	            using (SdAdaptiveModelStack.SuppressUserAdjust()){
 	            _vaeDropdown.ClearOptions();
 	            _vaeDropdown.AddOptions(newOptions);
 	            int newIndex = _vaeDropdown.options.FindIndex(opt => opt.text == previousSelection);
 	            if (newIndex >= 0){  _vaeDropdown.value = newIndex;  }// doing 'dropdown.value ='   will invoke a callback.
+	            }
 	        }
 
 	        _vaeDropdown.RefreshShownValue();//refresh text and image of currently shown option.

@@ -79,6 +79,9 @@ namespace spz {
 	    }
 
 	    public string selectedSampler_name => value?.name ?? "";
+	    public bool HasSamplerCatalog => _samplers_dropdown != null && _samplers_dropdown.options.Count > 0;
+
+	    public void ClearPreferredFromLoad(){ _prefferedSampler_viaLoad = ""; }
 
 	    public List<string> ListSamplerNames(){
 	        var list = new List<string>();
@@ -148,6 +151,8 @@ namespace spz {
 	    }
 
 	    void Start(){
+	        if (_samplers_dropdown != null)
+	            _samplers_dropdown.onValueChanged.AddListener(_ => SdAdaptiveModelStack.NotifyUserAdjustedStack());
 	        StartCoroutine( EnsureFetchStarted_crtn() );
 	    }
 
@@ -234,10 +239,12 @@ namespace spz {
 	            string previousSelection = prevIx >= 0 && prevIx < _samplers_dropdown.options.Count
 	                ? _samplers_dropdown.options[prevIx].text : "";
 	            DEBUG_GetSamplers(5, previousSelection);
+	            using (SdAdaptiveModelStack.SuppressUserAdjust()){
 	            _samplers_dropdown.ClearOptions();
 	            _samplers_dropdown.AddOptions(newOptions);
 	            int newIx   =  Array.FindIndex(_listOfSamplers.samplers, sampler => sampler.name==previousSelection);
 	            if(newIx>=0){ _samplers_dropdown.value = newIx; }
+	            }
 	        }
 
 	        _samplers_dropdown.RefreshShownValue();//refresh text and image of currently shown option.
@@ -252,7 +259,8 @@ namespace spz {
 	        int samplerIx = _samplers_dropdown.options.FindIndex( opt => opt.text==_prefferedSampler_viaLoad);
 	        if(samplerIx>=0){
 	            _prefferedSampler_viaLoad = "";//found, no longer need to search for it.
-	            _samplers_dropdown.value = samplerIx;
+	            using (SdAdaptiveModelStack.SuppressUserAdjust())
+	                _samplers_dropdown.value = samplerIx;
 	        }
 	    }
 

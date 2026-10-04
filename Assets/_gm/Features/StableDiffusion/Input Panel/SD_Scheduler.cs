@@ -66,6 +66,9 @@ namespace spz {
 	    }
 
 	    public string selectedScheduler_name => value?.name ?? "";
+	    public bool HasSchedulerCatalog => _schedulers_dropdown != null && _schedulers_dropdown.options.Count > 0;
+
+	    public void ClearPreferredFromLoad(){ _preferredScheduler_viaLoad = ""; }
 
 	    /// <summary>Agent / MCP: select scheduler by name/label (partial match ok).</summary>
 	    public bool TrySelectSchedulerByName(string name, out string resolvedName, out string error){
@@ -135,6 +138,8 @@ namespace spz {
 
 
 	    void Start(){
+	        if (_schedulers_dropdown != null)
+	            _schedulers_dropdown.onValueChanged.AddListener(_ => SdAdaptiveModelStack.NotifyUserAdjustedStack());
 	        StartCoroutine( EnsureFetchStarted_crtn() );
 	    }
 
@@ -200,10 +205,12 @@ namespace spz {
 	            int prevIx = _schedulers_dropdown.value;
 	            string previousSelection = prevIx >= 0 && prevIx < _schedulers_dropdown.options.Count
 	                ? _schedulers_dropdown.options[prevIx].text : "";
+	            using (SdAdaptiveModelStack.SuppressUserAdjust()){
 	            _schedulers_dropdown.ClearOptions();
 	            _schedulers_dropdown.AddOptions(newOptions);
 	            int newIx = Array.FindIndex(_listOfSchedulers.schedulers, scheduler => scheduler.name == previousSelection);
 	            if(newIx >= 0){ _schedulers_dropdown.value = newIx; }
+	            }
 	        }
 
 	        _schedulers_dropdown.RefreshShownValue(); // Refresh text and image of currently shown option.
@@ -216,7 +223,8 @@ namespace spz {
 	            int schedulerIx = _schedulers_dropdown.options.FindIndex(opt => opt.text == _preferredScheduler_viaLoad);
 	            if(schedulerIx >= 0){
 	                _preferredScheduler_viaLoad = ""; // Found, no longer need to search for it.
-	                _schedulers_dropdown.value = schedulerIx;
+	                using (SdAdaptiveModelStack.SuppressUserAdjust())
+	                    _schedulers_dropdown.value = schedulerIx;
 	            }
 	        }
 	    }

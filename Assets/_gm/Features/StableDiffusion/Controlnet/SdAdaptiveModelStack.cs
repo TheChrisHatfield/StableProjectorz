@@ -54,6 +54,7 @@ namespace spz {
 	    static SdStackSnapshot _baseline;
 	    static bool _applying;
 	    static bool _loadingFile;
+	    static int _programmaticDepth;
 	    /// <summary>User changed the stack before the first apply. Do not overwrite that edit.</summary>
 	    static bool _userAdjustedBeforeApply;
 
@@ -61,6 +62,18 @@ namespace spz {
 
 	    public static void BeginFileLoad(){ _loadingFile = true; }
 	    public static void EndFileLoad(){ _loadingFile = false; }
+
+	    /// <summary>Catalog refresh and saved-name restore. Not a user edit.</summary>
+	    public static ProgrammaticStackWrite SuppressUserAdjust(){
+	        _programmaticDepth++;
+	        return default;
+	    }
+
+	    public readonly struct ProgrammaticStackWrite : IDisposable {
+	        public void Dispose(){
+	            if (_programmaticDepth > 0) _programmaticDepth--;
+	        }
+	    }
 
 	    /// <summary>Call when an SPZ is opened. Siloed files skip the adaptive pass; others may receive it.</summary>
 	    public static void NoteFileOpened(bool adaptiveStackSiloed){
@@ -73,7 +86,7 @@ namespace spz {
 
 	    /// <summary>Dropdown edit that did not come from the adaptive pass.</summary>
 	    public static void NotifyUserAdjustedStack(){
-	        if (_applying || _loadingFile || AppliedThisSession || ActiveFileSiloed) return;
+	        if (_applying || _loadingFile || _programmaticDepth > 0 || AppliedThisSession || ActiveFileSiloed) return;
 	        _userAdjustedBeforeApply = true;
 	    }
 
@@ -84,6 +97,7 @@ namespace spz {
 	        _baseline = default;
 	        _applying = false;
 	        _loadingFile = false;
+	        _programmaticDepth = 0;
 	        _userAdjustedBeforeApply = false;
 	    }
 
@@ -166,10 +180,19 @@ namespace spz {
 
 	    public static string ChooseBestCheckpoint(string[] checkpointNames, string[] controlNetNames, string currentName){
 	        if (checkpointNames == null || checkpointNames.Length == 0) return currentName ?? "";
-	        string best = currentName ?? "";
-	        int bestScore = string.IsNullOrEmpty(currentName)
-	            ? int.MinValue
-	            : ScoreCheckpoint(currentName, controlNetNames);
+	        bool currentListed = false;
+	        if (!string.IsNullOrEmpty(currentName)){
+	            for (int i = 0; i < checkpointNames.Length; i++){
+	                if (string.Equals(checkpointNames[i], currentName, StringComparison.OrdinalIgnoreCase)){
+	                    currentListed = true;
+	                    break;
+	                }
+	            }
+	        }
+	        string best = currentListed ? currentName : "";
+	        int bestScore = currentListed
+	            ? ScoreCheckpoint(currentName, controlNetNames)
+	            : int.MinValue;
 	        for (int i = 0; i < checkpointNames.Length; i++){
 	            string name = checkpointNames[i];
 	            if (string.IsNullOrEmpty(name)) continue;
@@ -203,14 +226,19 @@ namespace spz {
 
 	        _applying = true;
 	        try {
+	        var recipe = Recommend(best);
+	        if (!RecipeCatalogsReady(recipe)) return false;
+
 	        if (!string.Equals(best, current, StringComparison.OrdinalIgnoreCase)){
 	            if (!models.TrySelectModelByName(best, out _, out _))
 	                return false;
 	        }
 
 	        cn.TryHealFamilyMismatchedModels();
-	        var recipe = Recommend(best);
 	        ApplyRecipe(recipe);
+	        SD_Samplers.instance?.ClearPreferredFromLoad();
+	        SD_Scheduler.instance?.ClearPreferredFromLoad();
+	        SD_VAE.instance?.ClearPreferredFromLoad();
 	        var live = ReadCurrentSnapshot();
 	        _baseline = new SdStackSnapshot(best, live.Sampler, live.Scheduler, live.Steps, live.Cfg, live.Vae);
 	        _haveBaseline = true;
@@ -254,6 +282,22 @@ namespace spz {
 	            Scheduler = scheduler ?? "";
 	            Vae = vae ?? "";
 	        }
+	    }
+
+	    static bool RecipeCatalogsReady(SdStackRecipe recipe){
+	        if (!string.IsNullOrEmpty(recipe.Sampler)){
+	            var samplers = SD_Samplers.instance;
+	            if (samplers == null || !samplers.HasSamplerCatalog) return false;
+	        }
+	        if (!string.IsNullOrEmpty(recipe.Scheduler)){
+	            var sched = SD_Scheduler.instance;
+	            if (sched == null || !sched.HasSchedulerCatalog) return false;
+	        }
+	        if (!string.IsNullOrEmpty(recipe.VaeContains)){
+	            var vae = SD_VAE.instance;
+	            if (vae == null || !vae.HasVaeCatalog) return false;
+	        }
+	        return true;
 	    }
 
 	    static AppliedNames ApplyRecipe(SdStackRecipe recipe){

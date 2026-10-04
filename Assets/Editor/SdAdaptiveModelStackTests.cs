@@ -22,6 +22,14 @@ public sealed class SdAdaptiveModelStackTests {
 	}
 
 	[Test]
+	public void ChooseBest_IgnoresACurrentNameThatIsNotInstalled(){
+		string[] ckpts = { "juggernautXL_ragnarokBy" };
+		string[] cn = { "diffusers_xl_depth_full", "FLUX.1-dev-ControlNet-Union-Pro" };
+		string best = SdAdaptiveModelStack.ChooseBestCheckpoint(ckpts, cn, "flux1-dev-fp8");
+		Assert.That(best, Is.EqualTo("juggernautXL_ragnarokBy"));
+	}
+
+	[Test]
 	public void ChooseBest_KeepsXlWhenFluxControlNetIsMissing(){
 		string[] ckpts = { "juggernautXL_ragnarokBy", "flux1-dev-fp8" };
 		string[] cn = { "diffusers_xl_depth_full" };
@@ -58,6 +66,10 @@ public sealed class SdAdaptiveModelStackTests {
 		Assert.That(SdAdaptiveModelStack.UserHeldStackBeforeApply, Is.False);
 		SdAdaptiveModelStack.NotifyUserAdjustedStack();
 		Assert.That(SdAdaptiveModelStack.UserHeldStackBeforeApply, Is.True);
+		SdAdaptiveModelStack.ResetForTests();
+		using (SdAdaptiveModelStack.SuppressUserAdjust())
+			SdAdaptiveModelStack.NotifyUserAdjustedStack();
+		Assert.That(SdAdaptiveModelStack.UserHeldStackBeforeApply, Is.False);
 	}
 
 	[Test]

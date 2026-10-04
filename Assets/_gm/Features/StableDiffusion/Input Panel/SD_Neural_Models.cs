@@ -134,6 +134,7 @@ namespace spz {
 	            _preferedModelName_viaLoad = m.selectedModel_name;
 	            return;
 	        }
+	        _preferedModelName_viaLoad = "";
 	        _modelsDropdown.value = newIndex;//will invoke our callback, and send JSON to SD.
 	    }
 
@@ -350,7 +351,8 @@ namespace spz {
 	            && string.Equals(NormalizeCheckpointPrefer(opt.text), want, StringComparison.OrdinalIgnoreCase));
 	        if(modelIndex>=0){ 
 	            _preferedModelName_viaLoad = "";//found, no longer need to search for it.
-	            _modelsDropdown.value = modelIndex;//will invoke our callback, and send JSON to SD.
+	            using (SdAdaptiveModelStack.SuppressUserAdjust())
+	                _modelsDropdown.value = modelIndex;//will invoke our callback, and send JSON to SD.
 	        }
 	    }
 
@@ -407,10 +409,12 @@ namespace spz {
 	            int prevIx = _modelsDropdown.value;
 	            string previousSelection = prevIx >= 0 && prevIx < _modelsDropdown.options.Count
 	                ? _modelsDropdown.options[prevIx].text : "";
+	            using (SdAdaptiveModelStack.SuppressUserAdjust()){
 	            _modelsDropdown.ClearOptions();
 	            _modelsDropdown.AddOptions(newOptions);
 	            int newIndex = _modelsDropdown.options.FindIndex(opt => opt.text==previousSelection);
 	            if (newIndex >= 0){  _modelsDropdown.value = newIndex;  }// doing 'dropdown.value ='   will invoke a callback.
+	            }
 	        }
 
 	        _modelsDropdown.RefreshShownValue();//refresh text and image of currently shown option.
