@@ -2283,7 +2283,7 @@ namespace spz {
 			foreach (var kvp in _registeredAddons) {
 				if (kvp.Value == null || !kvp.Value.isEnabled) continue;
 				if (!SupportsNativeUiWithoutPython(kvp.Key)) continue;
-				AddonUI_MGR.instance.EnsureNativeFallbackUiWhenPythonMissing(kvp.Key, force: true);
+				AddonUI_MGR.instance?.EnsureNativeFallbackUiWhenPythonMissing(kvp.Key, force: true);
 			}
 		}
 
