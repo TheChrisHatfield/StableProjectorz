@@ -839,7 +839,7 @@ namespace spz {
 	    /// </summary>
 	    void DiscardFailedGeneration(string statusMsg, int durationSec){
 	        if (GenData2D_Archive.instance != null)
-	            GenData2D_Archive.instance.OnTerminatedGeneration(_latestGenData);
+	            GenData2D_Archive.instance?.OnTerminatedGeneration(_latestGenData);
 	        _latestGenData = null;
 	        _isGeneratingWhat = Generate_RequestingWhat.nothing;
 	        _generationCooldownUntil = Time.unscaledTime + _generationCooldown;
