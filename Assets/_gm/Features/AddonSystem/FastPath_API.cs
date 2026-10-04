@@ -2605,7 +2605,7 @@ namespace spz {
 		public bool SetBrushSpacing01(float spacing01) {
 			if (!IsValidFloat(spacing01) || spacing01 < 0f || spacing01 > 1f) return false;
 			if (BrushRibbon_UI.instance != null) {
-				BrushRibbon_UI.instance.SetBrushSpacing(spacing01);
+				BrushRibbon_UI.instance?.SetBrushSpacing(spacing01);
 				return true;
 			}
 			if (BrushRibbon_UI_Size.instance != null) {
