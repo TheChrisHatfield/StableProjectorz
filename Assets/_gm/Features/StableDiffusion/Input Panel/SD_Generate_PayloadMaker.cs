@@ -215,6 +215,10 @@ namespace spz {
 	        int inpaintMaskInvert01 = InpaintMaskIsolation.WebUiInvertFlag(
 	            isMakingBackgrounds,
 	            Settings_MGR.instance != null && Settings_MGR.instance.get_sd_inpaintingMaskInvert());
+	        // The depth plate uses a full-white mask. Invert would mean "edit outside the mask",
+	        // which is nothing, so the server returns the gray depth image unchanged.
+	        if (!isMakingBackgrounds && StableDiffusion_Hub.IsKrea2DepthGenArt())
+	            inpaintMaskInvert01 = 0;
 
 	        var input = SD_InputPanel_UI.instance;
 	        if (input == null){
