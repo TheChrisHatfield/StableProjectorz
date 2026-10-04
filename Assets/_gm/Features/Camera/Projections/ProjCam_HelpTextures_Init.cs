@@ -241,7 +241,7 @@ namespace spz {
 	        // (because 0 represents empty space).
 	        TextureTools_SPZ.Blit( h.alignIxs_rgba8.texArray,  dArg.separate_UVchunks_R8_WillAlter );//clear by indexes (first channel)
 	        dArg.this_and_intoHere = h.alignDots_rgba8.texArray; //dilate dots
-	        TextureDilation_MGR.instance.Dillate(dArg);
+	        TextureDilation_MGR.instance?.Dillate(dArg);
 
 	        TextureTools_SPZ.Blit( h.alignIxs_rgba8.texArray,  dArg.separate_UVchunks_R8_WillAlter );//clear by indexes again.
 	        dArg.this_and_intoHere = h.alignIxs_rgba8.texArray; //dilate ixs
