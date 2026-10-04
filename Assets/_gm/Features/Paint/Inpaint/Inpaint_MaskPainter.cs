@@ -1507,7 +1507,8 @@ namespace spz {
 		        return;
 	        }
 	        if (ModelsHandler_3D.instance == null || Objects_Renderer_MGR.instance == null
-	            || UserCameras_MGR.instance?._curr_viewCamera == null)
+	            || UserCameras_MGR.instance?._curr_viewCamera == null
+	            || _brushMaterial == null)
 		        return;
 
 	        isPaintMaskEmpty = false;
