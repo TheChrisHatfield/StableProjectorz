@@ -316,7 +316,7 @@ namespace spz {
                
 	        for(int i=0; i<blurNumIters; i++){
 	            if (BlurTextures_MGR.instance == null) return;
-	            BlurTextures_MGR.instance.Blur_texture(blurArg);
+	            BlurTextures_MGR.instance?.Blur_texture(blurArg);
 	        }
 	    }
 
