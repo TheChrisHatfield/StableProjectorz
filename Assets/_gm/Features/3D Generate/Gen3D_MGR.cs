@@ -417,7 +417,7 @@ namespace spz {
 
 	    void OnOpenCatalogue(){
 	        if(Gen3D_Catalogue_UI.instance == null){ return; }
-	        Gen3D_Catalogue_UI.instance.Show();
+	        Gen3D_Catalogue_UI.instance?.Show();
 	    }
 
 
