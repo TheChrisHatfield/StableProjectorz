@@ -23,6 +23,39 @@ namespace spz.MlpDecimacon {
 
 		public const string StreamingRelative = "MlpDecimacon/routing_head_mlp_weights.json";
 
+		/// <summary>
+		/// Shape-validate the tensors <see cref="RoutingHeadRuntime.Plan"/> indexes.
+		/// Forward is hardcoded 50→64→64→5. A missing <c>net_2</c> used to pass load and
+		/// throw on the first Live tick.
+		/// </summary>
+		public bool Validate(out string invalidKey) {
+			const int inn = 50, hid = 64, outd = 5;
+			if (!Check(net_0_weight, hid * inn, "net_0_weight", out invalidKey)) return false;
+			if (!Check(net_0_bias, hid, "net_0_bias", out invalidKey)) return false;
+			if (!Check(net_2_weight, hid * hid, "net_2_weight", out invalidKey)) return false;
+			if (!Check(net_2_bias, hid, "net_2_bias", out invalidKey)) return false;
+			if (!Check(net_4_weight, outd * hid, "net_4_weight", out invalidKey)) return false;
+			if (!Check(net_4_bias, outd, "net_4_bias", out invalidKey)) return false;
+			invalidKey = null;
+			return true;
+		}
+
+		static bool Check(float[] a, int expected, string key, out string invalidKey) {
+			if (a == null) { invalidKey = key + " missing"; return false; }
+			if (a.Length != expected) {
+				invalidKey = key + " length " + a.Length + " != expected " + expected;
+				return false;
+			}
+			for (int i = 0; i < a.Length; i++) {
+				if (!float.IsFinite(a[i])) {
+					invalidKey = key + " non-finite at " + i;
+					return false;
+				}
+			}
+			invalidKey = null;
+			return true;
+		}
+
 		public static bool TryLoad(out RoutingHeadMlpWeightsDto dto, out string error) {
 			dto = null;
 			error = null;
@@ -33,8 +66,12 @@ namespace spz.MlpDecimacon {
 					return false;
 				}
 				dto = JsonConvert.DeserializeObject<RoutingHeadMlpWeightsDto>(File.ReadAllText(path));
-				if (dto == null || dto.net_0_weight == null || dto.net_4_weight == null) {
-					error = "invalid routing MLP weights";
+				if (dto == null) {
+					error = "routing MLP json deserialized to null (" + path + ")";
+					return false;
+				}
+				if (!dto.Validate(out string invalidKey)) {
+					error = "invalid routing MLP weights: " + invalidKey + " (" + path + ")";
 					return false;
 				}
 				return true;
@@ -123,8 +160,10 @@ namespace spz.MlpDecimacon {
 			for (int o = 0; o < outDim; o++) {
 				float s = b != null && o < b.Length ? b[o] : 0f;
 				int row = o * inDim;
-				for (int i = 0; i < inDim; i++)
+				for (int i = 0; i < inDim; i++) {
+					if (w == null || x == null || row + i >= w.Length || i >= x.Length) continue;
 					s += w[row + i] * x[i];
+				}
 				y[o] = s;
 			}
 		}

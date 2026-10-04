@@ -18,6 +18,27 @@ public sealed class MlpDecimaconSoilSmokeTests {
 	}
 
 	[Test]
+	public void RoutingWeights_RejectMissingMiddleLayer() {
+		var dto = new RoutingHeadMlpWeightsDto {
+			net_0_weight = new float[64 * 50],
+			net_0_bias = new float[64],
+			net_4_weight = new float[5 * 64],
+			net_4_bias = new float[5],
+		};
+		Assert.That(dto.Validate(out string err), Is.False);
+		Assert.That(err, Does.Contain("net_2_weight"));
+
+		dto.net_2_weight = new float[64 * 64];
+		dto.net_2_bias = new float[64];
+		dto.net_2_weight[3] = float.NaN;
+		Assert.That(dto.Validate(out err), Is.False);
+		Assert.That(err, Does.Contain("non-finite"));
+
+		dto.net_2_weight[3] = 0f;
+		Assert.That(dto.Validate(out err), Is.True, err);
+	}
+
+	[Test]
 	public void RoutingHead_Loads_AndEmits_RoutePlan() {
 		Assert.That(RoutingHeadRuntime.TryCreate(out var head, out string err), Is.True, err);
 		var sched = new LavadSmartScheduler(seed: 3);
