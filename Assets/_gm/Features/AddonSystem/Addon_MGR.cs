@@ -2273,7 +2273,7 @@ namespace spz {
 				EnsureRibbonShellForEnabledAddon(kvp.Key);
 			}
 			if (AddonUI_MGR.instance != null)
-				AddonUI_MGR.instance.RequestMigrateParkedPanelsNow();
+				AddonUI_MGR.instance?.RequestMigrateParkedPanelsNow();
 		}
 
 		/// <summary>When FastAPI is off, Python never create_panel — fill SPZ GO/Nomad shells at enable/boot (not only on tab click).</summary>
