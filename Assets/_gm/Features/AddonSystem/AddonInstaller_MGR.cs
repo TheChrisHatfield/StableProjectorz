@@ -822,7 +822,7 @@ namespace spz {
 				}
 				
 				if (Addon_MGR.instance != null) {
-					Addon_MGR.instance.DiscoverAddons();
+					Addon_MGR.instance?.DiscoverAddons();
 				}
 				
 				onComplete?.Invoke(true, $"Add-on '{addonId}' removed successfully");
