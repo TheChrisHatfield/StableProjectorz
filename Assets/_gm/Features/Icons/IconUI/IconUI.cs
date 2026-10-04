@@ -105,7 +105,7 @@ namespace spz {
 	        _hideSolo_buttons.SetWithoutNotify(isRemainSolo, isRemainHidden);
 	        //_selectionFrame.OnMyIcon_HideOrSolo(isRemainHidden, isRemainSolo, OTHER_GroupRemains_asSolo);
 	        _hideSolo_buttons.OnMyIcon_HideOrSolo(isRemainHidden, isRemainSolo, OTHER_GroupRemains_asSolo);
-	        Objects_Renderer_MGR.instance.ReRenderAll_soon();
+	        Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 	    }
 
 
