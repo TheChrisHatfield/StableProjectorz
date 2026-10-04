@@ -56,7 +56,7 @@ namespace spz {
 	            Material visMat = _proj_visibility_mat;
 	            if (visMat == null || Objects_Renderer_MGR.instance == null){ return; }
 
-	            Objects_Renderer_MGR.instance.EquipMaterial_on_Specific(myMeshes, visMat);
+	            Objects_Renderer_MGR.instance?.EquipMaterial_on_Specific(myMeshes, visMat);
 
 	            // Screen mask may be absent (shader defaults to white); byproducts itself can also be null
 	            // on clones / loads — do not NRE through the container.
