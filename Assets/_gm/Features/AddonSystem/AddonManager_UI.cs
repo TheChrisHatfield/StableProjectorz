@@ -1499,7 +1499,7 @@ namespace spz {
 			foreach (var kvp in _showInRibbonSnapshotById) {
 				if (Addon_MGR.instance.ShouldShowInCommandRibbon(kvp.Key) == kvp.Value)
 					continue;
-				Addon_MGR.instance.SetShowInCommandRibbon(kvp.Key, kvp.Value);
+				Addon_MGR.instance?.SetShowInCommandRibbon(kvp.Key, kvp.Value);
 			}
 		}
 
