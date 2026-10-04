@@ -317,6 +317,11 @@ namespace spz {
 	        try {
 	            ApplyRecipe(recipe);
 	            if (!ClearForeignFamilyVae(checkpoint)) return false;
+	            // A project load may still be waiting to restore the previous VAE or sampler.
+	            // Leaving that pending puts qwen_image back on the checkpoint the user just chose.
+	            SD_Samplers.instance?.ClearPreferredFromLoad();
+	            SD_Scheduler.instance?.ClearPreferredFromLoad();
+	            SD_VAE.instance?.ClearPreferredFromLoad();
 	            _pendingUserCheckpoint = null;
 	            _pendingControlNetArm = true;
 	            applied = true;
