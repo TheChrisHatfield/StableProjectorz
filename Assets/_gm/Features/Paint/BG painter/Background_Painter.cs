@@ -45,6 +45,7 @@ namespace spz {
 
 
 	    public void ApplyCurrBrushStroke(Material mat){
+	        if (mat == null) return;
 	        mat.SetTexture("_Mask_CurrBrushStrokeTex", _latestCurrBrushStroke_R8);
 	        mat.SetFloat("_Mask_CurrBrushStroke_Exists", _latestCurrBrushStroke_R8!=null?1:0);
 	        mat.SetFloat("_Mask_CurrBrushStroke_Strength_m1_p1", _prevStrength);
@@ -228,17 +229,18 @@ namespace spz {
 	        // Semi-transparency can cause issues with 3D generation.
 	        float sign        = Mathf.Sign(_prevStrength);
 	        float maxStrength = Mathf.Abs(sign);
+	        Material mat = sign>0? _applyFinalBrushStroke_add_mat : _applyFinalBrushStroke_rmv_mat;
+	        if (mat == null || renderUdims.texArray == null) return;
 
 	        PaintUndo_MGR.EnsureExists();
 	        PaintUndo_MGR.instance?.SchedulePreStrokeCapture(renderUdims, PaintUndoNonStackTarget.BackgroundGenMask);
 
-	        Material mat = sign>0? _applyFinalBrushStroke_add_mat : _applyFinalBrushStroke_rmv_mat;
 	        mat.SetTexture("_CurrBrushStroke", currBrushStroke_R8);
 	        mat.SetFloat("_MaxStrength", maxStrength);
 	        TextureTools_SPZ.Blit(null, renderUdims.texArray, mat);
 
 	        _prevStrength = 0;
-	        Objects_Renderer_MGR.instance.ReRenderAll_soon();
+	        Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 	        Act_OnPaintStrokeEnd?.Invoke();
 	    }
 

@@ -454,7 +454,7 @@ namespace spz {
 
 	    //fill, but only uv chunks of currently selected (isolated) meshes.
 	    protected void OnBucketFill_orDelete_button( Color fillColor, RenderTexture dest, RenderTexture visibilTex=null){
-	        if (dest == null) return;
+	        if (dest == null || _fillUVchunks_mat == null) return;
 	        if (UserCameras_MGR.instance?._curr_viewCamera == null || TextureDilation_MGR.instance == null || Objects_Renderer_MGR.instance == null)
 	            return;
 

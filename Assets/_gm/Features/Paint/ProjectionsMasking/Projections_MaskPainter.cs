@@ -276,7 +276,7 @@ namespace spz {
 	            Debug.LogWarning("[Projections_MaskPainter] ApplyBrushStroke_ToUvMask not found. Mask will not persist.");
 
 	        _prevStrength = suggested_brushStrength;
-	        Objects_Renderer_MGR.instance.ReRenderAll_soon();
+	        Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 	    }
 
 
