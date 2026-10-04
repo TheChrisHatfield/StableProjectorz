@@ -1234,7 +1234,7 @@ namespace spz {
 
 		    Color c;
 		    if (TryDecodeSmudgeCursorReadback(req, _smudgeCursorPendingReadbackFormat, out c))
-			    Cursor_UI.instance.SetCursorColor(c);
+			    Cursor_UI.instance?.SetCursorColor(c);
 	    }
 
 	    /// <summary>Decode one texel from <see cref="AsyncGPUReadback.Request"/> using the same <paramref name="readbackFormat"/> passed to that API. One typed/native read per callback.</summary>
