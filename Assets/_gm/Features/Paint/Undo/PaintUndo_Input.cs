@@ -18,7 +18,7 @@ namespace spz {
 				if (shift)
 					PaintUndo_MGR.instance?.TryRedo();
 				else
-					PaintUndo_MGR.instance.TryUndo();
+					PaintUndo_MGR.instance?.TryUndo();
 			} else if (kb.yKey.wasPressedThisFrame) {
 				PaintUndo_MGR.instance.TryRedo();
 			}
