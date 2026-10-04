@@ -3989,7 +3989,7 @@ namespace spz {
 				try {
 					SetDraftEnabled(id, isOn);
 					if (isOn)
-						Addon_MGR.instance.EnableAddon(id);
+						Addon_MGR.instance?.EnableAddon(id);
 					else
 						Addon_MGR.instance.DisableAddon(id);
 					ApplyStatusDialVisual(rowToggle, isOn);
