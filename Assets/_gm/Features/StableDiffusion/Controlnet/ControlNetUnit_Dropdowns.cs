@@ -284,6 +284,8 @@ namespace spz {
 	        for (int i = 0; i < choices.Length; i++){
 	            string c = choices[i] ?? "";
 	            if (c.IndexOf("depth", StringComparison.OrdinalIgnoreCase) < 0) continue;
+	            // anima-lllite-depth and the Krea depth LoRA contain "depth" but are not SD1.5/XL weights.
+	            if (IsNonClassicDepthWeight(c)) continue;
 	            if (anyDepth < 0) anyDepth = i;
 	            if (ControlNetModelLooksXl(c)){ if (bestXl < 0) bestXl = i; }
 	            else if (bestNonXl < 0) bestNonXl = i;
@@ -292,6 +294,15 @@ namespace spz {
 	        if (wantXl && bestXl >= 0) return bestXl;
 	        if (!wantXl && bestNonXl >= 0) return bestNonXl;
 	        return anyDepth;
+	    }
+
+	    static bool IsNonClassicDepthWeight(string cnModelName){
+	        if (ControlNetModelLooksAnimaLlLiteByFileName(cnModelName)) return true;
+	        if (ControlNetModelLooksKrea2DepthLoRA(cnModelName)) return true;
+	        if (ControlNetModelLooksFlux2ByFileName(cnModelName)) return true;
+	        if (ControlNetModelLooksFlux1Union(cnModelName)) return true;
+	        string n = (cnModelName ?? "").ToLowerInvariant();
+	        return SD_VAE.VaeLabelContainsToken(n, "flux");
 	    }
 
 	    public static int FindPreferredAnimaLlLiteIndex(string[] choices){

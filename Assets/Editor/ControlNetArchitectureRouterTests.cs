@@ -361,6 +361,16 @@ public sealed class ControlNetArchitectureRouterTests {
 			"diffusers_xl_depth_full.safetensors",
 		}, "Krea-2-Raw.safetensors"), Is.EqualTo(-1));
 		Assert.That(ControlNetUnit_Dropdowns.FindPreferredDepthModelIndex(new[] {
+			"anima-lllite-depth-1.safetensors",
+			"depth-control-lora.safetensors",
+			"control_v11f1p_sd15_depth.safetensors",
+		}, "realisticvisionv51"), Is.EqualTo(2));
+		Assert.That(ControlNetUnit_Dropdowns.FindPreferredDepthModelIndex(new[] {
+			"anima-lllite-depth-1.safetensors",
+			"flux-depth-controlnet-v3.safetensors",
+			"diffusers_xl_depth_full.safetensors",
+		}, "juggernautXL_ragnarok"), Is.EqualTo(2));
+		Assert.That(ControlNetUnit_Dropdowns.FindPreferredDepthModelIndex(new[] {
 			"control_v11f1p_sd15_depth.safetensors",
 		}, "flux-2-klein-4b.safetensors"), Is.EqualTo(-1));
 	}
