@@ -477,7 +477,7 @@ namespace spz {
 	            return;
 	        }
 	        if (Objects_Renderer_MGR.instance != null)
-		        Objects_Renderer_MGR.instance.EnsureInpaintColorLayerAppliedForCapture();
+		        Objects_Renderer_MGR.instance?.EnsureInpaintColorLayerAppliedForCapture();
 	        Texture2D viewTex = cameras.camTextures.GetDisposable_ContentCamTexture();
 	        if (viewTex == null) {
 	            if (Viewport_StatusText.instance != null)
