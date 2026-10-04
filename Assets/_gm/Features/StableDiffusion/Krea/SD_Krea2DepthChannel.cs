@@ -83,5 +83,13 @@ namespace spz {
 	    public static bool IsGenArtDepthRouteReady(string checkpointName){
 	        return SD_OptionsPacket.CheckpointLooksKrea2(checkpointName) && IsDepthLoRAInstalled();
 	    }
+
+	    /// <summary>
+	    /// Inpaint Color with a brush must keep the painted RGB as the init.
+	    /// The depth plate would replace that paint.
+	    /// </summary>
+	    public static bool ShouldUseDepthPlateInit(bool hasBrushedMask, WorkflowRibbon_CurrMode mode){
+	        return !(hasBrushedMask && mode == WorkflowRibbon_CurrMode.Inpaint_Color);
+	    }
 	}
 }

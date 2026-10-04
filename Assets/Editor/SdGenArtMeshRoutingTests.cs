@@ -49,6 +49,16 @@ public sealed class SdGenArtMeshRoutingTests {
 	}
 
 	[Test]
+	public void Krea2ColorInpaint_KeepsPaintInsteadOfDepthPlate(){
+		Assert.That(SD_Krea2DepthChannel.ShouldUseDepthPlateInit(
+			true, WorkflowRibbon_CurrMode.Inpaint_Color), Is.False);
+		Assert.That(SD_Krea2DepthChannel.ShouldUseDepthPlateInit(
+			false, WorkflowRibbon_CurrMode.Inpaint_Color), Is.True);
+		Assert.That(SD_Krea2DepthChannel.ShouldUseDepthPlateInit(
+			true, WorkflowRibbon_CurrMode.ProjectionsMasking), Is.True);
+	}
+
+	[Test]
 	public void Krea2DepthDenoise_UsesDefaultWhenRedoIsZero(){
 		Assert.That(SD_Krea2DepthChannel.ResolveImg2ImgDenoise(0f), Is.EqualTo(0.45f).Within(0.001f));
 		Assert.That(SD_Krea2DepthChannel.ResolveImg2ImgDenoise(0.7f), Is.EqualTo(0.7f).Within(0.001f));
