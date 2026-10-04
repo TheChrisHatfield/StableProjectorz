@@ -49,7 +49,7 @@ namespace spz {
 	    void OnColorChanged(bool isTop, Color newColor){
 	        if(SkyboxBackground_MGR.instance == null){ return; }//scenes are probably still loading
 
-	        SkyboxBackground_MGR.instance.SetTopOrBottomColor(isTop, newColor);
+	        SkyboxBackground_MGR.instance?.SetTopOrBottomColor(isTop, newColor);
 	        Image img = isTop ? _top_image : _bot_image;
 	        if(newColor == Color.clear){
 	            img.color  = _preset_clear_image.color;
