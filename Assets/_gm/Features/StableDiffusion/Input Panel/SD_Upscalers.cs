@@ -157,7 +157,7 @@ namespace spz {
 
 	            if (!_isFetchingUpscalers)
 	            {
-	                Coroutines_MGR.instance.StartCoroutine(GetUpscalers_crtn());
+	                Coroutines_MGR.instance?.StartCoroutine(GetUpscalers_crtn());
 	            }
 
 	            dropdown_LoadedSavedModel_maybe();
