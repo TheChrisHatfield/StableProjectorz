@@ -200,7 +200,7 @@ namespace spz {
 
 			if (AddonManager_UI.instance != null) {
 				AddonManager_UI.instance.ShowRestartStatus("Restarting with addons…", true);
-				AddonManager_UI.instance.ClosePanel();
+				AddonManager_UI.instance?.ClosePanel();
 			}
 
 			// Bypass "Close the program?" — previous code called Quit (blocked by popup) then Environment.Exit (hard crash).
