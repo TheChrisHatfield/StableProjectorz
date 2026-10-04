@@ -2595,7 +2595,7 @@ namespace spz {
 				return true;
 			}
 			if (BrushRibbon_UI_Size.instance != null) {
-				BrushRibbon_UI_Size.instance.SetBrushSize(size01);
+				BrushRibbon_UI_Size.instance?.SetBrushSize(size01);
 				ValuePaintProposalApplier.NotifyUserSizeChanged(size01);
 				return true;
 			}
