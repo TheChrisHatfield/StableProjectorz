@@ -58,7 +58,7 @@ namespace spz {
 
 		public static PaintUndo_Scheduler SchedulerForPack() {
 			if (PaintUndo_MGR.instance != null)
-				PaintUndo_MGR.instance.CopyRestoreSchedulerPolicyTo(PackScheduler);
+				PaintUndo_MGR.instance?.CopyRestoreSchedulerPolicyTo(PackScheduler);
 			PackScheduler.restoreBudgetPolicy = RestoreBudgetPolicy.Thompson;
 			return PackScheduler;
 		}
