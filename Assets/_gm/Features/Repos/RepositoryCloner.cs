@@ -56,7 +56,7 @@ namespace spz {
 
 	    IEnumerator DownloadFileCoroutine(string url, string filePath, Action<float> onProgress){
 	        Directory.CreateDirectory(Path.GetDirectoryName(filePath));
-	        Download_MGR.instance.DownloadFile(url, filePath, onProgress, false);
+	        Download_MGR.instance?.DownloadFile(url, filePath, onProgress, false);
 	        while (Download_MGR.instance.IsDownloading(url)) yield return null;
 	    }
 
