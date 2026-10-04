@@ -541,7 +541,7 @@ namespace spz {
 	        // (either set to greater value, or restore back to zero).
         
 	        bool didAdjustVals = false;
-	        SD_ControlNetsList_UI.instance.DoForEvery_CtrlUnit( Adjust_StartingStep );
+	        SD_ControlNetsList_UI.instance?.DoForEvery_CtrlUnit( Adjust_StartingStep );
 
 	        void Adjust_StartingStep( ControlNetUnit_UI u,  int u_ix ){
 	            if(u == _myUnit){ return; }
