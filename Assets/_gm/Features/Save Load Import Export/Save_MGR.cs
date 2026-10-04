@@ -263,7 +263,7 @@ namespace spz {
 		        UnityEngine.Debug.LogWarning("[Save_MGR] Export3D_with_textures: refused — another save/export is in progress.");
 		        return false;
 	        }
-	        ModelsHandler_3D.instance.ClearRecentlyExportedPath();
+	        ModelsHandler_3D.instance?.ClearRecentlyExportedPath();
 	        _isSaving = true;
 
 	        ModelsHandler_3D.instance.ExportModel(
