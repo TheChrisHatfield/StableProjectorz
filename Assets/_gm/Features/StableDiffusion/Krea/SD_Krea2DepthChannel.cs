@@ -85,11 +85,11 @@ namespace spz {
 	    }
 
 	    /// <summary>
-	    /// Inpaint Color with a brush must keep the painted RGB as the init.
-	    /// The depth plate would replace that paint.
+	    /// Only projection Gen Art replaces the init with the depth plate.
+	    /// Color, Where Empty, and the other modes keep the painted picture.
 	    /// </summary>
-	    public static bool ShouldUseDepthPlateInit(bool hasBrushedMask, WorkflowRibbon_CurrMode mode){
-	        return !(hasBrushedMask && mode == WorkflowRibbon_CurrMode.Inpaint_Color);
+	    public static bool ShouldUseDepthPlateInit(WorkflowRibbon_CurrMode mode){
+	        return mode == WorkflowRibbon_CurrMode.ProjectionsMasking;
 	    }
 	}
 }

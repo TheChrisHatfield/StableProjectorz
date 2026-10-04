@@ -185,8 +185,7 @@ namespace spz {
 	            if (!SD_Krea2DepthChannel.IsGenArtDepthRouteReady(sd)) return false;
 	            var workflow = WorkflowRibbon_UI.instance;
 	            if (workflow != null
-	                && !SD_Krea2DepthChannel.ShouldUseDepthPlateInit(
-	                    workflow.has_brushed_mask(), workflow.currentMode()))
+	                && !SD_Krea2DepthChannel.ShouldUseDepthPlateInit(workflow.currentMode()))
 	                return false;
 	            return true;
 	        } catch {
@@ -317,7 +316,7 @@ namespace spz {
 	            || ((flux1GenArt || flux2GenArt || animaGenArt) && !colorInpaintFeedsNetwork);
 	        if (forceTxt2Img)
 	            do_img2Img = false;
-	        // Krea-2 depth LoRA: depth plate as img2img init, except Inpaint Color, which keeps the painted RGB.
+	        // Krea-2 depth LoRA: projection Gen Art uses the depth plate. Other modes keep the painted picture.
 	        if (krea2DepthGenArt)
 	            do_img2Img = true;
 

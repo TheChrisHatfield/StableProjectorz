@@ -208,13 +208,22 @@ namespace spz {
 		    try {
 			    string sd = SD_InputPanel_UI.instance != null
 				    ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
-			    return SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sd)
-			        || SD_OptionsPacket.CheckpointLooksFlux2Dev(sd)
-			        || SD_OptionsPacket.CheckpointLooksAnima(sd)
-			        || SD_OptionsPacket.CheckpointNeedsKleinModules(sd);
+			    return CheckpointWantsIndependentSdDepth(sd);
 		    } catch {
 			    return false;
 		    }
+	    }
+
+	    /// <summary>
+	    /// Families whose mesh depth is the gen-resolution picture, not a Multi View Z column.
+	    /// Krea-2 sends that picture as the img2img init.
+	    /// </summary>
+	    public static bool CheckpointWantsIndependentSdDepth(string checkpointName){
+		    return SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName)
+		        || SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName)
+		        || SD_OptionsPacket.CheckpointLooksAnima(checkpointName)
+		        || SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName)
+		        || SD_OptionsPacket.CheckpointLooksKrea2(checkpointName);
 	    }
 
 	    /// <summary>

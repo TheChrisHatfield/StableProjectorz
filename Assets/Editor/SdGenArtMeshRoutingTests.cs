@@ -51,11 +51,18 @@ public sealed class SdGenArtMeshRoutingTests {
 	[Test]
 	public void Krea2ColorInpaint_KeepsPaintInsteadOfDepthPlate(){
 		Assert.That(SD_Krea2DepthChannel.ShouldUseDepthPlateInit(
-			true, WorkflowRibbon_CurrMode.Inpaint_Color), Is.False);
+			WorkflowRibbon_CurrMode.Inpaint_Color), Is.False);
 		Assert.That(SD_Krea2DepthChannel.ShouldUseDepthPlateInit(
-			false, WorkflowRibbon_CurrMode.Inpaint_Color), Is.True);
+			WorkflowRibbon_CurrMode.WhereEmpty), Is.False);
 		Assert.That(SD_Krea2DepthChannel.ShouldUseDepthPlateInit(
-			true, WorkflowRibbon_CurrMode.ProjectionsMasking), Is.True);
+			WorkflowRibbon_CurrMode.ProjectionsMasking), Is.True);
+	}
+
+	[Test]
+	public void Krea2_UsesFullFrameGenResolutionDepth(){
+		Assert.That(UserCameras_MGR.CheckpointWantsIndependentSdDepth("krea2_turbo_fp8_scaled"), Is.True);
+		Assert.That(UserCameras_MGR.CheckpointWantsIndependentSdDepth("juggernautXL_ragnarokBy"), Is.False);
+		Assert.That(UserCameras_MGR.CheckpointWantsIndependentSdDepth("flux1-dev-fp8"), Is.True);
 	}
 
 	[Test]
