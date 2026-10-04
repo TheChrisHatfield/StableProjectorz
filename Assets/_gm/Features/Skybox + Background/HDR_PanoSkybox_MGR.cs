@@ -475,7 +475,7 @@ namespace spz {
 	        if (StableDiffusion_Hub.instance._isGeneratingWhat != Generate_RequestingWhat.somethingCustom)
 		        return;
 	        StableDiffusion_Hub.instance?.ForceInterruptIncludingCustom();
-	        StableDiffusion_Hub.instance.MarkCustomWorkflow_Done();
+	        StableDiffusion_Hub.instance?.MarkCustomWorkflow_Done();
 	        _sphereGen_error = true;
 	        _sphereGenIterCompleted = true;
 	        GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
