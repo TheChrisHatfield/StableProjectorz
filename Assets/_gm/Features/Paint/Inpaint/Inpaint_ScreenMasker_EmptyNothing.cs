@@ -176,7 +176,7 @@ namespace spz {
 	         TextureTools_SPZ.Blit(helper.mask, _screenMaskRT_fixedRes_noBlur); //erode EXACTLY BY 1 texel
 	        var dilArg = new DilationArg(_screenMaskRT_fixedRes_noBlur, 1, DilateByChannel.R, null, isRunInstantly: true);
 	        dilArg.isExpand = false;
-	        TextureDilation_MGR.instance.Dillate(dilArg);
+	        TextureDilation_MGR.instance?.Dillate(dilArg);
 	    }
 
 
