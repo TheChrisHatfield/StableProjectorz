@@ -368,7 +368,7 @@ namespace spz {
 			if (_layers[index].Visible == visible) return;
 			_layers[index].Visible = visible;
 			if (Objects_Renderer_MGR.instance != null)
-				Objects_Renderer_MGR.instance.ReRenderAll_soon();
+				Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 		}
 
 		const int MaxLayerNameLength = 128;
