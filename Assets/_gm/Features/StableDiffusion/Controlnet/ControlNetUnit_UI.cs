@@ -354,6 +354,14 @@ namespace spz {
 	            return null;
 	        }
 
+	        if (cnArch.kind == ControlNetArchitecture.Kind.Krea2DepthLoRA){
+	            if (Viewport_StatusText.instance != null){
+	                Viewport_StatusText.instance?.ShowStatusText(
+	                    "Skipped ControlNet: Krea-2 depth-control LoRA is a prompt weight, not a ControlNet model.",
+	                    false, 4f, false);
+	            }
+	            return null;
+	        }
 	        if (ControlNetUnit_Dropdowns.IsControlNetCheckpointFamilyMismatch(cnModel, sdCkpt)){
 	            if (Viewport_StatusText.instance != null){
 	                string msg = SD_OptionsPacket.CheckpointNeedsKleinModules(sdCkpt)

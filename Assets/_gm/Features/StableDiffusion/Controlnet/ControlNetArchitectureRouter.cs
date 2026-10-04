@@ -208,7 +208,7 @@ namespace spz {
 	            return false;
 	        var arch = Classify(modelListName);
 	        if (arch.kind == ControlNetArchitecture.Kind.Krea2DepthLoRA)
-	            return SD_OptionsPacket.CheckpointLooksKrea2(checkpointName);
+	            return false;
 	        if (arch.IsInstantXFlux)
 	            return SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName);
 	        if (arch.kind == ControlNetArchitecture.Kind.FluxIpAdapter)
@@ -235,8 +235,9 @@ namespace spz {
 	            return true;
 
 	        var arch = Classify(controlNetModelName);
+	        // The depth LoRA is never a ControlNet slot, including on a Krea-2 checkpoint.
 	        if (arch.kind == ControlNetArchitecture.Kind.Krea2DepthLoRA)
-	            return !SD_OptionsPacket.CheckpointLooksKrea2(checkpointName);
+	            return true;
 	        if (arch.IsInstantXFlux)
 	            return !SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName);
 	        if (arch.kind == ControlNetArchitecture.Kind.FluxIpAdapter)

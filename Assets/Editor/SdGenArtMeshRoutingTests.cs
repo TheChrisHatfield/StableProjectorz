@@ -56,7 +56,13 @@ public sealed class SdGenArtMeshRoutingTests {
 		});
 		Assert.That(ControlNetArchitectureRouter.IsKrea2DepthLoRACandidate("depth-control-lora.safetensors"), Is.True);
 		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
+			"depth-control-lora.safetensors", "Krea-2-Raw.safetensors"), Is.True);
+		Assert.That(ControlNetArchitectureRouter.ShouldAutoArmDepth(
 			"depth-control-lora.safetensors", "Krea-2-Raw.safetensors"), Is.False);
+		Assert.That(ControlNetUnit_Dropdowns.FindPreferredDepthModelIndex(new[] {
+			"diffusers_xl_depth_full.safetensors",
+			"depth-control-lora.safetensors",
+		}, "krea2_turbo_fp8_scaled.safetensors"), Is.EqualTo(-1));
 		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
 			"depth-control-lora.safetensors", "flux1-dev-fp8.safetensors"), Is.True);
 	}

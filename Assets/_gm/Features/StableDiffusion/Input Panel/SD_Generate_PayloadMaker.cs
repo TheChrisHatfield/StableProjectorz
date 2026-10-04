@@ -428,6 +428,8 @@ namespace spz {
 	            }
 	        } else {
 	            SD_ControlNetsList_UI.instance?.AppendCryptomatteSlotRoutes(intermediates_);
+	            if (krea2DepthGenArt)
+	                SD_ControlNetsList_UI.instance?.TryHealFamilyMismatchedModels();
 	        }
 	        if (kleinGenArt) {
 	            // Still heal Fun-Union / family mismatch to None so UI matches skipped CN alwayson.

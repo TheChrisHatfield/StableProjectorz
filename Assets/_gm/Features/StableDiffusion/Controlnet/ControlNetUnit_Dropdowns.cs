@@ -273,8 +273,9 @@ namespace spz {
 	            return FindPreferredFlux1UnionModelIndex(choices);
 	        if (SD_OptionsPacket.CheckpointLooksAnima(checkpointName))
 	            return FindPreferredAnimaLlLiteIndex(choices);
+	        // Depth-control LoRA is a prompt weight, not a ControlNet model. Do not select it into the unit.
 	        if (SD_OptionsPacket.CheckpointLooksKrea2(checkpointName))
-	            return FindPreferredKrea2DepthLoRAIndex(choices);
+	            return -1;
 	        // Other Forge DiT (Wan, Lumina, …) have no InstantX/Fun-Union mesh-depth CN.
 	        if (SD_OptionsPacket.CheckpointLooksForgeDitWithoutInstantXCn(checkpointName))
 	            return -1;
@@ -318,6 +319,7 @@ namespace spz {
 	        return n.Contains("depth-control-lora") || n.Contains("krea2/depth-control");
 	    }
 
+	    /// <summary>Catalog index of the depth LoRA. Not a ControlNet dropdown pick — see FindPreferredDepthModelIndex.</summary>
 	    public static int FindPreferredKrea2DepthLoRAIndex(string[] choices){
 	        if (choices == null || choices.Length == 0) return -1;
 	        int bestKeys = -1, nameHit = -1;
