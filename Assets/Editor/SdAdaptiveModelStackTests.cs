@@ -56,6 +56,11 @@ public sealed class SdAdaptiveModelStackTests {
 		var emptyVae = new SdStackSnapshot("flux1-dev-fp8", "Euler", "Simple", 20, 3.5f, "");
 		var pickedVae = new SdStackSnapshot("flux1-dev-fp8", "Euler", "Simple", 20, 3.5f, "ae.safetensors");
 		Assert.That(SdAdaptiveModelStack.SnapshotsMatch(emptyVae, pickedVae), Is.False);
+		var shortAe = new SdStackSnapshot("flux1-dev-fp8", "Euler", "Simple", 20, 3.5f, "ae");
+		var qwenVae = new SdStackSnapshot("flux1-dev-fp8", "Euler", "Simple", 20, 3.5f, "qwen_image_vae.safetensors");
+		var qwenStem = new SdStackSnapshot("flux1-dev-fp8", "Euler", "Simple", 20, 3.5f, "qwen_image");
+		Assert.That(SdAdaptiveModelStack.SnapshotsMatch(shortAe, qwenVae), Is.False);
+		Assert.That(SdAdaptiveModelStack.SnapshotsMatch(qwenStem, qwenVae), Is.True);
 	}
 
 	[Test]

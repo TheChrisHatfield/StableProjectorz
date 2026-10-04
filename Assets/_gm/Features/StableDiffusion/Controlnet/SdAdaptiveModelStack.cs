@@ -115,8 +115,13 @@ namespace spz {
 	        current = current ?? "";
 	        if (string.Equals(baseline, current, StringComparison.OrdinalIgnoreCase)) return true;
 	        if (string.IsNullOrEmpty(baseline) || string.IsNullOrEmpty(current)) return false;
-	        return current.IndexOf(baseline, StringComparison.OrdinalIgnoreCase) >= 0
-	            || baseline.IndexOf(current, StringComparison.OrdinalIgnoreCase) >= 0;
+	        return VaeNameContains(current, baseline) || VaeNameContains(baseline, current);
+	    }
+
+	    /// <summary>Stem match for module names. Short tokens such as "ae" sit inside "vae" and must not count.</summary>
+	    static bool VaeNameContains(string haystack, string needle){
+	        if (string.IsNullOrEmpty(needle) || needle.Length < 6) return false;
+	        return haystack.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0;
 	    }
 
 	    /// <summary>
