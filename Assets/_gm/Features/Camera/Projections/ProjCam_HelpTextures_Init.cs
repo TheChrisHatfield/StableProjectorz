@@ -31,8 +31,13 @@ namespace spz {
 
 	    public void Make_Visibilities_and_Alignments( IReadOnlyList<SD_3D_Mesh> myMeshes,  ProjBlendingParams blendParams,
 	                                                  Func<int,RenderUdims> onWillRenderPov ){
+	        if (myMeshes == null || onWillRenderPov == null || _projectionCamera == null || _cam == null){ return; }
 	        GenData2D genData = _projectionCamera._myGenData;
-	        List<Renderer> myRenderers = myMeshes.Select(m=>m._meshRenderer).ToList();
+	        if (genData == null){ return; }
+	        List<Renderer> myRenderers = new List<Renderer>(myMeshes.Count);
+	        for (int i = 0; i < myMeshes.Count; i++){
+	            myRenderers.Add(myMeshes[i] != null ? myMeshes[i]._meshRenderer : null);
+	        }
 
 	        // Masks store null for disabled POVs, so index 0 is not always a valid size source when
 	        // camera 0 is off and 1..N are on (sparse multi-view).
@@ -49,6 +54,7 @@ namespace spz {
 
 	        void DoStuff(){
 	            Material visMat = _proj_visibility_mat;
+	            if (visMat == null || Objects_Renderer_MGR.instance == null){ return; }
 
 	            Objects_Renderer_MGR.instance.EquipMaterial_on_Specific(myMeshes, visMat);
 

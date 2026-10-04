@@ -46,21 +46,28 @@ namespace spz {
 	    }
 
 	    void OnIcon_Some_Blending_Slider(){
+	        if (ModelsHandler_3D.instance == null || _myMeshes == null){ return; }
 	        ModelsHandler_3D.instance.DoForIsolatedMeshes(_myMeshes, doSomething:Render_the_Visibilities);
-	        Objects_Renderer_MGR.instance.ReRenderAll_soon();
+	        Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 	    }
 
 	    void OnIcon_Some_HSVC_Slider(HueSatValueContrast hsvc){
-	        Objects_Renderer_MGR.instance.ReRenderAll_soon();
+	        Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 	    }
 
 
 	    public void Init(GenData2D genData){
 	        _myGenData = genData;
 	        var mh = ModelsHandler_3D.instance;
-	        if (mh == null) return;
-	        _myMeshes  = mh.selectedMeshes.ToList();//ToList makes copy
-	        _myRenderers = mh.selectedMeshes.Select( m=>m._meshRenderer ).ToList();
+	        if (mh == null || mh.selectedMeshes == null || _projectionCamera == null) return;
+	        _myMeshes = new List<SD_3D_Mesh>();
+	        _myRenderers = new List<Renderer>();
+	        for (int i = 0; i < mh.selectedMeshes.Count; i++){
+	            SD_3D_Mesh mesh = mh.selectedMeshes[i];
+	            if (mesh == null){ continue; }
+	            _myMeshes.Add(mesh);
+	            if (mesh._meshRenderer != null){ _myRenderers.Add(mesh._meshRenderer); }
+	        }
 
 	        _projectionCamera.enabled = false;//Important. Keep disabled.  Render() will work + avoids automatic renders.
 	        _projectionCamera.depthTextureMode = DepthTextureMode.Depth;
@@ -77,13 +84,14 @@ namespace spz {
 
 	    //produces image that tells if POV is visible to the camera, or is obstructed by some depth.
 	    void Render_the_Visibilities(){
-	        if (myIconUI == null || _myGenData == null || _init_helper == null) return;
+	        if (myIconUI == null || _myGenData == null || _init_helper == null || _myMeshes == null) return;
 	        GenData_Masks utils = _myGenData._masking_utils;
-	        if (utils == null) return;
+	        if (utils == null || utils._ObjectUV_visibilityR8G8 == null) return;
 
 	        _init_helper.Make_Visibilities_and_Alignments( _myMeshes.ToList(),  myIconUI.projBends(),  OnWillRenderPOV );
 
-	        RenderUdims OnWillRenderPOV(int povIx){  
+	        RenderUdims OnWillRenderPOV(int povIx){
+	            if (povIx < 0 || povIx >= utils._ObjectUV_visibilityR8G8.Count){ return null; }
 	            return utils._ObjectUV_visibilityR8G8[povIx];
 	        }
 	    }

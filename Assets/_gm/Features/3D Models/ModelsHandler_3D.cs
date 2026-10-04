@@ -109,11 +109,15 @@ namespace spz {
 
 	    // While this function is working, the 'isolatedMeshes' and 'isolatedRenderers' list become active.
 	    // And are allowed to be can be accessed by anyone
-	    public void DoForIsolatedMeshes( IReadOnlyList<SD_3D_Mesh> isolateAndEnable, Action doSomething )
-	        => o3d.DoForIsolatedMeshes(isolateAndEnable, doSomething);
+	    public void DoForIsolatedMeshes( IReadOnlyList<SD_3D_Mesh> isolateAndEnable, Action doSomething ){
+	        if (o3d == null){ return; }
+	        o3d.DoForIsolatedMeshes(isolateAndEnable, doSomething);
+	    }
 
-	    public void DoForAllMeshes_EvenIfHidden( Action doSomething )
-	        => o3d.DoForAllMeshes_EvenIfHidden(doSomething);
+	    public void DoForAllMeshes_EvenIfHidden( Action doSomething ){
+	        if (o3d == null){ return; }
+	        o3d.DoForAllMeshes_EvenIfHidden(doSomething);
+	    }
 
 
 	    //box that encapsulates all mesh renderers.

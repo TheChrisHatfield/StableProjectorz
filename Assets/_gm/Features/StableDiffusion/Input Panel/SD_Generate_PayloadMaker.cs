@@ -756,6 +756,8 @@ namespace spz {
 	    }
 
 	    void PostProcess_Prompt(ref string positive, ref string negative){
+	        if (positive == null){ positive = ""; }
+	        if (negative == null){ negative = ""; }
 	        if (Settings_MGR.instance == null) return;
 	        negative += Settings_MGR.instance.get_avoid_NSFW_generations() ? 
 	                       ", NSFW, sex, porn, penis, vagina"//don't allow (adding to negative prompt)

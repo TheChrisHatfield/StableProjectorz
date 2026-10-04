@@ -156,7 +156,8 @@ namespace spz {
 	            BakeAO_previewResult( blurIters );
 
 	            Viewport_StatusText.instance?.ShowStatusText("Baking Ambient Occlusion...", false,  1.0f,  progressVisibility:true);
-	            float progress01 =  i / ((float)_numAO_renderIterations-2);
+	            float progressDenom = Mathf.Max(1f, _numAO_renderIterations - 1f);
+	            float progress01 = i / progressDenom;
 	            Viewport_StatusText.instance?.ReportProgress(progress01);
 
 	            float elapsed =  Time.unscaledTime - starTime;
@@ -176,11 +177,21 @@ namespace spz {
 	        Blur(_ao_accumulation_uvTex, _helper_uvTex, blurIterss, blurStep);
 	        yield return StartCoroutine( BakeAO_FinalDilate_crtn() );
 
+	        if (_ao_accumulation_uvTex == null){
+	            ok = false;
+	        } else {
 	        RenderUdims clone_takeOwnershipPlz =  _ao_accumulation_uvTex.Clone();
-	        var genData =  GenData2D_Maker.make_AmbientOcclusion( clone_takeOwnershipPlz.texArray, clone_takeOwnershipPlz.udims_sectors);
-	        //DON'T Destroy 'clone_takeOwnershipPlz', because it was already "adopted" by the GenData2D.
-
-	        ok = true;
+	        var genData = clone_takeOwnershipPlz != null
+	            ? GenData2D_Maker.make_AmbientOcclusion(clone_takeOwnershipPlz.texArray, clone_takeOwnershipPlz.udims_sectors)
+	            : null;
+	        // Ownership transfers only when GenData accepts the array. A null result must not report success.
+	        if (genData == null){
+	            clone_takeOwnershipPlz?.Dispose();
+	            ok = false;
+	        } else {
+	            ok = true;
+	        }
+	        }
 	        }
 	        } finally {
 	            // Sticky isGeneratingAO blocked SD Deny forever if bake NRE'd mid-flight.
@@ -244,6 +255,13 @@ namespace spz {
 
 	    void RenderFromDir( AmbientOcclusionBake_Args args,  CommandBufferScope cmd,  RenderUdims currAO_so_far,  
 	                        Vector3 dir,  Vector3 up, ref Bounds meshesBounds ){
+	        if (args == null || cmd == null || currAO_so_far == null || _ao_accumulation_uvTex == null
+	            || _helper_uvTex == null || _screenSpaceAO_bake_matCopy == null || _ao_Camera == null
+	            || _pivot == null || _aoCamera_focuser == null || _depth_tempTargTexture == null
+	            || Objects_Renderer_MGR.instance == null || ModelsHandler_3D.instance == null
+	            || StaticShaders_MGR.instance == null || ModelsHandler_3D.instance.selectedRenderers == null){
+	            return;
+	        }
 	        if (args.darkerBelow){
 	            dir.y -= _botDarkerCoeff*Random.Range(0.1f, 1);
 	            dir = dir.normalized;

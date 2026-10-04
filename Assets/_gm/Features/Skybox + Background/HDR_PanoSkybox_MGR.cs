@@ -31,6 +31,11 @@ namespace spz {
 
 
 	    public void Generate_PanoramicHDR( GenData2D genData_from, Guid guid_originalTex ){
+	        if (StableDiffusion_Hub.instance == null || genData_from == null){
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                "HDR sphere: generation hub or source image is not ready.", false, 4f, false);
+	            return;
+	        }
 	        bool cantGen = StableDiffusion_Hub.instance.DenyWithMessage_ifCantGenerate(allow_without_controlnets:true);
 	        if(cantGen){ return; }
 
@@ -53,6 +58,11 @@ namespace spz {
 	            yield break;
 	        }
 
+	        if (genData_from._byproductsOfRequest == null){
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                "HDR sphere: missing depth byproduct — aborting.", false, 5f, false);
+	            yield break;
+	        }
 	        Texture2D depth = genData_from._byproductsOfRequest.depth_disposableTex;
 	        if (depth == null){
 	            Viewport_StatusText.instance?.ShowStatusText(

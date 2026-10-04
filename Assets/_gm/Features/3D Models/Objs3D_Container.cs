@@ -48,22 +48,28 @@ namespace spz {
 	    // While this function is working, the 'isolatedMeshes' and 'isolatedRenderers' list become active.
 	    // And are allowed to be can be accessed by anyone
 	    public void DoForIsolatedMeshes( IReadOnlyList<SD_3D_Mesh> isolateAndEnable,  Action doSomething ){
+	        if (meshes == null || isolateAndEnable == null || doSomething == null){ return; }
 	        //only show requred meshes, hide the rest:
 	        var wasEnabled = new List<bool>();
-	        for(int i=0; i<meshes.Count; ++i){  
+	        // A throw while hiding, or from the user instruction, used to skip the restore and leave
+	        // every mesh outside the isolated set hidden until reimport.
+	        try {
+	        for(int i=0; i<meshes.Count; ++i){
+	            if (meshes[i] == null){ wasEnabled.Add(false); continue; }
 	            wasEnabled.Add(meshes[i]._isVisible);
 	            meshes[i].ToggleRender(false); 
 	        }
-	        foreach(var m in isolateAndEnable){ 
-	            m.ToggleRender(true); }
+	        for (int i = 0; i < isolateAndEnable.Count; ++i){
+	            if (isolateAndEnable[i] != null){ isolateAndEnable[i].ToggleRender(true); }
+	        }
 
 	        isolatedMeshes    = isolateAndEnable;
-	        isolatedRenderers = isolateAndEnable.Select(m=>m._meshRenderer).ToList();
+	        isolatedRenderers = new List<Renderer>(isolateAndEnable.Count);
+	        for (int i = 0; i < isolateAndEnable.Count; ++i){
+	            SD_3D_Mesh mesh = isolateAndEnable[i];
+	            isolatedRenderers.Add(mesh != null ? mesh._meshRenderer : null);
+	        }
 
-	        // A throw from the user instruction used to skip the restore below, leaving the model
-	        // isolated — every mesh outside the isolated set stays hidden with no way back short of a
-	        // reimport, and isolatedMeshes stays pointing at the caller's list.
-	        try {
 	            doSomething();//do user instruction
 	        } finally {
 	            // NOTICE: new list, NOT clear. (might have been pointing to someone's list)
@@ -75,13 +81,15 @@ namespace spz {
 	    }
 
 	    public void DoForAllMeshes_EvenIfHidden( Action doSomething ){
+	        if (meshes == null || doSomething == null){ return; }
 	        var wasEnabled = new List<bool>();
-	        for(int i=0; i< meshes.Count; ++i){  
+	        // Without the finally, a throw leaves every hidden mesh forced visible.
+	        try {
+	        for(int i=0; i< meshes.Count; ++i){
+	            if (meshes[i] == null){ wasEnabled.Add(false); continue; }
 	            wasEnabled.Add(meshes[i]._isVisible);
 	            meshes[i].ToggleRender(true); 
 	        }
-	        // Without the finally, a throw leaves every hidden mesh forced visible.
-	        try {
 	            doSomething();//do user instruction
 	        } finally {
 	            RestoreVisibility(wasEnabled);
@@ -95,8 +103,10 @@ namespace spz {
 	    /// case the user instruction added or removed meshes.
 	    /// </summary>
 	    void RestoreVisibility( List<bool> wasEnabled ){
+	        if (meshes == null || wasEnabled == null){ return; }
 	        int n = Mathf.Min(meshes.Count, wasEnabled.Count);
 	        for(int i=0; i<n; ++i){
+	            if (meshes[i] == null){ continue; }
 	            meshes[i].ToggleRender(wasEnabled[i]);
 	        }
 	    }
