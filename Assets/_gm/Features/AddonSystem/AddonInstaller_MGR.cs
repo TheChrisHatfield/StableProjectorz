@@ -215,7 +215,7 @@ namespace spz {
 				yield break;
 			}
 			if (wasEnabledBeforeOverwrite && Addon_MGR.instance != null && !string.IsNullOrEmpty(publishedId))
-				Addon_MGR.instance.EnableAddon(publishedId);
+				Addon_MGR.instance?.EnableAddon(publishedId);
 			onComplete?.Invoke(true, $"Add-on '{publishedId}' installed successfully", publishedId);
 		}
 
