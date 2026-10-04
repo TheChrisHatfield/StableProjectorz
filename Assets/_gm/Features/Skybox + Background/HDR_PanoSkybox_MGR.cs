@@ -287,7 +287,7 @@ namespace spz {
 	    void OnGeneratedSpheres_Result( UnityWebRequest result){
         
 	        if (Objects_Renderer_MGR.instance != null)
-	            Objects_Renderer_MGR.instance.ReRenderAll_soon();
+	            Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 
 	        bool err =  result.result==UnityWebRequest.Result.ConnectionError 
 	                 || result.result==UnityWebRequest.Result.ProtocolError;
