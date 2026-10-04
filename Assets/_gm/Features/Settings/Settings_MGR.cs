@@ -635,7 +635,7 @@ namespace spz {
 	    void OnButton_RestoreDefaults() {
 	        string confirmMsg = $"Restore default settings?\n<b>This will delete ALL the Art icons.</b>";
 	        if (ConfirmPopup_UI.instance == null) return;
-	        ConfirmPopup_UI.instance.Show(confirmMsg, OnYes, OnNo);
+	        ConfirmPopup_UI.instance?.Show(confirmMsg, OnYes, OnNo);
 	        void OnYes() {
 	            set_useVSync(true);
 	            set_targetFrameRate(60);
