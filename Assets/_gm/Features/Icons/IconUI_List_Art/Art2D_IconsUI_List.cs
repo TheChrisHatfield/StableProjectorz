@@ -77,7 +77,7 @@ namespace spz {
 
 	        string msg = $"Merge <b>ALL ICONS</b>\nCareful, there is no CTRL+Z!";
 	        if (ConfirmPopup_UI.instance == null) return;
-	        ConfirmPopup_UI.instance.Show(msg, onYes, onNo:null);
+	        ConfirmPopup_UI.instance?.Show(msg, onYes, onNo:null);
         
 	        void onYes(){
 	            if (Save_MGR.instance == null) return;
