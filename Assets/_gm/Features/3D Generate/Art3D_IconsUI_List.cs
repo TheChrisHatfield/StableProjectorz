@@ -113,7 +113,7 @@ namespace spz {
 	        if (icon3d == null) return null;
 	        var iconRectTransf = icon3d.transform as RectTransform;
 	        if (iconRectTransf == null){
-	            Object.Destroy(icon3d.gameObject);
+	            UnityEngine.Object.Destroy(icon3d.gameObject);
 	            return null;
 	        }
 	        iconRectTransf.anchorMin = Vector2.one * 0.5f;
@@ -123,7 +123,7 @@ namespace spz {
 
 	        var itm = icon3d.GetComponent<DraggableItem_UI>();
 	        if (itm == null){
-	            Object.Destroy(icon3d.gameObject);
+	            UnityEngine.Object.Destroy(icon3d.gameObject);
 	            return null;
 	        }
 	        dragItems.Add(itm);
