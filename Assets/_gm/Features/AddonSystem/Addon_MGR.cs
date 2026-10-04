@@ -2304,7 +2304,7 @@ namespace spz {
 			// Late shell create (CoEnsure after Enable when ribbon was null): parked create_panel
 			// widgets must move now — Enable's earlier RequestMigrate no-ops without a ribbon.
 			if (AddonUI_MGR.instance != null)
-				AddonUI_MGR.instance.RequestMigrateParkedPanelsNow();
+				AddonUI_MGR.instance?.RequestMigrateParkedPanelsNow();
 			// Do not seed native SPZ GO/Nomad here — when HTTP is up, Python create_panel arrives
 			// immediately and ClearAddonPanelChildren wipes the native seed (flash). Native seed runs
 			// from MarkAddonLoadFailed / tab activate only when ShouldSeedNativeAddonFallback().
