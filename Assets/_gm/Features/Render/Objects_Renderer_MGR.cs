@@ -297,7 +297,7 @@ namespace spz {
 	        dilationArg.separate_UVchunks_R8_WillAlter = chunksCpy.texArray;
 	        dilationArg.isRunInstantly = true;
 	        dilationArg.findUVchunkBorders_thenBlurThem = false;
-	        TextureDilation_MGR.instance.Dillate(dilationArg);
+	        TextureDilation_MGR.instance?.Dillate(dilationArg);
 	        chunksCpy.Dispose();
 	    }
 
