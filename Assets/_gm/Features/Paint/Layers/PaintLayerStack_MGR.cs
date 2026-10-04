@@ -301,7 +301,7 @@ namespace spz {
 				EnsureAtLeastOneLayer();
 				OnLayerStackStructureChanged?.Invoke();
 				if (Objects_Renderer_MGR.instance != null)
-					Objects_Renderer_MGR.instance.ReRenderAll_soon();
+					Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 				return;
 			}
 			if (_activeIndex >= _layers.Count)
