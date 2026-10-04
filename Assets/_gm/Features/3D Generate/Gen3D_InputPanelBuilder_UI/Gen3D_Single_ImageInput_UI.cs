@@ -149,7 +149,7 @@ namespace spz {
 	        if (isOn){
 	            Screenshot_MGR.instance?.PrefferCaptureSnippets(requestor:this);
 	        }else { 
-	            Screenshot_MGR.instance.PrefferAvoidSnippets(originalRequestor:this);
+	            Screenshot_MGR.instance?.PrefferAvoidSnippets(originalRequestor:this);
 	        }
 	    }
 
