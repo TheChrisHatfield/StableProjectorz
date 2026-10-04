@@ -45,7 +45,7 @@ namespace spz {
 	            _repoInit.ShowPanel();
 	            return;
 	        }
-	        SD_Neural_Models.instance.UnloadModelCheckpoint();
+	        SD_Neural_Models.instance?.UnloadModelCheckpoint();
 	        StartCoroutine( ShadowR_crtn(fromThis) );
 	    }
 
