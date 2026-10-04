@@ -248,7 +248,7 @@ namespace spz {
 	            _numCameras_slider.SetSliderValue( _wantedNumCams, invokeCallback:false);
 	        UserCameras_MGR.instance?.EnableExactly_N_ViewCameras( _wantedNumCams );
 	        if (restoreScreenCameras) {
-		        UserCameras_MGR.instance.SyncOrbitCaptureCameraEnabled();
+		        UserCameras_MGR.instance?.SyncOrbitCaptureCameraEnabled();
 	        }
 
 	        // Enable alone leaves leftover perspective centers; nearest-pin hover then drives the wrong cam.
