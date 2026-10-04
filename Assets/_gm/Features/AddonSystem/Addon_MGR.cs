@@ -2196,7 +2196,7 @@ namespace spz {
 				return;
 			}
 			if (AddonUI_MGR.instance != null)
-				AddonUI_MGR.instance.DestroyAddonUI(addonId);
+				AddonUI_MGR.instance?.DestroyAddonUI(addonId);
 			var ribbon = AddonRibbonIntegration.ResolveCommandRibbon();
 			if (ribbon != null)
 				ribbon.RemoveAddonPanel(addonId);
