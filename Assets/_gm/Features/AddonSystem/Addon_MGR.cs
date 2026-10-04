@@ -2234,7 +2234,7 @@ namespace spz {
 					"[Addon_MGR] Add-on HTTP is disabled: Python will not run register().");
 				// No create_panel race — seed known in-process UIs with the ribbon shell (connectivity).
 				if (SupportsNativeUiWithoutPython(addonId) && AddonUI_MGR.instance != null)
-					AddonUI_MGR.instance.EnsureNativeFallbackUiWhenPythonMissing(addonId, force: true);
+					AddonUI_MGR.instance?.EnsureNativeFallbackUiWhenPythonMissing(addonId, force: true);
 			}
 			// Viewport-only add-ons must attach from Unity (Python register may never run, or may race). No command-ribbon tab.
 			if (IsViewportOnlyAddon(addonId)) {
