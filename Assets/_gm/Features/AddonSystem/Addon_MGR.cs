@@ -2219,7 +2219,7 @@ namespace spz {
 			if (ShouldShowInCommandRibbon(addonId)) {
 				EnsureRibbonShellForEnabledAddon(addonId);
 				if (AddonUI_MGR.instance != null)
-					AddonUI_MGR.instance.RequestMigrateParkedPanelsNow();
+					AddonUI_MGR.instance?.RequestMigrateParkedPanelsNow();
 			} else {
 				var ribbonHide = AddonRibbonIntegration.ResolveCommandRibbon();
 				if (ribbonHide != null)
