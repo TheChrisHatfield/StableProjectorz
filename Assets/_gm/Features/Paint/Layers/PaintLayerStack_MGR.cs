@@ -329,7 +329,7 @@ namespace spz {
 			OnLayerStackStructureChanged?.Invoke();
 			// Reorder does not repaint UV accumulation until ProcessMeshes runs; SD capture and same-frame Generate can read stale order without this.
 			if (Objects_Renderer_MGR.instance != null)
-				Objects_Renderer_MGR.instance.ReRenderAll_soon();
+				Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 		}
 
 		public void SetActiveLayer(int index)
