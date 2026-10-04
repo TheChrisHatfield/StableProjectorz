@@ -878,7 +878,7 @@ namespace spz {
 			if (index < 0 || index >= _layers.Count) return;
 			_layers[index].Opacity = Mathf.Clamp01(opacity);
 			if (Objects_Renderer_MGR.instance != null)
-				Objects_Renderer_MGR.instance.ReRenderAll_soon();
+				Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 		}
 
 		// --- Compositing (used by Inpaint_MaskPainter for new-layer injection and for APIs that need a flat image) ---
