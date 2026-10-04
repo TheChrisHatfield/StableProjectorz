@@ -2705,7 +2705,7 @@ namespace spz {
 
 		public bool SetBrushSymmetryX(bool on) {
 			if (BrushRibbon_UI_Size.instance == null) return false;
-			BrushRibbon_UI_Size.instance.SetPaintSymmetryXOn(on);
+			BrushRibbon_UI_Size.instance?.SetPaintSymmetryXOn(on);
 			return true;
 		}
 
