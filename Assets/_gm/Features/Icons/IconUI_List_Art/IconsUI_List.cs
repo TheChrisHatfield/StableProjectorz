@@ -220,7 +220,7 @@ namespace spz {
 	                if (iconsGrp == null) continue;
 	                iconsGrp.DeleteAllIcons_ExceptChosen( deleteEvenSelected_maybe:true);
 	                if (GenData2D_Archive.instance != null)
-	                    GenData2D_Archive.instance.DisposeGenerationData(guid);
+	                    GenData2D_Archive.instance?.DisposeGenerationData(guid);
 	            }
 	            _hovered_icon = null;
 	        }
