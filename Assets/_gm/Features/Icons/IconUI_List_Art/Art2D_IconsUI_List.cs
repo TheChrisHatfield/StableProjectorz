@@ -112,7 +112,7 @@ namespace spz {
 	            return;
 	        }
         
-	        Save_MGR.instance.MergeIcons( onHaveAlbedo, oldIcons_survive: true);
+	        Save_MGR.instance?.MergeIcons( onHaveAlbedo, oldIcons_survive: true);
 
 	        void onHaveAlbedo(Dictionary<Texture2D, UDIM_Sector> albedoDict_withoutOwner) {
 	            if (albedoDict_withoutOwner == null){
