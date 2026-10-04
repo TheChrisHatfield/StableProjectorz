@@ -17,26 +17,25 @@ public sealed class ValueAssistLiveStepContractTests {
 		ValueAssistNeuralHealth.Reset();
 	}
 
-	// B2.2 — the load-bearing measurement behind dropping the override: the shipped Decimacon
-	// value heads read the Rec.709 plane correctly and never collapse desired onto current.
-	// If a retrained model ever regresses to collapse, this fails loudly instead of shipping
-	// a Live mode that silently does nothing.
+	// B2.2 — Rec.709 plane is CurrentBin. DesiredBin is the CPU value-head argmax and
+	// must survive even when it equals the plane (reinforce). Adjacent-step must not run.
 	[Test]
-	public void DecimaconHeads_TrackPlaneAndProposeRealStep() {
+	public void DecimaconHeads_TrackPlaneAndKeepHeadDesired() {
 		if (!MlpDecimaconPaintAssist.TryCreate(out var dec, out string err))
 			Assert.Ignore("decimacon unavailable: " + err);
+		Assert.That(ValueHeadsRuntime.TryCreate(out var heads, out string herr), Is.True, herr);
 
-		int collapsed = 0;
 		for (float lum = 0.05f; lum <= 0.96f; lum += 0.05f) {
 			var plane = DeterministicValuePaintAssist.BandFromLuminance(lum);
+			var feat = new float[ValuePaintFeatureBuilder.FeatureDim];
+			ValuePaintFeatureBuilder.FromLuminance(lum, feat);
+			var raw = heads.Forward(null, feat);
 			var p = dec.ProposeFromLuminance(lum);
 			Assert.That(p.CurrentBin, Is.EqualTo(plane),
 				"heads misread the plane at lum=" + lum.ToString("F2"));
-			if (p.DesiredBin == p.CurrentBin) collapsed++;
+			Assert.That(p.DesiredBin, Is.EqualTo((ValuePaintBand)raw.DesiredBin),
+				"desired rewritten away from the CPU head at lum=" + lum.ToString("F2"));
 		}
-		Assert.That(collapsed, Is.EqualTo(0),
-			"value heads collapsed desired→current at " + collapsed + " sample(s); "
-			+ "Live would arm the value already under the tip (see B2.2 history)");
 	}
 
 	// B2.2 — the degenerate-step fallback must always produce a real change, so Live can never

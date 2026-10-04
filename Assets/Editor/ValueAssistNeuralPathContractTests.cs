@@ -102,9 +102,29 @@ public sealed class ValueAssistNeuralPathContractTests {
 			Assert.That(p.BrushWidthHint01, Is.InRange(0f, 1f), "width @" + lum);
 			Assert.That(p.OpacityHint01, Is.InRange(0f, 1f), "opacity @" + lum);
 			Assert.That(p.MeanLuminance01, Is.EqualTo(Mathf.Clamp01(lum)).Within(1e-4f), "lum @" + lum);
-			// A proposal that cannot move the value plane is useless to the brush.
-			Assert.That(p.DesiredBin, Is.Not.EqualTo(p.CurrentBin), "no value step @" + lum);
+			var feat = new float[ValuePaintFeatureBuilder.FeatureDim];
+			ValuePaintFeatureBuilder.FromLuminance(Mathf.Clamp01(lum), feat);
+			Assert.That(ValueHeadsRuntime.TryCreate(out var heads, out string herr), Is.True, herr);
+			var raw = heads.Forward(null, feat);
+			Assert.That(p.DesiredBin, Is.EqualTo((ValuePaintBand)raw.DesiredBin),
+				"finite head desired was rewritten @" + lum);
 		}
+	}
+
+	// B2.2 — a flat midtone texel is a same-band CPU prediction. It must stay Midtone,
+	// not the deterministic neighbor (Light).
+	[Test]
+	public void NeuralProposal_FlatMidtone_KeepsHeadBin_NotAdjacentStep() {
+		if (!MlpDecimaconPaintAssist.TryCreate(out var dec, out string err))
+			Assert.Ignore("decimacon unavailable: " + err);
+
+		var p = dec.ProposeFromLuminance(0.5f);
+		Assert.That(p.CurrentBin, Is.EqualTo(ValuePaintBand.Midtone));
+		Assert.That(p.DesiredBin, Is.EqualTo(ValuePaintBand.Midtone),
+			"finite same-band head output was replaced with " + p.DesiredBin);
+		Assert.That(p.DesiredBin, Is.Not.EqualTo(
+			DeterministicValuePaintAssist.DesireAdjacentValueStep(ValuePaintBand.Midtone)));
+		Assert.That(p.Source, Does.StartWith("mlp_decimacon"));
 	}
 
 	// B8.4 — no prior-fill suffix when every head output is finite (prior must not leak in).

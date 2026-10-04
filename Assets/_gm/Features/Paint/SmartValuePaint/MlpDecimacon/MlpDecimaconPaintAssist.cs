@@ -83,13 +83,10 @@ namespace spz {
 
 			var current = (ValuePaintBand)Mathf.Clamp(o.CurrentBin, 0, 4);
 			var desired = (ValuePaintBand)Mathf.Clamp(o.DesiredBin, 0, 4);
-			if (desired == current)
-				desired = DeterministicValuePaintAssist.DesireAdjacentValueStep(current);
-
+			// B8.1 / B2.2 — finite head bins are the prediction, including a same-band
+			// reinforce. Adjacent-step is deterministic-only, never a rewrite of this output.
 			var role = (ValuePaintStrokeRole)Mathf.Clamp(o.StrokeRole, 0, 4);
-			if (current != desired)
-				role = DeterministicValuePaintAssist.RoleForTransition(current, desired);
-			if (current != desired && (!float.IsFinite(blend) || blend < 0.55f))
+			if (!float.IsFinite(blend))
 				blend = 0.75f;
 
 			// B8.4 — Source states what actually ran, including any prior-filled fields.

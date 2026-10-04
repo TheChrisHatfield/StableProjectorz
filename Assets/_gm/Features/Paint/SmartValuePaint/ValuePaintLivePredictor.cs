@@ -109,14 +109,10 @@ namespace spz {
 			// fabricated ranForward sample (LAVD lock).
 			bool neuralForward = _assist is MlpDecimaconPaintAssist;
 			var proposal = _assist.ProposeFromColor(surfaceSample, default);
-			// B2.2 — Rec.709 owns the plane we are standing on; the value heads own the step.
-			// (Until 2026-08-16 DesiredBin was forced to the plane as a MultiHead-collapse
-			// workaround; measured false for Decimacon, and it made every stroke a no-op.)
+			// B2.2 — Rec.709 owns the plane under the tip. DesiredBin / role stay the CPU
+			// value-head outputs (a same-band prediction is reinforce, not a hole to fill).
 			proposal.CurrentBin = plane;
 			proposal.MeanLuminance01 = lum;
-			if (proposal.DesiredBin == plane)
-				proposal.DesiredBin = DeterministicValuePaintAssist.DesireAdjacentValueStep(plane);
-			proposal.StrokeRole = DeterministicValuePaintAssist.RoleForTransition(plane, proposal.DesiredBin);
 			if (!float.IsFinite(proposal.OpacityHint01) || proposal.OpacityHint01 < 0.05f)
 				proposal.OpacityHint01 = OpacityForPlane(plane);
 			else
