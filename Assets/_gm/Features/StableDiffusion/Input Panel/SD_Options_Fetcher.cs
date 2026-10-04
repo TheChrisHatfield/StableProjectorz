@@ -256,11 +256,11 @@ namespace spz {
 	        return true;
 	    }
 
-	    /// <summary>Anima LLLite + leftover CFG 7.5 overfits the control plate. Cap like FLUX.1-dev.</summary>
+	    /// <summary>Anima LLLite + leftover CFG 7.5 overfits the control plate. Cap to the Anima recipe, CFG 4.</summary>
 	    public static bool TryClampAnimaForgeSampling(string checkpointName, ref int steps, ref float cfgScale){
 	        if (!CheckpointLooksAnima(checkpointName)) return false;
 	        if (cfgScale < 5f) return false;
-	        cfgScale = 3.5f;
+	        cfgScale = 4f;
 	        return true;
 	    }
 

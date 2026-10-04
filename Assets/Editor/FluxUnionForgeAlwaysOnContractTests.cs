@@ -153,7 +153,7 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		int animaSteps = 20;
 		float animaCfg = 7.5f;
 		Assert.That(SD_OptionsPacket.TryClampAnimaForgeSampling("Anima-2B.safetensors", ref animaSteps, ref animaCfg), Is.True);
-		Assert.That(animaCfg, Is.EqualTo(3.5f));
+		Assert.That(animaCfg, Is.EqualTo(4f));
 		int kreaSteps = 8;
 		float kreaCfg = 7.5f;
 		Assert.That(SD_OptionsPacket.TryClampKrea2ForgeSampling("krea2_turbo_fp8_scaled.safetensors", ref kreaSteps, ref kreaCfg), Is.True);
