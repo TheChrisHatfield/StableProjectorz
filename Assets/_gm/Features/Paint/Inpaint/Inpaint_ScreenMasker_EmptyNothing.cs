@@ -165,7 +165,7 @@ namespace spz {
 
 	        //NOTICE: we already setup our mat above.
 	        var clearFlags = CameraClearFlags.SolidColor;//Clear color, NOT SKYBOX. Else masking shader will flood whole screen;
-	        UserCameras_MGR.instance.RenderContentCameras( helper.mask, force_noWireframeMat:false, clearFlags );
+	        UserCameras_MGR.instance?.RenderContentCameras( helper.mask, force_noWireframeMat:false, clearFlags );
 	    }
 
 
