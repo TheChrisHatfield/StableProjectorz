@@ -30,6 +30,13 @@ public sealed class SdAdaptiveModelStackTests {
 	}
 
 	[Test]
+	public void ChooseBest_EmptyControlNetCatalog_PrefersKleinOverXl(){
+		string[] ckpts = { "juggernautXL_ragnarokBy", "flux-2-klein-4b" };
+		string best = SdAdaptiveModelStack.ChooseBestCheckpoint(ckpts, new string[0], "juggernautXL_ragnarokBy");
+		Assert.That(best, Is.EqualTo("flux-2-klein-4b"));
+	}
+
+	[Test]
 	public void ChooseBest_KeepsXlWhenFluxControlNetIsMissing(){
 		string[] ckpts = { "juggernautXL_ragnarokBy", "flux1-dev-fp8" };
 		string[] cn = { "diffusers_xl_depth_full" };

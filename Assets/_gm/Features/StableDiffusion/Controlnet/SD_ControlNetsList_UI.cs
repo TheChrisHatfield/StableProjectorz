@@ -71,7 +71,14 @@ namespace spz {
 	    /// Get ControlNet unit by index (for add-on API)
 	    /// </summary>
 	    /// <summary>Forge ControlNet weight names currently listed (may be null before the catalog fetch).</summary>
-	    public string[] CatalogModelNames => _models != null ? _models.model_list : null;
+	    public string[] CatalogModelNames {
+	        get {
+	            // Null until the first successful fetch. A fetched list with no weights is empty,
+	            // which is different from "still waiting."
+	            if (_models == null) return null;
+	            return _models.model_list ?? System.Array.Empty<string>();
+	        }
+	    }
 
 	    public ControlNetUnit_UI GetUnit(int index) {
 	        if (index < 0 || index >= _controlNet_units.Count) return null;

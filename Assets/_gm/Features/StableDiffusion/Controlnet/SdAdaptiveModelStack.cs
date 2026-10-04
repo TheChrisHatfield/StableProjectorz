@@ -257,7 +257,9 @@ namespace spz {
 
 	        var cn = SD_ControlNetsList_UI.instance;
 	        string[] cnNames = cn != null ? cn.CatalogModelNames : null;
-	        if (cnNames == null || cnNames.Length == 0) return false;
+	        // Null means the ControlNet list has not arrived. An empty list is a finished fetch:
+	        // Klein and Krea have no ControlNet slot, and still need their sampler and VAE.
+	        if (cn == null || cnNames == null) return false;
 
 	        string current = models.selectedModel_name;
 	        var names = models.ListCheckpointNames();
