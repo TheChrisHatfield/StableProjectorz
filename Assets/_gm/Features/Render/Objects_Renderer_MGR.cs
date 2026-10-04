@@ -180,7 +180,7 @@ namespace spz {
 
 	            cycle_through_generations(onlyProjections:false, out latest_AO_icon);
 
-	            ProjectorCameras_MGR.instance.HighlightProjCamera_maybe(_accumulation_uv_RT);
+	            ProjectorCameras_MGR.instance?.HighlightProjCamera_maybe(_accumulation_uv_RT);
             
 	            Apply_InpaintSketch_ColorLayer();
 	            ApplyAmbientOcclusion(latest_AO_icon);
