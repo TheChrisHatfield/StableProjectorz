@@ -2725,7 +2725,7 @@ namespace spz {
 		public bool SetWorkflowModeByName(string modeName) {
 			if (string.IsNullOrEmpty(modeName) || WorkflowRibbon_UI.instance == null) return false;
 			if (!Enum.TryParse<WorkflowRibbon_CurrMode>(modeName, true, out var mode)) return false;
-			WorkflowRibbon_UI.instance.Set_CurrentMode(mode, false);
+			WorkflowRibbon_UI.instance?.Set_CurrentMode(mode, false);
 			return true;
 		}
 
