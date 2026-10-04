@@ -121,7 +121,7 @@ namespace spz {
 	            texturesDict =  genData.GetTextures2D_expensive(out destroyWhenDone);
 	        }
 
-	        Save_MGR.instance.Save2DArt( texturesDict, destroyTexs:destroyWhenDone );
+	        Save_MGR.instance?.Save2DArt( texturesDict, destroyTexs:destroyWhenDone );
 	    }
 
 
