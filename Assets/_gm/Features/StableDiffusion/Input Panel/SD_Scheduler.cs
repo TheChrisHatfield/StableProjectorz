@@ -155,7 +155,7 @@ namespace spz {
 	                yield return new WaitForSeconds(0.211f); 
 	                continue;
 	            }
-	            Coroutines_MGR.instance.StartCoroutine(GetSchedulers_crtn());
+	            Coroutines_MGR.instance?.StartCoroutine(GetSchedulers_crtn());
 	            Dropdown_LoadedSavedScheduler_maybe();
 
 	            yield return new WaitForSeconds(4f);
