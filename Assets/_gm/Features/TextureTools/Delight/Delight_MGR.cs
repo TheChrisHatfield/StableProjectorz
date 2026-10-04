@@ -27,7 +27,13 @@ namespace spz {
 	    public void Delight(GenData2D genData_from, Guid textureGuid){
 	        if (_isDelighiting) { return; }
 
-	        if(genData_from.GetTexture_ref(textureGuid).texturePreference != TexturePreference.Tex2D){
+	        var texRef = genData_from != null ? genData_from.GetTexture_ref(textureGuid) : null;
+	        if (texRef == null){
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                "Delight: source texture is missing.", false, 4f, false);
+	            return;
+	        }
+	        if (texRef.texturePreference != TexturePreference.Tex2D){
 	            string msg = "Delighter can't work with stacks of texture, only single texture2D at a time";
 	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 4, false);
 	            return;

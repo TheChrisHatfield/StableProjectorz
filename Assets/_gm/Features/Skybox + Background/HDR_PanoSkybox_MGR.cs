@@ -127,7 +127,7 @@ namespace spz {
 	        if (genData_from == null || StableDiffusion_Hub.instance == null){
 	            yield break;
 	        }
-	        Texture2D artTex = genData_from.GetTexture_ref(guid_originalTex).tex2D;
+	        Texture2D artTex = genData_from.GetTexture_ref(guid_originalTex)?.tex2D;
 	        if (artTex == null){ yield break; }
 	        SD_ControlnetDetect_payload ctrlPayload = make_ctrlnetDetect_payload( artTex );
 

@@ -317,7 +317,7 @@ namespace spz {
 	        var byproducts = other._byproductsOfRequest?.Clone();
 
 	        InitVars( other.kind, other._selected3dModel_pos,
-	                  other.povInfos.povs, projCam, byproducts );
+	                  other.povInfos != null ? other.povInfos.povs : null, projCam, byproducts );
 
 	        projCam_initMeLater_ = projCam;
 
@@ -379,11 +379,16 @@ namespace spz {
 	    }
 
 
-	    public GenData_TextureRef GetTexture_ref(Guid textureGuid)
-	        => _generatedTextures.GetTexture_ref(textureGuid);
+	    public GenData_TextureRef GetTexture_ref(Guid textureGuid) {
+	        if (_generatedTextures == null) return null;
+	        return _generatedTextures.GetTexture_ref(textureGuid);
+	    }
 
-	    public GenData_TextureRef GetTexture_ref0()
-	        => _generatedTextures.GetTexture_ref(textureGuidsOrdered[0]);
+	    public GenData_TextureRef GetTexture_ref0() {
+	        if (_generatedTextures == null || textureGuidsOrdered == null || textureGuidsOrdered.Count == 0)
+	            return null;
+	        return _generatedTextures.GetTexture_ref(textureGuidsOrdered[0]);
+	    }
 
 	    //very expensive, might make a copy of all textures. Usually invoked when saving textures to disk
 	    //destroyWhenDone_: tells if textures are a copy and have to be destroyed, or are a reference.
@@ -392,11 +397,17 @@ namespace spz {
 
     
 	    //to be notified every time the texture gets refreshed (useful if we are still generating)
-	    public void Subscribe_for_TextureUpdates( IReadOnlyList<Guid> textureGuids,  Action<GenData_TextureRef> cb )
-	        => textureGuids.ForEach(tguid => _generatedTextures.Subscribe_for_TextureUpdates(tguid, cb));
+	    public void Subscribe_for_TextureUpdates( IReadOnlyList<Guid> textureGuids,  Action<GenData_TextureRef> cb ) {
+	        if (textureGuids == null || _generatedTextures == null || cb == null) return;
+	        for (int i = 0; i < textureGuids.Count; i++)
+	            _generatedTextures.Subscribe_for_TextureUpdates(textureGuids[i], cb);
+	    }
     
-	    public void Unsubscribe_from_textureUpdates( IReadOnlyList<Guid> textureGuids,  Action<GenData_TextureRef> cb )
-	        => textureGuids.ForEach(tguid => _generatedTextures.Unsubscribe_from_textureUpdates(tguid, cb));
+	    public void Unsubscribe_from_textureUpdates( IReadOnlyList<Guid> textureGuids,  Action<GenData_TextureRef> cb ) {
+	        if (textureGuids == null || _generatedTextures == null || cb == null) return;
+	        for (int i = 0; i < textureGuids.Count; i++)
+	            _generatedTextures.Unsubscribe_from_textureUpdates(textureGuids[i], cb);
+	    }
 
 
 	    public void Update_PendingImages(int iterIx, string combinedTex_base64)//textures in a specific iteration.
@@ -455,7 +466,9 @@ namespace spz {
 	    // Usually invoked at the end of loading custom images (from file), not when generating.
 	    // Causes any kind of listeners to realize that this class has textures,
 	    // and that no more texture-render-updates are expected.
-	    public void ForceEvent_OnGenerationCompleted() => _generatedTextures.ForceEvent_OnGenerationCompleted();
+	    public void ForceEvent_OnGenerationCompleted() {
+	        _generatedTextures?.ForceEvent_OnGenerationCompleted();
+	    }
     
 
 	    public void DisposeTextures( IReadOnlyList<Guid> textureGuids)
@@ -463,7 +476,9 @@ namespace spz {
 
 
 	    public void ClearAllTextures_ToColor(Color color){
+	        if (_generatedTextures == null) return;
 	        IReadOnlyList<Guid> texGuids = _generatedTextures.orderedGuids;
+	        if (texGuids == null || texGuids.Count == 0) return;
 	        var texturesDict = new Dictionary<Guid,Texture2D>();
 
 	        RenderTexture rt = new RenderTexture(4,4,0, GraphicsFormat.R8G8B8A8_UNorm);
@@ -472,7 +487,8 @@ namespace spz {
 	        for(int i=0; i<texGuids.Count; ++i){
 	            Guid texGuid  = texGuids[i];
 	            Texture2D tex = TextureTools_SPZ.RenderTextureToTexture2D(rt);
-	            texturesDict.Add(texGuid, TextureTools_SPZ.RenderTextureToTexture2D(rt));
+	            if (tex != null)
+	                texturesDict.Add(texGuid, tex);
 	        }
 	        _generatedTextures.AssignTextures_Direct(clearAllExisting:false,  texturesDict,  udims:null );
 	        Texture.DestroyImmediate(rt);
@@ -495,10 +511,12 @@ namespace spz {
 	                                     IReadOnlyList<Texture2D> texs,  IReadOnlyList<UDIM_Sector> udims=null ){
 	        texs_  =  new Dictionary<Guid,Texture2D>();
 	        udims_ =  udims!=null ?  new Dictionary<Guid,UDIM_Sector>() : null;
+	        if (texs == null) return;
 	        for(int i=0; i<texs.Count; ++i){
 	            Guid g = Guid.NewGuid();
 	            texs_.Add(g, texs[i]);
-	            udims_?.Add(g, udims[i]);
+	            if (udims_ != null)
+	                udims_.Add(g, i < udims.Count ? udims[i] : default);
 	        }
 	    }
 
@@ -510,7 +528,8 @@ namespace spz {
 	        for(int i=0; i<num; ++i){
 	            Guid g = Guid.NewGuid();
 	            sliceGuids_.Add(g);
-	            udims_?.Add(g, udims[i]);
+	            if (udims_ != null)
+	                udims_.Add(g, udims != null && i < udims.Count ? udims[i] : default);
 	        }
 	    }
 
