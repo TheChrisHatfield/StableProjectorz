@@ -536,7 +536,7 @@ namespace spz {
 			_layerStack.MoveLayer(fromIndex, to);
 			// MoveLayer schedules ReRender; also push layer composite to accumulation now so img2img matches new order if Generate runs before next OnUpdate.
 			if (Objects_Renderer_MGR.instance != null)
-				Objects_Renderer_MGR.instance.EnsureInpaintColorLayerAppliedForCapture();
+				Objects_Renderer_MGR.instance?.EnsureInpaintColorLayerAppliedForCapture();
 		}
 
 		int CalcInsertLayerIndex(Vector2 localPos)
