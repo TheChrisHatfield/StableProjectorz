@@ -110,6 +110,38 @@ public sealed class SdAdaptiveModelStackTests {
 	}
 
 	[Test]
+	public void ModuleTable_TrustsTheHeaderOverAKleinFilename(){
+		ForgeNeoCheckpointRouter.SetTestKeys("flux-2-klein-4b", new[] {
+			"blocks.0.mlp.layer1.weight",
+			"llm_adapter.blocks.0.cross_attn.q_proj.weight",
+		});
+		Assert.That(SD_OptionsPacket.CheckpointNeedsKleinModules("flux-2-klein-4b"), Is.False);
+		Assert.That(SdCheckpointModuleTable.TryResolve("flux-2-klein-4b", out _), Is.False);
+
+		ForgeNeoCheckpointRouter.SetTestKeys("custom-checkpoint", new[] {
+			"txtfusion.projector.weight",
+		});
+		Assert.That(SdCheckpointModuleTable.TryResolve("custom-checkpoint", out var krea), Is.True);
+		Assert.That(krea.VaeModule, Is.EqualTo(SD_OptionsPacket.Krea2VaeModule));
+		Assert.That(krea.ResolveOutboundVae("Automatic"), Is.EqualTo(SD_OptionsPacket.Krea2VaeModule));
+		Assert.That(krea.ResolveOutboundVae("ae.safetensors"), Is.EqualTo("ae.safetensors"));
+
+		ForgeNeoCheckpointRouter.SetTestKeys("flux-2-klein-4b", new[] {
+			"double_blocks.0.img_attn.norm.key_norm.scale",
+			"img_in.weight",
+			"double_stream_modulation_img.lin.weight",
+		});
+		Assert.That(SdCheckpointModuleTable.TryResolve("flux-2-klein-4b", out var klein), Is.True);
+		Assert.That(klein.ResolveOutboundVae("None"), Is.EqualTo(SD_OptionsPacket.KleinVaeModule));
+		Assert.That(klein.ResolveOutboundVae("flux2_klein_4b_vae.safetensors"),
+			Is.EqualTo("flux2_klein_4b_vae.safetensors"));
+
+		ForgeNeoCheckpointRouter.ClearTestKeys();
+		Assert.That(SD_OptionsPacket.CheckpointNeedsKleinModules("flux-2-klein-4b"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointNeedsKleinModules("flux2-dev"), Is.False);
+	}
+
+	[Test]
 	public void RecipeSampler_DoesNotBindEulerToEulerA(){
 		Assert.That(SdAdaptiveModelStack.FindExactCatalogName(new[] { "Euler a", "Euler" }, "Euler"), Is.EqualTo(1));
 		Assert.That(SdAdaptiveModelStack.FindExactCatalogName(new[] { "Euler a" }, "Euler"), Is.EqualTo(-1));

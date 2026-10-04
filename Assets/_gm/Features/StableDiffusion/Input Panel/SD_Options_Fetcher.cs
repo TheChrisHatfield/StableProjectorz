@@ -33,11 +33,18 @@ namespace spz {
 
 	    public static bool CheckpointNeedsKleinModules(string checkpointName){
 	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	        var keys = ForgeNeoCheckpointRouter.TryClassifyKeys(checkpointName);
+	        // A header that is not Flux.2 is a different family, even if the file was renamed to "klein".
+	        if (keys != ForgeNeoUnetArchitecture.Kind.Unknown
+	            && keys != ForgeNeoUnetArchitecture.Kind.Flux2)
+	            return false;
 	        string n = checkpointName.ToLowerInvariant();
-	        // Modules are Klein-4B specific (qwen3_4b_flux2_klein + flux2_klein_4b_vae).
-	        // Bare FLUX.2 / flux2 names must not pull those — different stack, would KeyError/assert.
+	        // Klein and FLUX.2-dev share the Flux.2 header. The distilled 4B stack is the one
+	        // that needs the external text encoder and VAE. Bare flux2 names must not pull them.
 	        bool hasKlein = n.Contains("klein");
 	        bool hasFlux2 = n.Contains("flux2") || n.Contains("flux-2") || n.Contains("flux.2");
+	        if (keys == ForgeNeoUnetArchitecture.Kind.Flux2)
+	            return hasKlein;
 	        return hasKlein && hasFlux2;
 	    }
 

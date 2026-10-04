@@ -280,11 +280,15 @@ public sealed class ForgeNeoSwapPayloadPhaseCTests {
 		string neural = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Neural_Models.cs"));
-		Assert.That(neural, Does.Contain("CheckpointNeedsKleinModules"));
+		Assert.That(neural, Does.Contain("SdCheckpointModuleTable.TryResolve"));
 		Assert.That(neural, Does.Contain("EnsureKleinSdVaeSelected"));
 		Assert.That(neural, Does.Contain("sd_vae=None breaks depth structure"));
 		Assert.That(neural, Does.Contain("SubmitOptions_Asap"));
-		Assert.That(neural, Does.Contain("payload.sd_vae = SD_OptionsPacket.KleinVaeModule"));
+		string table = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SdCheckpointModuleTable.cs"));
+		Assert.That(table, Does.Contain("SD_OptionsPacket.KleinVaeModule"));
+		Assert.That(table, Does.Contain("CheckpointNeedsKleinModules"));
 		string fetcher = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Options_Fetcher.cs"));

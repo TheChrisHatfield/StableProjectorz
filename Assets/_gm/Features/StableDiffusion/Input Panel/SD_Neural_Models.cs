@@ -504,11 +504,13 @@ namespace spz {
 	    public static bool EnsureKleinSdVaeSelected(string checkpointName = null){
 	        if (string.IsNullOrEmpty(checkpointName))
 	            checkpointName = instance != null ? instance.GetSelectedModel_name() : null;
-	        if (!SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName)) return false;
+	        if (!SdCheckpointModuleTable.TryResolve(checkpointName, out var modules)
+	            || modules.VaeModule != SD_OptionsPacket.KleinVaeModule)
+	            return false;
 	        var vae = SD_VAE.instance;
 	        if (vae == null) return false;
 	        string cur = vae.selectedVAE_name ?? "";
-	        bool selected = cur.IndexOf("flux2_klein_4b_vae", StringComparison.OrdinalIgnoreCase) >= 0;
+	        bool selected = SD_VAE.VaeLabelContainsToken(cur, modules.VaeMatchToken);
 	        if (!selected){
 	            // Prefer exact module filename, then stem.
 	            selected = vae.TrySelectVAEByName(SD_OptionsPacket.KleinVaeModule, out _, out _)
@@ -526,11 +528,13 @@ namespace spz {
 	    public static bool EnsureKrea2SdVaeSelected(string checkpointName = null){
 	        if (string.IsNullOrEmpty(checkpointName))
 	            checkpointName = instance != null ? instance.GetSelectedModel_name() : null;
-	        if (!SD_OptionsPacket.CheckpointNeedsKrea2Modules(checkpointName)) return false;
+	        if (!SdCheckpointModuleTable.TryResolve(checkpointName, out var modules)
+	            || modules.VaeModule != SD_OptionsPacket.Krea2VaeModule)
+	            return false;
 	        var vae = SD_VAE.instance;
 	        if (vae == null) return false;
 	        string cur = vae.selectedVAE_name ?? "";
-	        bool selected = cur.IndexOf("qwen_image_vae", StringComparison.OrdinalIgnoreCase) >= 0;
+	        bool selected = SD_VAE.VaeLabelContainsToken(cur, modules.VaeMatchToken);
 	        if (!selected){
 	            selected = vae.TrySelectVAEByName(SD_OptionsPacket.Krea2VaeModule, out _, out _)
 	                || vae.TrySelectVAEByName("qwen_image_vae", out _, out _)
@@ -548,30 +552,11 @@ namespace spz {
 	        string selectedModel_name = GetSelectedModel_name();
 	        if(selectedModel_name == ""){ return; }
 	        payload.sd_model_checkpoint = selectedModel_name;
-	        // Flux.2 Klein checkpoint is DiT-only — Neo needs Qwen3 TE + Flux2 VAE as additional modules.
-	        if (SD_OptionsPacket.CheckpointNeedsKleinModules(selectedModel_name)){
-	            payload.forge_additional_modules = new[] {
-	                SD_OptionsPacket.KleinTextEncoderModule,
-	                SD_OptionsPacket.KleinVaeModule,
-	            };
-	            // Force outbound sd_vae even if UI briefly shows None (ImageStitch needs it).
+	        // Family comes from the checkpoint header. Filename is only the fallback.
+	        if (SdCheckpointModuleTable.TryResolve(selectedModel_name, out var modules)){
+	            payload.forge_additional_modules = modules.AdditionalModules;
 	            string vaeName = SD_VAE.instance != null ? SD_VAE.instance.selectedVAE_name : null;
-	            if (!string.IsNullOrEmpty(vaeName)
-	                && vaeName.IndexOf("flux2_klein_4b_vae", StringComparison.OrdinalIgnoreCase) >= 0)
-	                payload.sd_vae = vaeName;
-	            else
-	                payload.sd_vae = SD_OptionsPacket.KleinVaeModule;
-	        } else if (SD_OptionsPacket.CheckpointNeedsKrea2Modules(selectedModel_name)){
-	            payload.forge_additional_modules = new[] {
-	                SD_OptionsPacket.Krea2TextEncoderModule,
-	                SD_OptionsPacket.Krea2VaeModule,
-	            };
-	            string vaeName = SD_VAE.instance != null ? SD_VAE.instance.selectedVAE_name : null;
-	            bool vaeUnset = string.IsNullOrEmpty(vaeName)
-	                || vaeName.Equals("None", StringComparison.OrdinalIgnoreCase)
-	                || vaeName.Equals("Automatic", StringComparison.OrdinalIgnoreCase);
-	            // A siloed file may use another VAE. Only fill qwen when the dropdown has not chosen one.
-	            payload.sd_vae = vaeUnset ? SD_OptionsPacket.Krea2VaeModule : vaeName;
+	            payload.sd_vae = modules.ResolveOutboundVae(vaeName);
 	        } else {
 	            // Leaving Klein/Krea modules without clearing sticks on SD1.5/XL loads.
 	            payload.forge_additional_modules = System.Array.Empty<string>();
