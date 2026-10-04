@@ -195,7 +195,7 @@ namespace spz {
 	            onComplete = Gen_Retexture_OnComplete,
 	            onDataDownloaded = Gen_Retexture_OnDataReady,
 	        };
-	        Gen3D_API.instance.StartGeneration(Gen3D_API.GenerateWhat.retexture, all_values, callbacks);
+	        Gen3D_API.instance?.StartGeneration(Gen3D_API.GenerateWhat.retexture, all_values, callbacks);
 	    }
 
 
