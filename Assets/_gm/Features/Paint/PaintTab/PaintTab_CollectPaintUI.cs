@@ -1508,7 +1508,7 @@ namespace spz {
 				ColorPalette_MGR.instance?.EnsureDefaultPaletteIfEmpty();
 				var brushColors = FindObjectOfType<BrushRibbon_UI_Colors>(true);
 				Color c = brushColors != null ? brushColors._brushColor : Color.gray;
-				ColorPalette_MGR.instance.AddSwatch(c);
+				ColorPalette_MGR.instance?.AddSwatch(c);
 				if (Viewport_StatusText.instance != null)
 					Viewport_StatusText.instance?.ShowStatusText("Swatch added", false, 1.5f, false);
 			});
