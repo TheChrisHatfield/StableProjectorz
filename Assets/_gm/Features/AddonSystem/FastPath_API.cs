@@ -2712,7 +2712,7 @@ namespace spz {
 		public bool SetBrushScatterMode(int modeInt) {
 			if (modeInt < 0 || modeInt > 2) return false;
 			if (BrushRibbon_UI_Size.instance == null) return false;
-			BrushRibbon_UI_Size.instance.SetScatterMode((BrushScatterMode)modeInt);
+			BrushRibbon_UI_Size.instance?.SetScatterMode((BrushScatterMode)modeInt);
 			return true;
 		}
 
