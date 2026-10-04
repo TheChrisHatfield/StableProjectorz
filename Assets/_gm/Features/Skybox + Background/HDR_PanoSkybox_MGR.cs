@@ -84,7 +84,7 @@ namespace spz {
 
 	            if (SD_WorkflowOptionsRibbon_UI.instance != null){
 	                SD_WorkflowOptionsRibbon_UI.instance?.SetIsTileable_from_script(false);
-	                SD_WorkflowOptionsRibbon_UI.instance.SetIsSoftInpaint_from_script(false);
+	                SD_WorkflowOptionsRibbon_UI.instance?.SetIsSoftInpaint_from_script(false);
 	            }
 
 	            _sphere_renders.Clear();
