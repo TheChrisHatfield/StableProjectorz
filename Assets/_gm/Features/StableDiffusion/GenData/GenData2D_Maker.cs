@@ -163,7 +163,7 @@ namespace spz {
 	        genData.AssignTextures_Manual(textureArray_takeOwnership, udims);
 
 	        if (GenData2D_Archive.instance != null)
-	            GenData2D_Archive.instance.WillGenerate(genData);
+	            GenData2D_Archive.instance?.WillGenerate(genData);
 	        genData.ForceEvent_OnGenerationCompleted();//no more texture-render-updates expected, so force finish.
 	        return genData;
 	    }
