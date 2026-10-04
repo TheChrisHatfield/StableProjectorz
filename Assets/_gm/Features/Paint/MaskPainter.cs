@@ -485,7 +485,7 @@ namespace spz {
 		        // and be on various objects in Catacombs mesh (Oct 2024)
 		        var dilArg  = new DilationArg( destTemp,  numberOfTexelsExpand:1,
 		                                       dilRule,  null,  isRunInstantly:true );
-		        TextureDilation_MGR.instance.Dillate(dilArg);
+		        TextureDilation_MGR.instance?.Dillate(dilArg);
 
 		        TextureTools_SPZ.Blit(destTemp, dest);
 	        } finally {
