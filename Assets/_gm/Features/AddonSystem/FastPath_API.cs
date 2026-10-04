@@ -2635,7 +2635,7 @@ namespace spz {
 				return true;
 			}
 			if (BrushRibbon_UI_Size.instance != null) {
-				BrushRibbon_UI_Size.instance.SetBrushRoundness(r01);
+				BrushRibbon_UI_Size.instance?.SetBrushRoundness(r01);
 				return true;
 			}
 			return false;
