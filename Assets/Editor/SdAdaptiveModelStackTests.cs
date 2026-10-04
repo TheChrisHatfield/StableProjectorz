@@ -125,6 +125,9 @@ public sealed class SdAdaptiveModelStackTests {
 		Assert.That(krea.VaeModule, Is.EqualTo(SD_OptionsPacket.Krea2VaeModule));
 		Assert.That(krea.ResolveOutboundVae("Automatic"), Is.EqualTo(SD_OptionsPacket.Krea2VaeModule));
 		Assert.That(krea.ResolveOutboundVae("ae.safetensors"), Is.EqualTo("ae.safetensors"));
+		Assert.That(krea.ResolveOutboundVae("flux2_klein_4b_vae.safetensors"),
+			Is.EqualTo(SD_OptionsPacket.Krea2VaeModule));
+		Assert.That(SD_OptionsPacket.CheckpointNeedsKleinModules("notklein-flux2"), Is.False);
 
 		ForgeNeoCheckpointRouter.SetTestKeys("flux-2-klein-4b", new[] {
 			"double_blocks.0.img_attn.norm.key_norm.scale",

@@ -472,7 +472,14 @@ namespace spz {
 	        if(!knowsValidVAE()){ return; }
 	        string selectedVAE_name = GetSelectedVAE_name();
 	        if(selectedVAE_name == ""){ return; }
-	        opt.sd_vae = selectedVAE_name;
+	        // Run the same module rule as the checkpoint handler so subscription order
+	        // cannot put None back over the Klein VAE, or leave a Klein VAE on Krea.
+	        string checkpoint = SD_Neural_Models.instance != null
+	            ? SD_Neural_Models.instance.selectedModel_name : null;
+	        if (SdCheckpointModuleTable.TryResolve(checkpoint, out var modules))
+	            opt.sd_vae = modules.ResolveOutboundVae(selectedVAE_name);
+	        else
+	            opt.sd_vae = selectedVAE_name;
 	    }
 	}
 }//end namespace

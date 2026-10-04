@@ -29,10 +29,25 @@ namespace spz {
 	            && SD_VAE.VaeLabelContainsToken(dropdownVae, VaeMatchToken);
 	        if (ForceVaeUnlessDropdownMatches)
 	            return dropdownMatches ? dropdownVae : VaeModule;
+	        if (dropdownMatches) return dropdownVae;
 	        bool unset = string.IsNullOrEmpty(dropdownVae)
 	            || dropdownVae.Equals("None", StringComparison.OrdinalIgnoreCase)
 	            || dropdownVae.Equals("Automatic", StringComparison.OrdinalIgnoreCase);
-	        return unset ? VaeModule : dropdownVae;
+	        // A Klein VAE left on a Krea checkpoint is not a user choice of "ae".
+	        if (unset || IsOtherFamilyModuleVae(dropdownVae))
+	            return VaeModule;
+	        return dropdownVae;
+	    }
+
+	    bool IsOtherFamilyModuleVae(string dropdownVae){
+	        if (string.IsNullOrEmpty(dropdownVae)) return false;
+	        if (!string.Equals(VaeMatchToken, "flux2_klein", StringComparison.OrdinalIgnoreCase)
+	            && SD_VAE.VaeLabelContainsToken(dropdownVae, "flux2_klein"))
+	            return true;
+	        if (!string.Equals(VaeMatchToken, "qwen_image", StringComparison.OrdinalIgnoreCase)
+	            && SD_VAE.VaeLabelContainsToken(dropdownVae, "qwen_image"))
+	            return true;
+	        return false;
 	    }
 	}
 

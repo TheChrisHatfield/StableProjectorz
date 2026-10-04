@@ -41,8 +41,11 @@ namespace spz {
 	        string n = checkpointName.ToLowerInvariant();
 	        // Klein and FLUX.2-dev share the Flux.2 header. The distilled 4B stack is the one
 	        // that needs the external text encoder and VAE. Bare flux2 names must not pull them.
-	        bool hasKlein = n.Contains("klein");
-	        bool hasFlux2 = n.Contains("flux2") || n.Contains("flux-2") || n.Contains("flux.2");
+	        // "klein" must be its own token so "notklein" does not match.
+	        bool hasKlein = SD_VAE.VaeLabelContainsToken(n, "klein");
+	        bool hasFlux2 = SD_VAE.VaeLabelContainsToken(n, "flux2")
+	            || SD_VAE.VaeLabelContainsToken(n, "flux-2")
+	            || SD_VAE.VaeLabelContainsToken(n, "flux.2");
 	        if (keys == ForgeNeoUnetArchitecture.Kind.Flux2)
 	            return hasKlein;
 	        return hasKlein && hasFlux2;
