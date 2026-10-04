@@ -224,7 +224,8 @@ Shader "Custom/Object3d_BrushShader"{
 
 
             float2 SpvBrushTestScreenPos(PixelInput i){
-                float2 screen3d = i.fragScreenSpaceUV.xy / i.fragScreenSpaceUV.w;
+                // frag() already divided xyz by w. Dividing again sends every SD stamp off the cursor.
+                float2 screen3d = i.fragScreenSpaceUV.xy;
                 float2 screenUv = i.uvLayoutScreenPos.xy / max(i.uvLayoutScreenPos.w, 1e-6);
                 return lerp(screen3d, screenUv, saturate(_GLOBAL_WarpIntoUVSpace01));
             }

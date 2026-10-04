@@ -21,6 +21,11 @@ public sealed class HuntLoop189ContractTests {
 		Assert.That(cams, Does.Contain("Shader.SetGlobalFloat(\"_GLOBAL_WarpIntoUVSpace01\", warp_into_uv01)"));
 		Assert.That(space, Does.Contain("SpvUvInspectLayoutClipPos"));
 		Assert.That(brush, Does.Contain("SpvBrushTestScreenPos"));
+		Assert.That(brush, Does.Contain("float2 screen3d = i.fragScreenSpaceUV.xy;"));
+		Assert.That(brush, Does.Not.Contain("i.fragScreenSpaceUV.xy / i.fragScreenSpaceUV.w"));
 		Assert.That(brush, Does.Contain("pibs_input.fragScreenSpaceUV  = brushTestScreen"));
+		string brushFallback = Read("Assets", "_gm", "Features", "Paint", "Shaders (Brushing)", "Object3d_BrushShader_NoConservativeRaster.shader");
+		Assert.That(brushFallback, Does.Contain("float2 screen3d = i.fragScreenSpaceUV.xy;"));
+		Assert.That(brushFallback, Does.Not.Contain("i.fragScreenSpaceUV.xy / i.fragScreenSpaceUV.w"));
 	}
 }
