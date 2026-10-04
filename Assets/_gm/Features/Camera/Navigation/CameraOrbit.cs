@@ -89,7 +89,7 @@ namespace spz {
 		        }
 		        if (ModelsHandler_3D.instance != null
 		            && ClickSelect_Meshes_MGR.TryPickSelectedMeshAndPoint(_myViewCam, out var smHit, out var hitPt) && smHit != null) {
-			        ModelsHandler_3D.instance.SetManipulationFocusMesh(smHit);
+			        ModelsHandler_3D.instance?.SetManipulationFocusMesh(smHit);
 			        _lockedPivotWorld = hitPt;
 		        } else if (ModelsHandler_3D.instance != null
 		                   && ModelsHandler_3D.instance.TryGetNavigationReferenceWorldPoint(_myViewCam, out var navRefStart)) {
