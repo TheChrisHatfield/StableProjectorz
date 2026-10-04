@@ -131,7 +131,7 @@ namespace spz {
 	        // If the genData expects several icon only, disallow loading multiple files into our icon.
 	        // Otherwise, if expects 1 icon, there can be many texture/file stuffed into our icon.
 	        bool allow_multipleFiles =  false==genData.use_many_icons;
-	        Images_ImportHelper.instance.ImportCustomImageButton( genData.kind, allow_multipleFiles, OnImportCustomImage_OK);
+	        Images_ImportHelper.instance?.ImportCustomImageButton( genData.kind, allow_multipleFiles, OnImportCustomImage_OK);
 	    }
 
 
