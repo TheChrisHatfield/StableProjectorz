@@ -148,7 +148,9 @@ namespace spz {
 	        }
         
 	        float brushSize    = _brushSizeScale.Evaluate(BrushRibbon_UI_Size.GetBrushSize01());
-	        float brushOpacity = SD_WorkflowOptionsRibbon_UI.instance.maskBrushOpacity;
+	        float brushOpacity = SD_WorkflowOptionsRibbon_UI.instance != null
+	            ? SD_WorkflowOptionsRibbon_UI.instance.maskBrushOpacity
+	            : 1f;
 
 	        AffectByPressure(ref brushSize, ref brushOpacity);
 	        brushSize = Mathf.Max(0.001f, brushSize);

@@ -33,8 +33,16 @@ namespace spz {
 	        float decimalValue = SD_WorkflowOptionsRibbon_UI.instance.denoisingStrength;
 	        int intVal = Mathf.RoundToInt(100*decimalValue);
 
-	        _text.ForEach(t=>t.text = "");
-	        _number.ForEach( n=>n.text = intVal.ToString() );
+	        if (_text != null){
+	            for (int i = 0; i < _text.Count; i++){
+	                if (_text[i] != null){ _text[i].text = ""; }
+	            }
+	        }
+	        if (_number != null){
+	            for (int i = 0; i < _number.Count; i++){
+	                if (_number[i] != null){ _number[i].text = intVal.ToString(); }
+	            }
+	        }
 	    }
 
 	    void Awake(){
@@ -44,13 +52,14 @@ namespace spz {
 	        TextureTools_SPZ.ClearRenderTexture(_renderTex, Color.black);
 	        _renderTex.wrapMode = TextureWrapMode.Repeat;
 
+	        if (_cam == null){ return; }
 	        _cam.targetTexture = _renderTex;
 	        _cam.clearFlags = CameraClearFlags.SolidColor;
 	        _cam.backgroundColor = Color.black;
 	    }
 
 	    void OnDestroy(){
-	        _cam.targetTexture = null;
+	        if (_cam != null){ _cam.targetTexture = null; }
 	        TextureTools_SPZ.Dispose_RT(ref _renderTex, isTemporary:false);
 	    }
 	}

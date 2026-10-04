@@ -72,8 +72,10 @@ namespace spz {
 	            _depthWithSphere_DEBUG = depthWithSphere;
 	            _maskWithSphere_DEBUG = maskWithSphere;
 
-	            SD_WorkflowOptionsRibbon_UI.instance.SetIsTileable_from_script(false);
-	            SD_WorkflowOptionsRibbon_UI.instance.SetIsSoftInpaint_from_script(false);
+	            if (SD_WorkflowOptionsRibbon_UI.instance != null){
+	                SD_WorkflowOptionsRibbon_UI.instance.SetIsTileable_from_script(false);
+	                SD_WorkflowOptionsRibbon_UI.instance.SetIsSoftInpaint_from_script(false);
+	            }
 
 	            _sphere_renders.Clear();
 	            _latestGenData = null;
@@ -81,6 +83,12 @@ namespace spz {
 	            SD_GenRequestArgs_byproducts intermediates;
 	            SD_img2img_payload payload = make_i2i_payload( genData_from,  guid_originalTex,
 	                                                           depthWithSphere, maskWithSphere,  out intermediates );
+	            if (payload == null){
+	                intermediates?.Dispose();
+	                Viewport_StatusText.instance?.ShowStatusText(
+	                    "HDR sphere: SD input panel is not ready.", false, 5f, false);
+	                yield break;
+	            }
 	            payload.negative_prompt = "matte, diffuse, flat, dull";
 
 	            for (int i=0; i<2; i++){
@@ -106,7 +114,11 @@ namespace spz {
 
 	    // Estimate depth from art, for example via Zoedepth
 	    IEnumerator GuessDepthFromArt_crtn( GenData2D genData_from,  Guid guid_originalTex ){
+	        if (genData_from == null || StableDiffusion_Hub.instance == null){
+	            yield break;
+	        }
 	        Texture2D artTex = genData_from.GetTexture_ref(guid_originalTex).tex2D;
+	        if (artTex == null){ yield break; }
 	        SD_ControlnetDetect_payload ctrlPayload = make_ctrlnetDetect_payload( artTex );
 
 	        bool isError = false;
@@ -336,13 +348,17 @@ namespace spz {
 	        int num_iter   = 4;
 	        int batch_size = 1;
 
+	        var input = SD_InputPanel_UI.instance;
+	        if (input == null || input.sampleSteps_slider == null || input.CFG_scale_slider == null){
+	            return null;
+	        }
 	        var payload = new SD_img2img_payload(){
 	            batch_size = batch_size,
 	            n_iter     = num_iter,
-	            steps      = Mathf.RoundToInt(SD_InputPanel_UI.instance.sampleSteps_slider.value),
-	            sampler_name = SD_InputPanel_UI.instance.samplers.value?.name ?? "",
-	            scheduler = SD_InputPanel_UI.instance.scheduler.value?.name ?? "",
-	            cfg_scale = SD_InputPanel_UI.instance.CFG_scale_slider.value,
+	            steps      = Mathf.RoundToInt(input.sampleSteps_slider.value),
+	            sampler_name = input.samplers?.value?.name ?? "",
+	            scheduler = input.scheduler?.value?.name ?? "",
+	            cfg_scale = input.CFG_scale_slider.value,
 
 	            width  = genData_from.textureSize(false).x,
 	            height = genData_from.textureSize(false).y,
