@@ -15,6 +15,7 @@ public sealed class Txt2ImgPayloadAndGen3dInputNullGuardContractTests {
 			"Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_GenRequests_Helper.cs"));
 		Assert.That(helper, Does.Contain("if (_payload_maker == null)"));
 		Assert.That(helper, Does.Contain("if (payload == null)"));
+		Assert.That(helper, Does.Contain("UserCameras_Permissions.Force_KeepRenderingCameras(false);"));
 	}
 
 	[Test]

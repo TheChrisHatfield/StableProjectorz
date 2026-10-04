@@ -229,6 +229,10 @@ namespace spz {
 	                                                                   : GenerationData_Kind.SD_ProjTextures;
 	            SD_img2img_payload payload;
 	            SD_GenRequestArgs_byproducts intermediates;
+	            if (_payload_maker == null){
+	                AbortFailedPrep();
+	                yield break;
+	            }
 	            _payload_maker.Create_img2img_payload(isMakingBackgrounds, out payload, out intermediates);
 
 	            if (_cancelRequested){
@@ -869,6 +873,7 @@ namespace spz {
 	    void AbortFailedPrep(){
 	        _finalPreparations_beforeGen = false;
 	        _isGeneratingWhat = Generate_RequestingWhat.nothing;
+	        UserCameras_Permissions.Force_KeepRenderingCameras(false);
 	        _activeRequestCrtn = null;
 	        _generationCooldownUntil = Time.unscaledTime + _generationCooldown;
 	        if (SceneResolution_MGR.LastImg2imgWillAppliedPrep)
