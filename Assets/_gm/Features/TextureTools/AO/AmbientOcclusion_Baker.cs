@@ -308,7 +308,7 @@ namespace spz {
 	        if (TextureDilation_MGR.instance == null) {
 	            dilationDone = true;
 	        } else {
-	            TextureDilation_MGR.instance.Dillate(dilationArg);
+	            TextureDilation_MGR.instance?.Dillate(dilationArg);
 	            while(!dilationDone){ yield return null; }
 	        }
 	    }
