@@ -269,7 +269,7 @@ namespace spz {
 					_addonUIElements[addonId].Add(go);
 				}
 				if (Addon_MGR.instance != null) {
-					Addon_MGR.instance.RegisterAddonUI(addonId, go);
+					Addon_MGR.instance?.RegisterAddonUI(addonId, go);
 				}
 				// Reload / second create_panel: clear widgets so add_button does not stack duplicates.
 				RecycleAddonPanelForPythonRebuild(go, title);
