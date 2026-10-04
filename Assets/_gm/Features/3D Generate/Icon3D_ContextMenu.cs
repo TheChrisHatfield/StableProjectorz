@@ -30,7 +30,7 @@ namespace spz {
 	    }
 
 	    void OnExportMeshButton(){
-	        ModelsHandler_3D.instance.ExportModel();
+	        ModelsHandler_3D.instance?.ExportModel();
 	    }
 
 	    void OnGenerateButton(){
