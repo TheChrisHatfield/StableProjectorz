@@ -42,6 +42,13 @@ public sealed class SdGenArtMeshRoutingTests {
 	}
 
 	[Test]
+	public void Krea2DepthDenoise_UsesDefaultWhenRedoIsZero(){
+		Assert.That(SD_Krea2DepthChannel.ResolveImg2ImgDenoise(0f), Is.EqualTo(0.45f).Within(0.001f));
+		Assert.That(SD_Krea2DepthChannel.ResolveImg2ImgDenoise(0.7f), Is.EqualTo(0.7f).Within(0.001f));
+		Assert.That(SD_Krea2DepthChannel.ResolveImg2ImgDenoise(2f), Is.EqualTo(0.85f).Within(0.001f));
+	}
+
+	[Test]
 	public void Krea2DepthLoRA_ClassifiesFromKeys_AndPairsWithKrea2Checkpoint(){
 		ControlNetArchitectureRouter.SetTestKeys("depth-control-lora.safetensors", new List<string> {
 			"blocks.0.attn.gate.A",

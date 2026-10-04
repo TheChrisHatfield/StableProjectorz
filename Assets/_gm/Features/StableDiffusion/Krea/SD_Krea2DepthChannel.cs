@@ -43,6 +43,15 @@ namespace spz {
 	        return true;
 	    }
 
+	    /// <summary>
+	    /// Redo at 0 means "return the init unchanged." The init here is the depth plate, so that
+	    /// would send a gray image. Use the depth default unless the user raised redo above zero.
+	    /// </summary>
+	    public static float ResolveImg2ImgDenoise(float redo){
+	        if (redo <= 0.01f) redo = DefaultDepthImg2ImgDenoise;
+	        return Mathf.Clamp(redo, 0.15f, 0.85f);
+	    }
+
 	    public static void AppendDepthLoRAToPrompt(ref string positive, float weight = DefaultDepthLoRAWeight){
 	        if (positive == null) positive = "";
 	        string tag = $"<lora:{DepthLoRAStem}:{weight:0.##}>";

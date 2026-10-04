@@ -593,9 +593,8 @@ namespace spz {
 	            inpaint_fill_ = InpaintingFill.Original;
 	            float redo = SD_WorkflowOptionsRibbon_UI.instance != null
 	                ? SD_WorkflowOptionsRibbon_UI.instance.denoisingStrength
-	                : SD_Krea2DepthChannel.DefaultDepthImg2ImgDenoise;
-	            denoiseStrength_ = Mathf.Clamp(
-	                Mathf.Max(redo, 0.15f), 0.15f, 0.85f);
+	                : 0f;
+	            denoiseStrength_ = SD_Krea2DepthChannel.ResolveImg2ImgDenoise(redo);
 	            bool projectionMask = WorkflowRibbon_UI.instance != null
 	                && WorkflowRibbon_UI.instance.currentMode() == WorkflowRibbon_CurrMode.ProjectionsMasking;
 	            painter.GetDisposable_ScreenMask(forceFullWhite: projectionMask || forceFullWhiteMask,
