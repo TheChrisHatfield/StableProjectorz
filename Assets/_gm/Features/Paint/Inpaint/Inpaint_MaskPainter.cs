@@ -1674,7 +1674,7 @@ namespace spz {
 		    yield return null;
 		    yield return null;
 		    if (Objects_Renderer_MGR.instance != null)
-			    Objects_Renderer_MGR.instance.ReRenderAll_soon();
+			    Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 	    }
 
 	    /// <summary>After the GPU finishes the compute dispatch, request another re-render to guarantee
