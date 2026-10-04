@@ -483,7 +483,7 @@ namespace spz {
 			s_addonApiQuitShutdownDone = true;
 			try {
 				if (Addon_HttpServer.instance != null)
-					Addon_HttpServer.instance.ShutdownForQuit();
+					Addon_HttpServer.instance?.ShutdownForQuit();
 			} catch (Exception e) {
 				UnityEngine.Debug.LogWarning("[Addon_MGR] ShutdownAddonApiBeforeQuit (HTTP): " + e.Message);
 			}
