@@ -107,7 +107,7 @@ namespace spz {
 		static void RequestReRender()
 		{
 			if (Objects_Renderer_MGR.instance != null)
-				Objects_Renderer_MGR.instance.ReRenderAll_soon();
+				Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 		}
 
 		void OnEnable()
