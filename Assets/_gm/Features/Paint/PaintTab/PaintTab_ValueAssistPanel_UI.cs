@@ -52,6 +52,7 @@ namespace spz {
 		// True only when the pending proposal actually ran a Decimacon forward — user Accept/Dismiss
 		// outcomes may train the LAVD bandit only for measured neural work (never deterministic).
 		bool _proposalRanNeuralForward;
+		spz.MlpDecimacon.SchedulerSignalPacket _proposalSignal;
 		bool _haveSyncedNeuralPref;
 		bool _collapsed;
 		bool _headerWired;
@@ -341,6 +342,7 @@ namespace spz {
 		void ClearPendingProposal(string statusMsg) {
 			_hasProposal = false;
 			_proposal = default;
+			_proposalSignal = null;
 			if (_acceptBtn != null) _acceptBtn.interactable = false;
 			if (_swatchImg != null) _swatchImg.color = new Color(0.35f, 0.35f, 0.38f, 1f);
 			if (statusMsg != null && _statusTmp != null)
@@ -624,6 +626,7 @@ namespace spz {
 			_hasProposal = true;
 			_proposalFromNeural = PaintTab_ValueAssistOptions.UseNeural;
 			_proposalRanNeuralForward = neuralForward;
+			_proposalSignal = neuralForward ? lavd : null;
 			_haveSyncedNeuralPref = true;
 			if (_acceptBtn != null) _acceptBtn.interactable = true;
 			if (_swatchImg != null)
@@ -647,7 +650,7 @@ namespace spz {
 			if (ok) {
 				// Bandit outcome only for measured neural work (deterministic ran no forward).
 				if (_proposalRanNeuralForward)
-					spz.MlpDecimacon.DecimaconProductGate.ReportUserOutcome(accepted: true);
+					spz.MlpDecimacon.DecimaconProductGate.ReportUserOutcome(accepted: true, _proposalSignal);
 				// Snapshot consumed — Accept locks the brush; pending Propose UI must release so Armed status works.
 				_hasProposal = false;
 				if (_acceptBtn != null) _acceptBtn.interactable = false;
@@ -669,7 +672,7 @@ namespace spz {
 			// pending (double-Dismiss, dismiss-after-accept) or with a deterministic proposal must
 			// not punish whatever arm the last unrelated dispatch happened to select.
 			if (_hasProposal && _proposalRanNeuralForward)
-				spz.MlpDecimacon.DecimaconProductGate.ReportUserOutcome(accepted: false);
+				spz.MlpDecimacon.DecimaconProductGate.ReportUserOutcome(accepted: false, _proposalSignal);
 			ClearPendingProposal(null);
 			ValuePaintProposalApplier.ClearArmed();
 			// Stop Live from immediately re-arming under the tip; clear when Live dial turns on again.

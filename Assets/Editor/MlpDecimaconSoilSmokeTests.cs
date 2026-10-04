@@ -112,6 +112,21 @@ public sealed class MlpDecimaconSoilSmokeTests {
 	}
 
 	[Test]
+	public void UserOutcome_ScoresCapturedProposeArm_NotALaterLiveDispatch() {
+		DecimaconProductGate.ResetForTests(3);
+		DecimaconProductGate.Scheduler.ForceArmForTests = BanditArm.Throughput;
+		var proposed = DecimaconProductGate.BeginPropose();
+		DecimaconProductGate.Scheduler.ForceArmForTests = BanditArm.EnergyBalance;
+		var later = DecimaconProductGate.BeginLive();
+		Assert.That(later.SelectedArm, Is.Not.EqualTo(proposed.SelectedArm));
+		float proposedAlpha = DecimaconProductGate.Scheduler.GetAlpha(proposed.SelectedArm);
+		float laterAlpha = DecimaconProductGate.Scheduler.GetAlpha(later.SelectedArm);
+		DecimaconProductGate.ReportUserOutcome(accepted: true, proposed);
+		Assert.That(DecimaconProductGate.Scheduler.GetAlpha(proposed.SelectedArm), Is.GreaterThan(proposedAlpha));
+		Assert.That(DecimaconProductGate.Scheduler.GetAlpha(later.SelectedArm), Is.EqualTo(laterAlpha).Within(1e-6f));
+	}
+
+	[Test]
 	public void Body_Prefers_WarmStart_When_Artifact_Present() {
 		var body = TransformerLiteBody.CreatePreferWarmStart();
 		string path = System.IO.Path.Combine(Application.streamingAssetsPath, TransformerBodyWeightsDto.StreamingRelative.Replace('/', System.IO.Path.DirectorySeparatorChar));

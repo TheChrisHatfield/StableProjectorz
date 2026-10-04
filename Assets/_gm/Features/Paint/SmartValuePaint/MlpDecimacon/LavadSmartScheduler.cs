@@ -86,10 +86,11 @@ namespace spz.MlpDecimacon {
 			return packet;
 		}
 
-		public bool UpdateBandit(PerformanceFeedback feedback) {
+		public bool UpdateBandit(PerformanceFeedback feedback, SchedulerSignalPacket budgetFrom = null) {
 			LavdPaintBoundary.RefuseBanditToPaintDto();
-			if (!_hasLatest || _latest.LatencyBudget <= 0f) return false;
-			float budget = _latest.LatencyBudget;
+			var packet = budgetFrom ?? _latest;
+			if (packet == null || packet.LatencyBudget <= 0f) return false;
+			float budget = packet.LatencyBudget;
 			float eq = feedback.EvidenceQuality;
 			if (eq <= 0f) {
 				float latTerm = 1f - feedback.ActualLatencyMs / budget;
@@ -97,7 +98,7 @@ namespace spz.MlpDecimacon {
 			}
 			bool success = feedback.ActualAccuracy > 0.95f && feedback.ActualLatencyMs < budget;
 			int ix = (int)feedback.SelectedArm;
-			if (ix < 0 || ix > 3) ix = (int)_latest.SelectedArm;
+			if (ix < 0 || ix > 3) ix = (int)packet.SelectedArm;
 			if (success) _arms[ix].Alpha += eq;
 			else _arms[ix].Beta += eq;
 			if (_regimeShift && _explorationBoost > 0f) {
