@@ -274,7 +274,7 @@ namespace spz {
     
 	        if(a.blurStepSize01 > 0){ 
 	            for(int i=0; i<numInvoke; ++i){
-	                BlurTextures_MGR.instance.Blur_texture( bArg ); 
+	                BlurTextures_MGR.instance?.Blur_texture( bArg ); 
 	            }
 	        }
         
