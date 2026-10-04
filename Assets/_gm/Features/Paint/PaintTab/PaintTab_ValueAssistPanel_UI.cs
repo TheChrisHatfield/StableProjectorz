@@ -307,17 +307,9 @@ namespace spz {
 
 		void OnOptionsChanged() {
 			bool preferNeural = PaintTab_ValueAssistOptions.UseNeural;
-			if (_assist != null) {
-				bool taggedNeuralOff = _assistWhich != null
-					&& _assistWhich.IndexOf("neural off", System.StringComparison.Ordinal) >= 0;
-				bool taggedNeural = _assistWhich != null
-					&& (_assistWhich.IndexOf("MlpDecimaconPaintAssist", System.StringComparison.Ordinal) >= 0
-					    || _assistWhich.IndexOf("Decimacon", System.StringComparison.Ordinal) >= 0);
-				bool mismatch = preferNeural ? taggedNeuralOff : (taggedNeural || !taggedNeuralOff);
-				if (mismatch) {
-					_assist = null;
-					_assistWhich = "";
-				}
+			if (AssistCacheMismatch(preferNeural, _assist)) {
+				_assist = null;
+				_assistWhich = "";
 			}
 
 			bool keepNeuralStatus = false;
@@ -696,8 +688,21 @@ namespace spz {
 		}
 
 		void EnsureAssist() {
-			if (_assist != null) return;
+			// A failed neural load used to stick: the which-string said "decimacon" and the
+			// cache check looked for "Decimacon", so Propose kept the deterministic stand-in
+			// while the Neural dial stayed on.
+			if (_assist != null && !AssistCacheMismatch(PaintTab_ValueAssistOptions.UseNeural, _assist))
+				return;
 			_assist = ValuePaintAssistFactory.Create(out _assistWhich);
+		}
+
+		/// <summary>
+		/// True when the cached assist is the wrong kind for the Neural dial.
+		/// Null cache is not a mismatch — the next <see cref="EnsureAssist"/> creates it.
+		/// </summary>
+		public static bool AssistCacheMismatch(bool preferNeural, IValuePaintAssist assist) {
+			if (assist == null) return false;
+			return preferNeural != (assist is MlpDecimaconPaintAssist);
 		}
 
 		void RefreshStatusLine(bool keepMessage = false) {

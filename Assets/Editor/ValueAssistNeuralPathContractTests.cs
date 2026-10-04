@@ -78,6 +78,20 @@ public sealed class ValueAssistNeuralPathContractTests {
 		Assert.That(ValueAssistNeuralHealth.IsUnwantedFallback, Is.False);
 	}
 
+	// Panel cache used to match the which-string "Decimacon" and miss "decimacon unavailable",
+	// so a failed load stayed deterministic while the Neural dial remained on.
+	[Test]
+	public void AssistCache_RetriesWhenNeuralOnButCachedAssistIsDeterministic() {
+		var fallback = new DeterministicValuePaintAssist();
+		Assert.That(PaintTab_ValueAssistPanel_UI.AssistCacheMismatch(preferNeural: true, fallback), Is.True);
+		Assert.That(PaintTab_ValueAssistPanel_UI.AssistCacheMismatch(preferNeural: false, fallback), Is.False);
+		Assert.That(PaintTab_ValueAssistPanel_UI.AssistCacheMismatch(preferNeural: true, null), Is.False);
+		if (MlpDecimaconPaintAssist.TryCreate(out var dec, out _)) {
+			Assert.That(PaintTab_ValueAssistPanel_UI.AssistCacheMismatch(preferNeural: true, dec), Is.False);
+			Assert.That(PaintTab_ValueAssistPanel_UI.AssistCacheMismatch(preferNeural: false, dec), Is.True);
+		}
+	}
+
 	// B8.4 — neural proposals must be tagged neural, never as deterministic.
 	[Test]
 	public void NeuralProposal_SourceTagsDecimacon_NotDeterministic() {
