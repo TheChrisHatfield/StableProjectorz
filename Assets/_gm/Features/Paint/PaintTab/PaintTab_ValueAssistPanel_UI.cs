@@ -53,6 +53,7 @@ namespace spz {
 		// outcomes may train the LAVD bandit only for measured neural work (never deterministic).
 		bool _proposalRanNeuralForward;
 		spz.MlpDecimacon.SchedulerSignalPacket _proposalSignal;
+		float _proposalElapsedMs;
 		bool _haveSyncedNeuralPref;
 		bool _collapsed;
 		bool _headerWired;
@@ -343,6 +344,7 @@ namespace spz {
 			_hasProposal = false;
 			_proposal = default;
 			_proposalSignal = null;
+			_proposalElapsedMs = 0f;
 			if (_acceptBtn != null) _acceptBtn.interactable = false;
 			if (_swatchImg != null) _swatchImg.color = new Color(0.35f, 0.35f, 0.38f, 1f);
 			if (statusMsg != null && _statusTmp != null)
@@ -620,8 +622,9 @@ namespace spz {
 			// fabricated ranForward sample (measured-feedback-only LAVD lock).
 			bool neuralForward = _assist is MlpDecimaconPaintAssist;
 			_proposal = _assist.ProposeFromColor(sample, default);
-			spz.MlpDecimacon.DecimaconProductGate.EndInference(
-				lavd, spz.MlpDecimacon.DecimaconProductGate.ElapsedMs(sw), ranForward: neuralForward);
+			float elapsed = spz.MlpDecimacon.DecimaconProductGate.ElapsedMs(sw);
+			spz.MlpDecimacon.DecimaconProductGate.EndInference(lavd, elapsed, ranForward: neuralForward);
+			_proposalElapsedMs = elapsed;
 			_proposalBaseColor = sample;
 			_hasProposal = true;
 			_proposalFromNeural = PaintTab_ValueAssistOptions.UseNeural;
@@ -650,7 +653,7 @@ namespace spz {
 			if (ok) {
 				// Bandit outcome only for measured neural work (deterministic ran no forward).
 				if (_proposalRanNeuralForward)
-					spz.MlpDecimacon.DecimaconProductGate.ReportUserOutcome(accepted: true, _proposalSignal);
+					spz.MlpDecimacon.DecimaconProductGate.ReportUserOutcome(accepted: true, _proposalSignal, _proposalElapsedMs);
 				// Snapshot consumed — Accept locks the brush; pending Propose UI must release so Armed status works.
 				_hasProposal = false;
 				if (_acceptBtn != null) _acceptBtn.interactable = false;
@@ -672,7 +675,7 @@ namespace spz {
 			// pending (double-Dismiss, dismiss-after-accept) or with a deterministic proposal must
 			// not punish whatever arm the last unrelated dispatch happened to select.
 			if (_hasProposal && _proposalRanNeuralForward)
-				spz.MlpDecimacon.DecimaconProductGate.ReportUserOutcome(accepted: false, _proposalSignal);
+				spz.MlpDecimacon.DecimaconProductGate.ReportUserOutcome(accepted: false, _proposalSignal, _proposalElapsedMs);
 			ClearPendingProposal(null);
 			ValuePaintProposalApplier.ClearArmed();
 			// Stop Live from immediately re-arming under the tip; clear when Live dial turns on again.

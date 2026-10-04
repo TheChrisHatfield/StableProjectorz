@@ -112,6 +112,35 @@ public sealed class MlpDecimaconSoilSmokeTests {
 	}
 
 	[Test]
+	public void AcceptDismiss_PassStoredProposeElapsed_Source() {
+		string panel = System.IO.File.ReadAllText(System.IO.Path.Combine(
+			Application.dataPath, "_gm", "Features", "Paint", "PaintTab",
+			"PaintTab_ValueAssistPanel_UI.cs"));
+		Assert.That(panel, Does.Contain("ReportUserOutcome(accepted: true, _proposalSignal, _proposalElapsedMs)"));
+		Assert.That(panel, Does.Contain("ReportUserOutcome(accepted: false, _proposalSignal, _proposalElapsedMs)"));
+	}
+
+	[Test]
+	public void UserAccept_ScoresProposeElapsed_NotLaterHitchEwma() {
+		DecimaconProductGate.ResetForTests(3);
+		DecimaconProductGate.Scheduler.ForceArmForTests = BanditArm.Throughput;
+		try {
+			for (int i = 0; i < 10; i++)
+				DecimaconProductGate.Scheduler.ObserveHitchMs(80f);
+			var proposed = DecimaconProductGate.BeginPropose();
+			Assert.That(DecimaconProductGate.Scheduler.HitchEwmaMs, Is.GreaterThan(proposed.LatencyBudget),
+				"fixture must put hitch EWMA above the propose budget or the bug cannot show");
+			float alpha0 = DecimaconProductGate.Scheduler.GetAlpha(proposed.SelectedArm);
+			float beta0 = DecimaconProductGate.Scheduler.GetBeta(proposed.SelectedArm);
+			DecimaconProductGate.ReportUserOutcome(accepted: true, proposed, elapsedMs: 2f);
+			Assert.That(DecimaconProductGate.Scheduler.GetAlpha(proposed.SelectedArm), Is.GreaterThan(alpha0));
+			Assert.That(DecimaconProductGate.Scheduler.GetBeta(proposed.SelectedArm), Is.EqualTo(beta0).Within(1e-4f));
+		} finally {
+			DecimaconProductGate.Scheduler.ForceArmForTests = null;
+		}
+	}
+
+	[Test]
 	public void UserOutcome_ScoresCapturedProposeArm_NotALaterLiveDispatch() {
 		DecimaconProductGate.ResetForTests(3);
 		DecimaconProductGate.Scheduler.ForceArmForTests = BanditArm.Throughput;

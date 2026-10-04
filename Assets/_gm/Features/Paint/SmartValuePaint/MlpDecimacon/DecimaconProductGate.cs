@@ -64,16 +64,24 @@ namespace spz.MlpDecimacon {
 		}
 
 		/// <summary>User Accept / Dismiss outcome — measured bandit feedback (scheduler ≠ paint fields).</summary>
-		public static void ReportUserOutcome(bool accepted, SchedulerSignalPacket signal = null) {
+		/// <param name="elapsedMs">
+		/// Wall time of the forward that produced <paramref name="signal"/>. Live ticks keep
+		/// updating hitch EWMA after Propose; scoring Accept against that average turned a fast
+		/// accept into a latency failure whenever EWMA sat above the propose budget.
+		/// </param>
+		public static void ReportUserOutcome(bool accepted, SchedulerSignalPacket signal = null, float? elapsedMs = null) {
 			LavdPaintBoundary.RefuseBanditToPaintDto();
 			// Live may have dispatched again since Propose. Score the packet that produced
 			// the proposal, not whatever arm the cursor selected afterward.
 			var packet = signal ?? _last;
 			if (packet == null || packet.LatencyBudget <= 0f) return;
 			float acc = accepted ? 0.98f : 0.35f;
+			float lat = _scheduler.HitchEwmaMs;
+			if (elapsedMs.HasValue && float.IsFinite(elapsedMs.Value) && elapsedMs.Value >= 0f)
+				lat = elapsedMs.Value;
 			_scheduler.UpdateBandit(new PerformanceFeedback {
 				SelectedArm = packet.SelectedArm,
-				ActualLatencyMs = Mathf.Max(0.5f, _scheduler.HitchEwmaMs),
+				ActualLatencyMs = Mathf.Max(0.5f, lat),
 				ActualAccuracy = acc,
 			}, packet);
 		}
