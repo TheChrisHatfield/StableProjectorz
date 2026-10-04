@@ -259,7 +259,7 @@ namespace spz {
 	        bool img2imgLikeWorkflow = wf != null && wf.isMode_using_img2img();
 	        if (!layerStackPresent && !ribbonAllowsInpaintBlit && !(sdGenPrepOrWait && img2imgLikeWorkflow))
 		        return;
-	        Inpaint_MaskPainter.instance.ApplyColorLayer_To_UV_Textures( _accumulation_uv_RT );
+	        Inpaint_MaskPainter.instance?.ApplyColorLayer_To_UV_Textures( _accumulation_uv_RT );
 	    }
 
 	    /// <summary>Ensure layer paint is on accumulation and mesh is updated before capturing for img2img. Call immediately before GetDisposable_ContentCamTexture() so the init image sent to SD includes current layer stack paint (blue/green/red strokes). Bypasses view/mode checks so capture always gets the layer composite.</summary>
