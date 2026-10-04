@@ -26,7 +26,7 @@ namespace spz {
 	        _onWillDestroyRT += onWillDestroyRT;
 	        _onCreatedRT += onCreatedRT;
 	        //NOTICE, invoking ONLY user's callback 'onCreatedRT' not '_onCreatedRT'
-	        if(_renderTexture!=null){ onCreatedRT(_renderTexture); }
+	        if(_renderTexture!=null){ onCreatedRT?.Invoke(_renderTexture); }
 	    }
 
 	    public void Unsubscribe( System.Action<RenderTexture> onWillDestroyRT,  
@@ -60,6 +60,7 @@ namespace spz {
 	                wantedSize =  clampRes(wantedSize);
 
 	        Vector2Int wantedSizeInt =  new Vector2Int( Mathf.RoundToInt(wantedSize.x), Mathf.RoundToInt(wantedSize.y) );
+	        if (wantedSizeInt.x < 1 || wantedSizeInt.y < 1){ return; }
                 
 	        bool sizesSame = hasRT  &&  _renderTexture.width == wantedSizeInt.x
 	                                &&  _renderTexture.height== wantedSizeInt.y;
@@ -93,7 +94,8 @@ namespace spz {
 	    Vector2 clampRes(Vector2 res){
 	        if(_res_ForceNoMoreThan <= 0){ return res; }
         
-	        float aspect = res.x / (float)res.y;
+	        if (res.y < 1f || res.x < 1f){ return res; }
+	        float aspect = res.x / res.y;
 
 	        if(res.x > res.y){
 	            res.x  = _res_ForceNoMoreThan;
