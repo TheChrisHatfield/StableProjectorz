@@ -672,7 +672,7 @@ namespace spz {
 	            UserCameras_Permissions.Force_KeepRenderingCameras(true);
 
 	            if (Objects_Renderer_MGR.instance != null){
-	                Objects_Renderer_MGR.instance.ReRenderAll_soon();
+	                Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 	                Objects_Renderer_MGR.instance._skip_AO_blit = skipAO_blit;
 	            }
 	            for(int i=0; i<3; ++i){ yield return null; }
