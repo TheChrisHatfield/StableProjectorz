@@ -2609,7 +2609,7 @@ namespace spz {
 				return true;
 			}
 			if (BrushRibbon_UI_Size.instance != null) {
-				BrushRibbon_UI_Size.instance.SetBrushSpacing(spacing01);
+				BrushRibbon_UI_Size.instance?.SetBrushSpacing(spacing01);
 				return true;
 			}
 			return false;
