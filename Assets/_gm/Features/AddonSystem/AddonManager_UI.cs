@@ -3982,7 +3982,7 @@ namespace spz {
 					if (GetDraftEnabled(id, info.isEnabled) != isOn)
 						SetDraftEnabled(id, isOn);
 					ApplyStatusDialVisual(rowToggle, isOn);
-					Addon_MGR.instance.SyncRibbonTabWithEnabledState(id);
+					Addon_MGR.instance?.SyncRibbonTabWithEnabledState(id);
 					return;
 				}
 				_suppressEnabledListRefresh = true;
