@@ -268,6 +268,9 @@ namespace spz {
 	        try {
 	        var recipe = Recommend(best);
 	        if (!RecipeCatalogsReady(recipe)) return false;
+	        // A foreign VAE clear that fails after the checkpoint swap never sets AppliedThisSession,
+	        // so the next poll rewrites steps and ControlNet again.
+	        if (!ForeignVaeCatalogReady(best)) return false;
 
 	        if (!string.Equals(best, current, StringComparison.OrdinalIgnoreCase)){
 	            if (!models.TrySelectModelByName(best, out _, out _))
@@ -374,11 +377,22 @@ namespace spz {
 	        return false;
 	    }
 
+	    static bool ForeignVaeCatalogReady(string checkpointName){
+	        var vae = SD_VAE.instance;
+	        if (vae == null) return true;
+	        if (!VaeIsForeignToCheckpoint(vae.selectedVAE_name, checkpointName)) return true;
+	        return vae.HasLiveVaeCatalog;
+	    }
+
 	    static bool ClearForeignFamilyVae(string checkpointName){
 	        var vae = SD_VAE.instance;
 	        if (vae == null) return true;
 	        if (!VaeIsForeignToCheckpoint(vae.selectedVAE_name, checkpointName)) return true;
-	        return vae.TrySelectVAEByName("Automatic", out _, out _);
+	        if (!vae.HasLiveVaeCatalog) return false;
+	        if (vae.TrySelectVAEByName("Automatic", out _, out _)) return true;
+	        if (vae.TrySelectVAEByName("None", out _, out _)) return true;
+	        // The list is real and has neither label. Retrying would re-apply the recipe forever.
+	        return true;
 	    }
 
 	    /// <summary>Flag to write into this SPZ. Does not change the shared recipe.</summary>
