@@ -2622,7 +2622,7 @@ namespace spz {
 				return true;
 			}
 			if (BrushRibbon_UI_Size.instance != null) {
-				BrushRibbon_UI_Size.instance.SetBrushAngle(deg);
+				BrushRibbon_UI_Size.instance?.SetBrushAngle(deg);
 				return true;
 			}
 			return false;
