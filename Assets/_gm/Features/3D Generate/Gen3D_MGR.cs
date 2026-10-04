@@ -18,7 +18,7 @@ namespace spz {
 
 	    // for example, all the sliders, all the toggles etc, that exist right now.
 	    List<Gen3D_InputElement_UI> _known_inputs = new List<Gen3D_InputElement_UI>();
-	    public bool any_known_inputs => _known_inputs.Count > 0;
+	    public bool any_known_inputs => _known_inputs != null && _known_inputs.Count > 0;
 
 
 	    // We'll frequently query the server about what it can do.
@@ -31,10 +31,12 @@ namespace spz {
 	    public static bool isSupports_make_meshes_and_tex() => supported_operations.Contains("make_meshes_and_tex");
 
 	    public static bool isCanStart_make_meshes_and_tex()
-	        => isReadyBasic()  &&  instance._known_inputs.All( i=>i.isReady_ForGenerate("make_meshes_and_tex") );
+	        => isReadyBasic() && instance._known_inputs != null
+	           && instance._known_inputs.All(i => i != null && i.isReady_ForGenerate("make_meshes_and_tex"));
 
 	    public static bool isCanStart_retexture()
-	        => isReadyBasic()  &&  instance._known_inputs.All( i=>i.isReady_ForGenerate("retexture") );
+	        => isReadyBasic() && instance._known_inputs != null
+	           && instance._known_inputs.All(i => i != null && i.isReady_ForGenerate("retexture"));
 
 	    // True while retexture gathers icon textures asynchronously, before Gen3D_API.isBusy
 	    // turns on — without this a second generate could race into that window.
@@ -60,7 +62,9 @@ namespace spz {
 
 
 	    public bool OnImportedImages_DragAndDrop(List<string> files, Vector2Int screenCoord){
+	        if (_known_inputs == null){ return false; }
 	        foreach(Gen3D_InputElement_UI input in _known_inputs){
+	            if (input == null){ continue; }
 	            bool consumed = input.OnDragAndDropImages(files, screenCoord);
 	            if (consumed){ return true; }
 	        }
@@ -71,10 +75,11 @@ namespace spz {
 	    //values from all the ui-sliders, ui-text-prompts, ui-image-inputs, etc.
 	    Dictionary<string,object> gather_all_ui_inputs(){
 	        var dict = new Dictionary<string, object>(); //object could be a list, another dictionary, etc.
+	        if (_known_inputs == null){ return dict; }
 	        foreach(var input in _known_inputs){
-	            string codeName = input.code_name;
-	            object data = input.GetValueData();
-	            dict.Add( codeName, data );
+	            if (input == null || string.IsNullOrEmpty(input.code_name)){ continue; }
+	            if (dict.ContainsKey(input.code_name)){ continue; }
+	            dict.Add(input.code_name, input.GetValueData());
 	        }
 	        return dict;
 	    }
@@ -400,7 +405,9 @@ namespace spz {
 	        // whole session. Skip (without recording _layout_str_prev) so a later pass retries.
 	        if(Gen3D_InputPanelBuilder_UI.instance == null){ return; }
 	        try {
-	            _known_inputs = Gen3D_InputPanelBuilder_UI.instance.MakeLayout_from_text(layout_str);
+	            var built = Gen3D_InputPanelBuilder_UI.instance.MakeLayout_from_text(layout_str);
+	            if (built == null){ return; }
+	            _known_inputs = built;
 	            _layout_str_prev = layout_str;
 	        } catch (Exception e) {
 	            Debug.LogWarning("[Gen3D] UI layout parse failed; will retry. " + e.Message);

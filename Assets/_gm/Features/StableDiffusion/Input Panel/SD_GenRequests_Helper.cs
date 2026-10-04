@@ -159,7 +159,16 @@ namespace spz {
 	                                                                  : GenerationData_Kind.SD_ProjTextures;
 	            SD_txt2img_payload payload;
 	            SD_GenRequestArgs_byproducts intermediates;
+	            if (_payload_maker == null){
+	                AbortFailedPrep();
+	                yield break;
+	            }
 	            _payload_maker.Create_txt2img_payload(out payload, out intermediates, isMakingBackgrounds);
+	            if (payload == null){
+	                intermediates?.Dispose();
+	                AbortFailedPrep();
+	                yield break;
+	            }
 
 	            if (_cancelRequested){
 	                intermediates?.Dispose();

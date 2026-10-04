@@ -10,13 +10,21 @@ namespace spz {
 	                                        out SD_GenRequestArgs_byproducts intermediates_,
 	                                        bool isMakingBackgrounds = false){
 	        var input = SD_InputPanel_UI.instance;
-	        string samplerName = input.samplers.value?.name??"";
-	        string scheduler = input.scheduler.value?.name??"";
-
+	        var prompts = StableDiffusion_Prompts_UI.instance;
 	        intermediates_ = new SD_GenRequestArgs_byproducts();
+	        payload_ = null;
+	        if (input == null || prompts == null
+	            || input.sampleSteps_slider == null || input.CFG_scale_slider == null
+	            || input.seed_intField == null){
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                "txt2img aborted: SD input panel or prompts are not ready.", false, 5f, false);
+	            return;
+	        }
+	        string samplerName = input.samplers?.value?.name??"";
+	        string scheduler = input.scheduler?.value?.name??"";
 
-	        string positivePrompt = StableDiffusion_Prompts_UI.instance.positivePrompt;
-	        string negativePrompt = StableDiffusion_Prompts_UI.instance.negativePrompt;
+	        string positivePrompt = prompts.positivePrompt;
+	        string negativePrompt = prompts.negativePrompt;
 	        PostProcess_Prompt(ref positivePrompt, ref negativePrompt);
 	        // RefControl Depth LoRA: begin trace first so attach cannot wipe LoRA keys.
 	        if (!isMakingBackgrounds && StableDiffusion_Hub.IsActiveCheckpointKlein()){
@@ -41,7 +49,8 @@ namespace spz {
 
 	            //webui also wants tiling to be enabled via SD_Options, that are sent separately.
 	            //This has to be sent too though (else tiling might remain enabled at current webui version, May 2024)
-	            tiling = SD_WorkflowOptionsRibbon_UI.instance.isTileable,
+	            tiling = SD_WorkflowOptionsRibbon_UI.instance != null
+	                && SD_WorkflowOptionsRibbon_UI.instance.isTileable,
 
 	            // Nov 2024: Turned off, - user will manually press x2 and x4 to upscale images using the img2extra url.
 	            //   refiner_checkpoint = SD_Refiner.instance.selectedModel_name,

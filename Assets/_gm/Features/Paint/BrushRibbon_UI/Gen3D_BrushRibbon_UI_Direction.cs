@@ -11,19 +11,20 @@ namespace spz {
 	public class Gen3D_BrushRibbon_UI_Direction : BrushRibbon_UI_Direction{
     
 	    public void Show(){
-	        _anim.gameObject.SetActive(true);
+	        if (_anim != null){ _anim.gameObject.SetActive(true); }
 
-	        if (Cursor_UI.instance != null){
+	        if (Cursor_UI.instance != null && _brushAdd_Toggle != null){
 	            Cursor_UI.instance.SetCursorColor(_brushAdd_Toggle.isOn ? Color.white : Color.black );
 	        }
 	    }
 
 	    public void Hide(){
-	        _anim.gameObject.SetActive(false);
+	        if (_anim != null){ _anim.gameObject.SetActive(false); }
 	    }
 
 	    void OnBrushStrokeEnd(){
-	        base._anim.Play(); //little bouncing animation, so that user can see that they are painting negatively or positively.
+	        if (_anim == null){ return; }
+	        _anim.Play(); //little bouncing animation, so that user can see that they are painting negatively or positively.
 	    }
 
 	    void OnUpdateDirection_Toggle(Toggle toggle, bool isOn){
@@ -40,18 +41,21 @@ namespace spz {
 
 	    protected override void Awake(){
 	        base.Awake();
-	        _brushErase_Toggle.gameObject.SetActive(true);//begin as erasing (more convenient)
+	        if (_brushErase_Toggle != null){
+	            _brushErase_Toggle.gameObject.SetActive(true);//begin as erasing (more convenient)
+	            _brushErase_Toggle.onValueChanged.AddListener((isOn) => OnUpdateDirection_Toggle(_brushErase_Toggle, isOn));
+	        }
+	        if (_brushAdd_Toggle != null){
+	            _brushAdd_Toggle.onValueChanged.AddListener((isOn) => OnUpdateDirection_Toggle(_brushAdd_Toggle, isOn));
+	        }
 
 	        Background_Painter.Act_OnPaintStrokeEnd += OnBrushStrokeEnd;
-
-	        _brushAdd_Toggle.onValueChanged.AddListener((isOn) => OnUpdateDirection_Toggle(_brushAdd_Toggle, isOn));
-	        _brushErase_Toggle.onValueChanged.AddListener((isOn) => OnUpdateDirection_Toggle(_brushErase_Toggle, isOn));
 	    }
 
 	    protected override void Start()
 	    {
 	        base.Start();
-	        if (Cursor_UI.instance != null)
+	        if (Cursor_UI.instance != null && _brushAdd_Toggle != null)
 	            Cursor_UI.instance.SetCursorColor(_brushAdd_Toggle.isOn? Color.white : Color.black );
 	    }
 
