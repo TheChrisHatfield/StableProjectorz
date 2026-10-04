@@ -61,7 +61,7 @@ namespace spz {
 	            if(_top_image.sprite == _preset_clear_image.sprite){
 	                _top_image.color = Color.black;
 	                _top_image.sprite = null;
-	                SkyboxBackground_MGR.instance.SetTopOrBottomColor(isTop:true, _top_image.color);
+	                SkyboxBackground_MGR.instance?.SetTopOrBottomColor(isTop:true, _top_image.color);
 	            } 
 	            if(_bot_image.sprite == _preset_clear_image.sprite){
 	                _bot_image.color = Color.black;
