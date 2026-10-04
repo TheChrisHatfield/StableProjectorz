@@ -109,7 +109,7 @@ namespace spz {
 			// Always clear sticky if a scheduled collapse was stopped mid-flight.
 			Viewport_StatusText.instance?.StopStickyMsg(CollapseStickyMsg);
 			if (Objects_Renderer_MGR.instance != null)
-				Objects_Renderer_MGR.instance.ReRenderAll_soon();
+				Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 		}
 
 		/// <summary>User-facing status so a long collapse (many UDIMs) is not mistaken for a hang/error.</summary>
