@@ -92,6 +92,20 @@ public sealed class ValueAssistNeuralPathContractTests {
 		}
 	}
 
+	[Test]
+	public void LiveAssist_RetriesOnceWhenNeuralRequestedButCachedDeterministic() {
+		var fallback = new DeterministicValuePaintAssist();
+		Assert.That(ValuePaintLivePredictor.ShouldRecreateLiveAssist(
+			prefer: true, fallback, recordedPrefer: true, createFailed: false), Is.True);
+		Assert.That(ValuePaintLivePredictor.ShouldRecreateLiveAssist(
+			prefer: true, fallback, recordedPrefer: true, createFailed: true), Is.False,
+			"a failed neural load must not re-read weights on every cursor tick");
+		Assert.That(ValuePaintLivePredictor.ShouldRecreateLiveAssist(
+			prefer: false, fallback, recordedPrefer: false, createFailed: false), Is.False);
+		Assert.That(ValuePaintLivePredictor.ShouldRecreateLiveAssist(
+			prefer: true, assist: null, recordedPrefer: true, createFailed: true), Is.True);
+	}
+
 	// B8.4 — neural proposals must be tagged neural, never as deterministic.
 	[Test]
 	public void NeuralProposal_SourceTagsDecimacon_NotDeterministic() {

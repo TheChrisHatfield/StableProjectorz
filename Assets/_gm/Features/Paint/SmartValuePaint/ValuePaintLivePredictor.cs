@@ -12,6 +12,8 @@ namespace spz {
 		static IValuePaintAssist _assist;
 		static string _assistWhich = "";
 		static bool _assistNeural;
+		/// <summary>Neural was requested and the factory returned deterministic. Do not reload weights on every cursor tick.</summary>
+		static bool _neuralCreateFailed;
 		static ValuePaintBand _lastDesired = (ValuePaintBand)(-1);
 		static float _lastLiveArmTime = -999f;
 		/// <summary>Band Live last armed as DesiredBin — a mid-stroke sample matching it is our own paint (B2.2a).</summary>
@@ -35,6 +37,7 @@ namespace spz {
 		public static void InvalidateAssist() {
 			_assist = null;
 			_assistWhich = "";
+			_neuralCreateFailed = false;
 			ClearLiveUiState();
 		}
 
@@ -153,10 +156,25 @@ namespace spz {
 
 		static void EnsureAssist() {
 			bool prefer = PaintTab_ValueAssistOptions.UseNeural;
-			if (_assist != null && _assistNeural == prefer) return;
+			if (!ShouldRecreateLiveAssist(prefer, _assist, _assistNeural, _neuralCreateFailed))
+				return;
 			_assist = ValuePaintAssistFactory.Create(preferNeural: prefer, out _assistWhich);
 			_assistNeural = prefer;
+			// Remember a failed neural load so the next cursor sample does not re-read weights.
+			// InvalidateAssist (Neural toggle) clears the flag and retries once.
+			_neuralCreateFailed = prefer && !(_assist is MlpDecimaconPaintAssist);
 			_lastDesired = (ValuePaintBand)(-1);
+		}
+
+		/// <summary>
+		/// Live used to set "neural requested" even when the factory returned deterministic,
+		/// then skip every later create. One retry is allowed; after that, wait for invalidate.
+		/// </summary>
+		public static bool ShouldRecreateLiveAssist(
+			bool prefer, IValuePaintAssist assist, bool recordedPrefer, bool createFailed) {
+			if (assist == null || recordedPrefer != prefer) return true;
+			bool stuckFallback = prefer && !(assist is MlpDecimaconPaintAssist);
+			return stuckFallback && !createFailed;
 		}
 
 		public static bool ShouldAnnounceBandChange(ValuePaintBand desired) {
