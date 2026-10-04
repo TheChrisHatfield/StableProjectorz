@@ -198,7 +198,7 @@ namespace spz {
 	        genData.AssignTextures_Manual(textures_withoutOwner, udims);
 
 	        if (GenData2D_Archive.instance != null)
-	            GenData2D_Archive.instance.WillGenerate(genData);
+	            GenData2D_Archive.instance?.WillGenerate(genData);
 	        projCam?.Init(genData);//after all the GenData2D + icons were created, init the projector camera.
 	        genData.ForceEvent_OnGenerationCompleted();//no more texture-render-updates expected, so force finish.
 	        return genData;
