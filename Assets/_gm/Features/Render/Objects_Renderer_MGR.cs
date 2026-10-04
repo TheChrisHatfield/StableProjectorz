@@ -201,13 +201,15 @@ namespace spz {
 	        for(int ix=0; ix<cnt; ++ix){
 	            Guid guid   = guidsOrdered_ref[ix];
 	            IconUI icon = icons.GetIcon_of_GenerationGroup(guid, ix_in_generation:-1, justGetChosenIcon:true);
-	            if(icon == null || icon._myIconGroup == null){ continue; }
+	            if(icon == null){ continue; }
 	            GenData2D genData = icon._genData;
 	            if(genData == null){ continue; }
 
 	            //Maybe skip this icon's projection, if it's not from that group which wans to be shown 'on its own':
-	            if(anyIconGroup_asSolo  &&  icon._myIconGroup.showMyIcons_as_solo==false){ continue;}
-	            if(icon._myIconGroup.hideMyIcons_please){ continue; }
+	            if (icon._myIconGroup != null){
+		            if(anyIconGroup_asSolo && icon._myIconGroup.showMyIcons_as_solo==false){ continue;}
+		            if(icon._myIconGroup.hideMyIcons_please){ continue; }
+	            }
 
 	            if(onlyProjections  &&  genData.kind != GenerationData_Kind.SD_ProjTextures){ continue; }
 
