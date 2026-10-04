@@ -227,7 +227,7 @@ namespace spz {
 
 	            // Apply visible layer paint to mesh; img2img_GetTextures_andFill calls EnsureInpaint again right before capture.
 	            if (!isMakingBackgrounds && Objects_Renderer_MGR.instance != null)
-	                Objects_Renderer_MGR.instance.EnsureInpaintColorLayerAppliedForCapture();
+	                Objects_Renderer_MGR.instance?.EnsureInpaintColorLayerAppliedForCapture();
 	            // Wait until after rendering so OnUpdate/ProcessMeshes cannot clear accumulation after EnsureInpaint but before ReadPixels.
 	            yield return new WaitForEndOfFrame();
 	            if (_cancelRequested){ AbortPrepAfterCancel(); yield break; }
