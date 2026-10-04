@@ -1215,7 +1215,7 @@ namespace spz {
 				_pushedSlots = null;
 				return;
 			}
-			UserCameras_MGR.instance.EndCryptomatteViewCapture(_viewCaptureRestore);
+			UserCameras_MGR.instance?.EndCryptomatteViewCapture(_viewCaptureRestore);
 			_viewCaptureRestore = null;
 			_pushedSlots = null;
 		}
