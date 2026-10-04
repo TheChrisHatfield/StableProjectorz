@@ -42,18 +42,21 @@ namespace spz {
 	    /// <summary>Runtime clip host so extra add-on tabs scroll inside the right-panel bar instead of drawing past it.</summary>
 	    const string kRibbonTabStripViewportName = "RibbonTabStripViewport";
 	    const string kRibbonTabStripScrollbarName = "RibbonTabStripScrollbar";
-	    /// <summary>Visual height of the overflow track. Tall bars cover tab captions; keep a thin bottom seam.</summary>
-	    const float kRibbonTabStripScrollbarHitH = 5f;
-	    /// <summary>Inset so the thumb sits inside a thicker track border instead of filling the 1px seam.</summary>
+	    /// <summary>Visual thickness of the overflow track. Reserved inside the ribbon, under the tab captions.</summary>
+	    const float kRibbonTabStripScrollbarHitH = 12f;
+	    /// <summary>Inset so the thumb sits inside the track instead of filling the full seam.</summary>
 	    const float kRibbonTabStripScrollbarHandlePad = 1f;
 	    /// <summary>Extra handle hit padding (left/right) so a crowded strip stays grabbable without lying about Scrollbar.size.</summary>
-	    public const float kRibbonTabStripScrollbarHandleRaycastPadX = 24f;
-	    /// <summary>Expand handle hit down into the panel seam (not up into tab captions).</summary>
-	    public const float kRibbonTabStripScrollbarHandleRaycastPadBottom = 12f;
-	    /// <summary>Keep a hair of extra hit above the seam without covering tab labels.</summary>
-	    public const float kRibbonTabStripScrollbarHandleRaycastPadTop = 2f;
-	    public const float kRibbonTabStripScrollbarTrackAlpha = 0.10f;
-	    public const float kRibbonTabStripScrollbarHandleAlpha = 0.38f;
+	    public const float kRibbonTabStripScrollbarHandleRaycastPadX = 32f;
+	    /// <summary>
+	    /// Keep the hit inside the ribbon. Padding down into the panel is covered by Art, Mesh, and
+	    /// ControlNet content, so the bar only stayed clickable on Paint.
+	    /// </summary>
+	    public const float kRibbonTabStripScrollbarHandleRaycastPadBottom = 0f;
+	    /// <summary>Do not grow the hit upward. An upward pad steals clicks from the tab captions.</summary>
+	    public const float kRibbonTabStripScrollbarHandleRaycastPadTop = 0f;
+	    public const float kRibbonTabStripScrollbarTrackAlpha = 0.07f;
+	    public const float kRibbonTabStripScrollbarHandleAlpha = 0.22f;
 	    /// <summary>Fixed layout width for the soft vertical bar before each add-on strip tab (uGUI layout units).</summary>
 	    const float kRibbonAddonDividerLayoutWidth = 6f;
 
@@ -244,8 +247,8 @@ namespace spz {
 			    strip.anchorMin = Vector2.zero;
 			    strip.anchorMax = Vector2.one;
 			    strip.pivot = new Vector2(0.5f, 0.5f);
-			    strip.anchoredPosition = Vector2.zero;
-			    strip.sizeDelta = Vector2.zero;
+			    strip.offsetMin = Vector2.zero;
+			    strip.offsetMax = Vector2.zero;
 			    if (scroll != null) {
 				    scroll.horizontal = false;
 				    scroll.horizontalNormalizedPosition = 0f;
@@ -260,11 +263,12 @@ namespace spz {
 			    fitter = strip.gameObject.AddComponent<ContentSizeFitter>();
 		    fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
 		    fitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
+		    // Leave the bottom band of the ribbon for the scrollbar. Same band on every tab —
+		    // it must not drop into the panel, or Art/Mesh/ControlNet cover the drag.
 		    strip.anchorMin = new Vector2(0f, 0f);
 		    strip.anchorMax = new Vector2(0f, 1f);
-		    strip.pivot = new Vector2(0f, 0.5f);
-		    strip.anchoredPosition = Vector2.zero;
-		    strip.sizeDelta = new Vector2(preferred, 0f);
+		    strip.offsetMin = new Vector2(0f, kRibbonTabStripScrollbarHitH);
+		    strip.offsetMax = new Vector2(preferred, 0f);
 		    float keepH = scroll != null && scroll.horizontal ? scroll.horizontalNormalizedPosition : 0f;
 		    if (scroll != null) {
 			    scroll.content = strip;
@@ -384,13 +388,7 @@ namespace spz {
 			    sbGo.SetActive(false);
 		    }
 
-		    var sbRt = sbGo.GetComponent<RectTransform>();
-		    sbRt.anchorMin = new Vector2(0f, 0f);
-		    sbRt.anchorMax = new Vector2(1f, 0f);
-		    // Sit on the ribbon's bottom chrome (not hanging into the tab body, which covers a hanging track).
-		    sbRt.pivot = new Vector2(0.5f, 0f);
-		    sbRt.sizeDelta = new Vector2(0f, kRibbonTabStripScrollbarHitH);
-		    sbRt.anchoredPosition = Vector2.zero;
+		    PlaceRibbonTabStripScrollbarUnderTabs(sbGo.GetComponent<RectTransform>());
 		    sbGo.transform.SetAsLastSibling();
 
 		    var track = sbGo.GetComponent<Image>();
@@ -453,6 +451,16 @@ namespace spz {
 		    sb.handleRect = handleRt;
 		    sb.targetGraphic = handle;
 		    sb.direction = Scrollbar.Direction.LeftToRight;
+		    sb.navigation = new Navigation { mode = Navigation.Mode.None };
+		    var cols = sb.colors;
+		    cols.normalColor = Color.white;
+		    cols.highlightedColor = Color.white;
+		    cols.pressedColor = Color.white;
+		    cols.selectedColor = Color.white;
+		    cols.disabledColor = Color.white;
+		    cols.colorMultiplier = 1f;
+		    cols.fadeDuration = 0f;
+		    sb.colors = cols;
 		    if (sbGo.GetComponent<RibbonTabStripOverflowGrip>() == null)
 			    sbGo.AddComponent<RibbonTabStripOverflowGrip>();
 		    scroll.horizontalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
@@ -504,6 +512,25 @@ namespace spz {
 		    scroll.horizontalScrollbar = visible ? sb : null;
 	    }
 
+	    /// <summary>
+	    /// Sit the overflow track in the bottom band of the ribbon, under the captions and still inside
+	    /// the bar. Hanging it into the panel made the drag Paint-only.
+	    /// </summary>
+	    public static void PlaceRibbonTabStripScrollbarUnderTabs(RectTransform sbRt) {
+		    if (sbRt == null) return;
+		    sbRt.anchorMin = new Vector2(0f, 0f);
+		    sbRt.anchorMax = new Vector2(1f, 0f);
+		    sbRt.pivot = new Vector2(0.5f, 0f);
+		    sbRt.sizeDelta = new Vector2(0f, kRibbonTabStripScrollbarHitH);
+		    sbRt.anchoredPosition = Vector2.zero;
+		    var viewport = sbRt.parent as RectTransform;
+		    var scroll = viewport != null ? viewport.GetComponent<ScrollRect>() : null;
+		    if (scroll == null || !scroll.horizontal || scroll.content == null) return;
+		    RectTransform strip = scroll.content;
+		    if (strip.offsetMin.y >= kRibbonTabStripScrollbarHitH - 0.5f) return;
+		    strip.offsetMin = new Vector2(strip.offsetMin.x, kRibbonTabStripScrollbarHitH);
+	    }
+
 	    /// <summary>Expand the thumb's hit rect without changing Scrollbar.size (which would clip scroll range).</summary>
 	    public static Vector4 RibbonTabStripScrollbarHandleRaycastPadding() {
 		    return new Vector4(
@@ -513,9 +540,13 @@ namespace spz {
 			    kRibbonTabStripScrollbarHandleRaycastPadTop);
 	    }
 
-	    /// <summary>Track hit grows into the panel seam, not up over tab captions.</summary>
+	    /// <summary>Track hit stays on the bar inside the ribbon. It does not reach the captions or the panel.</summary>
 	    public static Vector4 RibbonTabStripScrollbarTrackRaycastPadding() {
-		    return new Vector4(0f, kRibbonTabStripScrollbarHandleRaycastPadBottom, 0f, 0f);
+		    return new Vector4(
+			    0f,
+			    kRibbonTabStripScrollbarHandleRaycastPadBottom,
+			    0f,
+			    kRibbonTabStripScrollbarHandleRaycastPadTop);
 	    }
 
 	    /// <summary>Apply shared min/max auto-size to every tab label on the strip so width changes reflow text (built-in + Paint + add-ons).</summary>
@@ -2857,6 +2888,7 @@ namespace spz {
 		}
 
 		void LateUpdate() {
+			CommandRibbon_UI.PlaceRibbonTabStripScrollbarUnderTabs(transform as RectTransform);
 			ApplyHandleHitPadding();
 		}
 

@@ -79,22 +79,46 @@ public sealed class RibbonTabStripOverflowScrollTests {
 			Assert.That(bar, Is.Not.Null);
 			Assert.That(bar.gameObject.activeSelf, Is.True);
 			var barRt = bar.GetComponent<RectTransform>();
-			Assert.That(barRt.sizeDelta.y, Is.GreaterThanOrEqualTo(12f),
-				"overflow thumb must be thick enough to grab");
+			Assert.That(barRt.sizeDelta.y, Is.GreaterThanOrEqualTo(10f),
+				"overflow track must be wide enough to see and grab");
+			Assert.That(barRt.sizeDelta.y, Is.LessThanOrEqualTo(16f),
+				"overflow track must not cover the whole tab row");
 			Assert.That(barRt.pivot.y, Is.EqualTo(0f).Within(0.001f),
-				"track must sit on the ribbon bottom chrome so tab bodies cannot cover it");
+				"track grows up from the ribbon bottom, inside the bar");
+			Assert.That(barRt.anchoredPosition.y, Is.EqualTo(0f).Within(0.001f));
+			Vector3[] barCorners = new Vector3[4];
+			Vector3[] viewCorners = new Vector3[4];
+			barRt.GetWorldCorners(barCorners);
+			scroll.viewport.GetWorldCorners(viewCorners);
+			Assert.That(barCorners[0].y, Is.GreaterThanOrEqualTo(viewCorners[0].y - 0.51f),
+				"the slider must stay inside the ribbon so every tab can drag it");
+			Assert.That(barCorners[1].y, Is.LessThanOrEqualTo(viewCorners[1].y + 0.51f));
+			Assert.That(strip.offsetMin.y, Is.EqualTo(barRt.sizeDelta.y).Within(0.51f),
+				"tab captions sit above the slider band");
 			var trackImg = bar.GetComponent<Image>();
 			Assert.That(trackImg.maskable, Is.False, "RectMask2D must not clip the seam track");
 			Assert.That(trackImg.raycastTarget, Is.True, "the seam track is the drag target");
+			Assert.That(trackImg.color.a, Is.LessThanOrEqualTo(0.10f),
+				"track must stay quite transparent so tab labels show through");
+			Assert.That(trackImg.raycastPadding.w, Is.EqualTo(0f),
+				"track hit must not climb into the tab captions");
+			Assert.That(trackImg.raycastPadding.y, Is.EqualTo(0f),
+				"track hit must stay in the ribbon, not the panel under the active tab");
+			Assert.That(bar.GetComponent<Scrollbar>().navigation.mode, Is.EqualTo(Navigation.Mode.None));
+			Assert.That(bar.GetComponent<Scrollbar>().colors.highlightedColor, Is.EqualTo(Color.white));
 			Assert.That(bar.GetComponent<RibbonTabStripOverflowGrip>(), Is.Not.Null);
 			var sliding = bar.Find("Sliding Area") as RectTransform;
 			Assert.That(sliding, Is.Not.Null);
-			Assert.That(sliding.offsetMin.y, Is.GreaterThan(0.5f),
-				"handle pad is the thicker border around the thumb");
 			var handleImg = sliding.Find("Handle")?.GetComponent<Image>();
 			Assert.That(handleImg, Is.Not.Null);
-			Assert.That(handleImg.raycastPadding.x, Is.GreaterThanOrEqualTo(16f),
+			Assert.That(handleImg.color.a, Is.LessThanOrEqualTo(0.30f),
+				"thumb must stay slightly transparent over the seam");
+			Assert.That(handleImg.raycastPadding.x, Is.GreaterThanOrEqualTo(24f),
 				"crowded strips keep a wide handle hit without changing Scrollbar.size");
+			Assert.That(handleImg.raycastPadding.w, Is.EqualTo(0f),
+				"handle hit must not cover the tab captions");
+			Assert.That(handleImg.raycastPadding.y, Is.EqualTo(0f),
+				"handle hit must not drop into the open panel");
 			Assert.That(strip.parent, Is.SameAs(scroll.viewport.transform));
 			Assert.That(scroll.viewport.parent, Is.SameAs(board.transform),
 				"addon shells must stay on the panel, not inside the tab scroller");
@@ -183,6 +207,12 @@ public sealed class RibbonTabStripOverflowScrollTests {
 	public void CrowdedStrip_ExpandsHandleHitWithoutChangingSizeMath() {
 		var pad = CommandRibbon_UI.RibbonTabStripScrollbarHandleRaycastPadding();
 		Assert.That(pad.x, Is.EqualTo(CommandRibbon_UI.kRibbonTabStripScrollbarHandleRaycastPadX));
-		Assert.That(pad.y, Is.EqualTo(CommandRibbon_UI.kRibbonTabStripScrollbarHandleRaycastPadY));
+		Assert.That(pad.y, Is.EqualTo(CommandRibbon_UI.kRibbonTabStripScrollbarHandleRaycastPadBottom));
+		Assert.That(pad.w, Is.EqualTo(CommandRibbon_UI.kRibbonTabStripScrollbarHandleRaycastPadTop));
+		Assert.That(pad.y, Is.EqualTo(0f), "hit must stay inside the ribbon on every tab");
+		Assert.That(pad.w, Is.EqualTo(0f), "hit must stay under the tab captions");
+		var trackPad = CommandRibbon_UI.RibbonTabStripScrollbarTrackRaycastPadding();
+		Assert.That(trackPad.w, Is.EqualTo(CommandRibbon_UI.kRibbonTabStripScrollbarHandleRaycastPadTop));
+		Assert.That(trackPad.y, Is.EqualTo(CommandRibbon_UI.kRibbonTabStripScrollbarHandleRaycastPadBottom));
 	}
 }
