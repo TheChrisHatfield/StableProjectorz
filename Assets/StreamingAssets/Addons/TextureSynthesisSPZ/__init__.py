@@ -1774,6 +1774,59 @@ def _sd_http_base() -> str:
     return _sd_http_base_from_endpoint(_api().sd.get_connection_endpoint())
 
 
+def _normalize_fs_path(path: str) -> str:
+    raw = str(path or "").strip().strip('"').strip("'").rstrip("\\/")
+    if not raw:
+        return ""
+    raw = os.path.expandvars(os.path.expanduser(raw))
+    raw = os.path.abspath(raw)
+    if os.path.isfile(raw) or (
+        not os.path.isdir(raw)
+        and os.path.splitext(raw)[1].lower() in (".py", ".pyw", ".bat", ".cmd", ".sh", ".ps1", ".exe")
+    ):
+        parent = os.path.dirname(raw)
+        if parent:
+            raw = parent
+    return raw
+
+
+def _lora_dirs_from_commandline(argv: Any) -> List[str]:
+    if isinstance(argv, str):
+        tokens = argv.split()
+    elif isinstance(argv, (list, tuple)):
+        tokens = [str(x) for x in argv]
+    else:
+        return []
+    out: List[str] = []
+    i = 0
+    while i < len(tokens):
+        token = tokens[i]
+        if token in ("--lora-dir", "--lora-path") and i + 1 < len(tokens):
+            out.append(tokens[i + 1])
+            i += 2
+            continue
+        if token.startswith("--lora-dir=") or token.startswith("--lora-path="):
+            out.append(token.split("=", 1)[1])
+        i += 1
+    return out
+
+
+def _parse_sysinfo_payload(raw: Any) -> dict:
+    if isinstance(raw, (bytes, bytearray)):
+        raw = raw.decode("utf-8", "replace")
+    if isinstance(raw, str):
+        text = raw.strip()
+        if text[:1] == "<":
+            raise RuntimeError("Forge /internal/sysinfo was a web page — point SERV at Forge, not Comfy.")
+        try:
+            raw = json.loads(text)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError("Forge sysinfo was not JSON") from exc
+    if not isinstance(raw, dict):
+        raise RuntimeError("Forge sysinfo was not a JSON object")
+    return raw
+
+
 def _is_models_root(path: str) -> bool:
     if os.path.basename(path).lower() == "models":
         return True
@@ -1784,7 +1837,7 @@ def _is_models_root(path: str) -> bool:
 
 
 def _require_local_webui_data_path(data_path: str) -> str:
-    path = os.path.abspath(str(data_path or "").strip().rstrip("\\/"))
+    path = _normalize_fs_path(data_path)
     if not path or not os.path.isdir(path):
         raise RuntimeError(
             "Forge Data path is not a folder on this PC (remote WebUI?). "
@@ -1802,8 +1855,8 @@ def _require_local_webui_data_path(data_path: str) -> str:
     return path
 
 
-def _candidate_lora_dirs(data_path: str) -> List[str]:
-    path = os.path.abspath(str(data_path or "").strip().rstrip("\\/"))
+def _candidate_lora_dirs(data_path: str, extra_dirs: Optional[List[str]] = None) -> List[str]:
+    path = _normalize_fs_path(data_path)
     models = os.path.join(path, "models")
     names = ("Lora", "loras", "LoRA")
     out: List[str] = []
@@ -1815,12 +1868,21 @@ def _candidate_lora_dirs(data_path: str) -> List[str]:
                 continue
             seen.add(key)
             out.append(folder)
+    for folder in extra_dirs or []:
+        n = _normalize_fs_path(folder)
+        if not n:
+            continue
+        key = os.path.normcase(n)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(n)
     return out
 
 
-def _lora_install_dir(data_path: str, *, create: bool = False) -> str:
+def _lora_install_dir(data_path: str, *, create: bool = False, extra_dirs: Optional[List[str]] = None) -> str:
     path = _require_local_webui_data_path(data_path)
-    existing = [folder for folder in _candidate_lora_dirs(path) if os.path.isdir(folder)]
+    existing = [folder for folder in _candidate_lora_dirs(path, extra_dirs) if os.path.isdir(folder)]
     if existing:
         for folder in existing:
             parent = os.path.basename(os.path.dirname(folder)).lower()
@@ -1846,27 +1908,36 @@ def _lora_file_is_published(path: str) -> bool:
     return _file_sha256(path) == _LORA_SHA256
 
 
-def _find_installed_lora(data_path: str) -> str:
+def _find_lora_named(data_path: str, stem: str, extra_dirs: Optional[List[str]] = None) -> str:
+    name = _resolve_lora_name(stem)
     path = _require_local_webui_data_path(data_path)
-    for folder in _candidate_lora_dirs(path):
-        dest = os.path.join(folder, _LORA_FILE)
-        if os.path.isfile(dest) and _lora_file_is_published(dest):
-            return dest
+    for folder in _candidate_lora_dirs(path, extra_dirs):
+        for ext in (".safetensors", ".ckpt", ".pt", ".bin"):
+            dest = os.path.join(folder, name + ext)
+            if os.path.isfile(dest):
+                return dest
     return ""
 
 
-def _lora_wrong_file_present(data_path: str) -> bool:
+def _find_installed_lora(data_path: str, extra_dirs: Optional[List[str]] = None) -> str:
+    dest = _find_lora_named(data_path, _DEFAULT_LORA_NAME, extra_dirs)
+    if dest and _lora_file_is_published(dest):
+        return dest
+    return ""
+
+
+def _lora_wrong_file_present(data_path: str, extra_dirs: Optional[List[str]] = None) -> bool:
     path = _require_local_webui_data_path(data_path)
-    for folder in _candidate_lora_dirs(path):
+    for folder in _candidate_lora_dirs(path, extra_dirs):
         dest = os.path.join(folder, _LORA_FILE)
         if os.path.isfile(dest) and not _lora_file_is_published(dest):
             return True
     return False
 
 
-def _existing_lora_file_dir(data_path: str) -> str:
+def _existing_lora_file_dir(data_path: str, extra_dirs: Optional[List[str]] = None) -> str:
     path = _require_local_webui_data_path(data_path)
-    for folder in _candidate_lora_dirs(path):
+    for folder in _candidate_lora_dirs(path, extra_dirs):
         dest = os.path.join(folder, _LORA_FILE)
         if os.path.isfile(dest):
             return folder
@@ -1878,11 +1949,11 @@ def _lora_bytes_look_like_html(prefix: bytes) -> bool:
     return head.startswith(b"<") and (b"<html" in head or b"<!doctype" in head)
 
 
-def _lora_status_text_for_path(data_path: str) -> str:
-    installed = _find_installed_lora(data_path)
+def _lora_status_text_for_path(data_path: str, extra_dirs: Optional[List[str]] = None) -> str:
+    installed = _find_installed_lora(data_path, extra_dirs)
     if installed:
         return "Installed — " + installed
-    if _lora_wrong_file_present(data_path):
+    if _lora_wrong_file_present(data_path, extra_dirs):
         return "File present but not the published LoRA — tap Install LoRA to replace it"
     return "Not installed — tap Install LoRA"
 
@@ -1892,7 +1963,7 @@ def _webui_path_candidates_from_sysinfo(body: Any) -> List[str]:
         return []
     out: List[str] = []
     for key in ("Data path", "DataPath", "Script path", "ScriptPath"):
-        path = str(body.get(key) or "").strip().rstrip("\\/")
+        path = _normalize_fs_path(str(body.get(key) or ""))
         if path and path not in out:
             out.append(path)
     return out
@@ -1910,39 +1981,57 @@ def _resolve_local_webui_data_path(candidates: List[str]) -> str:
     raise last if last is not None else RuntimeError("Forge Data path is not a folder on this PC")
 
 
-def _forge_data_path() -> str:
+def _forge_layout() -> tuple:
     req = urllib.request.Request(
         _sd_http_base() + "/internal/sysinfo",
         headers=dict(_LORA_HEADERS),
     )
     with urllib.request.urlopen(req, timeout=12) as resp:
-        body = json.loads(resp.read().decode("utf-8", "replace"))
-    if not isinstance(body, dict):
-        raise RuntimeError("Forge sysinfo was not a JSON object")
-    return _resolve_local_webui_data_path(_webui_path_candidates_from_sysinfo(body))
+        text = resp.read().decode("utf-8", "replace")
+    body = _parse_sysinfo_payload(text)
+    root = _resolve_local_webui_data_path(_webui_path_candidates_from_sysinfo(body))
+    extra: List[str] = []
+    for raw in _lora_dirs_from_commandline(body.get("Commandline")):
+        folder = _normalize_fs_path(raw)
+        if folder and os.path.isdir(folder) and folder not in extra:
+            extra.append(folder)
+    return root, extra
+
+
+def _forge_data_path() -> str:
+    return _forge_layout()[0]
 
 
 def _ensure_texture_lora_ready(settings: dict, data_path: Optional[str] = None) -> bool:
     name = _resolve_lora_name((settings or {}).get("lora_name"))
-    if name != _DEFAULT_LORA_NAME:
-        return True
+    extra: List[str] = []
     try:
-        root = data_path if data_path else _forge_data_path()
-        if _find_installed_lora(root):
+        if data_path:
+            root = _require_local_webui_data_path(data_path)
+        else:
+            root, extra = _forge_layout()
+        if name == _DEFAULT_LORA_NAME:
+            if _find_installed_lora(root, extra):
+                return True
+        elif _find_lora_named(root, name, extra):
             return True
     except Exception as exc:
         _show(f"Could not verify the texture LoRA folder: {exc}", duration=6.0)
         return False
-    _show("Texture LoRA is not installed. Tap Install LoRA, then generate.", duration=7.0)
+    if name == _DEFAULT_LORA_NAME:
+        _show("Texture LoRA is not installed. Tap Install LoRA, then generate.", duration=7.0)
+    else:
+        _show(f"LoRA '{name}' is not in the Forge LoRA folder.", duration=7.0)
     if data_path:
-        _set_lora_status(_lora_status_text_for_path(data_path))
+        _set_lora_status(_lora_status_text_for_path(data_path, extra))
     else:
         _refresh_lora_indicator()
     return False
 
 
 def _lora_installed_path() -> str:
-    return _find_installed_lora(_forge_data_path())
+    root, extra = _forge_layout()
+    return _find_installed_lora(root, extra)
 
 
 def _set_lora_status(text: str) -> None:
@@ -1960,7 +2049,8 @@ def _set_lora_status(text: str) -> None:
 
 def _refresh_lora_indicator() -> None:
     try:
-        text = _lora_status_text_for_path(_forge_data_path())
+        root, extra = _forge_layout()
+        text = _lora_status_text_for_path(root, extra)
     except Exception as exc:
         _set_lora_status(str(exc)[:180])
         return
@@ -2010,15 +2100,17 @@ def _download_lora_worker(epoch: int, job: int) -> None:
     try:
         if epoch != _run_epoch or job != _lora_job:
             return
-        data_path = _forge_data_path()
-        existing = _find_installed_lora(data_path)
+        data_path, extra = _forge_layout()
+        existing = _find_installed_lora(data_path, extra)
         if existing:
             refreshed = _refresh_forge_loras()
             _refresh_lora_indicator()
-            extra = "" if refreshed else " Refresh LoRAs in Forge if the extra network is missing."
-            _show("Texture LoRA is already in the Forge LoRA folder." + extra, duration=6.0)
+            extra_msg = "" if refreshed else " Refresh LoRAs in Forge if the extra network is missing."
+            _show("Texture LoRA is already in the Forge LoRA folder." + extra_msg, duration=6.0)
             return
-        dest_dir = _existing_lora_file_dir(data_path) or _lora_install_dir(data_path, create=True)
+        dest_dir = _existing_lora_file_dir(data_path, extra) or _lora_install_dir(
+            data_path, create=True, extra_dirs=extra
+        )
         dest = os.path.join(dest_dir, _LORA_FILE)
         partial = dest + ".partial"
         last_err: Optional[BaseException] = None
@@ -2048,8 +2140,8 @@ def _download_lora_worker(epoch: int, job: int) -> None:
         os.replace(partial, dest)
         refreshed = _refresh_forge_loras()
         _refresh_lora_indicator()
-        extra = "" if refreshed else " File is on disk; refresh LoRAs in Forge if it does not appear yet."
-        _show(f"Installed {_LORA_FILE} into {dest_dir}." + extra, duration=8.0)
+        extra_msg = "" if refreshed else " File is on disk; refresh LoRAs in Forge if it does not appear yet."
+        _show(f"Installed {_LORA_FILE} into {dest_dir}." + extra_msg, duration=8.0)
     except Exception as exc:
         _show(f"LoRA install failed: {_http_fail_text(exc)}", duration=8.0)
         _refresh_lora_indicator()

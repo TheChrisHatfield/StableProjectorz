@@ -87,7 +87,7 @@ def main() -> None:
     check("read_only=True" in init, "Pillow status field is not a fake editable setting")
     check("global _panel, _el, _pipeline_busy, _run_epoch, _batch_thread, _pillow_busy, _lora_busy, _lora_job, _view_phrase_inject" in init, "register assigns the Pillow pip lock, not a local")
     check("if not _ensure_texture_lora_ready(settings):" in init, "map gen waits for the published LoRA")
-    check("_lora_install_dir(data_path, create=True)" in init, "download may create models/Lora")
+    check("create=True, extra_dirs=extra" in init, "download may create models/Lora")
     check("if create:" in init, "status probe does not mkdir LoRA folders")
     check("refusing to create a stray directory" in init, "remote/shim Data path does not grow a local LoRA folder")
     check("?download=true" in init, "Hugging Face resolve URL asks for the file, not the blob page")
@@ -97,6 +97,9 @@ def main() -> None:
     check("def _existing_lora_file_dir" in init, "a leftover LoRA file is replaced in place")
     check("_LORA_URLS" in init, "download retries the resolve URL without ?download=true")
     check("def _is_models_root" in init, "Data path may already be the models folder")
+    check("def _normalize_fs_path" in init, "quoted and %VAR% Data paths are expanded")
+    check("def _lora_dirs_from_commandline" in init, "Forge --lora-dir is honored")
+    check("point SERV at Forge, not Comfy" in init, "HTML sysinfo is not treated as Forge")
     check("Could not start Pillow pip" in init, "failed Thread.start must release the pip lock")
     check("def uninstall_pillow" in init, "Export & PBR can uninstall Pillow")
     check('pip", "uninstall", "-y", "pillow"' in init, "uninstall uses pip -y so HTTP invoke can return immediately")
@@ -197,6 +200,10 @@ def main() -> None:
         _existing_lora_file_dir,
         _is_models_root,
         _http_fail_text,
+        _normalize_fs_path,
+        _lora_dirs_from_commandline,
+        _parse_sysinfo_payload,
+        _find_lora_named,
         _LORA_FILE,
     )
 
@@ -230,6 +237,12 @@ def main() -> None:
         raise urllib.error.HTTPError("https://example.invalid/lora", 404, "Not Found", hdrs=None, fp=None)
     except urllib.error.HTTPError as http_err:
         check("404" in _http_fail_text(http_err), "Hugging Face HTTP errors keep the status code")
+    page = False
+    try:
+        _parse_sysinfo_payload("<html>ok</html>")
+    except RuntimeError as exc:
+        page = "Forge" in str(exc) and "Comfy" in str(exc)
+    check(page, "HTML sysinfo tells the user SERV is not Forge")
     probe = tempfile.mkdtemp(prefix="ts-lora-")
     try:
         missing = False
@@ -262,8 +275,15 @@ def main() -> None:
             "missing default LoRA must not start a map gen",
         )
         check(
+            not _ensure_texture_lora_ready({"lora_name": "my-custom-lora"}, data_path=webui),
+            "missing custom LoRA filename fails closed",
+        )
+        custom = os.path.join(created, "my-custom-lora.safetensors")
+        with open(custom, "wb") as handle:
+            handle.write(b"x")
+        check(
             _ensure_texture_lora_ready({"lora_name": "my-custom-lora"}, data_path=webui),
-            "a custom Advanced filename is not blocked by the published-file check",
+            "a custom Advanced filename only needs to exist on disk",
         )
         ghost = tempfile.mkdtemp(prefix="ts-ghost-")
         try:
@@ -293,6 +313,26 @@ def main() -> None:
                 )
             )
             check(os.path.normpath(resolved) == os.path.normpath(script_only), "sysinfo Script path is a fallback when Data path is unusable")
+            quoted = _resolve_local_webui_data_path(
+                _webui_path_candidates_from_sysinfo({"Data path": '"' + script_only + '"'})
+            )
+            check(os.path.normpath(quoted) == os.path.normpath(script_only), "quoted Data path still resolves")
+            from_file = _resolve_local_webui_data_path(
+                _webui_path_candidates_from_sysinfo({"Script path": os.path.join(script_only, "launch.py")})
+            )
+            check(os.path.normpath(from_file) == os.path.normpath(script_only), "Script path launch.py uses its folder")
+            extra_dir = tempfile.mkdtemp(prefix="ts-loradir-")
+            try:
+                with open(os.path.join(extra_dir, "custom-extra.safetensors"), "wb") as handle:
+                    handle.write(b"x")
+                found = _find_lora_named(script_only, "custom-extra", extra_dirs=[extra_dir])
+                check(os.path.isfile(found), "--lora-dir is searched for a custom LoRA")
+                check(
+                    _lora_dirs_from_commandline(["--api", "--lora-dir", extra_dir]) == [extra_dir],
+                    "sysinfo Commandline --lora-dir is parsed",
+                )
+            finally:
+                shutil.rmtree(extra_dir, ignore_errors=True)
         finally:
             shutil.rmtree(script_only, ignore_errors=True)
     finally:
