@@ -115,17 +115,23 @@ namespace spz {
 	    static bool TryMatchCached(string want, string wantNoExt, out string absolutePath){
 	        absolutePath = "";
 	        if (_dirCacheNames == null) return false;
+	        int stemHit = -1;
 	        for (int i = 0; i < _dirCacheNames.Length; i++){
 	            string fn = _dirCacheNames[i];
-	            string st = Path.GetFileNameWithoutExtension(fn);
-	            if (string.Equals(fn, want, StringComparison.OrdinalIgnoreCase)
-	                || string.Equals(st, wantNoExt, StringComparison.OrdinalIgnoreCase)
-	                || string.Equals(st, want, StringComparison.OrdinalIgnoreCase)){
+	            if (string.Equals(fn, want, StringComparison.OrdinalIgnoreCase)){
 	                absolutePath = _dirCacheFullPaths[i];
 	                return true;
 	            }
+	            if (stemHit >= 0 || !fn.EndsWith(".safetensors", StringComparison.OrdinalIgnoreCase))
+	                continue;
+	            string st = Path.GetFileNameWithoutExtension(fn);
+	            if (string.Equals(st, wantNoExt, StringComparison.OrdinalIgnoreCase)
+	                || string.Equals(st, want, StringComparison.OrdinalIgnoreCase))
+	                stemHit = i;
 	        }
-	        return false;
+	        if (stemHit < 0) return false;
+	        absolutePath = _dirCacheFullPaths[stemHit];
+	        return true;
 	    }
 
 	    static void EnsureDirCache(string folder, bool force = false){
@@ -151,9 +157,9 @@ namespace spz {
 
 	    static string[] ListFilesIncludingSubfolders(string folder){
 	        try {
-	            return Directory.GetFiles(folder, "*", SearchOption.AllDirectories);
+	            return Directory.GetFiles(folder, "*.safetensors", SearchOption.AllDirectories);
 	        } catch (System.Exception) {
-	            return Directory.GetFiles(folder);
+	            return Directory.GetFiles(folder, "*.safetensors");
 	        }
 	    }
 	}
