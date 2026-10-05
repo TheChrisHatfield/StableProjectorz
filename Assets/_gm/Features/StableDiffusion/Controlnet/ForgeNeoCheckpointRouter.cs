@@ -120,7 +120,7 @@ namespace spz {
 	        long ticks = Directory.GetLastWriteTimeUtc(folder).Ticks;
 	        if (_dirCacheFolder == folder && _dirCacheTicks == ticks && _dirCacheNames != null)
 	            return;
-	        string[] files = Directory.GetFiles(folder);
+	        string[] files = Directory.GetFiles(folder, "*", SearchOption.AllDirectories);
 	        _dirCacheFolder = folder;
 	        _dirCacheTicks = ticks;
 	        _dirCacheNames = new string[files.Length];

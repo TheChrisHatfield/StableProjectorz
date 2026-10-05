@@ -446,6 +446,13 @@ public sealed class ControlNetArchitectureRouterTests {
 	}
 
 	[Test]
+	public void CheckpointHeaderScan_IncludesSubfolders(){
+		string src = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ForgeNeoCheckpointRouter.cs"));
+		Assert.That(src, Does.Contain("SearchOption.AllDirectories"));
+	}
+
+	[Test]
 	public void UnknownControlNet_MismatchesInstantXHostAndDitWithout(){
 		Assert.That(ControlNetArchitectureRouter.IsFamilyMismatch(
 			"mystery-cn.safetensors", "flux1-schnell-fp8.safetensors"), Is.True);
