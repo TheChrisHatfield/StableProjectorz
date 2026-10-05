@@ -45,23 +45,45 @@ namespace spz {
 	    }
 
 	    /// <summary>
-	    /// Sysinfo Data path is the WebUI root (<c>…/neo</c>). Forge stores weights under <c>models/</c>.
+	    /// Sysinfo Data path is usually the WebUI root (<c>…/neo</c>). Forge stores weights under <c>models/</c>.
+	    /// Some installs report the models folder itself as the data path.
 	    /// </summary>
 	    public static string FileUnderModels(string subRel, string fileName){
-	        string rel = (subRel ?? "").Replace('\\', '/').Trim('/');
-	        rel = rel.Replace('/', Path.DirectorySeparatorChar);
+	        string rel = NormalizedSubdir(subRel);
 	        return Path.Combine("models", rel, fileName ?? "");
+	    }
+
+	    /// <summary>Paths to try, models-root first, then a data path that already is the models folder.</summary>
+	    public static string[] CandidateWeightPaths(string dataPath, string subRel, string fileName){
+	        string root = (dataPath ?? "").Replace('/', Path.DirectorySeparatorChar)
+	            .TrimEnd(Path.DirectorySeparatorChar);
+	        string rel = NormalizedSubdir(subRel);
+	        string name = fileName ?? "";
+	        string underModels = Path.Combine(root, "models", rel, name);
+	        string leaf = Path.GetFileName(root);
+	        if (string.Equals(leaf, "models", StringComparison.OrdinalIgnoreCase)){
+	            string direct = Path.Combine(root, rel, name);
+	            if (!string.Equals(direct, underModels, StringComparison.OrdinalIgnoreCase))
+	                return new[]{ underModels, direct };
+	        }
+	        return new[]{ underModels };
+	    }
+
+	    static string NormalizedSubdir(string subRel){
+	        string rel = (subRel ?? "").Replace('\\', '/').Trim('/');
+	        return rel.Replace('/', Path.DirectorySeparatorChar);
 	    }
 
 	    static bool TryResolveUnderForgeSubdir(string subRel, string fileName, out string absolutePath){
 	        absolutePath = "";
 	        if (!SD_SysInfo_MGR.TryGetSdDataPath(out string dataPath)) return false;
-	        string path = Path.Combine(
-	            dataPath.Replace('/', Path.DirectorySeparatorChar).TrimEnd(Path.DirectorySeparatorChar),
-	            FileUnderModels(subRel, fileName));
-	        if (!File.Exists(path)) return false;
-	        absolutePath = path;
-	        return true;
+	        string[] candidates = CandidateWeightPaths(dataPath, subRel, fileName);
+	        for (int i = 0; i < candidates.Length; i++){
+	            if (!File.Exists(candidates[i])) continue;
+	            absolutePath = candidates[i];
+	            return true;
+	        }
+	        return false;
 	    }
 
 	    /// <summary>

@@ -58,6 +58,17 @@ public sealed class SdGenArtMeshRoutingTests {
 	}
 
 	[Test]
+	public void Krea2DepthLoRA_AcceptsWebUiRootAndModelsRoot(){
+		string file = SD_Krea2DepthChannel.DepthLoRAFileName;
+		string[] fromRoot = SD_Krea2DepthChannel.CandidateWeightPaths(@"E:\neo", "Lora", file);
+		Assert.That(fromRoot.Length, Is.EqualTo(1));
+		Assert.That(fromRoot[0].Replace('\\', '/'), Is.EqualTo("E:/neo/models/Lora/" + file));
+		string[] fromModels = SD_Krea2DepthChannel.CandidateWeightPaths(@"E:\neo\models", "Lora", file);
+		Assert.That(fromModels.Length, Is.EqualTo(2));
+		Assert.That(fromModels[1].Replace('\\', '/'), Is.EqualTo("E:/neo/models/Lora/" + file));
+	}
+
+	[Test]
 	public void Krea2ColorInpaint_KeepsPaintInsteadOfDepthPlate(){
 		Assert.That(SD_Krea2DepthChannel.ShouldUseDepthPlateInit(
 			WorkflowRibbon_CurrMode.Inpaint_Color), Is.False);
