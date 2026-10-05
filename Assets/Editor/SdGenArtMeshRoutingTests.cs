@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using NUnit.Framework;
 using spz;
 
@@ -55,6 +56,16 @@ public sealed class SdGenArtMeshRoutingTests {
 		Assert.That(rel.Replace('\\', '/'), Is.EqualTo("models/Lora/depth-control-lora.safetensors"));
 		string cn = SD_Krea2DepthChannel.FileUnderModels("ControlNet/Krea2", SD_Krea2DepthChannel.DepthLoRAFileName);
 		Assert.That(cn.Replace('\\', '/'), Is.EqualTo("models/ControlNet/Krea2/depth-control-lora.safetensors"));
+	}
+
+	[Test]
+	public void Krea2ColorInpaint_KeepsSoftInpaint(){
+		string src = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Generate_PayloadMaker.cs"));
+		Assert.That(src, Does.Contain("!StableDiffusion_Hub.IsKrea2DepthGenArt()"));
+		Assert.That(src, Does.Not.Contain("!StableDiffusion_Hub.IsActiveCheckpointKrea2()"));
+		Assert.That(src, Does.Contain("Soft Inpaint skipped on Krea-2 (depth init is not a color plate)."));
 	}
 
 	[Test]

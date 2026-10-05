@@ -389,7 +389,7 @@ namespace spz {
 	            || SD_OptionsPacket.CheckpointLooksAnima(fluxCkptForSoft);
 	        SoftInpaintingArgs softInpaint_args =  WorkflowRibbon_UI.instance != null && WorkflowRibbon_UI.instance.is_allow_SoftInpaint()
 	            && !StableDiffusion_Hub.IsActiveCheckpointKlein()
-	            && !StableDiffusion_Hub.IsActiveCheckpointKrea2()
+	            && !StableDiffusion_Hub.IsKrea2DepthGenArt()
 	            && !skipSoftInpaintFlux1
 	            && !Connection_MGR.is_cloud_inference
 	            && !isMakingBackgrounds
@@ -411,7 +411,7 @@ namespace spz {
 	                   && Viewport_StatusText.instance != null){
 	            Viewport_StatusText.instance?.ShowStatusText(
 	                "Soft Inpaint skipped on Flux.2 Klein (Neo compatibility).", false, 3f, false);
-	        } else if (StableDiffusion_Hub.IsActiveCheckpointKrea2()
+	        } else if (StableDiffusion_Hub.IsKrea2DepthGenArt()
 	                   && SD_WorkflowOptionsRibbon_UI.instance != null
 	                   && SD_WorkflowOptionsRibbon_UI.instance.isSoftInpaint
 	                   && Viewport_StatusText.instance != null){
