@@ -45,7 +45,16 @@ public sealed class SdGenArtMeshRoutingTests {
 	public void Krea2DepthLoRA_ForgeOnlyLoadsFromLoraFolder(){
 		Assert.That(SD_Krea2DepthChannel.ForgeLoadsLoRAFromSubdir("Lora"), Is.True);
 		Assert.That(SD_Krea2DepthChannel.ForgeLoadsLoRAFromSubdir("loras"), Is.True);
+		Assert.That(SD_Krea2DepthChannel.ForgeLoadsLoRAFromSubdir("models/Lora"), Is.True);
 		Assert.That(SD_Krea2DepthChannel.ForgeLoadsLoRAFromSubdir("ControlNet/Krea2"), Is.False);
+	}
+
+	[Test]
+	public void Krea2DepthLoRA_FileLivesUnderModels(){
+		string rel = SD_Krea2DepthChannel.FileUnderModels("Lora", SD_Krea2DepthChannel.DepthLoRAFileName);
+		Assert.That(rel.Replace('\\', '/'), Is.EqualTo("models/Lora/depth-control-lora.safetensors"));
+		string cn = SD_Krea2DepthChannel.FileUnderModels("ControlNet/Krea2", SD_Krea2DepthChannel.DepthLoRAFileName);
+		Assert.That(cn.Replace('\\', '/'), Is.EqualTo("models/ControlNet/Krea2/depth-control-lora.safetensors"));
 	}
 
 	[Test]

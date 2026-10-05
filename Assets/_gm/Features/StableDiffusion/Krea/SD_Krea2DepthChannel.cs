@@ -44,13 +44,21 @@ namespace spz {
 	        return false;
 	    }
 
+	    /// <summary>
+	    /// Sysinfo Data path is the WebUI root (<c>…/neo</c>). Forge stores weights under <c>models/</c>.
+	    /// </summary>
+	    public static string FileUnderModels(string subRel, string fileName){
+	        string rel = (subRel ?? "").Replace('\\', '/').Trim('/');
+	        rel = rel.Replace('/', Path.DirectorySeparatorChar);
+	        return Path.Combine("models", rel, fileName ?? "");
+	    }
+
 	    static bool TryResolveUnderForgeSubdir(string subRel, string fileName, out string absolutePath){
 	        absolutePath = "";
 	        if (!SD_SysInfo_MGR.TryGetSdDataPath(out string dataPath)) return false;
 	        string path = Path.Combine(
-	            dataPath.Replace('/', Path.DirectorySeparatorChar),
-	            subRel.Replace('/', Path.DirectorySeparatorChar),
-	            fileName);
+	            dataPath.Replace('/', Path.DirectorySeparatorChar).TrimEnd(Path.DirectorySeparatorChar),
+	            FileUnderModels(subRel, fileName));
 	        if (!File.Exists(path)) return false;
 	        absolutePath = path;
 	        return true;
