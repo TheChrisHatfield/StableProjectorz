@@ -197,12 +197,20 @@ namespace spz {
 	    }
 
 	    /// <summary>
-	    /// Flux checkpoints capture SD depth full-frame at Gen Art width×height.
-	    /// Multi View Z keeps each preset camera on its column center. Forcing those
-	    /// cameras to 0.5 stacks every angle on the same frame.
+	    /// A single Flux / Anima / Klein / Krea camera fills the gen-resolution depth image.
+	    /// Traditional multi-view and Multi View Z keep each camera's projection center so
+	    /// those angles pack into that one depth map. Forcing 0.5 with several cameras
+	    /// stacks every angle in the middle.
 	    /// </summary>
 	    public static bool SdDepthUsesIndependentFullFrame =>
-		    !OrbitCaptureHidesExtraViews && !OrbitPresetArmed && ActiveCheckpointWantsIndependentSdDepth();
+		    !OrbitCaptureHidesExtraViews && !OrbitPresetArmed
+		    && !MultiViewCamerasShareOneDepthMap()
+		    && ActiveCheckpointWantsIndependentSdDepth();
+
+	    static bool MultiViewCamerasShareOneDepthMap(){
+		    var mgr = instance;
+		    return mgr != null && mgr.numActiveViewCameras() > 1;
+	    }
 
 	    static bool ActiveCheckpointWantsIndependentSdDepth() {
 		    try {
@@ -215,7 +223,9 @@ namespace spz {
 	    }
 
 	    /// <summary>
-	    /// Families whose mesh depth is the gen-resolution picture, not a Multi View Z column.
+	    /// Families that read mesh depth at the Stable Diffusion width and height.
+	    /// With one camera that picture is the full frame. With several cameras,
+	    /// traditional multi-view and Multi View Z still pack each angle into it.
 	    /// Krea-2 sends that picture as the img2img init.
 	    /// </summary>
 	    public static bool CheckpointWantsIndependentSdDepth(string checkpointName){
