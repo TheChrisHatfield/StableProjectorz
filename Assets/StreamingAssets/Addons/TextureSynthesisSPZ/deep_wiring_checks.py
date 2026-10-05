@@ -6,6 +6,7 @@ import os
 import shutil
 import sys
 import tempfile
+import urllib.error
 
 _ROOT = os.path.dirname(os.path.abspath(__file__))
 _INIT = os.path.join(_ROOT, "__init__.py")
@@ -93,6 +94,9 @@ def main() -> None:
     check("_lora_bytes_look_like_html" in init, "HTML error pages are not treated as a LoRA")
     check("_sd_http_base_from_endpoint" in init, "IPv6 SERV endpoints are testable")
     check("c1f40e733cde9baf58099f957355baaaacfcde1b07d6133e0b45eef37b6241be" in init, "download is checked against the published hash")
+    check("def _existing_lora_file_dir" in init, "a leftover LoRA file is replaced in place")
+    check("_LORA_URLS" in init, "download retries the resolve URL without ?download=true")
+    check("def _is_models_root" in init, "Data path may already be the models folder")
     check("Could not start Pillow pip" in init, "failed Thread.start must release the pip lock")
     check("def uninstall_pillow" in init, "Export & PBR can uninstall Pillow")
     check('pip", "uninstall", "-y", "pillow"' in init, "uninstall uses pip -y so HTTP invoke can return immediately")
@@ -190,6 +194,9 @@ def main() -> None:
         _ensure_texture_lora_ready,
         _webui_path_candidates_from_sysinfo,
         _resolve_local_webui_data_path,
+        _existing_lora_file_dir,
+        _is_models_root,
+        _http_fail_text,
         _LORA_FILE,
     )
 
@@ -205,6 +212,10 @@ def main() -> None:
     check(stale, "stale SERV ip is not used when get_sd_connection failed")
     check(_lora_bytes_look_like_html(b"<!DOCTYPE html><html>login</html>"), "HF HTML error pages are rejected")
     check(not _lora_bytes_look_like_html(b"8\x00\x00\x00"), "safetensors prefix is not treated as HTML")
+    try:
+        raise urllib.error.HTTPError("https://example.invalid/lora", 404, "Not Found", hdrs=None, fp=None)
+    except urllib.error.HTTPError as http_err:
+        check("404" in _http_fail_text(http_err), "Hugging Face HTTP errors keep the status code")
     probe = tempfile.mkdtemp(prefix="ts-lora-")
     try:
         missing = False
@@ -229,6 +240,10 @@ def main() -> None:
             handle.write(b"not-a-lora")
         check("not the published" in _lora_status_text_for_path(webui), "wrong file is not reported as installed")
         check(
+            os.path.normpath(_existing_lora_file_dir(webui)) == os.path.normpath(created),
+            "reinstall overwrites the existing LoRA file instead of growing a second folder",
+        )
+        check(
             not _ensure_texture_lora_ready({"lora_name": _DEFAULT_LORA_NAME}, data_path=webui),
             "missing default LoRA must not start a map gen",
         )
@@ -236,6 +251,25 @@ def main() -> None:
             _ensure_texture_lora_ready({"lora_name": "my-custom-lora"}, data_path=webui),
             "a custom Advanced filename is not blocked by the published-file check",
         )
+        ghost = tempfile.mkdtemp(prefix="ts-ghost-")
+        try:
+            check(
+                not _ensure_texture_lora_ready({"lora_name": _DEFAULT_LORA_NAME}, data_path=ghost),
+                "unreadable Forge folder fails closed",
+            )
+        finally:
+            shutil.rmtree(ghost, ignore_errors=True)
+        models_root = tempfile.mkdtemp(prefix="ts-models-")
+        try:
+            os.makedirs(os.path.join(models_root, "Stable-diffusion"))
+            check(_is_models_root(models_root), "a models tree without a nested models/ folder is still valid")
+            rooted = _lora_install_dir(models_root, create=True)
+            check(
+                os.path.normpath(rooted) == os.path.normpath(os.path.join(models_root, "Lora")),
+                "Data path that is already models/ installs into Lora not models/models/Lora",
+            )
+        finally:
+            shutil.rmtree(models_root, ignore_errors=True)
         script_only = tempfile.mkdtemp(prefix="ts-script-")
         try:
             os.makedirs(os.path.join(script_only, "models"))

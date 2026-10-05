@@ -45,9 +45,13 @@ _LORA_URL = (
 _LORA_SHA256 = "c1f40e733cde9baf58099f957355baaaacfcde1b07d6133e0b45eef37b6241be"
 _LORA_MIN_BYTES = 8 * 1024 * 1024
 _LORA_HEADERS = {
-    "User-Agent": "StableProjectorz-TextureSynthesisSPZ/0.4.5",
+    "User-Agent": "Mozilla/5.0 (compatible; StableProjectorz-TextureSynthesisSPZ/0.4.5)",
     "Accept": "application/octet-stream,*/*",
 }
+_LORA_URLS = (
+    _LORA_URL,
+    "https://huggingface.co/dog-god/texture-synthesis-sdxl-lora/resolve/main/" + _LORA_FILE,
+)
 
 _SETTINGS_PATH = os.path.join(_root, "settings.json")
 
@@ -1753,6 +1757,15 @@ def _sd_http_base() -> str:
     return _sd_http_base_from_endpoint(_api().sd.get_connection_endpoint())
 
 
+def _is_models_root(path: str) -> bool:
+    if os.path.basename(path).lower() == "models":
+        return True
+    return any(
+        os.path.isdir(os.path.join(path, marker))
+        for marker in ("Stable-diffusion", "VAE", "ControlNet", "Lora", "loras", "LoRA")
+    )
+
+
 def _require_local_webui_data_path(data_path: str) -> str:
     path = os.path.abspath(str(data_path or "").strip().rstrip("\\/"))
     if not path or not os.path.isdir(path):
@@ -1765,7 +1778,7 @@ def _require_local_webui_data_path(data_path: str) -> str:
         os.path.isdir(os.path.join(path, name)) or os.path.isdir(os.path.join(models, name))
         for name in ("Lora", "loras", "LoRA")
     )
-    if not os.path.isdir(models) and not has_lora:
+    if not os.path.isdir(models) and not has_lora and not _is_models_root(path):
         raise RuntimeError(
             "Forge Data path has no models/ or LoRA folder — refusing to create a stray directory."
         )
@@ -1797,7 +1810,10 @@ def _lora_install_dir(data_path: str, *, create: bool = False) -> str:
             if parent == "models":
                 return folder
         return existing[0]
-    dest = os.path.join(path, "models", "Lora")
+    if _is_models_root(path) and not os.path.isdir(os.path.join(path, "models")):
+        dest = os.path.join(path, "Lora")
+    else:
+        dest = os.path.join(path, "models", "Lora")
     if create:
         os.makedirs(dest, exist_ok=True)
     return dest
@@ -1829,6 +1845,15 @@ def _lora_wrong_file_present(data_path: str) -> bool:
         if os.path.isfile(dest) and not _lora_file_is_published(dest):
             return True
     return False
+
+
+def _existing_lora_file_dir(data_path: str) -> str:
+    path = _require_local_webui_data_path(data_path)
+    for folder in _candidate_lora_dirs(path):
+        dest = os.path.join(folder, _LORA_FILE)
+        if os.path.isfile(dest):
+            return folder
+    return ""
 
 
 def _lora_bytes_look_like_html(prefix: bytes) -> bool:
@@ -1890,7 +1915,7 @@ def _ensure_texture_lora_ready(settings: dict, data_path: Optional[str] = None) 
             return True
     except Exception as exc:
         _show(f"Could not verify the texture LoRA folder: {exc}", duration=6.0)
-        return True
+        return False
     _show("Texture LoRA is not installed. Tap Install LoRA, then generate.", duration=7.0)
     if data_path:
         _set_lora_status(_lora_status_text_for_path(data_path))
@@ -1908,6 +1933,10 @@ def _set_lora_status(text: str) -> None:
         field = (_el or {}).get("lora_status")
         if field and _panel:
             _panel.set_value(field, text)
+        btn = (_el or {}).get("lora_install")
+        if btn and _panel:
+            installed = str(text or "").startswith("Installed")
+            _panel.set_value(btn, "Reinstall LoRA" if installed else "Install LoRA")
     except Exception:
         pass
 
@@ -1936,14 +1965,35 @@ def _refresh_forge_loras() -> bool:
     return False
 
 
+def _http_fail_text(exc: BaseException) -> str:
+    if isinstance(exc, urllib.error.HTTPError):
+        reason = str(getattr(exc, "reason", "") or "").strip()
+        return f"HTTP {exc.code}" + (f" {reason}" if reason else "")
+    return str(exc)
+
+
+def _download_url_to_partial(url: str, partial: str) -> None:
+    req = urllib.request.Request(url, headers=dict(_LORA_HEADERS))
+    with urllib.request.urlopen(req, timeout=120) as resp, open(partial, "wb") as out:
+        ctype = str(resp.headers.get("Content-Type") or "").lower()
+        first = resp.read(1024 * 256)
+        if "text/html" in ctype or _lora_bytes_look_like_html(first):
+            raise RuntimeError("Hugging Face returned a web page instead of the LoRA file")
+        if first:
+            out.write(first)
+        while True:
+            chunk = resp.read(1024 * 256)
+            if not chunk:
+                break
+            out.write(chunk)
+
+
 def _download_lora_worker(epoch: int, job: int) -> None:
     global _lora_busy
     try:
         if epoch != _run_epoch or job != _lora_job:
             return
         data_path = _forge_data_path()
-        dest_dir = _lora_install_dir(data_path, create=True)
-        dest = os.path.join(dest_dir, _LORA_FILE)
         existing = _find_installed_lora(data_path)
         if existing:
             refreshed = _refresh_forge_loras()
@@ -1951,20 +2001,25 @@ def _download_lora_worker(epoch: int, job: int) -> None:
             extra = "" if refreshed else " Refresh LoRAs in Forge if the extra network is missing."
             _show("Texture LoRA is already in the Forge LoRA folder." + extra, duration=6.0)
             return
+        dest_dir = _existing_lora_file_dir(data_path) or _lora_install_dir(data_path, create=True)
+        dest = os.path.join(dest_dir, _LORA_FILE)
         partial = dest + ".partial"
-        req = urllib.request.Request(_LORA_URL, headers=dict(_LORA_HEADERS))
-        with urllib.request.urlopen(req, timeout=120) as resp, open(partial, "wb") as out:
-            ctype = str(resp.headers.get("Content-Type") or "").lower()
-            first = resp.read(1024 * 256)
-            if "text/html" in ctype or _lora_bytes_look_like_html(first):
-                raise RuntimeError("Hugging Face returned a web page instead of the LoRA file")
-            if first:
-                out.write(first)
-            while True:
-                chunk = resp.read(1024 * 256)
-                if not chunk:
-                    break
-                out.write(chunk)
+        last_err: Optional[BaseException] = None
+        for url in _LORA_URLS:
+            if epoch != _run_epoch or job != _lora_job:
+                return
+            try:
+                _download_url_to_partial(url, partial)
+                last_err = None
+                break
+            except Exception as exc:
+                last_err = exc
+                try:
+                    os.remove(partial)
+                except OSError:
+                    pass
+        if last_err is not None:
+            raise last_err
         if not _lora_file_is_published(partial):
             try:
                 os.remove(partial)
@@ -1979,7 +2034,7 @@ def _download_lora_worker(epoch: int, job: int) -> None:
         extra = "" if refreshed else " File is on disk; refresh LoRAs in Forge if it does not appear yet."
         _show(f"Installed {_LORA_FILE} into {dest_dir}." + extra, duration=8.0)
     except Exception as exc:
-        _show(f"LoRA install failed: {exc}", duration=8.0)
+        _show(f"LoRA install failed: {_http_fail_text(exc)}", duration=8.0)
         _refresh_lora_indicator()
     finally:
         if job == _lora_job:
