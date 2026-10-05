@@ -204,6 +204,20 @@ def main() -> None:
         _sd_http_base_from_endpoint({"success": True, "ip": "::1", "port": 7860}) == "http://[::1]:7860",
         "IPv6 Forge URL is bracketed",
     )
+    check(
+        _sd_http_base_from_endpoint({"success": True, "ip": "127.0.0.1:7860", "port": 7860}) == "http://127.0.0.1:7860",
+        "host:port pasted into the IP field is not treated as IPv6",
+    )
+    check(
+        _sd_http_base_from_endpoint({"success": True, "ip": "http://127.0.0.1", "port": 7860}) == "http://127.0.0.1:7860",
+        "scheme on the SERV IP is stripped",
+    )
+    bad_port = False
+    try:
+        _sd_http_base_from_endpoint({"success": True, "ip": "127.0.0.1", "port": 0})
+    except RuntimeError:
+        bad_port = True
+    check(bad_port, "port 0 is not a Forge URL")
     stale = False
     try:
         _sd_http_base_from_endpoint({"success": False, "ip": "127.0.0.1", "port": 7860})

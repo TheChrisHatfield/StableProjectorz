@@ -1744,13 +1744,30 @@ def _sd_http_base_from_endpoint(ep: Any) -> str:
     port = ep.get("port")
     if not ip or port in (None, ""):
         raise RuntimeError("Connect Forge on the SERV strip, then install the LoRA")
-    if ip.startswith("[") and "]" in ip:
-        host = ip
-    elif ":" in ip:
-        host = f"[{ip}]"
-    else:
-        host = ip
-    return f"http://{host}:{int(port)}"
+    for prefix in ("http://", "https://"):
+        if ip.lower().startswith(prefix):
+            ip = ip[len(prefix) :].strip()
+            break
+    ip = ip.split("/")[0].strip()
+    host = ip
+    try:
+        port_i = int(port)
+    except (TypeError, ValueError):
+        raise RuntimeError("Connect Forge on the SERV strip, then install the LoRA") from None
+    if host.startswith("[") and "]" in host:
+        host, rest = host[1:].split("]", 1)
+        if rest.startswith(":") and rest[1:].isdigit():
+            port_i = int(rest[1:])
+    elif host.count(":") == 1:
+        maybe_host, maybe_port = host.rsplit(":", 1)
+        if maybe_port.isdigit():
+            host = maybe_host
+            port_i = int(maybe_port)
+    if not host or port_i <= 0 or port_i > 65535:
+        raise RuntimeError("Connect Forge on the SERV strip, then install the LoRA")
+    if ":" in host:
+        host = f"[{host}]"
+    return f"http://{host}:{port_i}"
 
 
 def _sd_http_base() -> str:
