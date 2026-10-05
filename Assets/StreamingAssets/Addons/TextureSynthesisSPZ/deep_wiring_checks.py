@@ -85,7 +85,7 @@ def main() -> None:
     check("_el[\"pillow_action\"]" in init, "Pillow action button id is kept so pip can relabel it")
     check("read_only=True" in init, "Pillow status field is not a fake editable setting")
     check("global _panel, _el, _pipeline_busy, _run_epoch, _batch_thread, _pillow_busy, _lora_busy, _lora_job, _view_phrase_inject" in init, "register assigns the Pillow pip lock, not a local")
-    check("def install_texture_lora" in init, "panel can download the texture LoRA")
+    check("if not _ensure_texture_lora_ready(settings):" in init, "map gen waits for the published LoRA")
     check("_lora_install_dir(data_path, create=True)" in init, "download may create models/Lora")
     check("if create:" in init, "status probe does not mkdir LoRA folders")
     check("refusing to create a stray directory" in init, "remote/shim Data path does not grow a local LoRA folder")
@@ -187,6 +187,9 @@ def main() -> None:
         _lora_install_dir,
         _lora_bytes_look_like_html,
         _lora_status_text_for_path,
+        _ensure_texture_lora_ready,
+        _webui_path_candidates_from_sysinfo,
+        _resolve_local_webui_data_path,
         _LORA_FILE,
     )
 
@@ -225,6 +228,25 @@ def main() -> None:
         with open(bogus, "wb") as handle:
             handle.write(b"not-a-lora")
         check("not the published" in _lora_status_text_for_path(webui), "wrong file is not reported as installed")
+        check(
+            not _ensure_texture_lora_ready({"lora_name": _DEFAULT_LORA_NAME}, data_path=webui),
+            "missing default LoRA must not start a map gen",
+        )
+        check(
+            _ensure_texture_lora_ready({"lora_name": "my-custom-lora"}, data_path=webui),
+            "a custom Advanced filename is not blocked by the published-file check",
+        )
+        script_only = tempfile.mkdtemp(prefix="ts-script-")
+        try:
+            os.makedirs(os.path.join(script_only, "models"))
+            resolved = _resolve_local_webui_data_path(
+                _webui_path_candidates_from_sysinfo(
+                    {"Data path": "/not/on/this/pc", "Script path": script_only}
+                )
+            )
+            check(os.path.normpath(resolved) == os.path.normpath(script_only), "sysinfo Script path is a fallback when Data path is unusable")
+        finally:
+            shutil.rmtree(script_only, ignore_errors=True)
     finally:
         shutil.rmtree(probe, ignore_errors=True)
 

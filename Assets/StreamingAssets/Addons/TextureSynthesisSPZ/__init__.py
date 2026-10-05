@@ -1256,6 +1256,8 @@ def _generate_map_worker(map_key: str, epoch: int) -> None:
         _save_settings_file(settings)
         if epoch != _run_epoch:
             return
+        if not _ensure_texture_lora_ready(settings):
+            return
         sd = _api().sd
         gate = _apply_consistency_gate(
             sd, map_key, bool(settings.get("derive_from_final_uv", True))
@@ -1365,6 +1367,8 @@ def _batch_worker() -> None:
         sd = _api().sd
         settings = _read_panel_settings()
         _save_settings_file(settings)
+        if not _ensure_texture_lora_ready(settings):
+            return
         for key in MAP_ORDER:
             if epoch != _run_epoch:
                 break
@@ -1841,6 +1845,29 @@ def _lora_status_text_for_path(data_path: str) -> str:
     return "Not installed — tap Install LoRA"
 
 
+def _webui_path_candidates_from_sysinfo(body: Any) -> List[str]:
+    if not isinstance(body, dict):
+        return []
+    out: List[str] = []
+    for key in ("Data path", "DataPath", "Script path", "ScriptPath"):
+        path = str(body.get(key) or "").strip().rstrip("\\/")
+        if path and path not in out:
+            out.append(path)
+    return out
+
+
+def _resolve_local_webui_data_path(candidates: List[str]) -> str:
+    if not candidates:
+        raise RuntimeError("Forge Data path is empty — wait until SERV is connected")
+    last = None
+    for path in candidates:
+        try:
+            return _require_local_webui_data_path(path)
+        except RuntimeError as exc:
+            last = exc
+    raise last if last is not None else RuntimeError("Forge Data path is not a folder on this PC")
+
+
 def _forge_data_path() -> str:
     req = urllib.request.Request(
         _sd_http_base() + "/internal/sysinfo",
@@ -1850,10 +1877,26 @@ def _forge_data_path() -> str:
         body = json.loads(resp.read().decode("utf-8", "replace"))
     if not isinstance(body, dict):
         raise RuntimeError("Forge sysinfo was not a JSON object")
-    path = str(body.get("Data path") or body.get("DataPath") or "").strip().rstrip("\\/")
-    if not path:
-        raise RuntimeError("Forge Data path is empty — wait until SERV is connected")
-    return _require_local_webui_data_path(path)
+    return _resolve_local_webui_data_path(_webui_path_candidates_from_sysinfo(body))
+
+
+def _ensure_texture_lora_ready(settings: dict, data_path: Optional[str] = None) -> bool:
+    name = _resolve_lora_name((settings or {}).get("lora_name"))
+    if name != _DEFAULT_LORA_NAME:
+        return True
+    try:
+        root = data_path if data_path else _forge_data_path()
+        if _find_installed_lora(root):
+            return True
+    except Exception as exc:
+        _show(f"Could not verify the texture LoRA folder: {exc}", duration=6.0)
+        return True
+    _show("Texture LoRA is not installed. Tap Install LoRA, then generate.", duration=7.0)
+    if data_path:
+        _set_lora_status(_lora_status_text_for_path(data_path))
+    else:
+        _refresh_lora_indicator()
+    return False
 
 
 def _lora_installed_path() -> str:

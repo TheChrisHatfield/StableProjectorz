@@ -72,7 +72,8 @@ public sealed class TextureSynthesisExportContractTests {
 	[Test]
 	public void Addon_ExportFoldoutOffersPillowInstallOrInfo() {
 		string init = Read("Assets", "StreamingAssets", "Addons", "TextureSynthesisSPZ", "__init__.py");
-		Assert.That(init, Does.Contain("def install_pillow("));
+		Assert.That(init, Does.Contain("def install_texture_lora("));
+		Assert.That(init, Does.Contain("def _ensure_texture_lora_ready("));
 		Assert.That(init, Does.Contain("def pillow_info("));
 		Assert.That(init, Does.Contain("Install Pillow"));
 		Assert.That(init, Does.Contain("Pillow installed (info)"));
