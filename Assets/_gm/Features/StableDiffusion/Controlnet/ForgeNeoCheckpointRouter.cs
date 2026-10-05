@@ -20,8 +20,10 @@ namespace spz {
 
 	    static string _dirCacheFolder;
 	    static long _dirCacheTicks;
+	    static long _dirCacheForceUtcTicks;
 	    static string[] _dirCacheNames;
 	    static string[] _dirCacheFullPaths;
+	    const long DirCacheForceGapTicks = 2L * TimeSpan.TicksPerSecond;
 
 	    public static void SetTestKeys(string checkpointListName, IReadOnlyList<string> keys){
 	        string id = ControlNetArchitectureRouter.NormalizeModelListName(checkpointListName);
@@ -39,6 +41,7 @@ namespace spz {
 	        _dirCacheFolder = null;
 	        _dirCacheNames = null;
 	        _dirCacheFullPaths = null;
+	        _dirCacheForceUtcTicks = 0;
 	    }
 
 	    /// <summary>Header or test keys only. <see cref="ForgeNeoUnetArchitecture.Kind.Unknown"/> if not on disk.</summary>
@@ -99,28 +102,43 @@ namespace spz {
 
 	        try {
 	            EnsureDirCache(folder);
-	            if (_dirCacheNames == null) return false;
-	            for (int i = 0; i < _dirCacheNames.Length; i++){
-	                string fn = _dirCacheNames[i];
-	                string st = Path.GetFileNameWithoutExtension(fn);
-	                if (string.Equals(fn, want, StringComparison.OrdinalIgnoreCase)
-	                    || string.Equals(st, wantNoExt, StringComparison.OrdinalIgnoreCase)
-	                    || string.Equals(st, want, StringComparison.OrdinalIgnoreCase)){
-	                    absolutePath = _dirCacheFullPaths[i];
-	                    return true;
-	                }
-	            }
+	            if (TryMatchCached(want, wantNoExt, out absolutePath))
+	                return true;
+	            // A file added under a subfolder does not update the parent folder's timestamp.
+	            EnsureDirCache(folder, force: true);
+	            return TryMatchCached(want, wantNoExt, out absolutePath);
 	        } catch {
 	            return false;
+	        }
+	    }
+
+	    static bool TryMatchCached(string want, string wantNoExt, out string absolutePath){
+	        absolutePath = "";
+	        if (_dirCacheNames == null) return false;
+	        for (int i = 0; i < _dirCacheNames.Length; i++){
+	            string fn = _dirCacheNames[i];
+	            string st = Path.GetFileNameWithoutExtension(fn);
+	            if (string.Equals(fn, want, StringComparison.OrdinalIgnoreCase)
+	                || string.Equals(st, wantNoExt, StringComparison.OrdinalIgnoreCase)
+	                || string.Equals(st, want, StringComparison.OrdinalIgnoreCase)){
+	                absolutePath = _dirCacheFullPaths[i];
+	                return true;
+	            }
 	        }
 	        return false;
 	    }
 
-	    static void EnsureDirCache(string folder){
+	    static void EnsureDirCache(string folder, bool force = false){
 	        long ticks = Directory.GetLastWriteTimeUtc(folder).Ticks;
-	        if (_dirCacheFolder == folder && _dirCacheTicks == ticks && _dirCacheNames != null)
+	        if (force) {
+	            long now = DateTime.UtcNow.Ticks;
+	            if (_dirCacheFolder == folder && _dirCacheNames != null
+	                && now - _dirCacheForceUtcTicks < DirCacheForceGapTicks)
+	                return;
+	            _dirCacheForceUtcTicks = now;
+	        } else if (_dirCacheFolder == folder && _dirCacheTicks == ticks && _dirCacheNames != null)
 	            return;
-	        string[] files = Directory.GetFiles(folder, "*", SearchOption.AllDirectories);
+	        string[] files = ListFilesIncludingSubfolders(folder);
 	        _dirCacheFolder = folder;
 	        _dirCacheTicks = ticks;
 	        _dirCacheNames = new string[files.Length];
@@ -128,6 +146,14 @@ namespace spz {
 	        for (int i = 0; i < files.Length; i++){
 	            _dirCacheFullPaths[i] = files[i];
 	            _dirCacheNames[i] = Path.GetFileName(files[i]);
+	        }
+	    }
+
+	    static string[] ListFilesIncludingSubfolders(string folder){
+	        try {
+	            return Directory.GetFiles(folder, "*", SearchOption.AllDirectories);
+	        } catch (System.Exception) {
+	            return Directory.GetFiles(folder);
 	        }
 	    }
 	}

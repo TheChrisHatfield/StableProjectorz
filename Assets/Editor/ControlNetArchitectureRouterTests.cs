@@ -450,6 +450,13 @@ public sealed class ControlNetArchitectureRouterTests {
 		string src = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ForgeNeoCheckpointRouter.cs"));
 		Assert.That(src, Does.Contain("SearchOption.AllDirectories"));
+		Assert.That(src, Does.Contain("EnsureDirCache(folder, force: true)"));
+		Assert.That(src, Does.Contain("DirCacheForceGapTicks"));
+		string cn = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetArchitectureRouter.cs"));
+		Assert.That(cn, Does.Contain("SearchOption.AllDirectories"));
+		Assert.That(cn, Does.Contain("EnsureDirCache(folder, force: true)"));
+		Assert.That(cn, Does.Contain("DirCacheForceGapTicks"));
 	}
 
 	[Test]
