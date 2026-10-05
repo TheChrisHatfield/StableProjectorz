@@ -84,7 +84,15 @@ def main() -> None:
     check("_el[\"pillow_status\"]" in init, "Export & PBR shows a live Pillow installed indicator")
     check("_el[\"pillow_action\"]" in init, "Pillow action button id is kept so pip can relabel it")
     check("read_only=True" in init, "Pillow status field is not a fake editable setting")
-    check("global _panel, _el, _pipeline_busy, _run_epoch, _batch_thread, _pillow_busy, _view_phrase_inject" in init, "register assigns the Pillow pip lock, not a local")
+    check("global _panel, _el, _pipeline_busy, _run_epoch, _batch_thread, _pillow_busy, _lora_busy, _lora_job, _view_phrase_inject" in init, "register assigns the Pillow pip lock, not a local")
+    check("def install_texture_lora" in init, "panel can download the texture LoRA")
+    check("_lora_install_dir(data_path, create=True)" in init, "download may create models/Lora")
+    check("if create:" in init, "status probe does not mkdir LoRA folders")
+    check("refusing to create a stray directory" in init, "remote/shim Data path does not grow a local LoRA folder")
+    check("?download=true" in init, "Hugging Face resolve URL asks for the file, not the blob page")
+    check("_lora_bytes_look_like_html" in init, "HTML error pages are not treated as a LoRA")
+    check("_sd_http_base_from_endpoint" in init, "IPv6 SERV endpoints are testable")
+    check("c1f40e733cde9baf58099f957355baaaacfcde1b07d6133e0b45eef37b6241be" in init, "download is checked against the published hash")
     check("Could not start Pillow pip" in init, "failed Thread.start must release the pip lock")
     check("def uninstall_pillow" in init, "Export & PBR can uninstall Pillow")
     check('pip", "uninstall", "-y", "pillow"' in init, "uninstall uses pip -y so HTTP invoke can return immediately")
@@ -174,7 +182,51 @@ def main() -> None:
         _apply_consistency_gate,
         _restore_consistency_gate,
         _remember_completed_map,
+        _sd_http_base_from_endpoint,
+        _require_local_webui_data_path,
+        _lora_install_dir,
+        _lora_bytes_look_like_html,
+        _lora_status_text_for_path,
+        _LORA_FILE,
     )
+
+    check(
+        _sd_http_base_from_endpoint({"success": True, "ip": "::1", "port": 7860}) == "http://[::1]:7860",
+        "IPv6 Forge URL is bracketed",
+    )
+    stale = False
+    try:
+        _sd_http_base_from_endpoint({"success": False, "ip": "127.0.0.1", "port": 7860})
+    except RuntimeError:
+        stale = True
+    check(stale, "stale SERV ip is not used when get_sd_connection failed")
+    check(_lora_bytes_look_like_html(b"<!DOCTYPE html><html>login</html>"), "HF HTML error pages are rejected")
+    check(not _lora_bytes_look_like_html(b"8\x00\x00\x00"), "safetensors prefix is not treated as HTML")
+    probe = tempfile.mkdtemp(prefix="ts-lora-")
+    try:
+        missing = False
+        try:
+            _require_local_webui_data_path(probe)
+        except RuntimeError:
+            missing = True
+        check(missing, "empty data path does not grow a stray LoRA folder")
+        os.makedirs(os.path.join(probe, "models"))
+        webui = _require_local_webui_data_path(probe)
+        dest = _lora_install_dir(webui, create=False)
+        check(
+            os.path.normpath(dest) == os.path.normpath(os.path.join(webui, "models", "Lora")),
+            "default install dir is models/Lora",
+        )
+        check(not os.path.isdir(dest), "status/install probe does not mkdir until download")
+        created = _lora_install_dir(webui, create=True)
+        check(os.path.isdir(created), "download may create models/Lora")
+        check(_lora_status_text_for_path(webui).startswith("Not installed"), "missing file is honest")
+        bogus = os.path.join(created, _LORA_FILE)
+        with open(bogus, "wb") as handle:
+            handle.write(b"not-a-lora")
+        check("not the published" in _lora_status_text_for_path(webui), "wrong file is not reported as installed")
+    finally:
+        shutil.rmtree(probe, ignore_errors=True)
 
     settings = {
         "lora_name": "texture-synthesis-3d-base-condensed",
@@ -398,7 +450,7 @@ def main() -> None:
     check(DCC_FILE_NAMES.get("specular") == "Specular.png", "DCC specular name")
     check(PACK_LABEL_MAP.get("specular") == "specular", "Painter pack labels include specular")
     check(callable(pillow_available), "encoder retries Pillow import after pip")
-    check('"version": "0.4.4"' in _read(os.path.join(_ROOT, "addon.json")), "add-on catalog version matches derive-from-final-UV")
+    check('"version": "0.4.5"' in _read(os.path.join(_ROOT, "addon.json")), "add-on catalog version matches LoRA install")
     check("Derive maps from final UV" in init, "derive switch is on the Texture Synthesis panel")
     check("def _tile_arm_plan" in init, "a loaded tile ControlNet can follow the finished UV")
     repo = os.path.abspath(os.path.join(_ROOT, "..", "..", "..", ".."))

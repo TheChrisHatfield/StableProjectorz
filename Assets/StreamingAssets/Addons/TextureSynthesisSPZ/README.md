@@ -5,8 +5,8 @@ Friendly buttons for the **texture-synthesis-3d-base-condensed** SDXL LoRA insid
 ## Before you start (one-time)
 
 1. **Use SDXL in Forge/Neo** — this LoRA does not work on Flux/Klein-only setups.
-2. **Download the LoRA** and put the `.safetensors` file in your Forge **LoRA** folder.
-3. **LoRA file** — put `texture-synthesis-3d-base-condensed.safetensors` in Forge’s LoRA folder. The add-on always injects that filename unless you open **Advanced** and type a different one (blank still falls back to the default).
+2. **Connect Forge** on the SERV strip **on this PC**, then on this add-on tab tap **Install LoRA**. That downloads `texture-synthesis-3d-base-condensed.safetensors` into that Forge’s `models/Lora` folder (about 13 MB) and refreshes Forge’s LoRA list. Remote WebUI cannot be filled from this machine.
+3. **LoRA file** — the add-on always injects that filename unless you open **Advanced** and type a different one (blank still falls back to the default).
 4. **Enable the add-on** — Add-on Manager → **Texture Synthesis (SDXL LoRA)** → Load.
 5. **Open the ribbon tab** and keep **depth ControlNet** on for projection work.
 

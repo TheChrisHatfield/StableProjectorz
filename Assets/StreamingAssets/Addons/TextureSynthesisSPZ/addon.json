@@ -1,5 +1,5 @@
 {
-  "version": "0.4.4",
+  "version": "0.4.5",
   "displayName": "Texture Synthesis (SDXL LoRA)",
   "description": "Labeled Command Ribbon art icons for texture-synthesis-3d-base-condensed maps (albedo, normal, roughness, height, specular, AO, metallic), plus UV export and a DCC PBR pack.",
   "author": "StableProjectorz"

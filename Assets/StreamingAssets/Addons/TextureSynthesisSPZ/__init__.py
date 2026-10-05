@@ -15,6 +15,8 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 from typing import Any, Dict, List, Optional
 
 _root = os.path.dirname(os.path.abspath(__file__))
@@ -34,6 +36,18 @@ except ImportError:
 ADDON_ID = "TextureSynthesisSPZ"
 ADDON_TITLE = "Texture Synthesis"
 _DEFAULT_LORA_NAME = "texture-synthesis-3d-base-condensed"
+_LORA_FILE = _DEFAULT_LORA_NAME + ".safetensors"
+_LORA_URL = (
+    "https://huggingface.co/dog-god/texture-synthesis-sdxl-lora/resolve/main/"
+    + _LORA_FILE
+    + "?download=true"
+)
+_LORA_SHA256 = "c1f40e733cde9baf58099f957355baaaacfcde1b07d6133e0b45eef37b6241be"
+_LORA_MIN_BYTES = 8 * 1024 * 1024
+_LORA_HEADERS = {
+    "User-Agent": "StableProjectorz-TextureSynthesisSPZ/0.4.5",
+    "Accept": "application/octet-stream,*/*",
+}
 
 _SETTINGS_PATH = os.path.join(_root, "settings.json")
 
@@ -47,6 +61,8 @@ _export_lock = threading.Lock()
 _pipeline_busy = False
 _run_epoch = 0
 _pillow_busy = False
+_lora_busy = False
+_lora_job = 0
 
 _DEFAULT_SETTINGS = {
     "lora_name": _DEFAULT_LORA_NAME,
@@ -1700,6 +1716,254 @@ def _start_pillow_pip(*, uninstall: bool) -> None:
         _show(f"Could not start Pillow pip: {e}")
 
 
+def _file_sha256(path: str) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        while True:
+            chunk = handle.read(1024 * 1024)
+            if not chunk:
+                break
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _sd_http_base_from_endpoint(ep: Any) -> str:
+    if not isinstance(ep, dict):
+        raise RuntimeError("Stable Diffusion is not connected")
+    if "success" in ep and not ep.get("success"):
+        raise RuntimeError("Connect Forge on the SERV strip, then install the LoRA")
+    ip = str(ep.get("ip") or "").strip()
+    port = ep.get("port")
+    if not ip or port in (None, ""):
+        raise RuntimeError("Connect Forge on the SERV strip, then install the LoRA")
+    if ip.startswith("[") and "]" in ip:
+        host = ip
+    elif ":" in ip:
+        host = f"[{ip}]"
+    else:
+        host = ip
+    return f"http://{host}:{int(port)}"
+
+
+def _sd_http_base() -> str:
+    return _sd_http_base_from_endpoint(_api().sd.get_connection_endpoint())
+
+
+def _require_local_webui_data_path(data_path: str) -> str:
+    path = os.path.abspath(str(data_path or "").strip().rstrip("\\/"))
+    if not path or not os.path.isdir(path):
+        raise RuntimeError(
+            "Forge Data path is not a folder on this PC (remote WebUI?). "
+            "Install the LoRA on the machine that runs Forge."
+        )
+    models = os.path.join(path, "models")
+    has_lora = any(
+        os.path.isdir(os.path.join(path, name)) or os.path.isdir(os.path.join(models, name))
+        for name in ("Lora", "loras", "LoRA")
+    )
+    if not os.path.isdir(models) and not has_lora:
+        raise RuntimeError(
+            "Forge Data path has no models/ or LoRA folder — refusing to create a stray directory."
+        )
+    return path
+
+
+def _candidate_lora_dirs(data_path: str) -> List[str]:
+    path = os.path.abspath(str(data_path or "").strip().rstrip("\\/"))
+    models = os.path.join(path, "models")
+    names = ("Lora", "loras", "LoRA")
+    out: List[str] = []
+    seen = set()
+    for name in names:
+        for folder in (os.path.join(models, name), os.path.join(path, name)):
+            key = os.path.normcase(folder)
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(folder)
+    return out
+
+
+def _lora_install_dir(data_path: str, *, create: bool = False) -> str:
+    path = _require_local_webui_data_path(data_path)
+    existing = [folder for folder in _candidate_lora_dirs(path) if os.path.isdir(folder)]
+    if existing:
+        for folder in existing:
+            parent = os.path.basename(os.path.dirname(folder)).lower()
+            if parent == "models":
+                return folder
+        return existing[0]
+    dest = os.path.join(path, "models", "Lora")
+    if create:
+        os.makedirs(dest, exist_ok=True)
+    return dest
+
+
+def _lora_file_is_published(path: str) -> bool:
+    try:
+        size = os.path.getsize(path)
+    except OSError:
+        return False
+    if size < _LORA_MIN_BYTES:
+        return False
+    return _file_sha256(path) == _LORA_SHA256
+
+
+def _find_installed_lora(data_path: str) -> str:
+    path = _require_local_webui_data_path(data_path)
+    for folder in _candidate_lora_dirs(path):
+        dest = os.path.join(folder, _LORA_FILE)
+        if os.path.isfile(dest) and _lora_file_is_published(dest):
+            return dest
+    return ""
+
+
+def _lora_wrong_file_present(data_path: str) -> bool:
+    path = _require_local_webui_data_path(data_path)
+    for folder in _candidate_lora_dirs(path):
+        dest = os.path.join(folder, _LORA_FILE)
+        if os.path.isfile(dest) and not _lora_file_is_published(dest):
+            return True
+    return False
+
+
+def _lora_bytes_look_like_html(prefix: bytes) -> bool:
+    head = (prefix or b"").lstrip()[:256].lower()
+    return head.startswith(b"<") and (b"<html" in head or b"<!doctype" in head)
+
+
+def _lora_status_text_for_path(data_path: str) -> str:
+    installed = _find_installed_lora(data_path)
+    if installed:
+        return "Installed — " + installed
+    if _lora_wrong_file_present(data_path):
+        return "File present but not the published LoRA — tap Install LoRA to replace it"
+    return "Not installed — tap Install LoRA"
+
+
+def _forge_data_path() -> str:
+    req = urllib.request.Request(
+        _sd_http_base() + "/internal/sysinfo",
+        headers=dict(_LORA_HEADERS),
+    )
+    with urllib.request.urlopen(req, timeout=12) as resp:
+        body = json.loads(resp.read().decode("utf-8", "replace"))
+    if not isinstance(body, dict):
+        raise RuntimeError("Forge sysinfo was not a JSON object")
+    path = str(body.get("Data path") or body.get("DataPath") or "").strip().rstrip("\\/")
+    if not path:
+        raise RuntimeError("Forge Data path is empty — wait until SERV is connected")
+    return _require_local_webui_data_path(path)
+
+
+def _lora_installed_path() -> str:
+    return _find_installed_lora(_forge_data_path())
+
+
+def _set_lora_status(text: str) -> None:
+    try:
+        field = (_el or {}).get("lora_status")
+        if field and _panel:
+            _panel.set_value(field, text)
+    except Exception:
+        pass
+
+
+def _refresh_lora_indicator() -> None:
+    try:
+        text = _lora_status_text_for_path(_forge_data_path())
+    except Exception as exc:
+        _set_lora_status(str(exc)[:180])
+        return
+    _set_lora_status(text)
+
+
+def _refresh_forge_loras() -> bool:
+    base = _sd_http_base()
+    url = base + "/sdapi/v1/refresh-loras"
+    headers = dict(_LORA_HEADERS)
+    headers["Content-Type"] = "application/json"
+    for method, data in (("POST", b"{}"), ("GET", None)):
+        try:
+            req = urllib.request.Request(url, data=data, headers=headers, method=method)
+            with urllib.request.urlopen(req, timeout=30):
+                return True
+        except Exception:
+            continue
+    return False
+
+
+def _download_lora_worker(epoch: int, job: int) -> None:
+    global _lora_busy
+    try:
+        if epoch != _run_epoch or job != _lora_job:
+            return
+        data_path = _forge_data_path()
+        dest_dir = _lora_install_dir(data_path, create=True)
+        dest = os.path.join(dest_dir, _LORA_FILE)
+        existing = _find_installed_lora(data_path)
+        if existing:
+            refreshed = _refresh_forge_loras()
+            _refresh_lora_indicator()
+            extra = "" if refreshed else " Refresh LoRAs in Forge if the extra network is missing."
+            _show("Texture LoRA is already in the Forge LoRA folder." + extra, duration=6.0)
+            return
+        partial = dest + ".partial"
+        req = urllib.request.Request(_LORA_URL, headers=dict(_LORA_HEADERS))
+        with urllib.request.urlopen(req, timeout=120) as resp, open(partial, "wb") as out:
+            ctype = str(resp.headers.get("Content-Type") or "").lower()
+            first = resp.read(1024 * 256)
+            if "text/html" in ctype or _lora_bytes_look_like_html(first):
+                raise RuntimeError("Hugging Face returned a web page instead of the LoRA file")
+            if first:
+                out.write(first)
+            while True:
+                chunk = resp.read(1024 * 256)
+                if not chunk:
+                    break
+                out.write(chunk)
+        if not _lora_file_is_published(partial):
+            try:
+                os.remove(partial)
+            except OSError:
+                pass
+            _show("Download did not match the published LoRA hash. Nothing was installed.", duration=8.0)
+            _refresh_lora_indicator()
+            return
+        os.replace(partial, dest)
+        refreshed = _refresh_forge_loras()
+        _refresh_lora_indicator()
+        extra = "" if refreshed else " File is on disk; refresh LoRAs in Forge if it does not appear yet."
+        _show(f"Installed {_LORA_FILE} into {dest_dir}." + extra, duration=8.0)
+    except Exception as exc:
+        _show(f"LoRA install failed: {exc}", duration=8.0)
+        _refresh_lora_indicator()
+    finally:
+        if job == _lora_job:
+            _lora_busy = False
+
+
+def install_texture_lora() -> None:
+    global _lora_busy, _lora_job
+    if _lora_busy:
+        _show("LoRA download already running")
+        return
+    _lora_busy = True
+    _lora_job += 1
+    job = _lora_job
+    _show("Downloading texture LoRA into Forge models/Lora…", duration=3.0)
+    try:
+        threading.Thread(
+            target=_download_lora_worker,
+            args=(_run_epoch, job),
+            name=f"{ADDON_ID}-lora",
+            daemon=True,
+        ).start()
+    except Exception as exc:
+        _lora_busy = False
+        _show(f"Could not start LoRA download: {exc}")
+
+
 def install_pillow() -> None:
     if _pillow_is_installed():
         pillow_info()
@@ -1745,6 +2009,8 @@ _HOVER = {
     "dilate": "Pad island edges so the DCC does not show seams.",
     "opengl": "Flip the normal Y channel for OpenGL. Off keeps DirectX.",
     "pillow": "Packs channels into the DCC files. Without it, maps are copied as-is.",
+    "lora_status": "Shows whether texture-synthesis-3d-base-condensed.safetensors is in Forge's LoRA folder.",
+    "lora_install": "Download the texture LoRA from Hugging Face into the connected Forge models/Lora folder.",
     "pillow_install": "Install Pillow into the add-on Python.",
     "pillow_remove": "Remove Pillow from the add-on Python.",
     "encode": "Build the DCC pack from maps that are already exported.",
@@ -1756,13 +2022,15 @@ _HOVER = {
 
 
 def register() -> None:
-    global _panel, _el, _pipeline_busy, _run_epoch, _batch_thread, _pillow_busy, _view_phrase_inject
+    global _panel, _el, _pipeline_busy, _run_epoch, _batch_thread, _pillow_busy, _lora_busy, _lora_job, _view_phrase_inject
     with _batch_lock:
         _run_epoch += 1
         _batch_stop.clear()
         _pipeline_busy = False
         _batch_thread = None
         _pillow_busy = False
+        _lora_job += 1
+        _lora_busy = False
     api = _api()
     _panel = api.ui.create_panel(ADDON_ID, ADDON_TITLE)
     if not _panel:
@@ -1775,6 +2043,12 @@ def register() -> None:
 
     _el["subject"] = _panel.add_text_input("Subject", settings["subject"], grow=True, tooltip=_HOVER["subject"])
     _el["lora_weight"] = _panel.add_slider("LoRA weight", 0.0, 2.0, float(settings["lora_weight"]), tooltip=_HOVER["lora_weight"])
+    _el["lora_status"] = _panel.add_text_input(
+        "Texture LoRA", "Checking Forge LoRA folder…", read_only=True, tooltip=_HOVER["lora_status"]
+    )
+    _el["lora_install"] = _panel.add_button(
+        "Install LoRA", "install_texture_lora", tooltip=_HOVER["lora_install"]
+    )
     _view_phrase_inject = list(VIEW_PHRASE_PRESETS)
     view_ix, custom_seed = _split_saved_view_phrase(settings.get("view_phrase", ""))
     view_dd = _panel.add_dropdown("View phrase", _view_phrase_labels(_view_phrase_inject), view_ix, tooltip=_HOVER["view_phrase"])
@@ -1874,6 +2148,11 @@ def register() -> None:
     _panel.add_button("Save settings", "save_settings", tooltip=_HOVER["save"])
 
     _restore_existing_map_previews(settings)
+    threading.Thread(
+        target=_refresh_lora_indicator,
+        name=f"{ADDON_ID}-lora-status",
+        daemon=True,
+    ).start()
 
     print(f"[{ADDON_ID}] registered")
 
