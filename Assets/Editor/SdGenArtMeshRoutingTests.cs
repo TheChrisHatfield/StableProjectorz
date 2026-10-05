@@ -43,6 +43,28 @@ public sealed class SdGenArtMeshRoutingTests {
 	}
 
 	[Test]
+	public void Img2ImgDepthPlate_IsOneRoute_NotAPerModelPayloadBranch(){
+		var plate = new GenArtMeshRoutingProfile(
+			GenArtMeshDepthPath.Krea2DepthLoRA,
+			ForgeNeoUnetArchitecture.Kind.Unknown,
+			subjectScaleCoupledToViewport: false,
+			usesGenResolutionMeshDepth: true,
+			"test");
+		Assert.That(plate.UsesImg2ImgDepthPlate, Is.True);
+		Assert.That(plate.AcceptsExtraReferenceImage, Is.True);
+		Assert.That(plate.RequiresMeshControlNetCatalog, Is.False);
+		var union = new GenArtMeshRoutingProfile(
+			GenArtMeshDepthPath.Flux1UnionDepth,
+			ForgeNeoUnetArchitecture.Kind.Unknown,
+			subjectScaleCoupledToViewport: false,
+			usesGenResolutionMeshDepth: true,
+			"test");
+		Assert.That(union.UsesImg2ImgDepthPlate, Is.False);
+		Assert.That(SdGenArtMeshRouting.IsImg2ImgDepthPlatePath(GenArtMeshDepthPath.Krea2DepthLoRA), Is.True);
+		Assert.That(SdGenArtMeshRouting.IsImg2ImgDepthPlatePath(GenArtMeshDepthPath.KleinStructureChannel), Is.False);
+	}
+
+	[Test]
 	public void Krea2DepthLoRA_ForgeOnlyLoadsFromLoraFolder(){
 		Assert.That(SD_Krea2DepthChannel.ForgeLoadsLoRAFromSubdir("Lora"), Is.True);
 		Assert.That(SD_Krea2DepthChannel.ForgeLoadsLoRAFromSubdir("loras"), Is.True);
@@ -66,6 +88,7 @@ public sealed class SdGenArtMeshRoutingTests {
 		Assert.That(src, Does.Contain("!StableDiffusion_Hub.IsKrea2DepthGenArt()"));
 		Assert.That(src, Does.Not.Contain("!StableDiffusion_Hub.IsActiveCheckpointKrea2()"));
 		Assert.That(src, Does.Contain("Soft Inpaint skipped on Krea-2 (depth init is not a color plate)."));
+		Assert.That(src, Does.Contain("SD_Krea2DepthChannel.TryAttachReferenceImage"));
 	}
 
 	[Test]

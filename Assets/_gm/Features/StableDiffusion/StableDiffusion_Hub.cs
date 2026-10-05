@@ -178,16 +178,18 @@ namespace spz {
 	        }
 	    }
 
-	    /// <summary>Krea-2 + depth-control LoRA on disk — mesh depth drives img2img at gen resolution.</summary>
+	    /// <summary>
+	    /// Projection Gen Art for a no-ControlNet img2img family (see
+	    /// <see cref="SdGenArtMeshRouting.IsImg2ImgDepthPlatePath"/>). Depth plate is the init.
+	    /// </summary>
 	    public static bool IsKrea2DepthGenArt(){
 	        try {
-	            string sd = SD_InputPanel_UI.instance != null ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
-	            if (!SD_Krea2DepthChannel.IsGenArtDepthRouteReady(sd)) return false;
 	            var workflow = WorkflowRibbon_UI.instance;
 	            if (workflow != null
 	                && !SD_Krea2DepthChannel.ShouldUseDepthPlateInit(workflow.currentMode()))
 	                return false;
-	            return true;
+	            string sd = SD_InputPanel_UI.instance != null ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
+	            return SdGenArtMeshRouting.Resolve(sd).UsesImg2ImgDepthPlate;
 	        } catch {
 	            return false;
 	        }

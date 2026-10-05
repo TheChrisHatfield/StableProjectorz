@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
@@ -120,6 +121,29 @@ namespace spz {
 	    /// </summary>
 	    public static bool ShouldUseDepthPlateInit(WorkflowRibbon_CurrMode mode){
 	        return mode == WorkflowRibbon_CurrMode.ProjectionsMasking;
+	    }
+
+	    /// <summary>
+	    /// Krea-2 Edit accepts extra images through ImageStitch while img2img init stays the depth plate.
+	    /// The extra image is an activated ControlNet unit set to None with a Custom File loaded.
+	    /// No extra file means depth-only, unchanged.
+	    /// </summary>
+	    public static bool TryAttachReferenceImage(Dictionary<string, AlwaysOn_Value> alwayson){
+	        if (alwayson == null) return false;
+	        var list = SD_ControlNetsList_UI.instance;
+	        if (list == null) return false;
+	        if (!list.TryGetDisposableKleinImg2ImgInitForLabel("CustomFile", out Texture2D tex, out _)
+	            || tex == null)
+	            return false;
+	        try {
+	            string b64 = TextureTools_SPZ.TextureToBase64(tex);
+	            if (string.IsNullOrEmpty(b64)) return false;
+	            alwayson[SD_KleinStructureChannel.AlwaysOnScriptName] =
+	                ImageStitch_AlwaysOnArgs.FromReferenceBase64(b64, 1024);
+	            return true;
+	        } finally {
+	            UnityEngine.Object.Destroy(tex);
+	        }
 	    }
 	}
 }

@@ -74,6 +74,16 @@ namespace spz {
 
 	    public bool UsesKleinStructureChannel =>
 	        MeshDepthPath == GenArtMeshDepthPath.KleinStructureChannel;
+
+	    /// <summary>
+	    /// No Forge mesh ControlNet. Depth is the img2img init. An optional Custom File
+	    /// on a None unit is an extra reference image. Add the next family in
+	    /// <see cref="SdGenArtMeshRouting.IsImg2ImgDepthPlatePath"/>.
+	    /// </summary>
+	    public bool UsesImg2ImgDepthPlate =>
+	        SdGenArtMeshRouting.IsImg2ImgDepthPlatePath(MeshDepthPath);
+
+	    public bool AcceptsExtraReferenceImage => UsesImg2ImgDepthPlate;
 	}
 
 	public static class SdGenArtMeshRouting {
@@ -166,6 +176,14 @@ namespace spz {
 	            return GenArtMeshDepthPath.Flux1UnionDepth;
 
 	        return GenArtMeshDepthPath.Sd15ClassicDepth;
+	    }
+
+	    /// <summary>
+	    /// Families that send mesh depth as the img2img picture and do not arm a ControlNet.
+	    /// A new model of that kind is added here, not as another branch in the payload maker.
+	    /// </summary>
+	    public static bool IsImg2ImgDepthPlatePath(GenArtMeshDepthPath path){
+	        return path == GenArtMeshDepthPath.Krea2DepthLoRA;
 	    }
 
 	    /// <summary>
