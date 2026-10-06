@@ -215,11 +215,16 @@ namespace spz {
 	        if(UserCameras_MGR.instance == null){ return; }
 
 	        UserCameras_MGR_CamTextures ct =  UserCameras_MGR.instance.camTextures;
+	        if (ct == null) {
+	            ShowOrderOfProjections_maybe();
+	            return;
+	        }
 
 	        //keep updating, because render texture might be destroyed and new one allocated, during resizing, etc.
-	        _mainCamera_rawImg.texture =  ct._viewCam_RT_ref;
-	        _depthCamera_rawImg.ShowTexture_dontOwn( ct._SD_depthCam_RT_R32_contrast, 0, isGenerated:false,  CameraTexType.DepthUserCamera);
-	        _contentCamera_rawImg.ShowTexture_dontOwn( ct._contentCam_RT_ref, 0, isGenerated:false,  CameraTexType.ContentUserCam);
+	        if (_mainCamera_rawImg != null)
+	            _mainCamera_rawImg.texture =  ct._viewCam_RT_ref;
+	        _depthCamera_rawImg?.ShowTexture_dontOwn( ct._SD_depthCam_RT_R32_contrast, 0, isGenerated:false,  CameraTexType.DepthUserCamera);
+	        _contentCamera_rawImg?.ShowTexture_dontOwn( ct._contentCam_RT_ref, 0, isGenerated:false,  CameraTexType.ContentUserCam);
 	        ShowOrderOfProjections_maybe();
 	    }
 
