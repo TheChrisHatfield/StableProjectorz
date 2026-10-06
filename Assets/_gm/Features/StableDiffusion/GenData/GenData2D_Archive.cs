@@ -345,7 +345,11 @@ namespace spz {
 	        success_ &= Enum.TryParse(typeof(GenerationData_Kind), genSL.kind, out parseKind);
 	        this.kind = success_? (GenerationData_Kind)parseKind : GenerationData_Kind.Unknown;
 
-	        this.total_GUID = new Guid(genSL.internal_GUID);
+	        if (!Guid.TryParse(genSL.internal_GUID, out Guid parsedGuid)) {
+	            success_ = false;
+	            parsedGuid = Guid.NewGuid();
+	        }
+	        this.total_GUID = parsedGuid;
 	        this._selected3dModel_pos = genSL.selected3dModel_pos;
 	        this.povInfos = new CameraPovInfos( genSL.camerasPOVs );
 
