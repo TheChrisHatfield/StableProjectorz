@@ -420,8 +420,13 @@ namespace spz {
 	            } catch (System.Exception ex) {
 	                UnityEngine.Debug.LogWarning(
 	                    "[ProjectSaveLoad_Helper] Could not stage _Data backup; falling back to wipe: " + ex.Message);
-	                foreach (var file in Directory.GetFiles(newDirectoryPath)){  File.Delete(file);  }
-	                foreach (var dir in Directory.GetDirectories(newDirectoryPath)){  Directory.Delete(dir, true);  }
+	                try {
+	                    foreach (var file in Directory.GetFiles(newDirectoryPath)){  File.Delete(file);  }
+	                    foreach (var dir in Directory.GetDirectories(newDirectoryPath)){  Directory.Delete(dir, true);  }
+	                } catch (System.Exception wipeEx) {
+	                    UnityEngine.Debug.LogWarning(
+	                        "[ProjectSaveLoad_Helper] Could not wipe _Data after a failed backup: " + wipeEx.Message);
+	                }
 	            }
 	        }
 	        if (!Directory.Exists(newDirectoryPath))
