@@ -457,6 +457,7 @@ namespace spz {
 		}
 
 		void EnsureUploadStaging(int w, int h, GraphicsFormat fmt) {
+			if (w < 1 || h < 1) return;
 			if (_uploadStaging != null && _uploadStaging.width == w && _uploadStaging.height == h && _uploadStaging.graphicsFormat == fmt)
 				return;
 			if (_uploadStaging != null) Destroy(_uploadStaging);
@@ -686,6 +687,10 @@ namespace spz {
 						continue;
 					}
 					EnsureUploadStaging(session.Target.width, session.Target.height, session.Target.graphicsFormat);
+					if (_uploadStaging == null || _uploadStaging.width != session.Target.width || _uploadStaging.height != session.Target.height) {
+						session.OrderCursor++;
+						continue;
+					}
 					_uploadStaging.LoadRawTextureData(raw);
 					_uploadStaging.Apply(false, false);
 					Graphics.CopyTexture(_uploadStaging, 0, 0, session.Target.texArray, sliceIx, 0);
