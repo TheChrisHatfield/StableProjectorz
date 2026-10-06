@@ -168,7 +168,8 @@ namespace spz {
 	        if (viewCam == null){ return; }
         
 	        float elapsed =  Time.time - _time_wasPressing;
-	        float speed   = _pivotRecenterSpeed * _recenterOnPivot_speedCurve.Evaluate(elapsed);
+	        float recenterCurve = _recenterOnPivot_speedCurve != null ? _recenterOnPivot_speedCurve.Evaluate(elapsed) : 1f;
+	        float speed   = _pivotRecenterSpeed * recenterCurve;
 	        viewCam.transform.position =  Vector3.Lerp( viewCam.transform.position,
 	                                                    _cameraRecenter_toPos, 
 	                                                    Time.deltaTime*speed );
