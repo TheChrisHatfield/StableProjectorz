@@ -402,11 +402,14 @@ namespace spz {
 	            return;
 	        }
 	        //create new icon groups:
-	        foreach (var pair in _iconsListSL.generationGUID_to_iconGrps){
-	            string guid = pair.guid;
-	            ArtIconsGroup_SL grpSL = pair.groupSL;
-	            GenData2D genData   = archive.GenerationGUID_toData(new Guid(guid));
-	            ArtIconsGroup group = Load_Make_IconGroup(genData, grpSL);
+	        var groups = _iconsListSL.generationGUID_to_iconGrps;
+	        if (groups != null) {
+	            foreach (var pair in groups) {
+	                if (pair == null || !Guid.TryParse(pair.guid, out Guid g))
+	                    continue;
+	                GenData2D genData = archive.GenerationGUID_toData(g);
+	                Load_Make_IconGroup(genData, pair.groupSL);
+	            }
 	        }
 	        var autoScroll = _container.GetComponentInParent<ScrollRect_AutoScroll>(includeInactive:true);
 	        autoScroll?.ScrollToEnd(0.4f, isScrollDown:true);
