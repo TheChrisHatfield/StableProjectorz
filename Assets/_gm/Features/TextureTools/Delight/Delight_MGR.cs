@@ -62,8 +62,11 @@ namespace spz {
 	    public IEnumerator Delight_crtn(GenData2D genData_from, Guid textureGuid){
 	        //MODIF _isDelighiting = true;
 
+	        if (genData_from == null) yield break;
 	        GenData_TextureRef texRef = genData_from.GetTexture_ref(textureGuid);
+	        if (texRef == null) yield break;
 	        Vector2Int wh = texRef.widthHeight();
+	        if (wh.x < 1 || wh.y < 1) yield break;
 
 	        if (art_delit == null || art_delit.width != wh.x){ //MODIF
 	            if (art_delit != null) { DestroyImmediate(art_delit); }//MODIF
