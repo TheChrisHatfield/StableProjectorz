@@ -247,9 +247,9 @@ namespace spz {
 	            fbxLayer = fbxMesh.GetLayer(0 /* default layer */);
 	        }
 
-	        var normals   = mesh.Normals;
-	        var binormals = mesh.Binormals;
-	        var tangents  = mesh.Tangents;
+	        var normals   = mesh.Normals ?? System.Array.Empty<Vector3>();
+	        var binormals = mesh.Binormals ?? System.Array.Empty<Vector3>();
+	        var tangents  = mesh.Tangents ?? System.Array.Empty<Vector4>();
 
 	        using (var fbxLayerElement = FbxLayerElementNormal.Create (fbxMesh, "Normals")){
 	            fbxLayerElement.SetMappingMode (FbxLayerElement.EMappingMode.eByControlPoint);
@@ -349,6 +349,7 @@ namespace spz {
 
 	            // Cache once: mesh.VertexColors allocates a full Color32[] copy every property access.
 	            Color32[] colors = mesh.VertexColors;
+	            if (colors == null) return;
 	            for (int n = 0; n < colors.Length; n++)
 	            {
 	                // Converting to Color from Color32, as Color32 stores the colors
@@ -382,6 +383,7 @@ namespace spz {
 
 	            // Cache once: mesh.UV allocates a full Vector2[] copy every property access.
 	            Vector2[] uvs = mesh.UV;
+	            if (uvs == null) return;
 	            for (int i = 0; i < uvs.Length; i++)
 	            {
 	                fbxElementArray.Add(new FbxVector2(uvs[i].x, uvs[i].y));
@@ -400,6 +402,7 @@ namespace spz {
 	        // on every indexer access — for a 1M-vert mesh that was millions of redundant array allocations.
 	        Vector3[] verts = mesh.Vertices;
 	        int[] tris = mesh.Triangles;
+	        if (verts == null || tris == null) return;
 	        int NumControlPoints = verts.Length;
 	        fbxMesh.InitControlPoints(NumControlPoints);
 
@@ -411,8 +414,9 @@ namespace spz {
 	        ExportVertexColors(mesh, fbxMesh);
 	        ExportUVs(mesh, fbxMesh);
 
+	        int triCount = tris.Length - (tris.Length % 3);
 	        bool reverseWinding = !_axisBasis.FlipsHandedness;
-	        for (int f=0; f<tris.Length; f+=3){
+	        for (int f=0; f<triCount; f+=3){
 	            fbxMesh.BeginPolygon();
 	            fbxMesh.AddPolygon(tris[reverseWinding ? f + 2 : f]);
 	            fbxMesh.AddPolygon(tris[f + 1]);
@@ -425,6 +429,7 @@ namespace spz {
 	    }
 
 	    MeshInfo GetMeshInfo(GameObject fromGO, bool requireRenderer = true){
+	        if (fromGO == null) return new MeshInfo();
 	        if (requireRenderer){// Verify that we are rendering. Otherwise, don't export:
 	            var renderer = fromGO.gameObject.GetComponent<MeshRenderer> ();
 	            if (!renderer || !renderer.enabled){
@@ -473,9 +478,9 @@ namespace spz {
 	                Vector3[] normals = mesh.normals;
 	                Vector4[] tangents = mesh.tangents;
 
-	                if(normals.Length == 0) { return _Binormals; }
-	                if(tangents.Length == 0) { return _Binormals; }
-	                if(tangents.Length != normals.Length){ return _Binormals; }
+	                if(normals == null || normals.Length == 0) { return Array.Empty<Vector3>(); }
+	                if(tangents == null || tangents.Length == 0) { return Array.Empty<Vector3>(); }
+	                if(tangents.Length != normals.Length){ return Array.Empty<Vector3>(); }
 
 	                _Binormals = new Vector3 [normals.Length];
 
