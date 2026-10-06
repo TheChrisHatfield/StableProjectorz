@@ -870,6 +870,7 @@ namespace spz {
 
 		    // 1. Composite all visible layers into temp
 		    _isCollapsingLayers = true;
+		    try {
 		    stack.CompositeTo(_layerStackCompositeTemp);
 
 		    // 2. Copy composite into scene buffer
@@ -915,7 +916,9 @@ namespace spz {
 				    }
 			    }
 		    }
-		    _isCollapsingLayers = false;
+		    } finally {
+			    _isCollapsingLayers = false;
+		    }
 		    ClearSmudgePreferArtIconUntilLayerPaint();
 		    _inpaintLayerColorCommitSerial++;
 		    if (Objects_Renderer_MGR.instance != null)
