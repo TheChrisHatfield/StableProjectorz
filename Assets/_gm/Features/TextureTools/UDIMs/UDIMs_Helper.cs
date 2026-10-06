@@ -174,31 +174,58 @@ namespace spz {
 	    public static Dictionary<Texture2D,UDIM_Sector> Determine_UDIMs( Dictionary<Texture2D,string> texturesAndFilepaths ){
         
 	        var dict = new Dictionary<Texture2D, UDIM_Sector>();
+	        if (texturesAndFilepaths == null || texturesAndFilepaths.Count == 0)
+	            return dict;
         
 	        if(texturesAndFilepaths.Count == 1){ 
 	            return texturesAndFilepaths.ToDictionary( kvp=>kvp.Key,  kvp=>new UDIM_Sector(0,0) );
 	        }
-	        bool ok = true;
+	        var missing = new List<Texture2D>();
+	        var used = new HashSet<int>();
 	        foreach(var kvp in texturesAndFilepaths){
-	            UDIM_Sector sector;
-	            ok &= Extract_UDIM_fromPath(kvp.Value, out sector);
-	            dict.Add( kvp.Key, sector );
+	            if (kvp.Key == null) continue;
+	            if (Extract_UDIM_fromPath(kvp.Value, out UDIM_Sector sector)) {
+	                dict[kvp.Key] = sector;
+	                used.Add(sector.ToInt());
+	            } else {
+	                missing.Add(kvp.Key);
+	                dict[kvp.Key] = default;
+	            }
 	        }
 
-	        if (!ok){//some udim couldn't be determined. Fill with default udims.
+	        if (missing.Count == 0)
+	            return dict;
+	        // None of the names had a UDIM number: keep the old 1001, 1002, … assignment.
+	        if (missing.Count == dict.Count) {
 	            int ix = 1001;
-	            var keys = dict.Keys.ToList();
-	            foreach (var key in keys){
+	            foreach (var key in dict.Keys.ToList()) {
 	                dict[key] = new UDIM_Sector(ix);
 	                ix++;
 	            }
+	            return dict;
+	        }
+	        // One nameless file must not renumber the tiles that already parsed.
+	        int next = 1001;
+	        foreach (var key in missing) {
+	            while (used.Contains(next) && next < 2000) next++;
+	            dict[key] = new UDIM_Sector(next);
+	            used.Add(next);
+	            next++;
 	        }
 	        return dict;
 	    }
 
         
 	    static bool Extract_UDIM_fromPath( string fullPath,  out UDIM_Sector sector_){
+	        if (string.IsNullOrEmpty(fullPath)) {
+	            sector_ = new UDIM_Sector(0, 0);
+	            return false;
+	        }
 	        string fileName = Path.GetFileNameWithoutExtension(fullPath);
+	        if (string.IsNullOrEmpty(fileName)) {
+	            sector_ = new UDIM_Sector(0, 0);
+	            return false;
+	        }
 
 	        for(int i=fileName.Length-4; i>=0; i--){
 	            if(!char.IsDigit(fileName[i+0])){ continue; }
