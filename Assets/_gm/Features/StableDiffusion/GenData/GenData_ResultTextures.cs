@@ -560,6 +560,7 @@ namespace spz {
     
 	    //subTextures don't have owner. We'll accept or destroy them here.
 	    public void UpdateTextures_in_order(int from_ix, Texture2D[] subTextures, TexturePreference texPref){
+	        if (subTextures == null || subTextures.Length == 0 || subTextures[0] == null) return;
 	        switch (texPref){
 	            case TexturePreference.Tex2D:{
 	                _textures2D ??= new Dictionary<Guid, Texture2D>();
