@@ -48,8 +48,13 @@ namespace spz {
 	    [SerializeField] Button _loadFromDiskButton;
 	    bool _loadFromDiskWired;
 	    Button _refreshListButton;
+	    TextMeshProUGUI _refreshStatusLabel;
 	    bool _refreshRunning;
 	    bool _refreshQueued;
+	    bool _announceRefreshResult;
+	    bool _modelsFetchApplied;
+	    int _refreshGeneration;
+	    float _refreshStatusHideAt = -1f;
 
 	    public string selectedModel_name => GetSelectedModel_name();
 	    public static Action<SDModelsList> Act_ListOfModelsReceived { get; set; } = null;
@@ -114,6 +119,8 @@ namespace spz {
 	    // This helps to prevent overwriting our selection (after a current model query that we send periodically).
 	    // If we already sent a command to pick a model recently.
 	    float _timeOf_SelectedTheModel = -9999;
+	    /// <summary>Last dropdown name that is a real checkpoint. A LoRA file must not replace it.</summary>
+	    string _acceptedCheckpointName;
 
 	    //if we loaded from a save-file, we migth want to select a model.
 	    //If we are not connected, this model won't be in the dropdown.
@@ -217,11 +224,13 @@ namespace spz {
 	        if (Coroutines_MGR.instance == null) return;
 	        _refreshQueued = true;
 	        if (_refreshRunning) return;
-	        Coroutines_MGR.instance?.StartCoroutine(RefreshCheckpointsThenModels_crtn());
+	        int generation = ++_refreshGeneration;
+	        Coroutines_MGR.instance?.StartCoroutine(RefreshCheckpointsThenModels_crtn(generation));
 	    }
 
-	    IEnumerator RefreshCheckpointsThenModels_crtn(){
+	    IEnumerator RefreshCheckpointsThenModels_crtn(int generation){
 	        _refreshRunning = true;
+	        bool applied = false;
 	        try {
 	            while (_refreshQueued) {
 	                _refreshQueued = false;
@@ -239,74 +248,322 @@ namespace spz {
 	                    }
 	                }
 	                yield return GetModels_crtn();
+	                applied = _modelsFetchApplied;
 	            }
 	        } finally {
 	            _refreshRunning = false;
 	        }
+	        if (this == null || generation != _refreshGeneration)
+	            yield break;
 	        if (_refreshQueued)
 	            RequestImmediateModelsFetch();
+	        else
+	            AnnounceRefreshResult(applied);
 	    }
 
 	    void OnRefreshModelListClicked(){
-	        if (Viewport_StatusText.instance != null)
-	            Viewport_StatusText.instance.ShowStatusText("Refreshing model list…", false, 3f, false);
+	        _announceRefreshResult = true;
+	        ShowRefreshStatus("Refreshing…", 0f);
+	        Viewport_StatusText.instance?.ShowStatusText("Refreshing model list…", false, 30f, false);
+	        if (Coroutines_MGR.instance == null) {
+	            AnnounceRefreshResult(false);
+	            return;
+	        }
 	        RequestImmediateModelsFetch();
 	    }
 
+	    void AnnounceRefreshResult(bool applied){
+	        if (!_announceRefreshResult) return;
+	        _announceRefreshResult = false;
+	        var hub = StableDiffusion_Hub.instance;
+	        bool generating = !applied && hub != null && hub._generating;
+	        string local = applied ? "Refresh complete" : (generating ? "Busy generating" : "Refresh failed");
+	        string status = applied
+	            ? "Model list refresh complete."
+	            : (generating
+	                ? "Can't refresh the model list while generating."
+	                : "Model list refresh failed.");
+	        ShowRefreshStatus(local, 4f);
+	        Viewport_StatusText.instance?.ShowStatusText(status, false, 4f, false);
+	    }
+
+	    void ShowRefreshStatus(string text, float hideAfterSeconds){
+	        EnsureRefreshStatusLabel();
+	        if (_refreshStatusLabel == null) return;
+	        _refreshStatusLabel.text = text;
+	        _refreshStatusLabel.gameObject.SetActive(true);
+	        _refreshStatusHideAt = hideAfterSeconds > 0f ? Time.time + hideAfterSeconds : -1f;
+	        PlaceRefreshStatusLabel();
+	        ThemeRefreshStatusLabel();
+	    }
+
+	    void HideRefreshStatus(){
+	        _refreshStatusHideAt = -1f;
+	        if (_refreshStatusLabel != null)
+	            _refreshStatusLabel.gameObject.SetActive(false);
+	    }
+
 	    void EnsureModelRefreshButton(){
-	        if (_modelsDropdown == null || _refreshListButton != null) return;
+	        if (_modelsDropdown == null) return;
+	        RestoreModelCaptionInset();
 	        const string buttonName = "ModelListRefresh";
-	        var existing = _modelsDropdown.transform.Find(buttonName);
-	        if (existing != null)
-	            _refreshListButton = existing.GetComponent<Button>();
+	        if (_refreshListButton != null && _refreshListButton.transform.Find("Glyph") == null) {
+	            Destroy(_refreshListButton.gameObject);
+	            _refreshListButton = null;
+	        }
 	        if (_refreshListButton == null) {
-	            var go = new GameObject(buttonName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
-	            go.transform.SetParent(_modelsDropdown.transform, false);
-	            var rt = go.GetComponent<RectTransform>();
-	            rt.anchorMin = new Vector2(1f, 0f);
-	            rt.anchorMax = new Vector2(1f, 0f);
-	            rt.pivot = new Vector2(1f, 0f);
-	            rt.anchoredPosition = new Vector2(-22f, 3f);
-	            rt.sizeDelta = new Vector2(72f, 20f);
-	            var img = go.GetComponent<Image>();
-	            img.color = new Color(0.90f, 0.86f, 0.80f, 1f);
-	            img.raycastTarget = true;
-	            _refreshListButton = go.GetComponent<Button>();
-	            _refreshListButton.targetGraphic = img;
-	            var labelGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-	            labelGo.transform.SetParent(go.transform, false);
-	            var labelRt = labelGo.GetComponent<RectTransform>();
-	            labelRt.anchorMin = Vector2.zero;
-	            labelRt.anchorMax = Vector2.one;
-	            labelRt.offsetMin = Vector2.zero;
-	            labelRt.offsetMax = Vector2.zero;
-	            var tmp = labelGo.GetComponent<TextMeshProUGUI>();
-	            tmp.text = "Refresh";
-	            tmp.fontSize = 12f;
-	            tmp.alignment = TextAlignmentOptions.Center;
-	            tmp.raycastTarget = false;
-	            tmp.color = new Color(0.15f, 0.12f, 0.10f, 1f);
-	            if (_modelsDropdown.captionText != null && _modelsDropdown.captionText.font != null)
-	                tmp.font = _modelsDropdown.captionText.font;
-	            if (_modelsDropdown.captionText != null) {
-	                var captionRt = _modelsDropdown.captionText.rectTransform;
-	                if (captionRt.offsetMax.x > -100f)
-	                    captionRt.offsetMax = new Vector2(-100f, captionRt.offsetMax.y);
+	            var stale = _modelsDropdown.transform.Find(buttonName);
+	            if (stale == null && _modelsDropdown.transform.parent != null)
+	                stale = _modelsDropdown.transform.parent.Find(buttonName);
+	            if (stale != null && stale.Find("Glyph") == null) {
+	                Destroy(stale.gameObject);
+	                stale = null;
 	            }
-	            go.transform.SetAsLastSibling();
+	            if (stale != null)
+	                _refreshListButton = stale.GetComponent<Button>();
+	        }
+	        if (_refreshListButton == null) {
+	            var parent = _modelsDropdown.transform.parent != null
+	                ? _modelsDropdown.transform.parent
+	                : _modelsDropdown.transform;
+	            var go = new GameObject(buttonName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(LayoutElement));
+	            go.transform.SetParent(parent, false);
+	            var le = go.GetComponent<LayoutElement>();
+	            le.ignoreLayout = true;
+	            var rt = go.GetComponent<RectTransform>();
+	            rt.sizeDelta = new Vector2(22f, 22f);
+	            var face = go.GetComponent<Image>();
+	            face.sprite = ModelRefreshFaceSprite();
+	            face.type = Image.Type.Simple;
+	            face.color = ModelRefreshFaceColor();
+	            face.raycastTarget = true;
+	            _refreshListButton = go.GetComponent<Button>();
+	            _refreshListButton.targetGraphic = face;
+	            var glyphGo = new GameObject("Glyph", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+	            glyphGo.transform.SetParent(go.transform, false);
+	            var glyphRt = glyphGo.GetComponent<RectTransform>();
+	            glyphRt.anchorMin = new Vector2(0.16f, 0.16f);
+	            glyphRt.anchorMax = new Vector2(0.84f, 0.84f);
+	            glyphRt.offsetMin = Vector2.zero;
+	            glyphRt.offsetMax = Vector2.zero;
+	            var glyph = glyphGo.GetComponent<Image>();
+	            glyph.sprite = ModelRefreshArrowSprite();
+	            glyph.color = ModelRefreshInkColor();
+	            glyph.raycastTarget = false;
 	        }
 	        _refreshListButton.onClick.RemoveListener(OnRefreshModelListClicked);
 	        _refreshListButton.onClick.AddListener(OnRefreshModelListClicked);
+	        EnsureRefreshStatusLabel();
+	        PlaceModelRefreshButton();
 	        ThemeModelRefreshButton();
 	    }
 
+	    void EnsureRefreshStatusLabel(){
+	        if (_refreshListButton == null) return;
+	        if (_refreshStatusLabel != null) return;
+	        const string labelName = "ModelListRefreshStatus";
+	        var parent = _refreshListButton.transform.parent;
+	        var existing = parent != null ? parent.Find(labelName) : null;
+	        if (existing != null)
+	            _refreshStatusLabel = existing.GetComponent<TextMeshProUGUI>();
+	        if (_refreshStatusLabel == null) {
+	            var go = new GameObject(labelName, typeof(RectTransform));
+	            go.transform.SetParent(parent, false);
+	            var le = go.AddComponent<LayoutElement>();
+	            le.ignoreLayout = true;
+	            _refreshStatusLabel = go.AddComponent<TextMeshProUGUI>();
+	            _refreshStatusLabel.fontSize = 12f;
+	            _refreshStatusLabel.alignment = TextAlignmentOptions.MidlineRight;
+	            _refreshStatusLabel.enableWordWrapping = false;
+	            _refreshStatusLabel.overflowMode = TextOverflowModes.Ellipsis;
+	            _refreshStatusLabel.raycastTarget = false;
+	            if (TMP_Settings.defaultFontAsset != null)
+	                _refreshStatusLabel.font = TMP_Settings.defaultFontAsset;
+	            var rt = go.GetComponent<RectTransform>();
+	            rt.sizeDelta = new Vector2(168f, 18f);
+	            go.SetActive(false);
+	        }
+	        ThemeRefreshStatusLabel();
+	    }
+
+	    void PlaceRefreshStatusLabel(){
+	        if (_refreshStatusLabel == null || _refreshListButton == null) return;
+	        var buttonRt = _refreshListButton.transform as RectTransform;
+	        var parent = buttonRt != null ? buttonRt.parent as RectTransform : null;
+	        var rt = _refreshStatusLabel.rectTransform;
+	        if (buttonRt == null || parent == null) return;
+	        if (rt.parent != parent)
+	            rt.SetParent(parent, false);
+	        rt.anchorMin = rt.anchorMax = parent.pivot;
+	        rt.pivot = new Vector2(1f, 1f);
+	        rt.sizeDelta = new Vector2(168f, 18f);
+	        rt.anchoredPosition = buttonRt.anchoredPosition + new Vector2(-26f, -2f);
+	        rt.SetSiblingIndex(buttonRt.GetSiblingIndex());
+	    }
+
+	    void ThemeRefreshStatusLabel(){
+	        if (_refreshStatusLabel == null) return;
+	        if (!SpzUiThemeOps.ShouldRecolorBoundChrome)
+	            _refreshStatusLabel.color = ModelRefreshInkColor();
+	        Color token = SpzUiThemeOps.ShouldRecolorBoundChrome
+	            ? SpzUiThemeOps.Active.textPrimary
+	            : ModelRefreshInkColor();
+	        SpzUiThemeOps.ApplyBoundChromeTmp(_refreshStatusLabel, token, 12f);
+	        if (!SpzUiThemeOps.ShouldRecolorBoundChrome)
+	            _refreshStatusLabel.color = ModelRefreshInkColor();
+	    }
+
+	    void RestoreModelCaptionInset(){
+	        if (_modelsDropdown == null || _modelsDropdown.captionText == null) return;
+	        var captionRt = _modelsDropdown.captionText.rectTransform;
+	        if (captionRt.offsetMax.x <= -90f)
+	            captionRt.offsetMax = new Vector2(-28f, captionRt.offsetMax.y);
+	    }
+
+	    void PlaceModelRefreshButton(){
+	        if (_refreshListButton == null || _modelsDropdown == null) return;
+	        var dd = _modelsDropdown.transform as RectTransform;
+	        var parent = dd != null ? dd.parent as RectTransform : null;
+	        var rt = _refreshListButton.transform as RectTransform;
+	        if (dd == null || parent == null || rt == null) return;
+	        Vector3 below = dd.TransformPoint(new Vector3(dd.rect.xMax, dd.rect.yMin - 26f, 0f));
+	        RectTransform host = parent;
+	        while (host.parent is RectTransform up && !RectContainsWorld(host, below)) {
+	            host = up;
+	            if (host.GetComponent<Canvas>() != null)
+	                break;
+	        }
+	        parent = host;
+	        if (rt.parent != parent)
+	            rt.SetParent(parent, false);
+	        Camera cam = UiCameraFor(parent);
+	        Vector3 worldBr = dd.TransformPoint(new Vector3(dd.rect.xMax, dd.rect.yMin, 0f));
+	        Vector2 screen = RectTransformUtility.WorldToScreenPoint(cam, worldBr);
+	        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen, cam, out Vector2 local))
+	            return;
+	        rt.anchorMin = rt.anchorMax = parent.pivot;
+	        rt.pivot = new Vector2(1f, 1f);
+	        rt.sizeDelta = new Vector2(22f, 22f);
+	        rt.anchoredPosition = local + new Vector2(0f, -4f);
+	        rt.SetAsLastSibling();
+	    }
+
+	    static bool RectContainsWorld(RectTransform rt, Vector3 world){
+	        Vector3 local = rt.InverseTransformPoint(world);
+	        return rt.rect.Contains(new Vector2(local.x, local.y));
+	    }
+
+	    static Color ModelRefreshFaceColor(){
+	        return new Color(0.91f, 0.84f, 0.75f, 1f);
+	    }
+
+	    static Color ModelRefreshInkColor(){
+	        return new Color(0.28f, 0.20f, 0.14f, 1f);
+	    }
+
+	    static Sprite _modelRefreshFaceSprite;
+	    static Sprite _modelRefreshArrowSprite;
+
+	    static Sprite ModelRefreshFaceSprite(){
+	        if (_modelRefreshFaceSprite != null) return _modelRefreshFaceSprite;
+	        const int size = 32;
+	        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+	        tex.wrapMode = TextureWrapMode.Clamp;
+	        tex.filterMode = FilterMode.Bilinear;
+	        float r = 5f;
+	        for (int y = 0; y < size; y++) {
+	            for (int x = 0; x < size; x++) {
+	                float sd = DistToRoundedRect(x + 0.5f, y + 0.5f, size, size, r);
+	                float a = Mathf.Clamp01(0.5f - sd);
+	                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+	            }
+	        }
+	        tex.Apply(false, true);
+	        _modelRefreshFaceSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+	        return _modelRefreshFaceSprite;
+	    }
+
+	    static Sprite ModelRefreshArrowSprite(){
+	        if (_modelRefreshArrowSprite != null) return _modelRefreshArrowSprite;
+	        const int size = 64;
+	        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+	        tex.wrapMode = TextureWrapMode.Clamp;
+	        tex.filterMode = FilterMode.Bilinear;
+	        float cx = size * 0.5f;
+	        float cy = size * 0.5f;
+	        float radius = size * 0.30f;
+	        float thick = size * 0.07f;
+	        float arc0 = -2.35f;
+	        float arc1 = 2.15f;
+	        for (int y = 0; y < size; y++) {
+	            for (int x = 0; x < size; x++) {
+	                float dx = (x + 0.5f) - cx;
+	                float dy = (y + 0.5f) - cy;
+	                float dist = Mathf.Sqrt(dx * dx + dy * dy);
+	                float ang = Mathf.Atan2(dy, dx);
+	                float ring = Mathf.Abs(dist - radius) - thick * 0.5f;
+	                bool onArc = AngInSweep(ang, arc0, arc1) && ring < 1.2f;
+	                float head = ArrowHeadAlpha(dx, dy, radius, arc1);
+	                float a = onArc ? Mathf.Clamp01(1f - ring) : 0f;
+	                a = Mathf.Max(a, head);
+	                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+	            }
+	        }
+	        tex.Apply(false, true);
+	        _modelRefreshArrowSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+	        return _modelRefreshArrowSprite;
+	    }
+
+	    static bool AngInSweep(float ang, float a0, float a1){
+	        if (a0 <= a1) return ang >= a0 && ang <= a1;
+	        return ang >= a0 || ang <= a1;
+	    }
+
+	    static float ArrowHeadAlpha(float dx, float dy, float radius, float tipAng){
+	        float tipX = Mathf.Cos(tipAng) * radius;
+	        float tipY = Mathf.Sin(tipAng) * radius;
+	        float tx = -Mathf.Sin(tipAng);
+	        float ty = Mathf.Cos(tipAng);
+	        float px = dx - tipX;
+	        float py = dy - tipY;
+	        float along = px * tx + py * ty;
+	        float across = px * (-ty) + py * tx;
+	        float half = radius * 0.42f;
+	        if (along < -2f || along > half) return 0f;
+	        float width = (1f - along / half) * radius * 0.34f;
+	        float d = Mathf.Abs(across) - width;
+	        return Mathf.Clamp01(1f - d);
+	    }
+
+	    static float DistToRoundedRect(float x, float y, float w, float h, float r){
+	        float cx = Mathf.Clamp(x, r, w - r);
+	        float cy = Mathf.Clamp(y, r, h - r);
+	        float dx = x - cx;
+	        float dy = y - cy;
+	        float outside = Mathf.Sqrt(dx * dx + dy * dy) - r;
+	        if (x >= r && x <= w - r && y >= r && y <= h - r)
+	            return -Mathf.Min(Mathf.Min(x, w - x), Mathf.Min(y, h - y));
+	        return outside;
+	    }
+
 	    void ThemeModelRefreshButton(){
-	        if (_refreshListButton == null || !SpzUiThemeOps.ShouldRecolorBoundChrome) return;
+	        if (_refreshListButton == null) return;
+	        var face = _refreshListButton.targetGraphic;
+	        var glyph = _refreshListButton.transform.Find("Glyph")?.GetComponent<Image>();
+	        if (!SpzUiThemeOps.ShouldRecolorBoundChrome) {
+	        if (face != null) face.color = ModelRefreshFaceColor();
+	            if (glyph != null) glyph.color = ModelRefreshInkColor();
+	            SpzUiThemeOps.ApplyBoundChromeGraphic(face, ModelRefreshFaceColor());
+	            if (glyph != null)
+	                SpzUiThemeOps.ApplyBoundChromeIconTint(glyph, ModelRefreshInkColor());
+	            ThemeRefreshStatusLabel();
+	            return;
+	        }
 	        var tokens = SpzUiThemeOps.Active;
-	        SpzUiThemeOps.ApplyBoundChromeSelectable(_refreshListButton, tokens.controlBg, tokens.accent);
-	        var label = _refreshListButton.GetComponentInChildren<TextMeshProUGUI>(true);
-	        if (label != null)
-	            SpzUiThemeOps.ApplyBoundChromeCompactToolLabelTmp(label, tokens.textPrimary, 12f);
+	        SpzUiThemeOps.ApplyBoundChromeGraphic(face, tokens.controlBg);
+	        if (glyph != null)
+	            SpzUiThemeOps.ApplyBoundChromeIconTint(glyph, tokens.textPrimary);
+	        ThemeRefreshStatusLabel();
 	    }
 
 	    /// <summary>Prefer this checkpoint after list refresh (also selects immediately if already listed).</summary>
@@ -390,6 +647,12 @@ namespace spz {
 	            EnsureLoadFromDiskButton();
 	        if (_refreshListButton == null)
 	            EnsureModelRefreshButton();
+	        else
+	            PlaceModelRefreshButton();
+	        if (_refreshStatusLabel != null && _refreshStatusLabel.gameObject.activeSelf)
+	            PlaceRefreshStatusLabel();
+	        if (_refreshStatusHideAt > 0f && Time.time >= _refreshStatusHideAt)
+	            HideRefreshStatus();
 	        if (_getModes_slideOut == null || _modelsDropdown == null) return;
 	        _getModes_slideOut._dontAutoHide = true;
 	        _getModes_slideOut.Toggle_if_Different( _modelsDropdown.IsExpanded );
@@ -430,7 +693,14 @@ namespace spz {
 	            return; 
 	        }
         
-	        string activeModel_name = StripExtensions(options.sd_model_checkpoint); 
+	        string activeModel_name = StripExtensions(options.sd_model_checkpoint);
+	        if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(activeModel_name)){
+	            int back = FindIndex_inDropdown(_acceptedCheckpointName);
+	            if (back >= 0)
+	                _modelsDropdown.SetValueWithoutNotify(back);
+	            return;
+	        }
+	        _acceptedCheckpointName = activeModel_name;
 
 	        int modelIndex = FindIndex_inDropdown(activeModel_name);
 	        if(modelIndex >= 0){ 
@@ -484,6 +754,7 @@ namespace spz {
 
     
 	    IEnumerator GetModels_crtn(){
+	        _modelsFetchApplied = false;
 	        //Don't send network request to webui if rendering, else it seems to stuck it sometimes.
 	        var hub = StableDiffusion_Hub.instance;
 	        if(hub == null || hub._generating){ yield break; }
@@ -503,6 +774,7 @@ namespace spz {
 	                    if (listOfModels != null) {
 	                        Act_ListOfModelsReceived?.Invoke(listOfModels);
 	                        Populate_Dropdown(listOfModels);
+	                        _modelsFetchApplied = true;
 	                    }
 	                }
 	            } finally {
@@ -519,8 +791,13 @@ namespace spz {
 	        if (listOfModels == null || listOfModels.models == null || _modelsDropdown == null) return;
 	        //extract into list the names without extensions:
 	        var newOptions  =  new List<TMP_Dropdown.OptionData>( listOfModels.models.Length );
+	        int droppedLoRAs = 0;
 	        for(int i=0; i<listOfModels.models.Length; ++i){
 	            string model_name = StripExtensions(listOfModels.models[i].model_name);
+	            if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(model_name)){
+	                droppedLoRAs++;
+	                continue;
+	            }
 	            newOptions.Add( new TMP_Dropdown.OptionData(model_name) );
 	        }
 	        //compare the new names with existing:
@@ -531,9 +808,16 @@ namespace spz {
 	        }
 
 	        if(different){
+	            if (droppedLoRAs > 0){
+	                Viewport_StatusText.instance?.ShowStatusText(
+	                    "A LoRA in the checkpoint folder was left out of the model list. Add it with a <lora:name:1> prompt tag. Forge loads LoRAs from models/Lora.",
+	                    false, 8, true);
+	            }
 	            int prevIx = _modelsDropdown.value;
 	            string previousSelection = prevIx >= 0 && prevIx < _modelsDropdown.options.Count
 	                ? _modelsDropdown.options[prevIx].text : "";
+	            if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(previousSelection))
+	                previousSelection = _acceptedCheckpointName ?? "";
 	            using (SdAdaptiveModelStack.SuppressUserAdjust()){
 	            _modelsDropdown.ClearOptions();
 	            _modelsDropdown.AddOptions(newOptions);
@@ -654,6 +938,8 @@ namespace spz {
 	        if(!knowsValidModels()){ return; }
 	        string selectedModel_name = GetSelectedModel_name();
 	        if(selectedModel_name == ""){ return; }
+	        if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(selectedModel_name))
+	            return;
 	        payload.sd_model_checkpoint = selectedModel_name;
 	        // Family comes from the checkpoint header. Filename is only the fallback.
 	        if (SdCheckpointModuleTable.TryResolve(selectedModel_name, out var modules)){
@@ -670,6 +956,16 @@ namespace spz {
 	    void OnDropdown_EntryPicked(int ix){
 	        string selectedModel = GetSelectedModel_name();
 	        if(selectedModel == ""){ return; }
+	        if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(selectedModel)){
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                SD_OptionsPacket.NetworkLoRASelectedAsCheckpointMessage(selectedModel),
+	                false, 8, true);
+	            int back = FindIndex_inDropdown(_acceptedCheckpointName);
+	            if (back >= 0)
+	                _modelsDropdown.SetValueWithoutNotify(back);
+	            return;
+	        }
+	        _acceptedCheckpointName = selectedModel;
 	        // Populate VAE, sampler, steps, CFG, and ControlNet for this checkpoint.
 	        // A project load is ignored inside ApplyForUserCheckpointPick.
 	        SdAdaptiveModelStack.ApplyForUserCheckpointPick(selectedModel);

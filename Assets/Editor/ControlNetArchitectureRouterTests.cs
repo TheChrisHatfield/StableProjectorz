@@ -441,6 +441,11 @@ public sealed class ControlNetArchitectureRouterTests {
 			"Assets/_gm/Features/StableDiffusion/StableDiffusion_Hub.cs"));
 		Assert.That(hub, Does.Contain("CheckpointFileIsNetworkLoRA"));
 		Assert.That(hub, Does.Contain("NetworkLoRASelectedAsCheckpointMessage"));
+		string models = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets/_gm/Features/StableDiffusion/Input Panel/SD_Neural_Models.cs"));
+		Assert.That(models, Does.Contain("CheckpointFileIsNetworkLoRA(model_name)"));
+		Assert.That(models, Does.Contain("CheckpointFileIsNetworkLoRA(selectedModel_name)"));
+		Assert.That(models, Does.Contain("CheckpointFileIsNetworkLoRA(selectedModel)"));
 	}
 
 	[Test]
