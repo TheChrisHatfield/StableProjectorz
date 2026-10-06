@@ -507,7 +507,7 @@ namespace spz {
 				CenterSpriteCache[CacheKey(path)] = sprite;
 				return sprite;
 			}
-			catch (IOException e) {
+			catch (Exception e) {
 				Debug.LogWarning($"[ViewportAxisGizmo_UI] Could not read center icon '{path}': {e.Message}");
 				return null;
 			}
