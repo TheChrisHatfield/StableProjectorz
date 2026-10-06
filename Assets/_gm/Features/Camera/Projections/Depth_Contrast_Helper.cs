@@ -92,7 +92,9 @@ namespace spz {
 	    // to ignore sample if its much darker than the main texel (far along z):
 	    public void Improve_DepthContrast( DepthContrast_arg a ){
 	        Ensure_NotOften(a);
-	        if(a.contrastMode != ContrastMode.DontApply){
+	        if (a.improveThisRT == null || a.improveThisRT.width < 1 || a.improveThisRT.height < 1) return;
+	        if(a.contrastMode != ContrastMode.DontApply
+	            && _minMaxDepth_shader != null && _depthContrast_shader != null){
 	            Init_Buffers();
 	            Find_MinMaxDepth(a.improveThisRT);
 	            Adjust_DepthContrast(a.improveThisRT, a);
@@ -120,7 +122,9 @@ namespace spz {
 
 
 	    void Find_MinMaxDepth( RenderTexture depthTex){
-        
+	        if (depthTex == null || depthTex.width < 1 || depthTex.height < 1) return;
+	        if (_minMaxDepth_shader == null || _minMaxDepth_buff == null) return;
+
 	        int kernelHandle_float1, kernelHandle_float2, kernelHandle_float2_final;
 	        SetupVars_DepthIteration( out kernelHandle_float1, out kernelHandle_float2, out kernelHandle_float2_final);
 	        int ix = -1;
