@@ -537,20 +537,23 @@ namespace spz {
 		    Vector2 uv = MainViewport_UI.instance.cursorMainViewportPos01;
 		    var tex = new Texture2D(1, 1, TextureFormat.RFloat, false);
 		    RenderTexture prev = RenderTexture.active;
-		    RenderTexture.active = depthTex;
-		    float px = Mathf.Clamp(uv.x * depthTex.width, 0f, depthTex.width - 1f);
-		    float py = Mathf.Clamp(uv.y * depthTex.height, 0f, depthTex.height - 1f);
-		    tex.ReadPixels(new Rect(px, py, 1, 1), 0, 0);
-		    tex.Apply();
-		    RenderTexture.active = prev;
-		    float depth = tex.GetPixel(0, 0).r;
-		    Destroy(tex);
-		    if (depth >= 0.9995f) {
+		    try {
+			    RenderTexture.active = depthTex;
+			    float px = Mathf.Clamp(uv.x * depthTex.width, 0f, depthTex.width - 1f);
+			    float py = Mathf.Clamp(uv.y * depthTex.height, 0f, depthTex.height - 1f);
+			    tex.ReadPixels(new Rect(px, py, 1, 1), 0, 0);
+			    tex.Apply();
+			    float depth = tex.GetPixel(0, 0).r;
+			    if (depth >= 0.9995f) return false;
+			    float z = Mathf.Lerp(0, vCam.myCamera.farClipPlane, depth);
+			    worldPos = vCam.ViewportToWorldPoint(new Vector3(uv.x, uv.y, z));
+			    return true;
+		    } catch (Exception) {
 			    return false;
+		    } finally {
+			    RenderTexture.active = prev;
+			    if (tex != null) Destroy(tex);
 		    }
-		    float z = Mathf.Lerp(0, vCam.myCamera.farClipPlane, depth);
-		    worldPos = vCam.ViewportToWorldPoint(new Vector3(uv.x, uv.y, z));
-		    return true;
 	    }
 
 
