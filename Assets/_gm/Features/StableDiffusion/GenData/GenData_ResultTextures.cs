@@ -677,33 +677,43 @@ namespace spz {
 	    public void Load( GeneratedTextures_SL texSL, string filepath_dataDir, TexturePreference texPref){
 	        Dispose();//just in case
 
+	        if (texSL == null || texSL.textureGuidsOrdered == null) {
+	            _orderedGuids = new List<Guid>();
+	            return;
+	        }
+
 	        //load list of guids
 	        _orderedGuids =  texSL.textureGuidsOrdered.Select( s=>new Guid(s) ).ToList();
 	        int num = _orderedGuids.Count;
 
 	        //load textures:
 	        var format = GraphicsFormat.R8G8B8A8_UNorm;
-	        List<Texture2D> texList = LoadTexturesList(texSL.textureFilepaths, filepath_dataDir, format);
+	        List<Texture2D> texList = texSL.textureFilepaths == null
+	            ? new List<Texture2D>()
+	            : LoadTexturesList(texSL.textureFilepaths, filepath_dataDir, format);
+	        int nTex = texList != null ? Mathf.Min(num, texList.Count) : 0;
 
 	        switch (texPref){
 	            case TexturePreference.Tex2D:{ 
 	                _textures2D = new Dictionary<Guid, Texture2D>();
-	                for(int i=0; i<num; ++i){
+	                for(int i=0; i<nTex; ++i){
+	                    if (_textures2D.ContainsKey(_orderedGuids[i])) continue;
 	                    _textures2D.Add( _orderedGuids[i], texList[i] );
 	                }
 	            }break;
 	            case TexturePreference.Tex2DArray:{
-	                if(texList.Count==0) break;
-	                var texSize = new Vector2Int(texList[0].width, texList[0].height);
-	                TextureTools_SPZ.TextureArray_EnsureSufficient( ref _textureArray, texSize,  texList.Count,  0, format);
-	                TextureTools_SPZ.Texture2DList_to_TextureArray( ref _textureArray, texList, 0, format);
-	                texList.ForEach( t=>Texture.DestroyImmediate(t) ); //was copied into slices, so delete textures.
+	                if (nTex == 0 || texList[0] == null) break;
+	                var slices = texList.GetRange(0, nTex);
+	                TextureTools_SPZ.Texture2DList_to_TextureArray( ref _textureArray, slices, 0, format);
+	                texList.ForEach( t=> { if (t != null) Texture.DestroyImmediate(t); } );
 	            }break;
 	        }
 	        //load udims:
 	        _udims =  texSL.udims == null?  null : new Dictionary<Guid, UDIM_Sector>();
 	        if(_udims!=null){ 
-	            for(int i=0; i<num; ++i){ 
+	            int nU = Mathf.Min(num, texSL.udims.Count);
+	            for(int i=0; i<nU; ++i){
+	                if (_udims.ContainsKey(_orderedGuids[i])) continue;
 	                _udims.Add( _orderedGuids[i], texSL.udims[i] );
 	            }
 	        }
