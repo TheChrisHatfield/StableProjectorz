@@ -154,6 +154,7 @@ namespace spz {
 
 	    void Update_FrameImage()
 	    {
+	        if (_frameImage_moveMe == null) return;
 	        if (_forbidFrameImage){
 	            _frameImage_moveMe.gameObject.SetActive(false);
 	            return;
@@ -201,6 +202,8 @@ namespace spz {
 
 	    Vector2 screenPos_clampedInsideViewport(){
 	        Vector2 screenPos = KeyMousePenInput.cursorScreenPos();
+	        if (MainViewport_UI.instance == null || MainViewport_UI.instance.innerViewportRect == null)
+	            return screenPos;
 	        RectTransform viewportRect = MainViewport_UI.instance.innerViewportRect;
 
 	        // 1) Screen -> local
@@ -221,6 +224,8 @@ namespace spz {
 	    IEnumerator MakeScreenshot_crtn(Vector2Int min_px, Vector2Int max_px, Vector2Int size_px, 
 	                                    Action<Vector2,Vector2,Texture2D> onScreenshotRdy, 
 	                                    bool isBecause_mouseDragged ){//false if requested from some script
+	        if (Screen.width < 1 || Screen.height < 1 || size_px.x < 1 || size_px.y < 1)
+	            yield break;
 	        // (1) Figure out size
 	        RenderTexture screenRT = new RenderTexture(Screen.width, Screen.height, 0);
 
