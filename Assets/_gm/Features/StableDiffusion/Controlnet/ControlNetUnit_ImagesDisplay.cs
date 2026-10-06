@@ -121,6 +121,7 @@ namespace spz {
 	    public Texture2D GetCustomImg_sysFile_disposableCpy(){
 	        if(_myCustomImg_from_sysFile == null || _myCustomImg_from_sysFile.tex == null){ return null; }
 	        Texture2D src = _myCustomImg_from_sysFile.tex;
+	        if (src.width < 1 || src.height < 1) return null;
 	        // EncodeToPNG / TextureToBase64 need a CPU-readable RGBA bitmap.
 	        // Graphics.CopyTexture only updates GPU memory and leaves EncodeToPNG with blank/garbage pixels.
 	        if (src.isReadable){
@@ -143,7 +144,7 @@ namespace spz {
 	    public Texture2D GetCryptomattePreview_disposableCpy(){
 	        Texture srcTex = CryptoPreviewTexOrPlaceholder(returnPlaceholderIfNone: true);
 	        var src = srcTex as Texture2D;
-	        if (src == null) return null;
+	        if (src == null || src.width < 1 || src.height < 1) return null;
 	        if (src.isReadable){
 	            var copy = new Texture2D(src.width, src.height, TextureFormat.RGBA32, false);
 	            copy.filterMode = src.filterMode;
