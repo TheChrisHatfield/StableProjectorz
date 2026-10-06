@@ -107,6 +107,7 @@ namespace spz {
 	    public static Texture2D FitTexture2D_CropAndResize_KeepSrc(Texture2D src, int width, int height){
 	        if (src == null) return null;
 	        if (width <= 0 || height <= 0) return null;
+	        if (src.width < 1 || src.height < 1) return null;
 	        if (src.width == width && src.height == height) return src;
 
 	        float srcAspect = src.width / (float)src.height;
