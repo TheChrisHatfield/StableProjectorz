@@ -191,10 +191,22 @@ namespace spz {
 	        if (Coroutines_MGR.instance != null)
 	            _pickColor_crtn = Coroutines_MGR.instance.StartCoroutine(PickColor_crtn());//start on MGR, we might get disabled.
 	        GlobalClickBlocker.Unlock_if_can(who_is_requesting:this);
+	        DimensionMode_MGR._Act_OnDimensionChanged += OnDimensionChanged_ReleaseBlocker;
+	    }
+
+	    void OnDimensionChanged_ReleaseBlocker(DimensionMode mode) {
+		    bool paintDim = mode == DimensionMode.dim_sd || mode == DimensionMode.dim_uv;
+		    if (paintDim) return;
+		    if (_eyeDropper_toggle != null && _eyeDropper_toggle.isOn)
+			    _eyeDropper_toggle.isOn = false;
+		    else
+			    GlobalClickBlocker.Unlock_if_can(who_is_requesting: this);
+		    GlobalClickBlocker.PurgeStaleLockers();
 	    }
 
 
 	    void OnDestroy(){
+	        DimensionMode_MGR._Act_OnDimensionChanged -= OnDimensionChanged_ReleaseBlocker;
 	        // Release first: our coroutine lives on Coroutines_MGR and is stopped below, so its own
 	        // Unlock_if_can can never run. Destroying while locked would leave the whole app unclickable.
 	        GlobalClickBlocker.Unlock_if_can(who_is_requesting:this);
@@ -236,14 +248,18 @@ namespace spz {
 
 
 	    public void CheckIfNewScreenResolution(){ //invoked every frame, by our owner class.
+	        if (Screen.width < 1 || Screen.height < 1) return;
+	        float scaleFactor = Screen.height / 1080.0f;
+	        int effectiveMagnifyPixels = Mathf.RoundToInt(_magnify_pixels * scaleFactor);
+	        if (effectiveMagnifyPixels < 1) return;
 	        if(_prevFrameScreenSize.x == Screen.width  &&  _prevFrameScreenSize.y == Screen.height){ return; }
 	        _prevFrameScreenSize = new Vector2Int(Screen.width, Screen.height);
 
 	        // Calculate scale factor based on screen height
-	        _scaleFactor = Screen.height / 1080.0f;
+	        _scaleFactor = scaleFactor;
 
 	        // Calculate the effective magnify pixels based on the scale factor
-	        _effectiveMagnifyPixels = Mathf.RoundToInt(_magnify_pixels * _scaleFactor);
+	        _effectiveMagnifyPixels = effectiveMagnifyPixels;
 
 	        if(_magnifyingTexture != null){ Texture.DestroyImmediate(_magnifyingTexture); }
 	        _magnifyingTexture = new RenderTexture(_effectiveMagnifyPixels, _effectiveMagnifyPixels, 0);
