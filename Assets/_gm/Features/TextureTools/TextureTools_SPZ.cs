@@ -828,7 +828,7 @@ namespace spz {
 	        if (exten == ".png"){
 	            bytes = texture.EncodeToPNG();
 	        }
-	        else if (exten == ".jpg"){
+	        else if (exten == ".jpg" || exten == ".jpeg"){
 	            bytes = texture.EncodeToJPG();
 	        }
 	        else if (exten == ".tga"){
@@ -877,7 +877,7 @@ namespace spz {
 	            filePath += ".png";
 	            exten = ".png";
 	        }
-	        if(exten != ".png" && exten != ".jpg" && exten != ".tga"){
+	        if(exten != ".png" && exten != ".jpg" && exten != ".jpeg" && exten != ".tga"){
 	            return null; // Unsupported off-thread format; caller should fall back to the sync encoder.
 	        }
 	        byte[] raw;
@@ -902,7 +902,7 @@ namespace spz {
 	    public static void RunEncodeJobToDisk(TextureEncodeJob job){
 	        if(job == null || job.rawPixels == null || string.IsNullOrEmpty(job.filePath)){ return; }
 	        byte[] bytes;
-	        if(job.extension == ".jpg"){
+	        if(job.extension == ".jpg" || job.extension == ".jpeg"){
 	            bytes = ImageConversion.EncodeArrayToJPG(job.rawPixels, job.format, (uint)job.width, (uint)job.height);
 	        }
 	        else if(job.extension == ".tga"){
