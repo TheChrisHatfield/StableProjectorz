@@ -68,16 +68,24 @@ namespace spz {
 	                // Negative progress is the failure sentinel; Gen3D/ShadowR still use File.Exists + IsDownloading.
 	                onProgress?.Invoke(-1f);
 	            }else{
-	                string dir = Path.GetDirectoryName(absFilepath_withExten);
-	                if (!string.IsNullOrEmpty(dir))
-	                    Directory.CreateDirectory(dir);
-	                File.WriteAllBytes(absFilepath_withExten, request.downloadHandler.data);
+	                try {
+	                    string dir = Path.GetDirectoryName(absFilepath_withExten);
+	                    if (!string.IsNullOrEmpty(dir))
+	                        Directory.CreateDirectory(dir);
+	                    byte[] data = request.downloadHandler != null ? request.downloadHandler.data : null;
+	                    if (data == null || data.Length == 0)
+	                        throw new IOException("download body was empty");
+	                    File.WriteAllBytes(absFilepath_withExten, data);
 
-	                if (printStatusMsg){
-	                    string msg = "<b>File downloaded and saved to</b> " + absFilepath_withExten;
-	                    prnt(printStatusMsg, msg, request.downloadProgress, showProgress:false);
+	                    if (printStatusMsg){
+	                        string msg = "<b>File downloaded and saved to</b> " + absFilepath_withExten;
+	                        prnt(printStatusMsg, msg, request.downloadProgress, showProgress:false);
+	                    }
+	                    onProgress?.Invoke(1.0f);//ensure 100% only after bytes are on disk
+	                } catch (System.Exception e) {
+	                    Debug.LogWarning("Downloading failed to save: " + e.Message);
+	                    onProgress?.Invoke(-1f);
 	                }
-	                onProgress?.Invoke(1.0f);//ensure 100% only after bytes are on disk
 	            }
 	        } finally {
 	            _url_to_Download_crtn.Remove(fileUrl);
