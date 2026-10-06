@@ -269,6 +269,8 @@ namespace spz {
 
 		/// <summary>WebUI titles for nested files are relative paths (subdir/name), not basenames.</summary>
 		static string PreferNameFromPath(Kind kind, string destDirPrefix, string srcFull, string fileName) {
+			if (string.IsNullOrEmpty(srcFull) || string.IsNullOrEmpty(destDirPrefix))
+				return fileName;
 			if (srcFull.StartsWith(destDirPrefix, StringComparison.OrdinalIgnoreCase)) {
 				string rel = srcFull.Substring(destDirPrefix.Length).Replace('\\', '/');
 				if (!string.IsNullOrEmpty(rel))
