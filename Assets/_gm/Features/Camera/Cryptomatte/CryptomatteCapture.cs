@@ -416,8 +416,13 @@ namespace spz {
 				return CyclePreviewFromDisk(directory, 0, viewCameraIndex);
 			directory = ResolveDirectory(directory);
 			Directory.CreateDirectory(directory);
-			for (int i = 0; i < _notes.Count; i++)
-				WriteOneClownPng(directory, i);
+			for (int i = 0; i < _notes.Count; i++) {
+				try { WriteOneClownPng(directory, i); }
+				catch (Exception ex) {
+					if (string.IsNullOrEmpty(_lastError))
+						_lastError = ex.Message;
+				}
+			}
 			int ix = 0;
 			if (viewCameraIndex != null) {
 				for (int i = 0; i < _notes.Count; i++) {
@@ -436,8 +441,13 @@ namespace spz {
 				Directory.CreateDirectory(directory);
 				for (int i = 0; i < _notes.Count; i++) {
 					string one = Path.Combine(directory, PreviewCamPngName(_notes[i].viewCameraIndex));
-					if (!File.Exists(one))
-						WriteOneClownPng(directory, i);
+					if (!File.Exists(one)) {
+						try { WriteOneClownPng(directory, i); }
+						catch (Exception ex) {
+							if (string.IsNullOrEmpty(_lastError))
+								_lastError = ex.Message;
+						}
+					}
 				}
 				int n = _notes.Count;
 				_previewMatteIndex = Mod(_previewMatteIndex + step, n);
