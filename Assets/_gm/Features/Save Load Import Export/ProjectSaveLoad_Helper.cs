@@ -372,6 +372,12 @@ namespace spz {
 
 	            Objects_Renderer_MGR.instance?.ReRenderAll_soon();
 
+	            // Mode strips and paint gates must not stay blocked from the previous session's
+	            // dimension, mesh-select toggle, or a file dialog that was destroyed mid-pick.
+	            GlobalClickBlocker.PurgeStaleLockers();
+	            ClickSelect_Meshes_MGR.instance?.ClearManualSelectMode();
+	            DimensionMode_MGR.instance?.ReapplyCurrentMode();
+
 	            // End-of-apply clear: Load() already started a multi-frame DEP suppress, but re-assert here
 	            // after all other UI Load paths so nothing left Depth preview as a black silhouette.
 	            LeftRibbon_UI.instance?.BeginEnsureDepthPreviewOffAfterLoad();
@@ -495,6 +501,10 @@ namespace spz {
 	            Debug.LogError($"Failed to load texture at {path}");
 	            Destroy(tex2D_temp);
 	            return null; // Early return on load failure
+	        }
+	        if (tex2D_temp.width < 1 || tex2D_temp.height < 1) {
+	            Destroy(tex2D_temp);
+	            return null;
 	        }
 	        // Create a RenderTexture with the desired format
 	        RenderTexture rt = new RenderTexture(tex2D_temp.width, tex2D_temp.height, 0, rtFormat, 0);
