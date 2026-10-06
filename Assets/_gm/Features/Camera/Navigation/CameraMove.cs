@@ -83,7 +83,7 @@ namespace spz {
 	        Vector2 rotationInput = KeyMousePenInput.delta_while_RMBpressed(normalizeByScreenDiagonal: true);
 
 	        float fov = _cam.contentCam.myCamera.fieldOfView;
-	        float fovScale01 = _rotationSpeed_byFov.Evaluate(fov);
+	        float fovScale01 = _rotationSpeed_byFov != null ? _rotationSpeed_byFov.Evaluate(fov) : 1f;
 
 	        float h = rotationInput.x * _rotationSpeed * fovScale01;
 	        float v = rotationInput.y * _rotationSpeed * fovScale01;
