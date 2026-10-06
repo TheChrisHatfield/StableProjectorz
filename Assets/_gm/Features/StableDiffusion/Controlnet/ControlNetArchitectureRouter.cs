@@ -424,7 +424,8 @@ namespace spz {
 	        try {
 	            return Directory.GetFiles(folder, "*.safetensors", SearchOption.AllDirectories);
 	        } catch (System.Exception) {
-	            return Directory.GetFiles(folder, "*.safetensors");
+	            try { return Directory.GetFiles(folder, "*.safetensors"); }
+	            catch (System.Exception) { return System.Array.Empty<string>(); }
 	        }
 	    }
 	}
