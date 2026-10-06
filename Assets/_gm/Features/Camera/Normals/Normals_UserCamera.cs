@@ -40,7 +40,8 @@ namespace spz {
 
     
 	    void OnPreCull(){
-	        Texture tex = _camera.targetTexture;
+	        Texture tex = _camera != null ? _camera.targetTexture : null;
+	        if (tex == null || tex.width < 1 || tex.height < 1 || _view_camera_inParent == null) return;
 	        _camera.aspect = tex.width / (float)tex.height;
 	        CameraTools.ShiftViewportCenter_ofProjMat( _camera,  _view_camera_inParent._projectionMat_center );
 	    }
@@ -71,6 +72,7 @@ namespace spz {
 
 	    void OnCreatedNewRenderTexture(RenderTexture rt,  CameraTexType texType ){
 	        if(texType != CameraTexType.NormalsUserCamera){ return; }
+	        if (rt == null || rt.width < 1 || rt.height < 1 || _camera == null) return;
 	        _camera.aspect = rt.width / (float)rt.height;
 	    }
     
