@@ -33,7 +33,8 @@ namespace spz {
 	        float fov         = cam.fieldOfView;
 	        float isHighFov01 = Mathf.InverseLerp(1,90,fov);
 
-	        float speed       = Mathf.Lerp( _warpSpeed,  _warpSpeed*_highFovSpeedCurve.Evaluate(_warp_into_uv01),  isHighFov01);
+	        float highFov = _highFovSpeedCurve != null ? _highFovSpeedCurve.Evaluate(_warp_into_uv01) : 1f;
+	        float speed       = Mathf.Lerp( _warpSpeed,  _warpSpeed*highFov,  isHighFov01);
 	              speed      *= settings.get_uvWarpSpeed();
 
 	        float dt = Time.deltaTime*speed;
