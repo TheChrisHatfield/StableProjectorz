@@ -2140,7 +2140,12 @@ namespace spz {
 			if (read.IdsFoundInPixels <= 0)
 				CryptomatteCapture.NoteManifestPixelMismatch();
 			string sidecar = Path.ChangeExtension(file, ".json");
-			if (!File.Exists(sidecar) || !File.ReadAllText(sidecar).Contains("\"coverage\":\"hard\""))
+			string sidecarText = "";
+			if (File.Exists(sidecar)) {
+				try { sidecarText = File.ReadAllText(sidecar); }
+				catch { sidecarText = ""; }
+			}
+			if (!sidecarText.Contains("\"coverage\":\"hard\""))
 				s.Warn("EXR was written without a hard-coverage sidecar");
 			bool packed = c6.Channels == 6 && c6.Chw != null && c6.Chw.Length == 6 * c6.Height * c6.Width;
 			if (!packed)
