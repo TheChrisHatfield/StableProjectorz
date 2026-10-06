@@ -143,7 +143,8 @@ namespace spz {
 	        float fovScale = Mathf.Pow(2f, fovRatio) - 1f; // Exponential scaling factor
 
 	        // Combine the FOV and aspect ratio scaling factors
-	        float combinedScale = fovScale * _panSpeed01_viaAspect.Evaluate(aspectRatio);
+	        float aspectScale = _panSpeed01_viaAspect != null ? _panSpeed01_viaAspect.Evaluate(aspectRatio) : 1f;
+	        float combinedScale = fovScale * aspectScale;
 
 	        Vector3 moveInput = new Vector3(delta.x, delta.y, 0);
 	        moveInput *= _cameraPan_Speed * distToMeshes * combinedScale;
