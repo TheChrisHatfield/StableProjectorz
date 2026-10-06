@@ -442,8 +442,14 @@ namespace spz {
 				yield break;
 			}
 			string path = Path.Combine(Application.persistentDataPath, "Cryptomatte", "spz_union_depth.png");
-			Directory.CreateDirectory(Path.GetDirectoryName(path));
-			File.WriteAllBytes(path, png);
+			try {
+				string dir = Path.GetDirectoryName(path);
+				if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+				File.WriteAllBytes(path, png);
+			} catch (Exception ex) {
+				onErr?.Invoke("Cryptomatte Union depth could not be written: " + ex.Message);
+				yield break;
+			}
 			var form = new WWWForm();
 			form.AddBinaryData("image", png, "spz_union_depth.png", "image/png");
 			form.AddField("overwrite", "true");
