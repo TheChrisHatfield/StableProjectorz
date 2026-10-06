@@ -511,7 +511,7 @@ namespace spz {
 	    static float _default_uvWarpSpeed01 = 0.5f;
 	    float _uvWarpSpeed01 = _default_uvWarpSpeed01;
 	    public float get_uvWarpSpeed01() => _uvWarpSpeed01;
-	    public float get_uvWarpSpeed() => _warpSpeed_curve.Evaluate(_uvWarpSpeed01);
+	    public float get_uvWarpSpeed() => _warpSpeed_curve != null ? _warpSpeed_curve.Evaluate(_uvWarpSpeed01) : 1f;
 	    void set_uvWarpSpeed01(float speed01) {
 	        _uvWarpSpeed01 = speed01;
 	        PlayerPrefs.SetFloat("_uvWarpSpeed01", _uvWarpSpeed01); PlayerPrefs.Save();
