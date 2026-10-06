@@ -30,6 +30,7 @@ namespace spz {
 	    [SerializeField] Button _commitButton;
 
 	    bool _init = false;
+	    bool _pickerWired;
 	    public bool _isShowing => gameObject.activeSelf;
 
 	    int _gradTexWidth;
@@ -116,6 +117,10 @@ namespace spz {
 	        // another swatch / brush button), an early return left the previous callback wired and edits
 	        // the wrong color slot.
 	        gameObject.SetActive(true);
+	        if (!_init) {
+	            Canvas.ForceUpdateCanvases();
+	            TryBuildAreaTextures();
+	        }
 	        _OnColorChanged = onColorUpdated;
 	        Set_CurrentColor(startingColor);
 	    }
@@ -158,25 +163,15 @@ namespace spz {
 
 
 	    void Start(){
-	        Init_minMaxCorners_ofAreas();
+	        WirePickerChrome();
+	        TryBuildAreaTextures();
+	    }
 
-	        _gradTexWidth  = (int)(_gradientArea_max.x-_gradientArea_min.x);
-	        _gradTexHeight = (int)(_gradientArea_max.y-_gradientArea_min.y);
-	        _gradientArea_texture = new Texture2D(_gradTexWidth, _gradTexHeight);
-
-	        _hueTexWidth =  (int)(_hueArea_max.x - _hueArea_min.x);
-	        _hueTexHeight = (int)(_hueArea_max.y - _hueArea_min.y);
-	        _hueArea_texture = new Texture2D(_hueTexWidth, _hueTexHeight);
-
-	        _gradientArea_img.texture = _gradientArea_texture;
-	        _hueArea_img.texture = _hueArea_texture;
-
-	        InitColor_on_HSV_slider();
-	        ChangeColor_GradientArea();
-	        _icon.color = Get_CurrentColor();
-	        _init = true;
-
-	        _hexColor_inputText.onEndEdit.AddListener(OnHexColorInput_EndedEdit);
+	    void WirePickerChrome(){
+	        if (_pickerWired) return;
+	        _pickerWired = true;
+	        if (_hexColor_inputText != null)
+	            _hexColor_inputText.onEndEdit.AddListener(OnHexColorInput_EndedEdit);
 
 	        EnsureCommitButton();
 	        if(_commitButton != null)
@@ -185,6 +180,35 @@ namespace spz {
 	        SpzUiThemeOps.ThemeChanged -= ApplyThemeTokens;
 	        SpzUiThemeOps.ThemeChanged += ApplyThemeTokens;
 	        ApplyThemeTokens();
+	    }
+
+	    bool TryBuildAreaTextures(){
+	        if (_init) return true;
+	        if (_gradientArea_rt == null || _hueArea_rt == null) return false;
+	        Init_minMaxCorners_ofAreas();
+
+	        int gradW = (int)(_gradientArea_max.x - _gradientArea_min.x);
+	        int gradH = (int)(_gradientArea_max.y - _gradientArea_min.y);
+	        int hueW = (int)(_hueArea_max.x - _hueArea_min.x);
+	        int hueH = (int)(_hueArea_max.y - _hueArea_min.y);
+	        if (gradW < 1 || gradH < 1 || hueW < 1 || hueH < 1) return false;
+
+	        _gradTexWidth = gradW;
+	        _gradTexHeight = gradH;
+	        _gradientArea_texture = new Texture2D(_gradTexWidth, _gradTexHeight);
+
+	        _hueTexWidth = hueW;
+	        _hueTexHeight = hueH;
+	        _hueArea_texture = new Texture2D(_hueTexWidth, _hueTexHeight);
+
+	        if (_gradientArea_img != null) _gradientArea_img.texture = _gradientArea_texture;
+	        if (_hueArea_img != null) _hueArea_img.texture = _hueArea_texture;
+
+	        InitColor_on_HSV_slider();
+	        ChangeColor_GradientArea();
+	        if (_icon != null) _icon.color = Get_CurrentColor();
+	        _init = true;
+	        return true;
 	    }
 
 	    void OnEnable() {
@@ -281,6 +305,7 @@ namespace spz {
 
     
 	    void Init_minMaxCorners_ofAreas(){
+	        if (_gradientArea_rt == null || _hueArea_rt == null) return;
 	        var worldCorners = new Vector3[4];
 	        _gradientArea_rt.GetWorldCorners(worldCorners);
 	        _gradientArea_min = worldCorners[0];
