@@ -125,6 +125,19 @@ namespace spz {
 	    }
 
 	    const string SdLoadingStickyMsg = "Diffusion Model is loading";
+	    float _loadNotifyStartedAt = -1f;
+
+	    /// <summary>
+	    /// Forge does not report a byte count while the checkpoint loads.
+	    /// This eases toward 95% so the bar keeps moving, then the ready path snaps to 100%.
+	    /// </summary>
+	    public static float ModelLoadApproach01(float elapsedSec){
+	        if (elapsedSec < 0f) elapsedSec = 0f;
+	        double approached = 1.0 - Math.Exp(-elapsedSec / 40.0);
+	        if (approached < 0.02) approached = 0.02;
+	        if (approached > 0.95) approached = 0.95;
+	        return (float)approached;
+	    }
 
 	    /// <summary>Show "loading" status and then "ready" when Connection_MGR reports SD connected.</summary>
 	    public static void NotifyWebUiLaunchStarted() {
@@ -133,6 +146,7 @@ namespace spz {
 	    }
 
 	    void BeginWebUiReadyWait() {
+	        _loadNotifyStartedAt = Time.realtimeSinceStartup;
 	        ShowSdLoadingNotification();
 	        // If SD was already connected when restart started, do not declare "ready" until
 	        // we observe an actual disconnect->reconnect cycle for this launch.
@@ -151,15 +165,26 @@ namespace spz {
 
 	    void ShowSdLoadingNotification() {
 	        if (Viewport_StatusText.instance == null) return;
+	        if (_loadNotifyStartedAt < 0f)
+	            _loadNotifyStartedAt = Time.realtimeSinceStartup;
+	        float progress01 = ModelLoadApproach01(Time.realtimeSinceStartup - _loadNotifyStartedAt);
+	        int pct = Mathf.Clamp(Mathf.RoundToInt(progress01 * 100f), 1, 95);
+	        string msg = SdLoadingStickyMsg + "  " + pct + "%";
 	        // Keep visible beyond the short status fade — Forge often takes 30–120s.
-	        Viewport_StatusText.instance?.ShowStatusText(SdLoadingStickyMsg, false, 120f, true);
-	        Viewport_StatusText.instance?.ShowStickyMsg(SdLoadingStickyMsg, new Color(1f, 0.85f, 0.35f, 1f));
+	        Viewport_StatusText.instance?.ShowStatusText(msg, false, 120f, true);
+	        Viewport_StatusText.instance?.ShowStickyMsg(msg, new Color(1f, 0.85f, 0.35f, 1f));
+	        Viewport_StatusText.instance?.ReportProgress(progress01);
 	    }
 
 	    void ClearSdLoadingNotification(string readyOrFailMsg, bool ok) {
+	        _loadNotifyStartedAt = -1f;
 	        if (Viewport_StatusText.instance == null) return;
+	        if (ok)
+	            Viewport_StatusText.instance?.ReportProgress(1f);
 	        Viewport_StatusText.instance?.StopStickyMsg(SdLoadingStickyMsg);
 	        Viewport_StatusText.instance?.ShowStatusText(readyOrFailMsg, false, ok ? 4f : 8f, false);
+	        if (!ok)
+	            Viewport_StatusText.instance?.ReportProgress(0f);
 	    }
 
 	    IEnumerator WaitForWebUiReadyCoroutine() {
@@ -207,9 +232,8 @@ namespace spz {
 	            } else {
 	                connectedStreak = 0;
 	            }
-	            // Re-assert loading status every ~20s so it is not lost under other viewport messages.
-	            if (Mathf.FloorToInt(elapsed) % 20 == 0 && Mathf.Approximately(elapsed % 20f, 0f) && elapsed > 0.5f)
-	                ShowSdLoadingNotification();
+	            // The bar and the percent both move every tick so a long load does not look frozen.
+	            ShowSdLoadingNotification();
 	            yield return new WaitForSecondsRealtime(0.5f);
 	            elapsed += 0.5f;
 	        }

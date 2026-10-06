@@ -87,7 +87,13 @@ namespace spz {
 	    }
 
 	    public void StopStickyMsg(string msg){
-	        if(_stickyMsg_Text.text != msg){ return; }
+	        if (_stickyMsg_Text == null || string.IsNullOrEmpty(msg)) return;
+	        string cur = _stickyMsg_Text.text ?? "";
+	        bool same = cur == msg;
+	        bool withPercent = cur.StartsWith(msg, StringComparison.Ordinal)
+	            && cur.Length > msg.Length
+	            && cur[msg.Length] == ' ';
+	        if (!same && !withPercent) return;
 	        _stickyMsg_Text.text = "";
 	    }
 
