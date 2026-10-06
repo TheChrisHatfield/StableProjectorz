@@ -42,9 +42,14 @@ namespace spz {
 	    const int MaxSplotchStamps = 64;
 	    readonly Vector4[] _stampPosSizeStr = new Vector4[MaxSplotchStamps];
 
+	    float EvalBrushSizeScale(){
+	        float t = BrushRibbon_UI_Size.GetBrushSize01();
+	        return _brushSizeScale != null ? _brushSizeScale.Evaluate(t) : t;
+	    }
+
 	    public float visibleBrushSize(){
 	        if(_isPainting){ return _lastBrushSize; }
-	        return _brushSizeScale.Evaluate(BrushRibbon_UI_Size.GetBrushSize01());
+	        return EvalBrushSizeScale();
 	    }
 
 	    public bool _isPainting { get; private set; } = false;//is mouse currently pressed and are we dragging (painting).
@@ -126,7 +131,7 @@ namespace spz {
 	            else if (SD_WorkflowOptionsRibbon_UI.instance != null) SD_WorkflowOptionsRibbon_UI.instance.SetBrushSize(sliderVal);
 	        }
 	        Cursor_UI.instance?.SetCursorThickness(BrushRibbon_UI_Size.GetBrushSize01());
-	        Cursor_UI.instance?.PositionCursor( _brushSizeScale.Evaluate(BrushRibbon_UI_Size.GetBrushSize01()) );
+	        Cursor_UI.instance?.PositionCursor( EvalBrushSizeScale() );
 	    }
 
 
@@ -147,7 +152,7 @@ namespace spz {
 		        return;
 	        }
         
-	        float brushSize    = _brushSizeScale.Evaluate(BrushRibbon_UI_Size.GetBrushSize01());
+	        float brushSize    = EvalBrushSizeScale();
 	        float brushOpacity = SD_WorkflowOptionsRibbon_UI.instance != null
 	            ? SD_WorkflowOptionsRibbon_UI.instance.maskBrushOpacity
 	            : 1f;
@@ -288,7 +293,7 @@ namespace spz {
 	    protected abstract float getBrushStrength();
 
 	    void PaintOnTexture(){
-	        float brushSize =  _brushSizeScale.Evaluate(BrushRibbon_UI_Size.GetBrushSize01());
+	        float brushSize =  EvalBrushSizeScale();
 	        float suggested_brushOpacity = getBrushStrength();
         
 	        AffectByPressure(ref brushSize, ref suggested_brushOpacity);
