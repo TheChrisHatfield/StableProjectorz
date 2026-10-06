@@ -245,7 +245,7 @@ namespace spz {
 						SD_VAE.instance?.RequestImmediateVAEFetch();
 					else
 						SD_Neural_Models.instance?.RequestImmediateModelsFetch();
-					Status("Copied " + fileName + ". Waiting for WebUI list refresh…", false);
+					Status("Copied " + fileName + ". Refreshing the model list…", false);
 				});
 			});
 		}

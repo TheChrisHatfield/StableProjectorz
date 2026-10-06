@@ -47,6 +47,9 @@ namespace spz {
 	    [SerializeField] SlideOut_Widget_UI _getModes_slideOut;
 	    [SerializeField] Button _loadFromDiskButton;
 	    bool _loadFromDiskWired;
+	    Button _refreshListButton;
+	    bool _refreshRunning;
+	    bool _refreshQueued;
 
 	    public string selectedModel_name => GetSelectedModel_name();
 	    public static Action<SDModelsList> Act_ListOfModelsReceived { get; set; } = null;
@@ -173,6 +176,9 @@ namespace spz {
 	        SD_Options_Fetcher.Act_onWillSendOptions_AmmendPlz += OnWillSendOptions_AmmendPlz;
 	        SD_Options_Fetcher.Act_OnSendOptions_done += OnSendOptions_done;
 	        EnsureLoadFromDiskButton();
+	        EnsureModelRefreshButton();
+	        SpzUiThemeOps.ThemeChanged -= ThemeModelRefreshButton;
+	        SpzUiThemeOps.ThemeChanged += ThemeModelRefreshButton;
 	    }
 
 	    Coroutine _catalogFetch;
@@ -181,6 +187,7 @@ namespace spz {
 	        SD_Options_Fetcher.Act_onOptionsRetrieved -= OnOptionsReceived;
 	        SD_Options_Fetcher.Act_onWillSendOptions_AmmendPlz -= OnWillSendOptions_AmmendPlz;
 	        SD_Options_Fetcher.Act_OnSendOptions_done -= OnSendOptions_done;
+	        SpzUiThemeOps.ThemeChanged -= ThemeModelRefreshButton;
 	        if (_catalogFetch != null && Coroutines_MGR.instance != null)
 	            Coroutines_MGR.instance?.StopCoroutine(_catalogFetch);
 	        if (ReferenceEquals(instance, this))
@@ -205,11 +212,101 @@ namespace spz {
 	        SD_WeightFileImport.BrowseAndImport(SD_WeightFileImport.Kind.Checkpoint);
 	    }
 
-	    /// <summary>Kick an immediate /sd-models poll (e.g. after local weight copy).</summary>
+	    /// <summary>Ask WebUI to rescan checkpoints, then poll /sd-models (drag-drop and the Refresh button).</summary>
 	    public void RequestImmediateModelsFetch(){
-	        if (_isFetchingModels) return;
 	        if (Coroutines_MGR.instance == null) return;
-	        Coroutines_MGR.instance?.StartCoroutine(GetModels_crtn());
+	        _refreshQueued = true;
+	        if (_refreshRunning) return;
+	        Coroutines_MGR.instance?.StartCoroutine(RefreshCheckpointsThenModels_crtn());
+	    }
+
+	    IEnumerator RefreshCheckpointsThenModels_crtn(){
+	        _refreshRunning = true;
+	        try {
+	            while (_refreshQueued) {
+	                _refreshQueued = false;
+	                while (_isFetchingModels)
+	                    yield return null;
+	                string baseUrl = Connection_MGR.A1111_SD_API_URL;
+	                if (!string.IsNullOrEmpty(baseUrl) && Connection_MGR.is_sd_connected) {
+	                    var refresh = new UnityWebRequest(baseUrl + "/refresh-checkpoints", "POST");
+	                    try {
+	                        refresh.uploadHandler = new UploadHandlerRaw(Array.Empty<byte>());
+	                        refresh.downloadHandler = new DownloadHandlerBuffer();
+	                        yield return refresh.SendWebRequest();
+	                    } finally {
+	                        refresh.Dispose();
+	                    }
+	                }
+	                yield return GetModels_crtn();
+	            }
+	        } finally {
+	            _refreshRunning = false;
+	        }
+	        if (_refreshQueued)
+	            RequestImmediateModelsFetch();
+	    }
+
+	    void OnRefreshModelListClicked(){
+	        if (Viewport_StatusText.instance != null)
+	            Viewport_StatusText.instance.ShowStatusText("Refreshing model list…", false, 3f, false);
+	        RequestImmediateModelsFetch();
+	    }
+
+	    void EnsureModelRefreshButton(){
+	        if (_modelsDropdown == null || _refreshListButton != null) return;
+	        const string buttonName = "ModelListRefresh";
+	        var existing = _modelsDropdown.transform.Find(buttonName);
+	        if (existing != null)
+	            _refreshListButton = existing.GetComponent<Button>();
+	        if (_refreshListButton == null) {
+	            var go = new GameObject(buttonName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+	            go.transform.SetParent(_modelsDropdown.transform, false);
+	            var rt = go.GetComponent<RectTransform>();
+	            rt.anchorMin = new Vector2(1f, 0f);
+	            rt.anchorMax = new Vector2(1f, 0f);
+	            rt.pivot = new Vector2(1f, 0f);
+	            rt.anchoredPosition = new Vector2(-22f, 3f);
+	            rt.sizeDelta = new Vector2(72f, 20f);
+	            var img = go.GetComponent<Image>();
+	            img.color = new Color(0.90f, 0.86f, 0.80f, 1f);
+	            img.raycastTarget = true;
+	            _refreshListButton = go.GetComponent<Button>();
+	            _refreshListButton.targetGraphic = img;
+	            var labelGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+	            labelGo.transform.SetParent(go.transform, false);
+	            var labelRt = labelGo.GetComponent<RectTransform>();
+	            labelRt.anchorMin = Vector2.zero;
+	            labelRt.anchorMax = Vector2.one;
+	            labelRt.offsetMin = Vector2.zero;
+	            labelRt.offsetMax = Vector2.zero;
+	            var tmp = labelGo.GetComponent<TextMeshProUGUI>();
+	            tmp.text = "Refresh";
+	            tmp.fontSize = 12f;
+	            tmp.alignment = TextAlignmentOptions.Center;
+	            tmp.raycastTarget = false;
+	            tmp.color = new Color(0.15f, 0.12f, 0.10f, 1f);
+	            if (_modelsDropdown.captionText != null && _modelsDropdown.captionText.font != null)
+	                tmp.font = _modelsDropdown.captionText.font;
+	            if (_modelsDropdown.captionText != null) {
+	                var captionRt = _modelsDropdown.captionText.rectTransform;
+	                if (captionRt.offsetMax.x > -100f)
+	                    captionRt.offsetMax = new Vector2(-100f, captionRt.offsetMax.y);
+	            }
+	            go.transform.SetAsLastSibling();
+	        }
+	        _refreshListButton.onClick.RemoveListener(OnRefreshModelListClicked);
+	        _refreshListButton.onClick.AddListener(OnRefreshModelListClicked);
+	        ThemeModelRefreshButton();
+	    }
+
+	    void ThemeModelRefreshButton(){
+	        if (_refreshListButton == null || !SpzUiThemeOps.ShouldRecolorBoundChrome) return;
+	        var tokens = SpzUiThemeOps.Active;
+	        SpzUiThemeOps.ApplyBoundChromeSelectable(_refreshListButton, tokens.controlBg, tokens.accent);
+	        var label = _refreshListButton.GetComponentInChildren<TextMeshProUGUI>(true);
+	        if (label != null)
+	            SpzUiThemeOps.ApplyBoundChromeCompactToolLabelTmp(label, tokens.textPrimary, 12f);
 	    }
 
 	    /// <summary>Prefer this checkpoint after list refresh (also selects immediately if already listed).</summary>
@@ -264,6 +361,10 @@ namespace spz {
 	            && _modelsDropdown.transform is RectTransform dd
 	            && RectTransformUtility.RectangleContainsScreenPoint(dd, screenPoint, cam))
 	            return true;
+	        if (_refreshListButton != null
+	            && _refreshListButton.transform is RectTransform refreshRt
+	            && RectTransformUtility.RectangleContainsScreenPoint(refreshRt, screenPoint, cam))
+	            return true;
 	        if (_getModes_slideOut != null && _getModes_slideOut.isShowing
 	            && _getModes_slideOut.transform is RectTransform slide
 	            && RectTransformUtility.RectangleContainsScreenPoint(slide, screenPoint, cam))
@@ -287,6 +388,8 @@ namespace spz {
 	    void Update(){
 	        if (!_loadFromDiskWired)
 	            EnsureLoadFromDiskButton();
+	        if (_refreshListButton == null)
+	            EnsureModelRefreshButton();
 	        if (_getModes_slideOut == null || _modelsDropdown == null) return;
 	        _getModes_slideOut._dontAutoHide = true;
 	        _getModes_slideOut.Toggle_if_Different( _modelsDropdown.IsExpanded );
