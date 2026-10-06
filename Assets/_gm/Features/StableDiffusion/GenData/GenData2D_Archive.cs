@@ -236,8 +236,9 @@ namespace spz {
 	        }
 	        if(img2img_req!=null){ //if upscale was used for img2img, it's already "applied" into the width and height:
 	            var im  = img2img_req;
-	            float w = (withUpscale && im.enable_hr_spz)? im.width : Mathf.Round(im.width / im.hr_scale_spz);
-	            float h = (withUpscale && im.enable_hr_spz)? im.height : Mathf.Round(im.height / im.hr_scale_spz);
+	            float scale = im.hr_scale_spz > 0f ? im.hr_scale_spz : 1f;
+	            float w = (withUpscale && im.enable_hr_spz)? im.width : Mathf.Round(im.width / scale);
+	            float h = (withUpscale && im.enable_hr_spz)? im.height : Mathf.Round(im.height / scale);
 	            return new Vector3Int(Mathf.RoundToInt(w), Mathf.RoundToInt(h), 1); 
 	        }
 	        if (ext_req != null){
