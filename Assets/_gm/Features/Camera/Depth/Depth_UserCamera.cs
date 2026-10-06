@@ -26,6 +26,7 @@ namespace spz {
 
 	        if(UserCameras_Permissions.depthCam_keepRendering.isLocked() == false){ return; }
 	        if (depthCam_RT_R32_linear == null || depthCam_RT_R32_forContrast == null){ return; }
+	        if (depthCam_RT_R32_linear.width < 1 || depthCam_RT_R32_linear.height < 1) return;
 
 	        var prevParams = new ParamsBeforeRender(_camera);
 	            _camera.aspect = depthCam_RT_R32_linear.width / (float)depthCam_RT_R32_linear.height;
@@ -137,6 +138,7 @@ namespace spz {
 
 	    void OnCreatedNewRenderTexture(RenderTexture rt,  CameraTexType texType ){
 	        if(texType != CameraTexType.DepthUserCamera){ return; }
+	        if (rt == null || rt.width < 1 || rt.height < 1 || _camera == null) return;
 	        _camera.aspect = rt.width / (float)rt.height;
 	    }
     
