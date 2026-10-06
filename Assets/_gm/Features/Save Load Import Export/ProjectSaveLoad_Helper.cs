@@ -546,6 +546,10 @@ namespace spz {
 	            Destroy(tempTex2D);
 	            return null; // Early return on load failure
 	        }
+	        if (tempTex2D.width < 1 || tempTex2D.height < 1) {
+	            Destroy(tempTex2D);
+	            return null;
+	        }
 	        // Create a RenderTexture with the desired format
 	        RenderTexture rt = new RenderTexture(tempTex2D.width, tempTex2D.height, 0, rtFormat, 0);
 	        onBeforeCreate?.Invoke(rt);
