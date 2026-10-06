@@ -555,10 +555,6 @@ namespace spz {
 				if (cur != null)
 					foreach (var t in cur)
 						if (t != null) Destroy(t);
-				if (currentRecord != null) {
-					if (pushCurrentToRedo) _storage.PushRedo(currentRecord);
-					else _storage.PushUndo(currentRecord);
-				}
 				if (!snap.TryUnpackSlices(out var sliceData, out var err)) {
 					Debug.LogWarning("[PaintUndo] Unpack failed: " + err);
 					if (pushCurrentToRedo) _storage.PushUndo(snap);
@@ -568,6 +564,10 @@ namespace spz {
 					armedFollowUp = _isRestoring;
 					TryStartCaptureProcessorIfNeeded();
 					yield break;
+				}
+				if (currentRecord != null) {
+					if (pushCurrentToRedo) _storage.PushRedo(currentRecord);
+					else _storage.PushUndo(currentRecord);
 				}
 				_scheduler.BeginRestoreSession(target.width, target.height, sliceData.Count);
 				if (_logVerbose)
