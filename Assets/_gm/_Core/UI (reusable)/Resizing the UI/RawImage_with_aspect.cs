@@ -189,15 +189,17 @@ namespace spz {
 	    }
 
 	    void UpdateAspect_match_texture(){
-	        bool notReady =  _rawImage==null || _rawImage.texture==null || aspectRatioFitter==null;
-	        if(notReady){
+	        if (aspectRatioFitter == null) return;
+	        if (_rawImage == null || _rawImage.texture == null || _rawImage.texture.height < 1) {
 	            aspectRatioFitter.aspectRatio = 1.0f;
-	            return; 
+	            return;
 	        }
-	        TextureAndOwnership tOwn = _texturesToShow[_texturesToShow.Count-1];
 
-	        float aspect =  _rawImage.texture.width / (float)_rawImage.texture.height;
-	              aspect =  tOwn.forceAspect > 0?  tOwn.forceAspect  :  aspect;
+	        float aspect = _rawImage.texture.width / (float)_rawImage.texture.height;
+	        if (_texturesToShow != null && _texturesToShow.Count > 0) {
+	            TextureAndOwnership tOwn = _texturesToShow[_texturesToShow.Count - 1];
+	            if (tOwn.forceAspect > 0) aspect = tOwn.forceAspect;
+	        }
 	        aspectRatioFitter.aspectRatio = aspect;
 	    }
 
