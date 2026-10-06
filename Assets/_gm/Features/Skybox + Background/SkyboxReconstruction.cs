@@ -23,6 +23,16 @@ namespace spz {
 	    private RenderTexture outputTexture;
 
 	    void Start(){
+	        if (computeShader == null || reflectionTexture == null) return;
+	        if (outputWidth < 1 || outputHeight < 1) return;
+	        int kernelHandle = computeShader.FindKernel("CSMain");
+	        uint threadGroupSizeX, threadGroupSizeY, threadGroupSizeZ;
+	        computeShader.GetKernelThreadGroupSizes(kernelHandle, out threadGroupSizeX, out threadGroupSizeY, out threadGroupSizeZ);
+	        if (threadGroupSizeX == 0 || threadGroupSizeY == 0) return;
+	        Shader panoShader = Shader.Find("Skybox/Panoramic");
+	        Shader cubeShader = Shader.Find("Skybox/Cubemap");
+	        if (panoShader == null || cubeShader == null) return;
+
 	        // Create the output RenderTexture
 	        outputTexture = new RenderTexture(outputWidth, outputHeight, 0, RenderTextureFormat.ARGBFloat);
 	        outputTexture.enableRandomWrite = true;
@@ -31,30 +41,25 @@ namespace spz {
 	        outputTexture.useMipMap = true;         // Add this - Unity needs mips for reflections
 	        outputTexture.Create();
 
-	        // Find the kernel in the compute shader
-	        int kernelHandle = computeShader.FindKernel("CSMain");
-
 	        // Set textures for the compute shader
 	        computeShader.SetTexture(kernelHandle, "ReflectionTexture", reflectionTexture);
 	        computeShader.SetTexture(kernelHandle, "Result", outputTexture);
 
 	        // Dispatch the compute shader
-	        uint threadGroupSizeX, threadGroupSizeY, threadGroupSizeZ;
-	        computeShader.GetKernelThreadGroupSizes(kernelHandle, out threadGroupSizeX, out threadGroupSizeY, out threadGroupSizeZ);
-
 	        int dispatchSizeX = Mathf.CeilToInt(outputWidth / (float)threadGroupSizeX);
 	        int dispatchSizeY = Mathf.CeilToInt(outputHeight / (float)threadGroupSizeY);
 
 	        computeShader.Dispatch(kernelHandle, dispatchSizeX, dispatchSizeY, 1);
 
 	        // Create a new panoramic skybox material and assign the output texture
-	        var panoSkyboxMat = new Material(Shader.Find("Skybox/Panoramic"));
+	        var panoSkyboxMat = new Material(panoShader);
 	        panoSkyboxMat.SetTexture("_MainTex", outputTexture);
 	        RenderSettings.skybox = panoSkyboxMat;
 
 	        Cubemap reflectionsCube = PanoramaToCubemap(512, panoSkyboxMat);
+	        if (reflectionsCube == null) return;
 
-	        Material cubemapSkyboxMat = new Material(Shader.Find("Skybox/Cubemap"));
+	        Material cubemapSkyboxMat = new Material(cubeShader);
 	        cubemapSkyboxMat.SetTexture("_Tex", reflectionsCube); // "_Tex" is the cubemap property name
 	        RenderSettings.skybox = cubemapSkyboxMat;
 	        RenderSettings.customReflectionTexture = reflectionsCube;
@@ -66,6 +71,7 @@ namespace spz {
 
 
 	    Cubemap PanoramaToCubemap(int cubemapSize, Material skyboxMaterial){
+	        if (skyboxMaterial == null || cubemapSize < 1) return null;
 	        // Assign the skybox material to the RenderSettings temporarily
 	        Material originalSkybox = RenderSettings.skybox;
 	        RenderSettings.skybox = skyboxMaterial;
