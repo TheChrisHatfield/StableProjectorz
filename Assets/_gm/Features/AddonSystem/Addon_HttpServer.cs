@@ -264,7 +264,7 @@ namespace spz {
 			// Singleton resources (scene/sd/project/background/workflow) take their action from
 			// the segment right after the resource (pathParts[3] == id), not pathParts[4] —
 			// e.g. GET /api/v1/project/info. Passing 'action' here made every such endpoint dead.
-			switch (resource.ToLower()) {
+			switch (resource.ToLowerInvariant()) {
 				case "cameras":
 					return HandleCameraRequest(httpMethod, id, action, body, request);
 				case "meshes":
