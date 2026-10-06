@@ -98,7 +98,10 @@ namespace spz {
 	    void RecalcCellSizes(){
 	        _rectTransf = _rectTransf ?? transform as RectTransform;
 
-	        float ratio = _orUseScreenAspect ? Screen.width / (float)Screen.height : _aspectRatio;
+	        float ratio = _orUseScreenAspect
+	            ? (Screen.height > 0 ? Screen.width / (float)Screen.height : 1f)
+	            : _aspectRatio;
+	        if (Mathf.Abs(ratio) < 1e-4f) ratio = 1f;
 	        Vector2 size = _rectTransf.rect.size;
 	        float cellDimension = _orientation==Orientation.WidthControllsHeight ? size.x*_cell_pcntOfMySize : size.y*_cell_pcntOfMySize;
 
