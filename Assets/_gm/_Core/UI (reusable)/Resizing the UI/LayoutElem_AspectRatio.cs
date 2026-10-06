@@ -112,7 +112,8 @@ namespace spz {
 	            {
 	                width += _additionalPadding_px;
 	            }
-	            _height = width / _aspectRatio;
+	            float aspect = Mathf.Abs(_aspectRatio) < 1e-4f ? 1f : _aspectRatio;
+	            _height = width / aspect;
 	            if (_addPaddingAfterCalculation)
 	            {
 	                _height += _additionalPadding_px;
