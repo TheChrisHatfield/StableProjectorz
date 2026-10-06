@@ -442,8 +442,10 @@ namespace spz {
 
 	                for (int i=0; i<_orderedGuids.Count; ++i){
 	                    Guid texGuid = _orderedGuids[i];
-	                    UDIM_Sector udim = _udims != null ? _udims[texGuid] : default;
-	                    dict.Add(_textures2D[texGuid], udim);
+	                    if (!_textures2D.TryGetValue(texGuid, out Texture2D tex) || tex == null) continue;
+	                    UDIM_Sector udim = default;
+	                    if (_udims != null) _udims.TryGetValue(texGuid, out udim);
+	                    dict.Add(tex, udim);
 	                }
 	                destroyWhenDone_ = false;
 	                break;
@@ -454,8 +456,10 @@ namespace spz {
 	                List<Texture2D> texList = TextureTools_SPZ.TextureArray_to_Texture2DList(_textureArray, arg);
 
 	                for(int i=0; i<_orderedGuids.Count; ++i){
+	                    if (texList == null || i >= texList.Count || texList[i] == null) continue;
 	                    Guid texGuid = _orderedGuids[i];
-	                    UDIM_Sector udim = _udims != null ? _udims[texGuid] : default;
+	                    UDIM_Sector udim = default;
+	                    if (_udims != null) _udims.TryGetValue(texGuid, out udim);
 	                    dict.Add(texList[i], udim);
 	                }
 	                destroyWhenDone_ = true;
@@ -494,7 +498,8 @@ namespace spz {
 	            for(int i=0; i<num; ++i){
 	                Guid myGuid    = _orderedGuids[i];
 	                Guid cloneGuid = clone._orderedGuids[i];
-	                clone._udims.Add( cloneGuid,  new UDIM_Sector(_udims[myGuid].ToInt()) );
+	                if (!_udims.TryGetValue(myGuid, out UDIM_Sector sector)) continue;
+	                clone._udims.Add( cloneGuid,  new UDIM_Sector(sector.ToInt()) );
 	            }
 	        }
 	        return clone;
