@@ -25,10 +25,13 @@ namespace spz {
 	    static string[] _dirCacheFullPaths;
 	    const long DirCacheForceGapTicks = 2L * TimeSpan.TicksPerSecond;
 
-	    public static void SetTestKeys(string checkpointListName, IReadOnlyList<string> keys){
+	    public static void SetTestKeys(string checkpointListName, IReadOnlyList<string> keys) =>
+	        SetTestKeys(checkpointListName, keys, null);
+
+	    public static void SetTestKeys(string checkpointListName, IReadOnlyList<string> keys, IReadOnlyDictionary<string, int> firstDim){
 	        string id = ControlNetArchitectureRouter.NormalizeModelListName(checkpointListName);
 	        if (string.IsNullOrEmpty(id)) return;
-	        var arch = ForgeNeoUnetArchitecture.ClassifyFromKeys(keys);
+	        var arch = ForgeNeoUnetArchitecture.ClassifyFromKeys(keys, firstDim);
 	        _testOverrides[id] = arch;
 	        string stem = Path.GetFileNameWithoutExtension(id);
 	        if (!string.IsNullOrEmpty(stem))
@@ -79,9 +82,9 @@ namespace spz {
 	            if (!string.Equals(Path.GetExtension(absolutePath), ".safetensors",
 	                    StringComparison.OrdinalIgnoreCase))
 	                return false;
-	            if (!ControlNetSafetensorsHeader.TryReadTensorNames(absolutePath, out var names, out _))
+	            if (!ControlNetSafetensorsHeader.TryReadTensorIndex(absolutePath, out var names, out var dims, out _))
 	                return false;
-	            arch = ForgeNeoUnetArchitecture.ClassifyFromKeys(names);
+	            arch = ForgeNeoUnetArchitecture.ClassifyFromKeys(names, dims);
 	            _pathCache[absolutePath] = new CacheEntry { writeTicks = ticks, arch = arch };
 	            return true;
 	        } catch {

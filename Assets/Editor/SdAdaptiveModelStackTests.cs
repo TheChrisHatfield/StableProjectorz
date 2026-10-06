@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using spz;
 
@@ -142,6 +143,7 @@ public sealed class SdAdaptiveModelStackTests {
 			"double_stream_modulation_img.lin.weight",
 		});
 		Assert.That(SdCheckpointModuleTable.TryResolve("flux-2-klein-4b", out var klein), Is.True);
+		Assert.That(klein.TextEncoderModule, Is.EqualTo(SD_OptionsPacket.KleinTextEncoderModule));
 		Assert.That(klein.ResolveOutboundVae("None"), Is.EqualTo(SD_OptionsPacket.KleinVaeModule));
 		Assert.That(klein.ResolveOutboundVae("flux2_klein_4b_vae.safetensors"),
 			Is.EqualTo("flux2_klein_4b_vae.safetensors"));
@@ -196,6 +198,36 @@ public sealed class SdAdaptiveModelStackTests {
 		};
 		Assert.That(SdCheckpointModuleTable.TryResolve("anima-base", animaFiles, out var anima), Is.True);
 		Assert.That(anima.TextEncoderModule, Is.EqualTo("also_renamed.safetensors"));
+
+		var flux2Keys = new[] {
+			"double_blocks.0.img_attn.norm.key_norm.scale",
+			"img_in.weight",
+			"double_stream_modulation_img.lin.weight",
+		};
+		var qwenFiles = new[] {
+			new SdForgeExternalModules.ListedModule("small.safetensors", SdForgeExternalModules.ModuleKind.Qwen3, 2560),
+			new SdForgeExternalModules.ListedModule("large.safetensors", SdForgeExternalModules.ModuleKind.Qwen3, 4096),
+		};
+		ForgeNeoCheckpointRouter.SetTestKeys("studio-klein", flux2Keys,
+			new Dictionary<string, int> { { "img_in.weight", 4096 } });
+		Assert.That(SdCheckpointModuleTable.TryResolve("studio-klein", qwenFiles, out var wide), Is.True);
+		Assert.That(wide.TextEncoderModule, Is.EqualTo("large.safetensors"));
+
+		ForgeNeoCheckpointRouter.SetTestKeys("flux-2-klein-9b", flux2Keys,
+			new Dictionary<string, int> { { "model.diffusion_model.img_in.weight", 3072 } });
+		Assert.That(SdCheckpointModuleTable.TryResolve("flux-2-klein-9b", qwenFiles, out var narrow), Is.True);
+		Assert.That(narrow.TextEncoderModule, Is.EqualTo("small.safetensors"));
+
+		ForgeNeoCheckpointRouter.SetTestKeys("chroma-hd", new[] {
+			"double_blocks.0.img_attn.norm.key_norm.scale",
+			"img_in.weight",
+			"distilled_guidance_layer.norms.0.scale",
+		});
+		Assert.That(SdCheckpointModuleTable.TryResolve("chroma-hd", out var chroma), Is.True);
+		Assert.That(chroma.AdditionalModules, Is.EqualTo(new[] {
+			SD_OptionsPacket.Flux1T5Module,
+			SD_OptionsPacket.Flux1VaeModule,
+		}));
 
 		ForgeNeoCheckpointRouter.ClearTestKeys();
 		Assert.That(SD_OptionsPacket.CheckpointNeedsKleinModules("flux-2-klein-4b"), Is.True);

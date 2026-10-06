@@ -78,7 +78,7 @@ namespace spz {
 	            string dir = Path.Combine(modelsRoot, subs[i]);
 	            if (!Directory.Exists(dir)) continue;
 	            string[] files;
-	            try { files = Directory.GetFiles(dir); }
+	            try { files = Directory.GetFiles(dir, "*.safetensors", SearchOption.AllDirectories); }
 	            catch { continue; }
 	            for (int f = 0; f < files.Length; f++){
 	                if (!files[f].EndsWith(".safetensors", StringComparison.OrdinalIgnoreCase))
@@ -149,9 +149,10 @@ namespace spz {
 	            return KleinRoles(checkpointName);
 	        if (SD_OptionsPacket.CheckpointNeedsKrea2Modules(checkpointName))
 	            return KreaRoles();
+	        if (SD_OptionsPacket.CheckpointLooksChroma(checkpointName))
+	            return ChromaRoles();
 	        if (SD_OptionsPacket.CheckpointLooksFlux1(checkpointName)
-	            || SD_OptionsPacket.CheckpointLooksSvdqFlux(checkpointName)
-	            || SD_OptionsPacket.CheckpointLooksChroma(checkpointName))
+	            || SD_OptionsPacket.CheckpointLooksSvdqFlux(checkpointName))
 	            return FluxClipRoles();
 	        if (SD_OptionsPacket.CheckpointLooksAnima(checkpointName))
 	            return new[] { Text(ModuleKind.Qwen3, 1024, "qwen3_0.6b.safetensors", ForgeNeoUnetArchitecture.Embedded.QwenText, false) };
@@ -204,6 +205,12 @@ namespace spz {
 	        Vae(ModuleKind.VaeFlux1, SD_OptionsPacket.Flux1VaeModule, "ae", true),
 	    };
 
+	    /// <summary>Chroma's pipeline text encoder is T5. CLIP-L is not a slot on that model.</summary>
+	    static Role[] ChromaRoles() => new[] {
+	        Text(ModuleKind.T5, 0, SD_OptionsPacket.Flux1T5Module, ForgeNeoUnetArchitecture.Embedded.T5, true),
+	        Vae(ModuleKind.VaeFlux1, SD_OptionsPacket.Flux1VaeModule, "ae", true),
+	    };
+
 	    static Role[] KleinRoles(string checkpointName){
 	        int hidden = KleinHidden(checkpointName);
 	        string preferred = hidden == 4096
@@ -215,7 +222,16 @@ namespace spz {
 	        };
 	    }
 
+	    /// <summary>
+	    /// Flux.2 unet width from the header. 4096 is the 9B stack (Qwen 8B). 3072 is 4B (Qwen 4B).
+	    /// The filename token is used only when that width was not in the header.
+	    /// </summary>
 	    static int KleinHidden(string checkpointName){
+	        var arch = ForgeNeoCheckpointRouter.TryClassify(checkpointName);
+	        if (arch.kind == ForgeNeoUnetArchitecture.Kind.Flux2 && arch.ditHidden >= 4096)
+	            return 4096;
+	        if (arch.kind == ForgeNeoUnetArchitecture.Kind.Flux2 && arch.ditHidden > 0)
+	            return 2560;
 	        string n = checkpointName ?? "";
 	        if (SD_VAE.VaeLabelContainsToken(n, "9b")) return 4096;
 	        return 2560;
