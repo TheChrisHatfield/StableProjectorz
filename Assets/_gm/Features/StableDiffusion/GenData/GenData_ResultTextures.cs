@@ -637,21 +637,33 @@ namespace spz {
 	        int num = _orderedGuids.Count;
 	        sl.textureGuidsOrdered = _orderedGuids.Select( g=>g.ToString() ).ToList();
 
-	        if (_textureArray != null){
+	        bool saveArray = _textureArray != null && owner.preference() != TexturePreference.Tex2D;
+	        if (saveArray){
 	            List<Texture2D> tempList = TextureTools_SPZ.TextureArray_to_Texture2DList(_textureArray);
 	            SaveTexturesList(tempList, sl, filepath_dataDir, gen_internalGUID);
 	            tempList.ForEach( t=>Texture.DestroyImmediate(t) );
 	        }
-	        if(_textures2D != null){
+	        else if(_textures2D != null){
 	            var tempList = new List<Texture2D>(num);
-	            foreach(Guid guid in _orderedGuids){  tempList.Add( _textures2D[guid] );  }
+	            foreach(Guid guid in _orderedGuids){
+	                _textures2D.TryGetValue(guid, out Texture2D tex);
+	                tempList.Add(tex);
+	            }
 
 	            SaveTexturesList(tempList, sl, filepath_dataDir, gen_internalGUID);
+	        }
+	        else if (_textureArray != null){
+	            List<Texture2D> tempList = TextureTools_SPZ.TextureArray_to_Texture2DList(_textureArray);
+	            SaveTexturesList(tempList, sl, filepath_dataDir, gen_internalGUID);
+	            tempList.ForEach( t=>Texture.DestroyImmediate(t) );
 	        }
 
 	        if (_udims != null){
 	            var tempList = new List<UDIM_Sector>(num);
-	            foreach(Guid guid in _orderedGuids){  tempList.Add( _udims[guid] );  }
+	            foreach(Guid guid in _orderedGuids){
+	                _udims.TryGetValue(guid, out UDIM_Sector sector);
+	                tempList.Add(sector);
+	            }
 	            sl.udims = tempList;
 	        }
 	    }
