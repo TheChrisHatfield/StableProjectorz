@@ -214,7 +214,8 @@ namespace spz {
 			    _manipulationFocusMesh = null;
 			    return;
 		    }
-		    if (o3d.selectedMeshes.Contains(m)) {
+	        if (o3d == null || o3d.selectedMeshes == null) return;
+	        if (o3d.selectedMeshes.Contains(m)) {
 			    _manipulationFocusMesh = m;
 		    }
 	    }
@@ -361,17 +362,17 @@ namespace spz {
 
 	    void Remove_CurrentModel(){ //the model along with all of its meshes.
 	        DiscardParkedModelForImportReplace();
-	        if(o3d.currModelRootGO == null){ return; }
+	        if (o3d == null || o3d.currModelRootGO == null){ return; }
 
-	        var meshesCopy = o3d.meshes.ToList(); //.ToList() makes copy
-	        o3d.meshes.Clear();
-	        o3d.meshID_to_mesh.Clear();
-	        o3d.renderers.Clear();
-	        o3d.selectedMeshes.Clear();
-	        o3d.nonSelectedMeshes.Clear();
-	        o3d.selectedRenderers.Clear();
+	        var meshesCopy = o3d.meshes != null ? o3d.meshes.ToList() : new List<SD_3D_Mesh>();
+	        o3d.meshes?.Clear();
+	        o3d.meshID_to_mesh?.Clear();
+	        o3d.renderers?.Clear();
+	        o3d.selectedMeshes?.Clear();
+	        o3d.nonSelectedMeshes?.Clear();
+	        o3d.selectedRenderers?.Clear();
 	        _manipulationFocusMesh = null;
-	        _udims_helper.Recalc_selected_UDIMS();
+	        _udims_helper?.Recalc_selected_UDIMS();
 
 	        foreach (SD_3D_Mesh m in meshesCopy){  m?.DestroySelf();  }
 	        Destroy(o3d.currModelRootGO); //not DestroyImmediate()
@@ -379,21 +380,23 @@ namespace spz {
 	    }
 
 	    void OnSelected_Mesh( SD_3D_Mesh mesh ){
+	        if (mesh == null || o3d == null || o3d.selectedMeshes == null || o3d.selectedRenderers == null) return;
 	        if(o3d.selectedMeshes.Contains(mesh)){ return; }
 	        o3d.selectedMeshes.Add(mesh);
 	        o3d.selectedRenderers.Add(mesh._meshRenderer);
-	        o3d.nonSelectedMeshes.Remove(mesh);
-	        _udims_helper.Add_to_selected_UDIMS(mesh);
+	        o3d.nonSelectedMeshes?.Remove(mesh);
+	        _udims_helper?.Add_to_selected_UDIMS(mesh);
 	        _manipulationFocusMesh = mesh;
 	    }
 
 	    void OnDeselected_Mesh(SD_3D_Mesh mesh){
+	        if (mesh == null || o3d == null || o3d.selectedMeshes == null) return;
 	        o3d.selectedMeshes.Remove(mesh);
-	        o3d.selectedRenderers.Remove(mesh._meshRenderer);
-	        if(o3d.nonSelectedMeshes.Contains(mesh)==false){
+	        o3d.selectedRenderers?.Remove(mesh._meshRenderer);
+	        if(o3d.nonSelectedMeshes != null && o3d.nonSelectedMeshes.Contains(mesh)==false){
 	            o3d.nonSelectedMeshes.Add(mesh);
 	        }//to avoid duplicates (sometimes there are duplicate invocations)
-	        _udims_helper.Recalc_selected_UDIMS();
+	        _udims_helper?.Recalc_selected_UDIMS();
 	        if (_manipulationFocusMesh == mesh) {
 		        _manipulationFocusMesh = o3d.selectedMeshes.Count > 0 ? o3d.selectedMeshes[0] : null;
 	        }
