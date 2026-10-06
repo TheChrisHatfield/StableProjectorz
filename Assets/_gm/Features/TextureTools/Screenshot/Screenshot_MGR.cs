@@ -249,6 +249,11 @@ namespace spz {
 	        // (8) Readback async
 	        bool isDone = false;
 	        Action<Texture2D> onTex2D_fetched = (Texture2D tex2D) => {
+	            if (tex2D == null || tex2D.width < 1 || tex2D.height < 1) {
+	                if (tex2D != null) DestroyImmediate(tex2D);
+	                isDone = true;
+	                return;
+	            }
 	            if (!isBecause_mouseDragged && ReferenceEquals(_pendingScriptCaptureCb, onScreenshotRdy))
 	                _pendingScriptCaptureCb = null;
 	            // Fire the delegates
