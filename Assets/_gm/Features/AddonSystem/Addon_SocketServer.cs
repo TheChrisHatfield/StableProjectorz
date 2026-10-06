@@ -202,7 +202,9 @@ namespace spz {
 			try {
 				stream = client.GetStream();
 				byte[] buffer = new byte[4096];
-				StringBuilder messageBuffer = new StringBuilder(); // Buffer for incomplete messages
+				// Keep raw bytes until a newline. Decoding each Read() splits multi-byte UTF-8
+				// characters that land on the buffer edge and corrupts the JSON line.
+				var pending = new List<byte>(4096);
 				
 				while (client.Connected && _isRunning) {
 					int bytesRead = 0;
@@ -218,46 +220,27 @@ namespace spz {
 					
 					if (bytesRead == 0) break;
 					
-					// Check message buffer size to prevent memory exhaustion
-					if (messageBuffer.Length + bytesRead > MAX_MESSAGE_SIZE) {
+					if (pending.Count + bytesRead > MAX_MESSAGE_SIZE) {
 						UnityEngine.Debug.LogError($"[Addon_SocketServer] Message buffer exceeded maximum size ({MAX_MESSAGE_SIZE} bytes), closing connection");
 						break;
 					}
 					
-					// Append to message buffer (handles split messages)
-					messageBuffer.Append(Encoding.UTF8.GetString(buffer, 0, bytesRead));
+					for (int b = 0; b < bytesRead; b++)
+						pending.Add(buffer[b]);
 					
-					// Process complete messages (delimited by newline)
-					string remaining = messageBuffer.ToString();
-					messageBuffer.Clear();
-					
-					// Check if remaining ends with newline (all messages complete)
-					bool endsWithNewline = remaining.EndsWith("\n");
-					
-					// Split by newline, but keep empty entries to detect incomplete messages
-					string[] messages = remaining.Split(new[] { '\n' }, StringSplitOptions.None);
-					
-					if (endsWithNewline) {
-						// All messages are complete, process all (including empty ones from trailing newlines)
-						foreach (string message in messages) {
-							if (!string.IsNullOrWhiteSpace(message)) {
+					int start = 0;
+					for (int i = 0; i < pending.Count; i++) {
+						if (pending[i] != (byte)'\n') continue;
+						int len = i - start;
+						if (len > 0) {
+							string message = Encoding.UTF8.GetString(pending.ToArray(), start, len);
+							if (!string.IsNullOrWhiteSpace(message))
 								ProcessMessage(message, stream);
-							}
 						}
-					} else if (messages.Length > 0) {
-						// Last message is incomplete, keep it in buffer
-						string lastMessage = messages[messages.Length - 1];
-						if (!string.IsNullOrEmpty(lastMessage)) {
-							messageBuffer.Append(lastMessage);
-						}
-						
-						// Process all but the last message
-						for (int i = 0; i < messages.Length - 1; i++) {
-							if (!string.IsNullOrWhiteSpace(messages[i])) {
-								ProcessMessage(messages[i], stream);
-							}
-						}
+						start = i + 1;
 					}
+					if (start > 0)
+						pending.RemoveRange(0, start);
 				}
 			}
 			catch (Exception e) {
