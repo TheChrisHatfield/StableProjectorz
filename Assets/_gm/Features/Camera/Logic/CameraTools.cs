@@ -299,6 +299,10 @@ namespace spz {
 	                                        bool useClearingColor,  bool clearTheDepth, Color clearColor, 
 	                                        IReadOnlyList<RenderTexture> targetTextureArrays,  int sliceIndex=-1, 
 	                                        Action onPreCull=null, Action onPreRender=null, Action onPostRender=null){
+	        if (camera == null || renderers == null || material == null || targetTextureArrays == null || targetTextureArrays.Count == 0)
+	            return;
+	        for (int ti = 0; ti < targetTextureArrays.Count; ti++)
+	            if (targetTextureArrays[ti] == null) return;
 	        Cmd.Clear();
 	        onPreCull?.Invoke();
 	        onPreRender?.Invoke();
