@@ -15,6 +15,7 @@ namespace spz {
 
 	    void GenerateNoiseTexture()
 	    {
+	        if (textureSize < 1) return;
 	        Texture2D noiseTexture = new Texture2D(textureSize, textureSize, TextureFormat.RGB24, false);
 	        noiseTexture.filterMode = FilterMode.Point;
 	        noiseTexture.wrapMode = TextureWrapMode.Repeat;
