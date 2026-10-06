@@ -75,6 +75,11 @@ namespace spz {
 	        RenderTexture maskWithSphere = null;
 	        try {
 	            combinedDepth = Combine_Depth_and_GuessedDepth(depth, _guessedDepth);
+	            if (combinedDepth == null) {
+	                Viewport_StatusText.instance?.ShowStatusText(
+	                    "HDR sphere: depth combine had no size — aborting.", false, 5f, false);
+	                yield break;
+	            }
 	            PutSphere_onto_Depth(combinedDepth, out depthWithSphere, out maskWithSphere);
 
 	            _depth_DEBUG = depth;
@@ -157,6 +162,7 @@ namespace spz {
 	    // Put depth that StableProjectorz rendered on top of the depth estimated by ZoeDepth, etc.
 	    // This makes the resulting depth image more "interesting" without an empty void arround the model
 	    RenderTexture Combine_Depth_and_GuessedDepth(Texture2D depth, Texture2D guessedDepth){
+	        if (depth == null || guessedDepth == null || depth.width < 1 || depth.height < 1) return null;
 	        // Notice, guessedDepth can have larger resolution (if generated via Envelope mode).
 	        // So, using width and height of the depth, instead:
 	        RenderTexture combinedDepth = new RenderTexture(depth.width,depth.height, depth:0, 
