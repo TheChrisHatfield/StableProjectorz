@@ -118,11 +118,14 @@ namespace spz {
 	    Dictionary<Texture2D,string> Cast_as_Textures( string[] files ){
         
 	        var textures = new Dictionary<Texture2D,string>();
+	        if (files == null) return textures;
 
 	        for (int i=0; i<files.Length; ++i){
 	            string filePath = files[i];
 	            if (File.Exists(filePath)==false){ continue; }
-	            byte[] fileData = File.ReadAllBytes(filePath);
+	            byte[] fileData;
+	            try { fileData = File.ReadAllBytes(filePath); }
+	            catch { continue; }
 	            Texture2D tex = new Texture2D(2, 2);
 	            // Load the image data into the texture (size will be set automatically)
 	            if(tex.LoadImage(fileData) == false){
