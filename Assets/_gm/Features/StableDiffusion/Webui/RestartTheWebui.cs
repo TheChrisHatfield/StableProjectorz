@@ -101,6 +101,10 @@ namespace spz {
 	        string workingDir;
 	        bool showExternalWindows = LaunchWebUIBatFile.PrefsWantShowExternalProcessWindows();
 	        string launchPath = LaunchWebUIBatFile.GetLaunchPathWithGpuSetting(full_path, out workingDir, preferNoConsole: !showExternalWindows);
+	        if (string.IsNullOrWhiteSpace(launchPath)) {
+	            Print_Webui_NotFound();
+	            return;
+	        }
 	        // keepWindow false — show/hide via hidden only; /K leaves zombie CMD after Forge exits.
 	        // Extra CLI args must not be appended onto the filesystem path (breaks isJustFile + Path.GetExtension).
 	        uint pid;

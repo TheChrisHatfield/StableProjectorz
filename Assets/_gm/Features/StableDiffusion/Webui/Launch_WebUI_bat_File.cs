@@ -773,6 +773,10 @@ namespace spz {
 	        }
 
 	        webuiFilePath = SplitLaunchPathAndExtraArgs(webuiFilePath, out string launchExtraArgs);
+	        if (string.IsNullOrWhiteSpace(webuiFilePath)) {
+	            workingDir = "";
+	            return "";
+	        }
 	        var parent = Directory.GetParent(webuiFilePath);
 	        workingDir = parent != null ? parent.FullName : Path.GetDirectoryName(webuiFilePath) ?? "";
 	        EnsureForgeControlNetUnitCountDefault(workingDir, createIfMissing: true);
