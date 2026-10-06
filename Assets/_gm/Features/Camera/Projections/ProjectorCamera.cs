@@ -185,8 +185,8 @@ namespace spz {
 	        _projectionCamera.enabled = false;//Important. Keep disabled.  Render() will work + avoids automatic renders.
 	        _projectionCamera.depthTextureMode = DepthTextureMode.Depth;
 	        var archive = GenData2D_Archive.instance;
-	        if (archive == null || string.IsNullOrEmpty(_loadedSL.genGUID)) return;
-	        _myGenData = archive.GenerationGUID_toData( new Guid(_loadedSL.genGUID) );
+	        if (archive == null || !Guid.TryParse(_loadedSL.genGUID, out Guid genGuid)) return;
+	        _myGenData = archive.GenerationGUID_toData( genGuid );
 	        if (_myGenData == null) {
 	            Debug.LogWarning("[ProjectorCamera] Init_AfterLoadedAll: GenData missing for GUID " + _loadedSL.genGUID);
 	            return;
