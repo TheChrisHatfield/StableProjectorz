@@ -31,18 +31,23 @@ namespace spz {
 	    private static readonly Vector3 LUMINANCE_COEFFS = new Vector3(0.2126f, 0.7152f, 0.0722f);
 
 	    public static Texture2D MergeToHDR(ExposureInfo[] exposures){
+	        if (exposures == null || exposures.Length == 0) return null;
 	        // Sort exposures by EV from lowest to highest
 	        System.Array.Sort(exposures, (a, b) => a.EV.CompareTo(b.EV));
 
+	        if (exposures[0].texture == null) return null;
 	        int width = exposures[0].texture.width;
 	        int height = exposures[0].texture.height;
+	        if (width < 1 || height < 1) return null;
+	        Texture2D ev0Candidate = exposures[exposures.Length - 1].texture;
+	        if (ev0Candidate == null) return null;
 
 	        // Create HDR texture (always linear)
 	        Texture2D hdrTexture = new Texture2D(width, height, TextureFormat.RGBAFloat, false);
 	        hdrTexture.filterMode = FilterMode.Bilinear;
 
 	        // EV0 texture is the last one (highest EV)
-	        Texture2D ev0Texture = exposures[exposures.Length - 1].texture;
+	        Texture2D ev0Texture = ev0Candidate;
 
 	        for (int y = 0; y < height; y++)
 	        {
@@ -67,6 +72,7 @@ namespace spz {
 	                    // Work through exposure pairs from lowest EV up
 	                    for (int i = 0; i < exposures.Length - 1; i++)
 	                    {
+	                        if (exposures[i].texture == null) continue;
 	                        Color lowerEvPixel = exposures[i].texture.GetPixel(x, y);
 	                        // NOTICE: if it IS encoded as Gamma, you SHOULD convert to linear.
 	                        Color lowerEvColor = ev0Texture.isDataSRGB ? lowerEvPixel.linear : lowerEvPixel;
