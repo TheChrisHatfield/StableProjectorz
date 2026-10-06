@@ -2,7 +2,6 @@ using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Experimental.Rendering;
-using System.Text.RegularExpressions;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -772,10 +771,9 @@ namespace spz {
 	    }
 
 	    public static int GetChannelCount(Texture tex){
-	        GraphicsFormat format = tex.graphicsFormat;
-	        string formatString = format.ToString();
-	        int channelCount = Regex.Matches(formatString, @"[RGBA]").Count;
-	        return channelCount;
+	        if (tex == null) return 0;
+	        // Format names repeat a letter per byte (R8G8B8A8 matches seven times). Component count is the real channel count.
+	        return GraphicsFormatUtility.GetComponentCount(tex.graphicsFormat);
 	    }
 
 
