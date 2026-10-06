@@ -332,7 +332,9 @@ namespace spz {
 	        _cryptoPreviewTex = null;
 	        _cryptoPreviewPath = path;
 	        _cryptoPreviewWriteTicks = ticks;
-	        byte[] data = File.ReadAllBytes(path);
+	        byte[] data;
+	        try { data = File.ReadAllBytes(path); }
+	        catch { return returnPlaceholderIfNone ? null : _withoutImage_texture; }
 	        var tex = new Texture2D(2, 2, TextureFormat.RGB24, false);
 	        if (!tex.LoadImage(data)) {
 	            UnityEngine.Object.DestroyImmediate(tex);
@@ -425,9 +427,14 @@ namespace spz {
 	            if(files == null || files.Length== 0){ onChosen(); return; }
 	            string path = files[0]; // Get the first selected file path
 
-	            if (string.IsNullOrEmpty(path)){ onChosen(); return; }
+	            if (string.IsNullOrEmpty(path) || !File.Exists(path)){ onChosen(); return; }
 
-	            byte[] fileData = File.ReadAllBytes(path);
+	            byte[] fileData;
+	            try { fileData = File.ReadAllBytes(path); }
+	            catch {
+	                onChosen();
+	                return;
+	            }
 
 	            // The size here is a placeholder, it will be replaced by LoadImage
 	            Texture2D texture = new Texture2D( 2, 2,  GraphicsFormat.R8G8B8A8_UNorm,  mipCount:0,
