@@ -21,6 +21,7 @@ namespace spz {
 	        // Create downsampled textures
 	        int downWidth  = (screenMaskWidth + 1) / _downsampleFactor;
 	        int downHeight = (screenMaskHeight + 1) / _downsampleFactor;
+	        if (downWidth < 1 || downHeight < 1) return;
 
 	        bool isNull = _screenDepthMaskDownsampled == null;
 	        bool isWidthDifferent = !isNull && _screenDepthMaskDownsampled.width != downWidth;
