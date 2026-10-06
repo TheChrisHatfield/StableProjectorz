@@ -1,14 +1,15 @@
 using System.IO;
 using NUnit.Framework;
 
-/// <summary>Mask-distance blur allocated a downsampled depth texture from an empty mask.</summary>
+/// <summary>Depth preview must not throw when a generation has no depth byproduct.</summary>
 public sealed class HuntLoop572ContractTests {
 	static string Read(params string[] parts) =>
 		File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), Path.Combine(parts)));
 
 	[Test]
-	public void Downsample_SkipsEmptyMask() {
-		string src = Read("Assets", "_gm", "Features", "Camera", "Depth", "PreventBlur_if_DistanceFromMask.cs");
-		Assert.That(src, Does.Contain("if (downWidth < 1 || downHeight < 1) return;"));
+	public void DepthToggle_MissingByproductReturns() {
+		string src = Read("Assets", "_gm", "Features", "Icons", "IconUI", "IconUI_Picture.cs");
+		Assert.That(src, Does.Contain("if (genData == null || _rawImageElem == null) return;"));
+		Assert.That(src, Does.Contain("if (depthTex == null) return;"));
 	}
 }

@@ -89,13 +89,18 @@ namespace spz {
 
 
 	    void OnDepthToggle(bool isOn){
+	        if (genData == null || _rawImageElem == null) return;
 	        if(genData.kind == GenerationData_Kind.UvTextures_FromFile){ 
 	            if(!isOn){ _rawImageElem.StopShowTexture_dontOwn(Texture2D.blackTexture); return; }
 	            _rawImageElem.ShowTexture_dontOwn(Texture2D.blackTexture, 0, isGenerated:false, CameraTexType.Nothing, genData.kind);
 	            return; 
 	        }
-	        if(!isOn){ _rawImageElem.StopShowTexture_dontOwn(genData._byproductsOfRequest.depth_disposableTex); return; }
-	        _rawImageElem.ShowTexture_dontOwn( genData._byproductsOfRequest.depth_disposableTex, 0, 
+	        var depthTex = genData != null && genData._byproductsOfRequest != null
+	            ? genData._byproductsOfRequest.depth_disposableTex
+	            : null;
+	        if(!isOn){ _rawImageElem.StopShowTexture_dontOwn(depthTex != null ? depthTex : Texture2D.blackTexture); return; }
+	        if (depthTex == null) return;
+	        _rawImageElem.ShowTexture_dontOwn( depthTex, 0, 
 	                                           isGenerated:false, CameraTexType.Nothing, genData.kind );
 	    }
 
