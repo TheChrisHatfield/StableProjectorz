@@ -420,7 +420,13 @@ namespace spz {
 	            {
 	                if (string.IsNullOrEmpty(path) || !File.Exists(path)) continue;
 	                var tex = new Texture2D(2, 2);
-	                if (tex.LoadImage(File.ReadAllBytes(path)))
+	                byte[] fileBytes;
+	                try { fileBytes = File.ReadAllBytes(path); }
+	                catch {
+	                    Texture.DestroyImmediate(tex);
+	                    continue;
+	                }
+	                if (tex.LoadImage(fileBytes))
 	                    textures.Add(tex);
 	                else
 	                    Texture.DestroyImmediate(tex);
