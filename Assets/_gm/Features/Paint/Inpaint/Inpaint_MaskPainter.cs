@@ -1950,8 +1950,9 @@ namespace spz {
 			    var al = stack.ActiveLayer;
 			    if (al != null && al.Visible && al.Content != null)
 				    return al.Content;
-			    if (stack.Layers.Count > 0 && stack.Layers[0].Visible && stack.Layers[0].Content != null)
-				    return stack.Layers[0].Content;
+			    var firstLayer = stack.Layers.Count > 0 ? stack.Layers[0] : null;
+			    if (firstLayer != null && firstLayer.Visible && firstLayer.Content != null)
+				    return firstLayer.Content;
 		    }
 		    // Single layer: if active has a NoColorMask, build a one-layer composite so SD mask capture
 		    // sees both buffers (Content + NoColorMask). Returning Content directly here drops No Color
