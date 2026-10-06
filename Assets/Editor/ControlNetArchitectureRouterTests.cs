@@ -392,6 +392,14 @@ public sealed class ControlNetArchitectureRouterTests {
 		Assert.That(SD_OptionsPacket.CheckpointLooksAnima("anima-base-v1.0"), Is.True);
 		Assert.That(SD_OptionsPacket.CheckpointLooksKrea2("notkrea2.safetensors"), Is.False);
 		Assert.That(SD_OptionsPacket.CheckpointLooksKrea2("krea2_turbo_fp8"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksKrea2("Krea2VividlySurreal"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksKrea2("krea20-other"), Is.False);
+		Assert.That(SdGenArtMeshRouting.AllowsGenArtWithoutControlNetUnit("Krea2VividlySurreal"), Is.True);
+		Assert.That(SdGenArtMeshRouting.AllowsGenArtWithoutControlNetUnit("juggernautXL_ragnarok"), Is.False);
+		Assert.That(ControlNetUnit_Dropdowns.FindPreferredDepthModelIndex(new[] {
+			"diffusers_xl_depth_full.safetensors",
+			"control_v11f1p_sd15_depth.safetensors",
+		}, "Krea2VividlySurreal"), Is.EqualTo(-1));
 		Assert.That(SD_OptionsPacket.CheckpointLooksFlux1("notflux1.safetensors"), Is.False);
 		Assert.That(SD_OptionsPacket.CheckpointLooksFlux1Schnell("flux1-schnell-fp8"), Is.True);
 		Assert.That(SD_OptionsPacket.CheckpointLooksFlux1Schnell("flux1-notschnell"), Is.False);

@@ -187,6 +187,18 @@ namespace spz {
 	    }
 
 	    /// <summary>
+	    /// Gen Art for this checkpoint does not need a Depth/Normals ControlNet unit.
+	    /// The classic SD gate ("download a Depth Control Net") must not run for these families.
+	    /// </summary>
+	    public static bool AllowsGenArtWithoutControlNetUnit(string checkpointName){
+	        if (SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName)) return true;
+	        var profile = Resolve(checkpointName);
+	        return profile.UsesKrea2DepthLoRA
+	            || profile.BypassesForgeMeshControlNet
+	            || profile.UsesKleinStructureChannel;
+	    }
+
+	    /// <summary>
 	    /// Pick the depth ControlNet list index for a checkpoint using header-aware pairing
 	    /// (delegates to existing heal logic).
 	    /// </summary>

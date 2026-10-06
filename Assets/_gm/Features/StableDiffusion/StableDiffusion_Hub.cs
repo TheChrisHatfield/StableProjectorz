@@ -82,15 +82,15 @@ namespace spz {
 	                flux1Empty = SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sd);
 	            } catch { /* */ }
 	            string msg = null;
-	            if (flux2DevEmpty)
+	            if (SdGenArtMeshRouting.AllowsGenArtWithoutControlNetUnit(sd)){
+	                // Krea-2 and the other no-ControlNet families. An empty catalog is not a failure.
+	            } else if (flux2DevEmpty)
 	                msg = "Can't Generate yet: FLUX.2-dev needs Fun-Union ControlNet.\nCTRL NETS → open a unit → Download More → Fun-Union (or the big download button).";
 	            else if (flux1Empty)
 	                msg = "Can't Generate yet: FLUX.1 needs Union-Pro ControlNet with Depth.\nCTRL NETS → pick FLUX.1-dev-ControlNet-Union-Pro and What-to-send Depth.";
 	            else if (SD_OptionsPacket.CheckpointLooksAnima(sd))
 	                msg = "Can't Generate yet: Anima needs an LLLite DiT ControlNet (lllite_dit), not SD1.5 depth.";
-	            else if (SD_OptionsPacket.CheckpointLooksForgeDitWithoutInstantXCn(sd)){
-	                // Krea-2 / Wan / Lumina / … : empty CN catalog is OK — Forge has no mesh-depth CN.
-	            } else {
+	            else {
 	                msg = "Can't Generate images yet. You need to download a Depth Control Net.\nGo to ControlNet tab, open unit, and download it.";
 	            }
 	            if (!string.IsNullOrEmpty(msg)){
@@ -126,7 +126,9 @@ namespace spz {
 	                flux2Dev = SD_OptionsPacket.CheckpointLooksFlux2Dev(sd);
 	                flux1 = SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(sd);
 	            } catch { /* */ }
-	            string msg = flux2Dev
+	            string msg = SdGenArtMeshRouting.AllowsGenArtWithoutControlNetUnit(sd)
+	                ? null
+	                : flux2Dev
 	                ? "To generate with FLUX.2-dev you need Fun-Union ControlNet (Depth).\nCTRL NETS → Download More → Fun-Union, then assign Depth / restart after install."
 	                : flux1
 	                    ? "To generate with FLUX.1 you need Union-Pro ControlNet and What-to-send Depth (Multi View Z uses gen-resolution depth, not screen tiles)."
@@ -134,9 +136,11 @@ namespace spz {
 	                        ? "To generate with Anima you need an LLLite DiT ControlNet (lllite_dit), not SD1.5/XL depth."
 	                    : "To generate projections you need  a Depth or a Normals Control Net." +
 	                  "\nGo to ControlNet tab, open a unit and assign depth or normals";
-	            CommandRibbon_UI.instance?.Attention_toCtrlNetButton();
-	            Viewport_StatusText.instance?.ShowStatusText(msg, false, 5, true);
-	            return true;
+	            if (!string.IsNullOrEmpty(msg)){
+	                CommandRibbon_UI.instance?.Attention_toCtrlNetButton();
+	                Viewport_StatusText.instance?.ShowStatusText(msg, false, 5, true);
+	                return true;
+	            }
 	        }
 	        // Empty CustomFile only blocks when there is no other valid Klein pixel init.
 	        if (klein && allow_without_controlnets==false
@@ -207,6 +211,13 @@ namespace spz {
 
     
 	    bool has_Depth_or_Norm_or_RefOnly(){
+	        string sdEarly = null;
+	        try { sdEarly = SD_InputPanel_UI.instance?.models?.selectedModel_name; } catch { /* */ }
+	        // No-ControlNet families (Krea-2 depth LoRA, Klein, Wan, …) must pass before the
+	        // ControlNet list is consulted. A missing list used to fail the old SD depth gate.
+	        if (SdGenArtMeshRouting.AllowsGenArtWithoutControlNetUnit(sdEarly))
+	            return true;
+
 	        var cnList = SD_ControlNetsList_UI.instance;
 	        if (cnList == null) return false;
 

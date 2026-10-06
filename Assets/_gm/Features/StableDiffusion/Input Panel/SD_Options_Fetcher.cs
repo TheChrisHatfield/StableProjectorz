@@ -182,10 +182,31 @@ namespace spz {
 	        if (KeyKindIs(checkpointName, ForgeNeoUnetArchitecture.Kind.Krea2)) return true;
 	        if (KeyKindKnownNot(checkpointName, ForgeNeoUnetArchitecture.Kind.Krea2)) return false;
 	        string n = checkpointName.ToLowerInvariant().Replace('\\', '/');
+	        // Civitai titles glue the family to the rest: Krea2VividlySurreal. "krea2" is not
+	        // its own token there, and the old SD ControlNet gate then blocks Generate.
+	        if (FileStemStartsWithFamily(n, "krea2")) return true;
 	        return SD_VAE.VaeLabelContainsToken(n, "krea-2")
 	            || SD_VAE.VaeLabelContainsToken(n, "krea2")
 	            || SD_VAE.VaeLabelContainsToken(n, "krea.2")
 	            || SD_VAE.VaeLabelContainsToken(n, "krea_2");
+	    }
+
+	    /// <summary>
+	    /// True when the filename stem starts with <paramref name="family"/>.
+	    /// A following letter is a glued title. A following digit is a different name (krea20).
+	    /// </summary>
+	    static bool FileStemStartsWithFamily(string checkpointName, string family){
+	        if (string.IsNullOrEmpty(checkpointName) || string.IsNullOrEmpty(family)) return false;
+	        string stem = checkpointName;
+	        int slash = stem.LastIndexOf('/');
+	        if (slash >= 0 && slash < stem.Length - 1) stem = stem.Substring(slash + 1);
+	        if (stem.EndsWith(".safetensors", StringComparison.Ordinal))
+	            stem = stem.Substring(0, stem.Length - ".safetensors".Length);
+	        else if (stem.EndsWith(".ckpt", StringComparison.Ordinal))
+	            stem = stem.Substring(0, stem.Length - ".ckpt".Length);
+	        if (!stem.StartsWith(family, StringComparison.Ordinal)) return false;
+	        if (stem.Length == family.Length) return true;
+	        return !char.IsDigit(stem[family.Length]);
 	    }
 
 	    public static bool CheckpointLooksQwenImage(string checkpointName){
