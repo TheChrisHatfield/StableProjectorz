@@ -93,8 +93,14 @@ namespace spz {
 
 	            GenData2D genData = GenData2D.Make_via_Load(spz, genSL);
 	            if(genData == null){ continue; }
-	            _GUIDs_ordered.Add(guid);
-	            _internalGUID_to_genData.Add(guid, genData);
+	            Guid stored = genData.total_GUID;
+	            if (_internalGUID_to_genData.ContainsKey(guid) || _internalGUID_to_genData.ContainsKey(stored)) {
+	                genData.BeforeDispose_internal();
+	                genData.Dispose_internal();
+	                continue;
+	            }
+	            _GUIDs_ordered.Add(stored);
+	            _internalGUID_to_genData.Add(stored, genData);
 	        }
 	    }
 
@@ -581,6 +587,7 @@ namespace spz {
 	    }
 
 	    public static GenData2D Make_via_Load( StableProjectorz_SL spz, GenData2D_SL genSL ){
+	        if (genSL == null) return null;
 	        var genData = new GenData2D(spz, genSL, out bool isSuccess);
 	        if (!isSuccess){
 	            genData.BeforeDispose_internal();
