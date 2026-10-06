@@ -1144,6 +1144,8 @@ namespace spz {
 		public void CompositeVisibleLayersIntoDestSliceRange(RenderUdims dest, int sliceBegin, int sliceEndExclusive, int excludeLayerIndex)
 		{
 			if (dest == null || sliceBegin < 0 || sliceEndExclusive <= sliceBegin || sliceEndExclusive > dest.UdimsCount) return;
+			RenderTexture prevActive = RenderTexture.active;
+			try {
 			if (_compositeBlendMat == null)
 			{
 				for (int s = sliceBegin; s < sliceEndExclusive; s++)
@@ -1254,6 +1256,9 @@ namespace spz {
 			finally
 			{
 				SetCompositeBlendSliceRangeFull(first);
+			}
+			} finally {
+				RenderTexture.active = prevActive;
 			}
 		}
 
