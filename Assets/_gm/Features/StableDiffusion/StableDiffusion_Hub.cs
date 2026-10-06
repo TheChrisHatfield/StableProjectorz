@@ -437,10 +437,15 @@ namespace spz {
 	    public void Load_image_fromUserFile(string filepath, out Texture2D texture_takeOwnership_){
 	        texture_takeOwnership_ = null;
 	        if(File.Exists(filepath) == false){ return; }
-	         byte[] fileData = File.ReadAllBytes(filepath);
+	        byte[] fileData;
+	        try { fileData = File.ReadAllBytes(filepath); }
+	        catch { return; }
 	        Texture2D tex = new Texture2D(2, 2);
 	        // Load the image data into the texture (size will be set automatically)
-	        if(tex.LoadImage(fileData) == false){ return;}
+	        if(tex.LoadImage(fileData) == false){
+	            DestroyImmediate(tex);
+	            return;
+	        }
 	        texture_takeOwnership_ = tex;
 	    }
 
