@@ -85,7 +85,60 @@ namespace spz {
 	            absolutePath = candidates[i];
 	            return true;
 	        }
+	        // Forge lists LoRAs with a folder walk. A file sitting in a subfolder is still loadable.
+	        for (int i = 0; i < candidates.Length; i++){
+	            string dir = Path.GetDirectoryName(candidates[i]);
+	            if (TryFindNamedFileUnder(dir, fileName, out absolutePath))
+	                return true;
+	        }
 	        return false;
+	    }
+
+	    struct NamedFileScan {
+	        public long utcTicks;
+	        public bool found;
+	        public string path;
+	    }
+
+	    static readonly Dictionary<string, NamedFileScan> _namedFileScans =
+	        new Dictionary<string, NamedFileScan>(StringComparer.OrdinalIgnoreCase);
+	    const long NamedFileScanGapTicks = 2L * TimeSpan.TicksPerSecond;
+
+	    public static void ClearNamedFileScanCacheForTests(){
+	        _namedFileScans.Clear();
+	    }
+
+	    /// <summary>
+	    /// Exact filename anywhere under <paramref name="directory"/>.
+	    /// Results are reused for two seconds because Gen Art enable polls this every frame.
+	    /// </summary>
+	    public static bool TryFindNamedFileUnder(string directory, string fileName, out string absolutePath){
+	        absolutePath = "";
+	        if (string.IsNullOrEmpty(directory) || string.IsNullOrEmpty(fileName)) return false;
+	        string key = directory + "|" + fileName;
+	        long now = DateTime.UtcNow.Ticks;
+	        if (_namedFileScans.TryGetValue(key, out var cached)
+	            && now - cached.utcTicks < NamedFileScanGapTicks){
+	            absolutePath = cached.path ?? "";
+	            return cached.found;
+	        }
+	        bool found = false;
+	        string path = "";
+	        try {
+	            if (Directory.Exists(directory)){
+	                string[] hits = Directory.GetFiles(directory, fileName, SearchOption.AllDirectories);
+	                if (hits != null && hits.Length > 0){
+	                    found = true;
+	                    path = hits[0];
+	                }
+	            }
+	        } catch {
+	            found = false;
+	            path = "";
+	        }
+	        _namedFileScans[key] = new NamedFileScan { utcTicks = now, found = found, path = path };
+	        absolutePath = path;
+	        return found;
 	    }
 
 	    /// <summary>

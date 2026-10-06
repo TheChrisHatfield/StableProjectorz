@@ -103,6 +103,26 @@ public sealed class SdGenArtMeshRoutingTests {
 	}
 
 	[Test]
+	public void Krea2DepthLoRA_FindsTheFileInsideALoraSubfolder(){
+		SD_Krea2DepthChannel.ClearNamedFileScanCacheForTests();
+		string root = Path.Combine(Path.GetTempPath(), "spz-lora-" + Path.GetRandomFileName());
+		string nestedDir = Path.Combine(root, "pack");
+		Directory.CreateDirectory(nestedDir);
+		string nested = Path.Combine(nestedDir, SD_Krea2DepthChannel.DepthLoRAFileName);
+		try {
+			File.WriteAllBytes(nested, new byte[] { 1 });
+			Assert.That(SD_Krea2DepthChannel.TryFindNamedFileUnder(
+				root, SD_Krea2DepthChannel.DepthLoRAFileName, out string found), Is.True);
+			Assert.That(found, Is.EqualTo(nested));
+			Assert.That(SD_Krea2DepthChannel.TryFindNamedFileUnder(
+				root, "missing.safetensors", out _), Is.False);
+		} finally {
+			SD_Krea2DepthChannel.ClearNamedFileScanCacheForTests();
+			if (Directory.Exists(root)) Directory.Delete(root, true);
+		}
+	}
+
+	[Test]
 	public void Krea2ColorInpaint_KeepsPaintInsteadOfDepthPlate(){
 		Assert.That(SD_Krea2DepthChannel.ShouldUseDepthPlateInit(
 			WorkflowRibbon_CurrMode.Inpaint_Color), Is.False);
