@@ -682,8 +682,13 @@ namespace spz {
 	            return;
 	        }
 
-	        //load list of guids
-	        _orderedGuids =  texSL.textureGuidsOrdered.Select( s=>new Guid(s) ).ToList();
+	        // A bad string must not drop the textures after it. A fresh guid keeps that slot's index.
+	        _orderedGuids = new List<Guid>(texSL.textureGuidsOrdered.Count);
+	        for (int i = 0; i < texSL.textureGuidsOrdered.Count; i++) {
+	            _orderedGuids.Add(Guid.TryParse(texSL.textureGuidsOrdered[i], out Guid parsed)
+	                ? parsed
+	                : Guid.NewGuid());
+	        }
 	        int num = _orderedGuids.Count;
 
 	        //load textures:
