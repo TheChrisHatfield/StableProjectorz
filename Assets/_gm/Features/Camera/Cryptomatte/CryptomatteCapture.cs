@@ -475,7 +475,9 @@ namespace spz {
 			if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
 				return Array.Empty<int>();
 			var list = new List<int>();
-			string[] files = Directory.GetFiles(directory, "cryptomatte_preview_cam*.png");
+			string[] files;
+			try { files = Directory.GetFiles(directory, "cryptomatte_preview_cam*.png"); }
+			catch { return Array.Empty<int>(); }
 			for (int i = 0; i < files.Length; i++) {
 				string stem = Path.GetFileNameWithoutExtension(files[i]) ?? "";
 				const string prefix = "cryptomatte_preview_cam";
@@ -492,7 +494,9 @@ namespace spz {
 			if (string.IsNullOrEmpty(directory) || !Directory.Exists(directory))
 				return Array.Empty<int>();
 			var list = new List<int>();
-			string[] files = Directory.GetFiles(directory, "cryptomatte_cam*.exr");
+			string[] files;
+			try { files = Directory.GetFiles(directory, "cryptomatte_cam*.exr"); }
+			catch { return Array.Empty<int>(); }
 			for (int i = 0; i < files.Length; i++) {
 				int cam = ViewCameraIndexFromExrPath(files[i]);
 				if (cam >= 0 && !list.Contains(cam))
@@ -825,7 +829,9 @@ namespace spz {
 		}
 
 		static string[] GlobCamExrs(string directory) {
-			string[] glob = Directory.GetFiles(directory, "cryptomatte_cam*.exr");
+			string[] glob;
+			try { glob = Directory.GetFiles(directory, "cryptomatte_cam*.exr"); }
+			catch { return new string[0]; }
 			var found = new List<string>();
 			if (glob != null) {
 				for (int g = 0; g < glob.Length; g++) {
