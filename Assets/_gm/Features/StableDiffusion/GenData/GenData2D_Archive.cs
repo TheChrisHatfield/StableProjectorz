@@ -88,7 +88,7 @@ namespace spz {
 	        //now, load:
 	        if (spz.generations_MGR == null || spz.generations_MGR.guid_to_genData == null) return;
 	        foreach(var kvp in spz.generations_MGR.guid_to_genData){
-	            Guid guid = new Guid(kvp.Key);
+	            if (!Guid.TryParse(kvp.Key, out Guid guid)) continue;
 	            GenData2D_SL genSL = kvp.Value;
 
 	            GenData2D genData = GenData2D.Make_via_Load(spz, genSL);
