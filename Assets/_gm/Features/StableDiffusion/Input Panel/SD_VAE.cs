@@ -375,7 +375,7 @@ namespace spz {
 
     
 	    int Find_index_inDropdown(string activeVAE_name){
-	        if (_vaeDropdown.options.Count == 0){ return -1; }
+	        if (_vaeDropdown == null || _vaeDropdown.options == null || _vaeDropdown.options.Count == 0){ return -1; }
 	        return _vaeDropdown.options.FindIndex( opt => opt.text == activeVAE_name );
 	    }
 
