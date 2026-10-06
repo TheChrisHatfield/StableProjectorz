@@ -275,7 +275,7 @@ namespace spz {
 	    void PrepareMagnifiedImage(RenderTexture tempScreenRT, Vector2 screenPos){
 	        Vector2 samplePos = screenPos;
 	        samplePos.y = SystemInfo.graphicsUVStartsAtTop ? Screen.height - samplePos.y : samplePos.y;
-	        if (Screen.width < 1 || Screen.height < 1 || _effectiveMagnifyPixels < 1) return;
+	        if (Screen.width < 1 || Screen.height < 1 || _effectiveMagnifyPixels < 1 || _magnifyingTexture == null) return;
 	        int maxX = Mathf.Max(0, Screen.width - _effectiveMagnifyPixels);
 	        int maxY = Mathf.Max(0, Screen.height - _effectiveMagnifyPixels);
 	        int x = Mathf.Clamp((int)samplePos.x - _effectiveMagnifyPixels / 2, 0, maxX);
