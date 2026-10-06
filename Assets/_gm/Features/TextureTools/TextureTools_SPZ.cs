@@ -75,16 +75,23 @@ namespace spz {
 	        if (width <= 0 || height <= 0) return null;
 	        if (src.width == width && src.height == height) return src;
 	        var rt = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32);
-	        Graphics.Blit(src, rt);
-	        var resized = new Texture2D(width, height, TextureFormat.RGBA32, false);
-	        resized.filterMode = FilterMode.Bilinear;
 	        var prev = RenderTexture.active;
-	        RenderTexture.active = rt;
-	        resized.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-	        resized.Apply(updateMipmaps: false, makeNoLongerReadable: false);
-	        RenderTexture.active = prev;
-	        RenderTexture.ReleaseTemporary(rt);
-	        return resized;
+	        Texture2D resized = null;
+	        try {
+	            Graphics.Blit(src, rt);
+	            resized = new Texture2D(width, height, TextureFormat.RGBA32, false);
+	            resized.filterMode = FilterMode.Bilinear;
+	            RenderTexture.active = rt;
+	            resized.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+	            resized.Apply(updateMipmaps: false, makeNoLongerReadable: false);
+	            return resized;
+	        } catch (Exception) {
+	            if (resized != null) UnityEngine.Object.DestroyImmediate(resized);
+	            return null;
+	        } finally {
+	            RenderTexture.active = prev;
+	            RenderTexture.ReleaseTemporary(rt);
+	        }
 	    }
 
 	    /// <summary>
@@ -124,16 +131,23 @@ namespace spz {
 	        }
 
 	        var rt = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32);
-	        Graphics.Blit(src, rt, new Vector2(scaleX, scaleY), new Vector2(offX, offY));
-	        var resized = new Texture2D(width, height, TextureFormat.RGBA32, false);
-	        resized.filterMode = FilterMode.Bilinear;
 	        var prev = RenderTexture.active;
-	        RenderTexture.active = rt;
-	        resized.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-	        resized.Apply(updateMipmaps: false, makeNoLongerReadable: false);
-	        RenderTexture.active = prev;
-	        RenderTexture.ReleaseTemporary(rt);
-	        return resized;
+	        Texture2D resized = null;
+	        try {
+	            Graphics.Blit(src, rt, new Vector2(scaleX, scaleY), new Vector2(offX, offY));
+	            resized = new Texture2D(width, height, TextureFormat.RGBA32, false);
+	            resized.filterMode = FilterMode.Bilinear;
+	            RenderTexture.active = rt;
+	            resized.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+	            resized.Apply(updateMipmaps: false, makeNoLongerReadable: false);
+	            return resized;
+	        } catch (Exception) {
+	            if (resized != null) UnityEngine.Object.DestroyImmediate(resized);
+	            return null;
+	        } finally {
+	            RenderTexture.active = prev;
+	            RenderTexture.ReleaseTemporary(rt);
+	        }
 	    }
 
 	    /// <summary>
@@ -330,19 +344,24 @@ namespace spz {
 	    }
 
 	    public static void ClearSpecificSlices(RenderTexture texArr, List<uint> slicesToClear, Color clearColor){
+	        if (texArr == null || slicesToClear == null || slicesToClear.Count == 0) return;
+	        ComputeShader sh = StaticShaders_MGR.instance != null ? StaticShaders_MGR.instance.TexArray_ClearSlicesSparse_shader : null;
+	        if (sh == null) return;
 	      #if UNITY_EDITOR
 	        string methodName = nameof(ClearSpecificSlices);
 	        Debug.Assert(texArr.dimension == TextureDimension.Tex2DArray, $"{methodName}: Texture array dimension is not Tex2DArray.");
 	        bool allSlicesValid =  slicesToClear.Any(s => s<0 || s>texArr.volumeDepth) == false;
 	        Debug.Assert(allSlicesValid, $"{methodName}: some slice ixs are out of bounds");
 	      #endif
-	        ComputeShader sh = StaticShaders_MGR.instance.TexArray_ClearSlicesSparse_shader;
 	        int kernel = sh.FindKernel("CSMain");
+	        if (kernel < 0) return;
 
 	        sh.SetTexture(kernel, "_TextureArray", texArr);
 	        sh.SetVector("_ClearColor", clearColor);
 	        // Create and set buffer for ixs of slices to be cleared:
-	        ComputeBuffer slicesBuffer = new ComputeBuffer(slicesToClear.Count, sizeof(uint));
+	        ComputeBuffer slicesBuffer = null;
+	        try {
+	            slicesBuffer = new ComputeBuffer(slicesToClear.Count, sizeof(uint));
 	            slicesBuffer.SetData(slicesToClear);
 
 	            sh.SetBuffer(kernel, "_SlicesToClear", slicesBuffer);
@@ -350,7 +369,9 @@ namespace spz {
 
 	            Vector3Int grps = ComputeShaders_MGR.calcNumGroups(texArr);
 	            sh.Dispatch(kernel, grps.x, grps.y, 1); //<--force z to be 1, will iterate slices inside the compute shader.
-	        slicesBuffer.Release();
+	        } finally {
+	            slicesBuffer?.Release();
+	        }
 	    }
 
 
@@ -364,11 +385,18 @@ namespace spz {
 	                                            renderTexture.graphicsFormat, 0, TextureCreationFlags.None);
 	        texture2D.anisoLevel = renderTexture.anisoLevel;
 	        texture2D.filterMode = renderTexture.filterMode;
-	        RenderTexture.active = renderTexture;
-	        texture2D.ReadPixels(new Rect(0, 0, renderTexture.width, renderTexture.height), 0, 0);
-	        texture2D.Apply();
-	        RenderTexture.active = null; // Reset the active RenderTexture
-	        return texture2D;
+	        RenderTexture prevActive = RenderTexture.active;
+	        try {
+	            RenderTexture.active = renderTexture;
+	            texture2D.ReadPixels(new Rect(0, 0, renderTexture.width, renderTexture.height), 0, 0);
+	            texture2D.Apply();
+	            return texture2D;
+	        } catch (Exception) {
+	            UnityEngine.Object.DestroyImmediate(texture2D);
+	            return null;
+	        } finally {
+	            RenderTexture.active = prevActive;
+	        }
 	    }
 
     
@@ -823,7 +851,12 @@ namespace spz {
 	            Debug.LogWarning("[TextureTools_SPZ] Unsupported texture format for: " + filePath);
 	            return;
 	        }
-	        if(bytes != null){ File.WriteAllBytes(filePath, bytes); }
+	        if(bytes != null){
+	            try { File.WriteAllBytes(filePath, bytes); }
+	            catch (Exception e) {
+	                Debug.LogWarning("[TextureTools_SPZ] Could not write " + filePath + ": " + e.Message);
+	            }
+	        }
 	    }
 
 
@@ -883,11 +916,17 @@ namespace spz {
 	        else {
 	            bytes = ImageConversion.EncodeArrayToPNG(job.rawPixels, job.format, (uint)job.width, (uint)job.height);
 	        }
-	        if(bytes != null){ File.WriteAllBytes(job.filePath, bytes); }
+	        if(bytes != null){
+	            try { File.WriteAllBytes(job.filePath, bytes); }
+	            catch (Exception e) {
+	                Debug.LogWarning("[TextureTools_SPZ] Could not write " + job.filePath + ": " + e.Message);
+	            }
+	        }
 	    }
 
 
 	    public static Texture2D[] LoadTextures_FromDir(string directoryPath, bool createDir_iIf_missing = true){
+	        if (string.IsNullOrEmpty(directoryPath)) return new Texture2D[0];
 	        if (!Directory.Exists(directoryPath)){
 	            if (createDir_iIf_missing){
 	                try{
