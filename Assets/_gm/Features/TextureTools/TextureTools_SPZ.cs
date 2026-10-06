@@ -519,6 +519,7 @@ namespace spz {
 
 	        RenderTexture tempRT = RenderTexture.GetTemporary(wh.x, wh.y, 0, dest_format);
 	        tempRT.filterMode = SceneResolution_MGR.resultTexFilterMode;
+	        RenderTexture prevActive = RenderTexture.active;
 	        RenderTexture.active = tempRT;
 
 	        sched?.BeginSession(wh.x, wh.y, slices);
@@ -557,7 +558,7 @@ namespace spz {
 	                yield return null;
 	            }
 	        } finally {
-	            RenderTexture.active = null;
+	            RenderTexture.active = prevActive;
 	            RenderTexture.ReleaseTemporary(tempRT);
 	        }
 	        onProgress01?.Invoke(1f);
