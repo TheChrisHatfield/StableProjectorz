@@ -56,6 +56,7 @@ namespace spz {
 	    void RemoveThumb_withDeadUnits(){
 	        for(int i=0; i<_thumbs.Count; ++i){
 	            ControlNetUnit_Thumb_UI thumb = _thumbs[i];
+	            if (thumb == null) { _thumbs.RemoveAt(i); i--; continue; }
 	            if(thumb._myUnit != null){ continue; }
 	            if (ReferenceEquals(_clickedThumb, thumb))
 		            _clickedThumb = null;
@@ -67,18 +68,23 @@ namespace spz {
 
 
 	    void Match_Thumbs_to_Units(ControlNetUnit_UI unit, int ix){
-	        if(ix >= _thumbs.Count){ 
-	            InstantiateThumb(unit); 
+	        if (ix < 0) return;
+	        if(ix >= _thumbs.Count){
+	            if (!InstantiateThumb(unit)) return;
 	        }
+	        if (ix >= _thumbs.Count || _thumbs[ix] == null) return;
 	        _thumbs[ix].OnUpdate();
 	    }
 
 
-	    void InstantiateThumb( ControlNetUnit_UI unit ){
+	    bool InstantiateThumb( ControlNetUnit_UI unit ){
+	        if (_thumb_PREFAB == null || _thumbs_parent == null) return false;
 	        ControlNetUnit_Thumb_UI newThumb = Instantiate(_thumb_PREFAB.gameObject, _thumbs_parent)
 	                                                .GetComponent<ControlNetUnit_Thumb_UI>();
+	        if (newThumb == null) return false;
 	        _thumbs.Add(newThumb);
 	        newThumb.Init(ownerList:this, myUnit:unit);
+	        return true;
 	    }
 
 
@@ -100,13 +106,17 @@ namespace spz {
 
 	        _isHoveringSomePanels = false;
 	        Vector2 cursorPos =  KeyMousePenInput.cursorScreenPos();
+	        if (_listHover != null) {
 	        for(int i=0; i<_listHover.Count; ++i){
+	            if (_listHover[i] == null) continue;
 	            bool objON = _listHover[i].gameObject.activeSelf;
 	            _isHoveringSomePanels |=  objON && RectTransformUtility.RectangleContainsScreenPoint(_listHover[i], cursorPos);
 	            if(_isHoveringSomePanels){ break; }
 	        }
+	        }
 	        if(_isHoveringSomePanels){ _pretendHover_numFrames=1; return;}
 	        if (KeyMousePenInput.isLMBpressed()){ _pretendHover_numFrames=1; return; }//maybe dragging some sliders inside the previewPanel.
+	        if (_unit_previewPanel_canvGrp == null || _unit_previewPanel == null) { _clickedThumb = null; return; }
 	        _unit_previewPanel_canvGrp.alpha = 0;
 	        _unit_previewPanel_canvGrp.interactable = false;
 	        _unit_previewPanel_canvGrp.blocksRaycasts = false;
