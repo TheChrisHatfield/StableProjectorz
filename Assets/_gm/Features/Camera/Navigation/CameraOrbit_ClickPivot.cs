@@ -113,16 +113,19 @@ namespace spz {
 
 	        uv.y =  AreTexturesFlipped_Y() ?  1-uv.y  :  uv.y;
 	        RenderTexture originalActive = RenderTexture.active;
-	        RenderTexture.active = depthTex;
-	        float px = Mathf.Clamp(uv.x * depthTex.width, 0f, depthTex.width - 1f);
-	        float py = Mathf.Clamp(uv.y * depthTex.height, 0f, depthTex.height - 1f);
-	        tex.ReadPixels(new Rect(px, py, 1, 1), 0, 0);
-	        tex.Apply();
-	        RenderTexture.active = originalActive;
-
-	        float depth = tex.GetPixel(0, 0).r;
-	        Destroy(tex);
-	        return depth;
+	        try {
+		        RenderTexture.active = depthTex;
+		        float px = Mathf.Clamp(uv.x * depthTex.width, 0f, depthTex.width - 1f);
+		        float py = Mathf.Clamp(uv.y * depthTex.height, 0f, depthTex.height - 1f);
+		        tex.ReadPixels(new Rect(px, py, 1, 1), 0, 0);
+		        tex.Apply();
+		        return tex.GetPixel(0, 0).r;
+	        } catch (System.Exception) {
+		        return 1f;
+	        } finally {
+		        RenderTexture.active = originalActive;
+		        if (tex != null) Destroy(tex);
+	        }
 	    }
 
 
