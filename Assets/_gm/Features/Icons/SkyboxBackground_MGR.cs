@@ -138,6 +138,7 @@ namespace spz {
 
   
 	    void CloneTexture(Texture tex){
+	        if (tex == null || tex.width < 1 || tex.height < 1) return;
 	        bool remake =  _currentBG_texture_clone == null  ||
 	                       _currentBG_texture_clone.width != tex.width  ||
 	                       _currentBG_texture_clone.height != tex.height  ||
