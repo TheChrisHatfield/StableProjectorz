@@ -328,6 +328,7 @@ namespace spz {
 
 	    void OnCreatedNewRenderTexture(RenderTexture rt,  CameraTexType texType ){
 	        if(texType != CameraTexType.ViewUserCamera){ return; }
+	        if (rt == null || rt.width < 1 || rt.height < 1 || _camera == null) return;
 	        _camera.aspect = rt.width / (float)rt.height;
 	    }
     
