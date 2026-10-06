@@ -22,6 +22,7 @@ namespace spz {
 	                                   bool allowMSSA = false){//mssa smoothese edges, but will cause dilation to mess up.
 
 	        if(UserCameras_Permissions.contentCam_keepRendering.isLocked() == false){ return; }
+	        if (renderIntoHere == null) return;
 
 	        var prevParams = new ParamsBeforeRender(_camera);
 	        //_camera.enabled = true;  COMMENTED OUT, KEPT FOR PRECAUTION. Keep disabled. Render() still works + avoids automatic renders
@@ -38,6 +39,9 @@ namespace spz {
 	                                   bool allowMSSA = false){//mssa smoothese edges, but will cause dilation to mess up.
 
 	        if(UserCameras_Permissions.contentCam_keepRendering.isLocked() == false){ return; }
+	        if (renderIntoHere == null || renderIntoHere.Length == 0) return;
+	        for (int i = 0; i < renderIntoHere.Length; i++)
+	            if (renderIntoHere[i] == null) return;
 
 	        var prevParams = new ParamsBeforeRender(_camera);
 	        //_camera.enabled = true;  COMMENTED OUT, KEPT FOR PRECAUTION. Keep disabled. Render() still works + avoids automatic renders
@@ -97,6 +101,7 @@ namespace spz {
 
 	    void OnCreatedNewRenderTexture(RenderTexture rt,  CameraTexType texType ){
 	        if(texType != CameraTexType.ContentUserCam){ return; }
+	        if (rt == null || rt.width < 1 || rt.height < 1 || _camera == null) return;
 	        _camera.aspect = rt.width / (float)rt.height;
 	    }
 
