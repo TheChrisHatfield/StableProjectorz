@@ -256,14 +256,20 @@ namespace spz {
 	    }
 
 	    public float camera_aspect(){
-	        if(txt2img_req != null){ return txt2img_req.width/(float)txt2img_req.height; }
-	        if(img2img_req != null){ return img2img_req.width/(float)img2img_req.height; }
-	        if(ext_req != null){ return ext_req.rslt_imageWidths / (float)ext_req.rslt_imageHeights; }
+	        if(txt2img_req != null){ return AspectOrSquare(txt2img_req.width, txt2img_req.height); }
+	        if(img2img_req != null){ return AspectOrSquare(img2img_req.width, img2img_req.height); }
+	        if(ext_req != null){ return AspectOrSquare(ext_req.rslt_imageWidths, ext_req.rslt_imageHeights); }
 	        if(_generatedTextures!=null && _generatedTextures.Count > 0){
 	            Vector3Int widthHeight = _generatedTextures.widthHeight();
-	            return widthHeight.x / (float)widthHeight.y;
+	            return AspectOrSquare(widthHeight.x, widthHeight.y);
 	        }
 	        return 1;
+	    }
+
+	    /// <summary>Zero width or height must not become an infinite frustum.</summary>
+	    static float AspectOrSquare(float width, float height){
+	        if (width <= 0f || height <= 0f) return 1f;
+	        return width / height;
 	    }
     
     

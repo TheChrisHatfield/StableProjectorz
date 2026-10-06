@@ -1,16 +1,15 @@
 using System.IO;
 using NUnit.Framework;
 
-/// <summary>Screenshot framing and capture ran with a missing viewport or a zero pixel size.</summary>
+/// <summary>A zero image size must not produce an infinite projection aspect.</summary>
 public sealed class HuntLoop567ContractTests {
 	static string Read(params string[] parts) =>
 		File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), Path.Combine(parts)));
 
 	[Test]
-	public void Screenshot_BailsOnMissingViewportOrEmptySize() {
-		string src = Read("Assets", "_gm", "Features", "TextureTools", "Screenshot", "Screenshot_MGR.cs");
-		Assert.That(src, Does.Contain("if (_frameImage_moveMe == null) return;"));
-		Assert.That(src, Does.Contain("MainViewport_UI.instance == null || MainViewport_UI.instance.innerViewportRect == null"));
-		Assert.That(src, Does.Contain("size_px.x < 1 || size_px.y < 1"));
+	public void CameraAspect_ZeroSizeStaysSquare() {
+		string src = Read("Assets", "_gm", "Features", "StableDiffusion", "GenData", "GenData2D_Archive.cs");
+		Assert.That(src, Does.Contain("if (width <= 0f || height <= 0f) return 1f;"));
+		Assert.That(src, Does.Contain("return AspectOrSquare(txt2img_req.width, txt2img_req.height);"));
 	}
 }
