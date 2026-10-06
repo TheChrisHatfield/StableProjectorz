@@ -989,7 +989,7 @@ namespace spz {
 	            if (string.IsNullOrEmpty(filepath)){ continue; }
      
 	            string extension = Path.GetExtension(filepath).ToLower();
-	            if (!new[] { ".png", ".jpg", ".tga" }.Contains(extension)){
+	            if (!new[] { ".png", ".jpg", ".jpeg", ".tga" }.Contains(extension)){
 	                Debug.LogError($"Unsupported format: {extension} for {filepath}");
 	                continue;
 	            }
