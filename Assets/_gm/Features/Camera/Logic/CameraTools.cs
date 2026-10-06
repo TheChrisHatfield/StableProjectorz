@@ -112,10 +112,11 @@ namespace spz {
 	    //you can provide null material, if you want to set into shader (as global variables).
 	    public static void Set_POVs_properties_into_mat( Material here,  Camera cam, IReadOnlyList<CameraPovInfo> fromThisPOVs,  
 	                                                     bool alterTheCamera=false ){
+	        if (fromThisPOVs == null) return;
 	        int ixInShader = 0;
 	        for(int i=0; i<fromThisPOVs.Count; ++i){
 	            CameraPovInfo pov = fromThisPOVs[i];
-	            if(pov.wasEnabled==false){ continue; }
+	            if(pov == null || pov.wasEnabled==false){ continue; }
 	            Set_POV_properties_into_mat(here, cam, pov, ixInShader, alterTheCamera);
 	            ixInShader++;
 	        }//end for povs
