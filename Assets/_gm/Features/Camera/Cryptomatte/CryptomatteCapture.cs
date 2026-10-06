@@ -717,6 +717,7 @@ namespace spz {
 				Mathf.Max(1, CapturedWidth), Mathf.Max(1, CapturedHeight), n);
 			yield return null;
 			int i = 0;
+			string firstCameraError = null;
 			while (i < n) {
 				float dt = Time.unscaledDeltaTime;
 				if (dt <= 1e-4f) dt = 1f / 60f;
@@ -732,15 +733,23 @@ namespace spz {
 					try {
 						staged = StageMatteExr(i);
 					} catch (Exception ex) {
-						fail?.Invoke(ex.Message);
-						yield break;
+						Debug.LogWarning("[CryptomatteCapture] Skipping camera EXR: " + ex.Message);
+						if (firstCameraError == null) firstCameraError = ex.Message;
+						if (string.IsNullOrEmpty(_lastError)) _lastError = ex.Message;
+						i++;
+						uploaded++;
+						continue;
 					}
 					yield return null;
 					try {
 						FlushStagedExr(dir, staged, i, paths);
 					} catch (Exception ex) {
-						fail?.Invoke(ex.Message);
-						yield break;
+						Debug.LogWarning("[CryptomatteCapture] Skipping camera EXR: " + ex.Message);
+						if (firstCameraError == null) firstCameraError = ex.Message;
+						if (string.IsNullOrEmpty(_lastError)) _lastError = ex.Message;
+						i++;
+						uploaded++;
+						continue;
 					}
 					i++;
 					uploaded++;
@@ -750,6 +759,10 @@ namespace spz {
 				yield return null;
 			}
 			TryAppendPreview(dir, paths);
+			if (paths.Count == 0) {
+				fail?.Invoke(string.IsNullOrEmpty(firstCameraError) ? "EXR write produced no files" : firstCameraError);
+				yield break;
+			}
 			ok?.Invoke(paths.ToArray());
 		}
 
