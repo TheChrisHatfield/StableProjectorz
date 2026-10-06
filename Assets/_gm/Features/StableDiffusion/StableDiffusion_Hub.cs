@@ -66,6 +66,17 @@ namespace spz {
 	            Viewport_StatusText.instance?.ShowStatusText(SdDisconnectPlaceholder.StatusText, false, 2, true);
 	            return true;
 	        }
+	        string selectedCkpt = null;
+	        try {
+	            selectedCkpt = SD_InputPanel_UI.instance != null
+	                ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
+	        } catch { /* */ }
+	        if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(selectedCkpt)){
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                SD_OptionsPacket.NetworkLoRASelectedAsCheckpointMessage(selectedCkpt),
+	                false, 8, true);
+	            return true;
+	        }
 	        bool klein = IsActiveCheckpointKlein();
 	        // Button press only — not isCanGenerate (that polls every frame and would snap dropdowns).
 	        if (!klein && !Connection_MGR.is_cloud_inference)

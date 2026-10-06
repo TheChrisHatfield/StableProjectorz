@@ -177,13 +177,44 @@ namespace spz {
 	        return checkpointName.ToLowerInvariant().Contains("ernie");
 	    }
 
+	    /// <summary>
+	    /// The selected dropdown entry is a LoRA file, not a base checkpoint.
+	    /// Header keys win over the filename, so a glued title like Krea2VividlySurreal
+	    /// is not sent to Forge as the UNet.
+	    /// </summary>
+	    public static bool CheckpointFileIsNetworkLoRA(string checkpointName){
+	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	        return ForgeNeoCheckpointRouter.TryClassifyKeys(checkpointName)
+	            == ForgeNeoUnetArchitecture.Kind.NetworkLoRA;
+	    }
+
+	    public static string NetworkLoRASelectedAsCheckpointMessage(string checkpointName){
+	        string stem = CheckpointStem(checkpointName);
+	        if (string.IsNullOrEmpty(stem)) stem = "This file";
+	        return stem + " is a LoRA, not a checkpoint. Select the base model "
+	            + "(for Krea-2, the turbo or raw checkpoint) and add <lora:" + stem
+	            + ":1> to the prompt. Forge loads LoRAs from models/Lora, not from the checkpoint folder.";
+	    }
+
+	    static string CheckpointStem(string checkpointName){
+	        if (string.IsNullOrEmpty(checkpointName)) return "";
+	        string stem = checkpointName.Replace('\\', '/');
+	        int slash = stem.LastIndexOf('/');
+	        if (slash >= 0 && slash < stem.Length - 1) stem = stem.Substring(slash + 1);
+	        if (stem.EndsWith(".safetensors", StringComparison.OrdinalIgnoreCase))
+	            stem = stem.Substring(0, stem.Length - ".safetensors".Length);
+	        else if (stem.EndsWith(".ckpt", StringComparison.OrdinalIgnoreCase))
+	            stem = stem.Substring(0, stem.Length - ".ckpt".Length);
+	        return stem;
+	    }
+
 	    public static bool CheckpointLooksKrea2(string checkpointName){
 	        if (string.IsNullOrEmpty(checkpointName)) return false;
 	        if (KeyKindIs(checkpointName, ForgeNeoUnetArchitecture.Kind.Krea2)) return true;
 	        if (KeyKindKnownNot(checkpointName, ForgeNeoUnetArchitecture.Kind.Krea2)) return false;
 	        string n = checkpointName.ToLowerInvariant().Replace('\\', '/');
-	        // Civitai titles glue the family to the rest: Krea2VividlySurreal. "krea2" is not
-	        // its own token there, and the old SD ControlNet gate then blocks Generate.
+	        // Civitai titles glue the family to the rest ("krea2" then a letter).
+	        // A header that is only LoRA deltas is Kind.NetworkLoRA and blocks this guess.
 	        if (FileStemStartsWithFamily(n, "krea2")) return true;
 	        return SD_VAE.VaeLabelContainsToken(n, "krea-2")
 	            || SD_VAE.VaeLabelContainsToken(n, "krea2")

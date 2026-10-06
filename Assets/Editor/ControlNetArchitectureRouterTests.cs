@@ -415,6 +415,35 @@ public sealed class ControlNetArchitectureRouterTests {
 	}
 
 	[Test]
+	public void LoRAOnlySafetensors_IsNotACheckpoint(){
+		string[] loraKeys = {
+			"diffusion_model.blocks.0.attn.wq.lora_A.weight",
+			"diffusion_model.blocks.0.attn.wq.lora_B.weight",
+			"diffusion_model.txtfusion.layerwise_blocks.0.attn.gate.lora_A.weight",
+			"diffusion_model.txtfusion.layerwise_blocks.0.attn.gate.lora_B.weight",
+		};
+		Assert.That(ForgeNeoUnetArchitecture.ClassifyFromKeys(loraKeys).kind,
+			Is.EqualTo(ForgeNeoUnetArchitecture.Kind.NetworkLoRA));
+		Assert.That(ForgeNeoUnetArchitecture.ClassifyFromKeys(new[] {
+			"txtfusion.projector.weight",
+			"first.weight",
+			"blocks.0.attn.wq.lora_A.weight",
+		}).kind, Is.EqualTo(ForgeNeoUnetArchitecture.Kind.Krea2));
+
+		ForgeNeoCheckpointRouter.SetTestKeys("Krea2VividlySurreal.safetensors", loraKeys);
+		Assert.That(SD_OptionsPacket.CheckpointFileIsNetworkLoRA("Krea2VividlySurreal.safetensors"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksKrea2("Krea2VividlySurreal.safetensors"), Is.False);
+		Assert.That(SdGenArtMeshRouting.AllowsGenArtWithoutControlNetUnit("Krea2VividlySurreal.safetensors"), Is.False);
+		string msg = SD_OptionsPacket.NetworkLoRASelectedAsCheckpointMessage("Krea2VividlySurreal.safetensors");
+		Assert.That(msg, Does.Contain("not a checkpoint"));
+		Assert.That(msg, Does.Contain("<lora:Krea2VividlySurreal:1>"));
+		string hub = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets/_gm/Features/StableDiffusion/StableDiffusion_Hub.cs"));
+		Assert.That(hub, Does.Contain("CheckpointFileIsNetworkLoRA"));
+		Assert.That(hub, Does.Contain("NetworkLoRASelectedAsCheckpointMessage"));
+	}
+
+	[Test]
 	public void CheckpointHeaderKeys_OverrideFilename_ForPairing(){
 		ForgeNeoCheckpointRouter.SetTestKeys("random-dump.safetensors", new[] {
 			"txtfusion.projector.weight",

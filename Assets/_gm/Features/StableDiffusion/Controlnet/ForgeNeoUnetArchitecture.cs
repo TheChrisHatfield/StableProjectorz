@@ -10,6 +10,8 @@ namespace spz {
 	public readonly struct ForgeNeoUnetArchitecture {
 	    public enum Kind {
 	        Unknown,
+	        /// <summary>Safetensors that contain only LoRA deltas. Not a base checkpoint.</summary>
+	        NetworkLoRA,
 	        Lumina2,
 	        Wan,
 	        SvdqFlux,
@@ -42,6 +44,11 @@ namespace spz {
 	    public static ForgeNeoUnetArchitecture ClassifyFromKeys(IReadOnlyList<string> keys){
 	        if (keys == null || keys.Count == 0)
 	            return new ForgeNeoUnetArchitecture(Kind.Unknown, "no_keys");
+
+	        // A style LoRA dropped in the checkpoint folder has no base weights.
+	        // Forge raises "Failed to recognize model" if that file is the selected checkpoint.
+	        if (AllKeysAreLoRADeltas(keys))
+	            return new ForgeNeoUnetArchitecture(Kind.NetworkLoRA, "lora_deltas_only");
 
 	        if (HasSuf(keys, "cap_embedder.1.weight")
 	            && (HasSuf(keys, "noise_refiner.0.attention.k_norm.weight")
@@ -83,6 +90,23 @@ namespace spz {
 	            return new ForgeNeoUnetArchitecture(Kind.Ernie, "ernie_fc2");
 
 	        return new ForgeNeoUnetArchitecture(Kind.Unknown, "unrecognized_keys");
+	    }
+
+	    /// <summary>
+	    /// True when every tensor name is a LoRA delta (Kohya <c>lora_up</c>/<c>lora_down</c>
+	    /// or Diffusers/ai-toolkit <c>lora_A</c>/<c>lora_B</c>). A real checkpoint always has
+	    /// at least one base weight, so a mixed file stays on the family path.
+	    /// </summary>
+	    static bool AllKeysAreLoRADeltas(IReadOnlyList<string> keys){
+	        int seen = 0;
+	        for (int i = 0; i < keys.Count; i++){
+	            string k = keys[i];
+	            if (string.IsNullOrEmpty(k)) continue;
+	            seen++;
+	            if (k.IndexOf("lora_", StringComparison.OrdinalIgnoreCase) < 0)
+	                return false;
+	        }
+	        return seen > 0;
 	    }
 
 	    static bool HasPrefix(IReadOnlyList<string> keys, string prefix){
