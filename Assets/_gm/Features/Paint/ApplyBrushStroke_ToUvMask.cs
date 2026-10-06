@@ -275,6 +275,11 @@ namespace spz {
 	    }
 
 	    void EnsureSmudgeCopies(RenderTexture layerSource){
+	        if (layerSource == null || layerSource.width < 1 || layerSource.height < 1) {
+	            if (_smudgeCopyRT != null){ _smudgeCopyRT.Release(); DestroyImmediate(_smudgeCopyRT); _smudgeCopyRT = null; }
+	            if (_smudgeAccumCopyRT != null){ _smudgeAccumCopyRT.Release(); DestroyImmediate(_smudgeAccumCopyRT); _smudgeAccumCopyRT = null; }
+	            return;
+	        }
 	        bool ok = _smudgeCopyRT != null && _smudgeAccumCopyRT != null
 	                  && _smudgeCopyRT.width == layerSource.width
 	                  && _smudgeCopyRT.height == layerSource.height
