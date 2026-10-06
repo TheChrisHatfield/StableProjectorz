@@ -223,7 +223,7 @@ namespace spz {
 	              noiseSpeed = Application.isFocused?noiseSpeed : 0;//to avoid distracting user who Alt+Tabbed
 
 	        Rect viewRect = MainViewport_UI.instance?.innerViewportRect.rect ?? new Rect(0,0,1024,1024);
-	        float viewAspect = viewRect.width / (float)viewRect.height;
+	        float viewAspect = viewRect.height > 1e-4f ? viewRect.width / (float)viewRect.height : 1f;
 
 	        bool hasBg = ArtBG_IconsUI_List.instance?.hasBackground(considerGradientColors:false) ??  false;
 	        bool useGradientColors  = _currentBottomColor != Color.clear;
