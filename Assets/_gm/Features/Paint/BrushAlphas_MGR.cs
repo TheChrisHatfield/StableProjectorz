@@ -975,6 +975,7 @@ namespace spz {
 		/// Out-of-stamp UV is handled in <c>BrushEffects.cginc</c> (no UV clamp before sample) so non-zero edge texels are not smeared; do not pad the texture or [0,1] UV no longer matches tip extent. </summary>
 		static Texture2D CreateStampFromGrayscaleBytes(byte[] grayscale, int w, int h, bool flipY = false, bool invertGrayscale = false)
 		{
+			if (grayscale == null || grayscale.Length == 0 || w < 1 || h < 1) return null;
 			byte[] src = grayscale;
 			if (flipY && h > 1)
 			{
