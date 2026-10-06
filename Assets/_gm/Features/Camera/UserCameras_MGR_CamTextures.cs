@@ -179,6 +179,7 @@ namespace spz {
 	    void OnCreatedNew_View_RenderTex(RenderTexture rt){
 	        _viewCam_RT_ref = rt;
 	        _Act_CreatedNewRenderTexture?.Invoke(rt, CameraTexType.ViewUserCamera);
+	        if (rt == null || rt.width < 1 || rt.height < 1) return;
 	        Debug.Assert(_viewCamDepthLast_linear_R32 == null, "ViewCamDepthLast was expected to be null! Memory leak.");
 	        _viewCamDepthLast_linear_R32 = new RenderTexture(_viewCam_RT_ref.width, _viewCam_RT_ref.height,
 	                                                         //depth 0, unity renders into internal depth buffers anyway:
