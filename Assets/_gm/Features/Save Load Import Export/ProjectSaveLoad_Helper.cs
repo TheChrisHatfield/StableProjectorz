@@ -497,7 +497,13 @@ namespace spz {
 	        }
 	        // Load the image into a temporary texture
 	        Texture2D tex2D_temp = new Texture2D(2, 2);
-	        if (!tex2D_temp.LoadImage( File.ReadAllBytes(path) )){
+	        byte[] texBytes;
+	        try { texBytes = File.ReadAllBytes(path); }
+	        catch {
+	            Destroy(tex2D_temp);
+	            return null;
+	        }
+	        if (!tex2D_temp.LoadImage( texBytes )){
 	            Debug.LogError($"Failed to load texture at {path}");
 	            Destroy(tex2D_temp);
 	            return null; // Early return on load failure
@@ -541,7 +547,13 @@ namespace spz {
 	        }
 	        // Load the image into a temporary texture
 	        Texture2D tempTex2D = new Texture2D(2, 2);
-	        if (!tempTex2D.LoadImage( File.ReadAllBytes(path) )){
+	        byte[] rtBytes;
+	        try { rtBytes = File.ReadAllBytes(path); }
+	        catch {
+	            Destroy(tempTex2D);
+	            return null;
+	        }
+	        if (!tempTex2D.LoadImage( rtBytes )){
 	            Debug.LogError($"Failed to load texture at {path}");
 	            Destroy(tempTex2D);
 	            return null; // Early return on load failure
