@@ -592,6 +592,16 @@ namespace spz {
 		            fov = held.fov;
 		            center = held.center;
 	            }
+	            // Trio / orbit capture keeps the other cameras alive for their column pins,
+	            // but the viewport draws only the current camera, centered. The projector
+	            // must match that one picture. Packing every column into the Krea depth
+	            // plate paints three bodies, then stamps the extras on the mesh.
+	            if (OrbitCaptureHidesExtraViews && _curr_viewCamera != null) {
+		            if (vcam != _curr_viewCamera)
+			            isActive = false;
+		            else
+			            center = new Vector2(0.5f, 0.5f);
+	            }
 	            var camGenInfo =  new CameraPovInfo( isActive, pos, rot, fov, center );
 	            infosList.Add(camGenInfo);
 	            atLeastOneWasActive |= isActive;
@@ -887,6 +897,7 @@ namespace spz {
 	        for (int i=0; i<_viewCameras.Count; ++i){
 	            View_UserCamera vcam = _viewCameras[i];
 	            if (vcam == null || vcam.gameObject.activeInHierarchy==false){ continue; }
+	            if (OrbitCaptureHidesExtraViews && vcam != _curr_viewCamera) { continue; }
 	            if (vcam.depthCam == null){ continue; }
 
 	            //the camera will only render "Geometry" layer.

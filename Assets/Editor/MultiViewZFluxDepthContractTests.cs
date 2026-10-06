@@ -28,7 +28,10 @@ public sealed class MultiViewZFluxDepthContractTests {
 		Assert.That(verts, Does.Not.Contain("SdDepthUsesIndependentFullFrame"));
 		string depth = Read("Assets", "_gm", "Features", "Camera", "Depth", "Depth_UserCamera.cs");
 		Assert.That(depth, Does.Contain("_view_camera_inParent._projectionMat_center"));
+		Assert.That(depth, Does.Contain("orbitShowsThisCameraCentered"));
 		Assert.That(depth, Does.Not.Contain("SdDepthUsesIndependentFullFrame"));
+		Assert.That(mgr, Does.Contain("OrbitCaptureHidesExtraViews && vcam != _curr_viewCamera"));
+		Assert.That(mgr, Does.Contain("center = new Vector2(0.5f, 0.5f)"));
 		Assert.That(depth, Does.Contain("CryptomatteCapture.IsArmed"));
 		Assert.That(depth, Does.Contain("tightNearPlane"));
 		string tex = Read("Assets", "_gm", "Features", "Camera", "UserCameras_MGR_CamTextures.cs");

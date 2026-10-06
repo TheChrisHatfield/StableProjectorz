@@ -91,8 +91,14 @@ namespace spz {
 	        Vector2 center = new Vector2(0.5f, 0.5f);
 	        // Cryptomatte writes a centered matte. Generation follows the perspective-center
 	        // pin, the same value the projector uses, so the image lands on the mesh.
+	        // Orbit / Trio hides the other columns and shows this camera at 0.5. The depth
+	        // plate is the Krea picture, so it uses that same center, not the stored column pin.
 	        bool fullFrameDepth = CryptomatteCapture.IsArmed || CryptomatteCapture.IsHoldingViewCameras;
-	        if (!fullFrameDepth && _view_camera_inParent != null)
+	        bool orbitShowsThisCameraCentered = UserCameras_MGR.OrbitCaptureHidesExtraViews
+	            && _view_camera_inParent != null
+	            && UserCameras_MGR.instance != null
+	            && ReferenceEquals(_view_camera_inParent, UserCameras_MGR.instance._curr_viewCamera);
+	        if (!fullFrameDepth && !orbitShowsThisCameraCentered && _view_camera_inParent != null)
 		        center = _view_camera_inParent._projectionMat_center;
 	        CameraTools.ShiftViewportCenter_ofProjMat(_camera, center);
 	    }
