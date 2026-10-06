@@ -473,10 +473,15 @@ namespace spz {
     
 	    public static void Save_Tex2D_To_DataFolder( Texture2D texture2D,  string dataFolder, string pathInDataFolder ){
 	        if(texture2D == null){ return; }
+	        if (string.IsNullOrEmpty(dataFolder) || string.IsNullOrEmpty(pathInDataFolder)) return;
 	        string filePath = Path.Combine(dataFolder, pathInDataFolder);
-	        // Save Texture2D as PNG
-	        byte[] bytes = texture2D.EncodeToPNG();
-	        File.WriteAllBytes(filePath, bytes);
+	        try {
+		        byte[] bytes = texture2D.EncodeToPNG();
+		        if (bytes == null || bytes.Length == 0) return;
+		        File.WriteAllBytes(filePath, bytes);
+	        } catch (Exception e) {
+		        Debug.LogError($"Could not write project texture {filePath}: {e.Message}");
+	        }
 	        //don't destroy Texture2D, it was provided to us.
 	    }
 
@@ -527,16 +532,21 @@ namespace spz {
 
 	        // Now, transfer the RenderTexture content to a new Texture2D
 	        Texture2D tex2D_result = new Texture2D(tex2D_temp.width, tex2D_temp.height, format, 0, TextureCreationFlags.None);
-	        RenderTexture.active = rt;
-	        tex2D_result.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
-	        tex2D_result.Apply();
-
-	        // Clean up
-	        RenderTexture.active = null; // Reset the active RenderTexture
-	        Destroy(rt);
-	        Destroy(tex2D_temp);
-
-	        return tex2D_result;
+	        RenderTexture prevActive = RenderTexture.active;
+	        try {
+		        RenderTexture.active = rt;
+		        tex2D_result.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+		        tex2D_result.Apply();
+		        return tex2D_result;
+	        } catch (Exception e) {
+		        Debug.LogError($"Failed to read project texture at {path}: {e.Message}");
+		        Destroy(tex2D_result);
+		        return null;
+	        } finally {
+		        RenderTexture.active = prevActive;
+		        Destroy(rt);
+		        Destroy(tex2D_temp);
+	        }
 	    }
 
 
