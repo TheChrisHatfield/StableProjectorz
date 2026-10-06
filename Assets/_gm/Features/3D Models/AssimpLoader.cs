@@ -418,6 +418,9 @@ namespace spz {
 	        string path = texSlot.FilePath;
 	        Texture2D tex = null;
 
+	        if (string.IsNullOrEmpty(path))
+	            return;
+
 	        // Handle Embedded textures (Files named "*0", "*1", etc)
 	        if (path.StartsWith("*"))
 	        {
@@ -427,7 +430,10 @@ namespace spz {
 	                if (embeddedTex.IsCompressed)
 	                {
 	                    tex = new Texture2D(2, 2);
-	                    tex.LoadImage(embeddedTex.CompressedData); // PNG/JPG bytes
+	                    if (embeddedTex.CompressedData == null || !tex.LoadImage(embeddedTex.CompressedData)) {
+	                        UnityEngine.Object.DestroyImmediate(tex);
+	                        tex = null;
+	                    }
 	                }
 	                else
 	                {
@@ -451,6 +457,7 @@ namespace spz {
 
 	    private Texture2D LoadExternalTexture(string relativePath)
 	    {
+	        if (string.IsNullOrEmpty(relativePath)) return null;
 	        if (_loadedTextures.ContainsKey(relativePath)) return _loadedTextures[relativePath];
 
 	        string fullPath = Path.Combine(_baseDirectory, relativePath);
@@ -461,9 +468,14 @@ namespace spz {
 
 	        if (File.Exists(fullPath))
 	        {
-	            byte[] bytes = File.ReadAllBytes(fullPath);
+	            byte[] bytes;
+	            try { bytes = File.ReadAllBytes(fullPath); }
+	            catch { return null; }
 	            Texture2D t = new Texture2D(2, 2);
-	            t.LoadImage(bytes);
+	            if (!t.LoadImage(bytes)) {
+	                UnityEngine.Object.DestroyImmediate(t);
+	                return null;
+	            }
 	            return t;
 	        }
 	        return null;
