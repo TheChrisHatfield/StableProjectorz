@@ -31,10 +31,7 @@ namespace spz {
 	    void OnPreCull(){
 	        Texture tex = _camera.targetTexture;
 	        _camera.aspect = tex.width / (float)tex.height;
-	        Vector2 center = _view_camera_inParent._projectionMat_center;
-	        if (UserCameras_MGR.SdDepthUsesIndependentFullFrame)
-		        center = new Vector2(0.5f, 0.5f);
-	        CameraTools.ShiftViewportCenter_ofProjMat(_camera, center);
+	        CameraTools.ShiftViewportCenter_ofProjMat(_camera, _view_camera_inParent._projectionMat_center);
 	    }
 
 	    void OnPostRender(){

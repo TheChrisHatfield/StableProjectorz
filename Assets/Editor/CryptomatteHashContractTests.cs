@@ -284,8 +284,7 @@ public sealed class CryptomatteHashContractTests {
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "Depth", "Depth_UserCamera.cs"));
 		Assert.That(depthCam, Does.Contain("fullFrameDepth"));
-		Assert.That(depthCam, Does.Contain("SdDepthUsesIndependentFullFrame"));
-		Assert.That(depthCam, Does.Contain("Quiet / Multi View Z"));
+		Assert.That(depthCam, Does.Contain("_view_camera_inParent._projectionMat_center"));
 		Assert.That(depthCam, Does.Contain("CryptomatteCapture.IsArmed"));
 		Assert.That(depthCam, Does.Contain("_view_camera_inParent != null"));
 		Assert.That(depthCam, Does.Contain("_view_camera_inParent.myCamera == null"));

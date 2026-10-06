@@ -53,10 +53,10 @@ namespace spz {
 
 
 	    void OnPreRender(){
-	        Vector2 center = _projectionMat_center;
-	        if (UserCameras_MGR.SdDepthUsesIndependentFullFrame)
-		        center = new Vector2(0.5f, 0.5f);
-	        CameraTools.ShiftViewportCenter_ofProjMat(_camera, center);
+	        // Same pin the projector stores. Forcing 0.5 here photographed a centered
+	        // frame while the projector still aimed at the pin, so Krea/Flux results
+	        // landed off the mesh. SDXL already used the pin on both sides.
+	        CameraTools.ShiftViewportCenter_ofProjMat(_camera, _projectionMat_center);
 	    }
 
 	    void OnPostRender(){

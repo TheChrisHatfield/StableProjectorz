@@ -88,9 +88,9 @@ namespace spz {
 	        _camera.cullingMatrix = Matrix4x4.Ortho(-100_000, 100_000, -100_000, 100_000, -100_000, 100_000);
 
 	        Vector2 center = new Vector2(0.5f, 0.5f);
-	        bool fullFrameDepth = CryptomatteCapture.IsArmed || CryptomatteCapture.IsHoldingViewCameras
-	            || UserCameras_MGR.SdDepthUsesIndependentFullFrame;
-	        // Multi View Z keeps each preset on its column. Full-frame 0.5 is only for non-orbit Flux.
+	        // Cryptomatte writes a centered matte. Generation follows the perspective-center
+	        // pin, the same value the projector uses, so the image lands on the mesh.
+	        bool fullFrameDepth = CryptomatteCapture.IsArmed || CryptomatteCapture.IsHoldingViewCameras;
 	        if (!fullFrameDepth && _view_camera_inParent != null)
 		        center = _view_camera_inParent._projectionMat_center;
 	        CameraTools.ShiftViewportCenter_ofProjMat(_camera, center);

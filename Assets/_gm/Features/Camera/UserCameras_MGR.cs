@@ -197,36 +197,10 @@ namespace spz {
 	    }
 
 	    /// <summary>
-	    /// A single Flux / Anima / Klein / Krea camera fills the gen-resolution depth image.
-	    /// Traditional multi-view and Multi View Z keep each camera's projection center so
-	    /// those angles pack into that one depth map. Forcing 0.5 with several cameras
-	    /// stacks every angle in the middle.
-	    /// </summary>
-	    public static bool SdDepthUsesIndependentFullFrame =>
-		    !OrbitCaptureHidesExtraViews && !OrbitPresetArmed
-		    && !MultiViewCamerasShareOneDepthMap()
-		    && ActiveCheckpointWantsIndependentSdDepth();
-
-	    static bool MultiViewCamerasShareOneDepthMap(){
-		    var mgr = instance;
-		    return mgr != null && mgr.numActiveViewCameras() > 1;
-	    }
-
-	    static bool ActiveCheckpointWantsIndependentSdDepth() {
-		    try {
-			    string sd = SD_InputPanel_UI.instance != null
-				    ? SD_InputPanel_UI.instance.models?.selectedModel_name : null;
-			    return CheckpointWantsIndependentSdDepth(sd);
-		    } catch {
-			    return false;
-		    }
-	    }
-
-	    /// <summary>
 	    /// Families that read mesh depth at the Stable Diffusion width and height.
-	    /// With one camera that picture is the full frame. With several cameras,
-	    /// traditional multi-view and Multi View Z still pack each angle into it.
-	    /// Krea-2 sends that picture as the img2img init.
+	    /// The capture uses each camera's perspective-center pin, the same value the
+	    /// projector stores, so the result lands on the mesh. SDXL already worked
+	    /// that way. Forcing 0.5 on Krea / Flux / Anima / Klein slid the image off.
 	    /// </summary>
 	    public static bool CheckpointWantsIndependentSdDepth(string checkpointName){
 		    return SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName)
