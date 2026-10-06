@@ -108,9 +108,20 @@ namespace spz {
 
 	    void CreateUdims_maybe( int i,  List<RenderUdims> list,  Color clearColor, GraphicsFormat format,  FilterMode filter,
 	                            Vector2Int resolution,  bool onlyDefaultUDIM=false){
-	        if (genData.povInfos.povs[i].wasEnabled == false){ 
+	        if (list == null) return;
+	        if (genData == null || genData.povInfos == null || genData.povInfos.povs == null
+	            || i < 0 || i >= genData.povInfos.povs.Count){
+	            list.Add(null);
+	            return;
+	        }
+	        CameraPovInfo pov = genData.povInfos.povs[i];
+	        if (pov == null || pov.wasEnabled == false){ 
 	            list.Add(null); // Adds rt or a null entry. Adding null so that it's easier
 	            return;         // to 'map' the indexes in future, between pov and these textures.
+	        }
+	        if (ModelsHandler_3D.instance == null){
+	            list.Add(null);
+	            return;
 	        }
 	        IReadOnlyList<UDIM_Sector> udims = onlyDefaultUDIM? new List<UDIM_Sector>(){ new UDIM_Sector(0,0)}
 	                                                          : ModelsHandler_3D.instance._allKnownUdims;
