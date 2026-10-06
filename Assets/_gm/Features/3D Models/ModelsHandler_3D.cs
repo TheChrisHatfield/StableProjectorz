@@ -492,14 +492,22 @@ namespace spz {
 		            UnityEngine.Debug.LogWarning("[ModelsHandler_3D] Get_3dModel_asBytes: FBX was not written: " + path);
 		            return null;
 	            }
-	            byte[] bytes = File.ReadAllBytes(path);
-	            return bytes;
+	            try { return File.ReadAllBytes(path); }
+	            catch (Exception ex) {
+	                UnityEngine.Debug.LogWarning("[ModelsHandler_3D] Get_3dModel_asBytes: " + ex.Message);
+	                return null;
+	            }
 	        }
 	    }
 
 
 	    public void Save( StableProjectorz_SL spz ){
+	        if (spz == null) return;
 	        spz.modelsHandler3D = new ModelsHandler_3D_SL();
+	        if (o3d == null) {
+	            _importHelper?.Save(spz);
+	            return;
+	        }
         
 	        spz.modelsHandler3D.currModelRoot_scaleAfterImport = o3d.currModelRoot_scaleAfterImport;
 
@@ -511,11 +519,13 @@ namespace spz {
 	        }
 
 	        spz.modelsHandler3D.selectedMeshes = new List<ushort>();
+	        if (o3d.selectedMeshes != null)
 	        foreach (SD_3D_Mesh m in o3d.selectedMeshes){
 	            if (m == null) continue;
 	            spz.modelsHandler3D.selectedMeshes.Add( m.unique_id );
 	        }
 	        spz.modelsHandler3D.meshes = new List<SD_3D_Mesh_SL>();
+	        if (o3d.meshes != null)
 	        for(int i=0; i<o3d.meshes.Count; ++i){
 	            if (o3d.meshes[i] == null) continue;
 	            var meshSL = new SD_3D_Mesh_SL();
