@@ -85,7 +85,8 @@ namespace spz {
 	    static RenderUdims FindFirstEnabledPovUdims(GenData2D genData, Func<int, RenderUdims> onWillRenderPov){
 	        if (genData?.povInfos?.povs == null || onWillRenderPov == null) return null;
 	        for (int i = 0; i < genData.povInfos.numAll; ++i){
-	            if (!genData.povInfos.povs[i].wasEnabled) continue;
+	            CameraPovInfo povSlot = genData.povInfos.povs[i];
+	            if (povSlot == null || !povSlot.wasEnabled) continue;
 	            RenderUdims u = onWillRenderPov(i);
 	            if (u != null) return u;
 	        }
@@ -140,7 +141,9 @@ namespace spz {
 	        var tArgs = new ScreenDepth_EdgesDetector.TexArgs { 
 	            depthNonLinear_contrast_R16 = h.screenA_r16,
 	            result_edges_R16 = h.screenB_r16,
-	            screenBrushMask_R  = genData._byproductsOfRequest.screenSpaceMask_WE_disposableTex,
+	            screenBrushMask_R  = genData != null && genData._byproductsOfRequest != null
+	                ? genData._byproductsOfRequest.screenSpaceMask_WE_disposableTex
+	                : null,
 	        };
 
 	        var bArgs = new ScreenDepth_EdgesDetector.BlurArgs{
@@ -166,7 +169,7 @@ namespace spz {
 
 	        for (int i=0; i<genData.povInfos.numAll; ++i){
 	            CameraPovInfo pov = genData.povInfos.povs[i];
-	            if (!pov.wasEnabled){ continue; }
+	            if (pov == null || !pov.wasEnabled){ continue; }
 
 	            RenderUdims renderHere_square = onWillRenderPov?.Invoke(i);
 	            if (renderHere_square == null) continue;
@@ -198,22 +201,22 @@ namespace spz {
 	                                     IReadOnlyList<Renderer> myRenderers ){
 
 	        int povTotalCount = genData.povInfos.numAll;
-	        int actualNumPov = genData.povInfos.numEnabled;
 
 	        RenderUdims.SetNumUdims( h.alignDots_rgba8, _proj_Alignment_mat );
-	        CameraTools.Toggle_numPOVs_Keywords(_proj_Alignment_mat, actualNumPov);
 
 	        int ixInShader = 0;
 	        for(int i=0; i<povTotalCount; ++i){
 	            CameraPovInfo pov = genData.povInfos.povs[i];
-	            if(!pov.wasEnabled){ continue; }
+	            if(pov == null || !pov.wasEnabled){ continue; }
 
-	            RenderUdims visibilRT = onWillRenderPov(i);//i, not ixInShader.
+	            RenderUdims visibilRT = onWillRenderPov != null ? onWillRenderPov(i) : null;
+	            if (visibilRT == null || visibilRT.texArray == null) continue;
 	            _proj_Alignment_mat.SetTexture( $"_POV{ixInShader}_ProjVisibility", //ixInshader, not i
 	                                            visibilRT.texArray );
 	            ixInShader++;
 	            RenderUdims.assertSameSize(visibilRT, h.alignDots_rgba8);
 	        }
+	        CameraTools.Toggle_numPOVs_Keywords(_proj_Alignment_mat, ixInShader);
 
 	        var destin_texArrays = new List<RenderTexture>{ h.alignDots_rgba8.texArray,  h.alignIxs_rgba8.texArray};
 
@@ -259,10 +262,9 @@ namespace spz {
 	                                      Func<int,RenderUdims> onWillRenderPov,
 	                                      ProjBlendingParams b ){
 	        int povTotalCount = genData.povInfos.numAll;
-	        int actualNumPov  = genData.povInfos.numEnabled;
 
 	        ComputeShader aShader = _AlignmentToVisibil_shader;
-	        CameraTools.Toggle_numPOVs_Keywords(aShader, actualNumPov);
+	        if (aShader == null || b == null) return;
 
 	        // NOTICE: no need to set Count of Udims,
 	        // because CalcGroups_for_ComputeShader() will dispatch for all slices.
@@ -277,14 +279,16 @@ namespace spz {
 	        int ixInShader = 0;
 	        for(int i=0; i<povTotalCount; ++i){
 	            CameraPovInfo pov = genData.povInfos.povs[i];
-	            if(!pov.wasEnabled){ continue; }
+	            if(pov == null || !pov.wasEnabled){ continue; }
 
-	            RenderUdims visibilRT = onWillRenderPov(i);//i, not ixInShader.
+	            RenderUdims visibilRT = onWillRenderPov != null ? onWillRenderPov(i) : null;
+	            if (visibilRT == null || visibilRT.texArray == null) continue;
 	            aShader.SetTexture( kernel, $"_POV{ixInShader}_ProjVisibility", //ixInshader, not i
 	                                visibilRT.texArray );
 	            ixInShader++;
 	            RenderUdims.assertSameSize(visibilRT, h.alignDots_rgba8);
 	        }
+	        CameraTools.Toggle_numPOVs_Keywords(aShader, ixInShader);
 
 	        Vector3Int groups = h.alignDots_rgba8.CalcGroups_for_ComputeShader();
 	        aShader.Dispatch(kernel, groups.x, groups.y, groups.z);
