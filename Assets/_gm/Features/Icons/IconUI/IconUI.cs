@@ -297,14 +297,23 @@ namespace spz {
 	    }
 
 	    public void Load_AfterSpawned( IconUI_SL icon_sl,  bool isChosen_in_group ){
-	        _texture_guids = icon_sl.texture_guids.Select(s=>new Guid(s)).ToList();
-	        _deinit =  icon_sl.did_deinit;
+	        _texture_guids = new List<Guid>();
+	        if (icon_sl != null && icon_sl.texture_guids != null) {
+	            for (int i = 0; i < icon_sl.texture_guids.Count; i++) {
+	                if (Guid.TryParse(icon_sl.texture_guids[i], out Guid g))
+	                    _texture_guids.Add(g);
+	            }
+	        }
+	        _deinit = icon_sl != null && icon_sl.did_deinit;
         
-	        _art_contextMenu?.Set_ProjBlends( icon_sl.art2DcontextMenu.projBlends );
-	        _art_contextMenu?.Set_HSVC( icon_sl.art2DcontextMenu.hsvc );
-	        _art_contextMenu?.Set_BgBlends( icon_sl.art2DcontextMenu.bgBlends );
+	        if (_art_contextMenu != null && icon_sl != null && icon_sl.art2DcontextMenu != null) {
+	            _art_contextMenu.Set_ProjBlends( icon_sl.art2DcontextMenu.projBlends );
+	            _art_contextMenu.Set_HSVC( icon_sl.art2DcontextMenu.hsvc );
+	            _art_contextMenu.Set_BgBlends( icon_sl.art2DcontextMenu.bgBlends );
+	        }
 
-	        _AO_contextMenu?.Set_AOInfo( icon_sl.aoContextMenu.aoInfo );
+	        if (_AO_contextMenu != null && icon_sl != null && icon_sl.aoContextMenu != null)
+	            _AO_contextMenu.Set_AOInfo( icon_sl.aoContextMenu.aoInfo );
 
 	        _picture.OnLoad_AfterSpawned();
 	        _hovers.OnLoadAfterSpawned(isChosen_in_group);
