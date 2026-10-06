@@ -112,7 +112,7 @@ namespace spz {
 	    }
 
 	    protected override void OnImage_Mirrored(Trellis_ImageSlot slot){
-	        if (!isMySlot(slot) || slot.visibleTexture_ref == null || _slot_PREFAB == null || _grid == null || _mirrorImage_mat == null){ return; }
+	        if (!isMySlot(slot) || slot.visibleTexture_ref == null || slot.visibleTexture_ref.width < 1 || slot.visibleTexture_ref.height < 1 || _slot_PREFAB == null || _grid == null || _mirrorImage_mat == null){ return; }
 	        var mirrored_rt = new RenderTexture( slot.visibleTexture_ref.width, slot.visibleTexture_ref.height, 
 	                                              depth:0,  GraphicsFormat.R8G8B8A8_UNorm,  mipCount:1 );
 	        TextureTools_SPZ.Blit(slot.visibleTexture_ref, mirrored_rt, base._mirrorImage_mat);
