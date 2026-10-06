@@ -63,6 +63,7 @@ namespace spz {
 	    static List<OrbitPoseHold> _orbitPresetHold;
 	    static List<OrbitPoseHold> _orbitLiveDuringCapture;
 	    static int _orbitCaptureDepth;
+	    bool[] _orbitParked;
 
 	    public void RememberOrbitPresetHold() {
 		    if (_viewCameras == null) return;
@@ -124,6 +125,10 @@ namespace spz {
 	    }
 
 	    public void ApplyHoldForCapture() {
+		    // Upstream depth renders the cameras that are live. While orbit is only
+		    // showing the current camera, do not swap the hidden column poses back
+		    // on — that sheet is three bodies, and Krea img2img copies it.
+		    if (OrbitCaptureHidesExtraViews) return;
 		    if (!OrbitFreeLook || _orbitPresetHold == null || _viewCameras == null) return;
 		    if (_orbitCaptureDepth == 0) {
 			    _orbitLiveDuringCapture = new List<OrbitPoseHold>(_viewCameras.Count);
@@ -225,6 +230,42 @@ namespace spz {
 			    vc.myCamera.enabled = false;
 #endif
 		    }
+		    ParkHiddenOrbitCamerasLikeEditMode();
+	    }
+
+	    /// <summary>
+	    /// Upstream edit mode parents every camera you are not looking at under the
+	    /// disabled root, so depth, content, and the projector all skip it. Orbit
+	    /// hide uses that same root instead of leaving the extras active.
+	    /// </summary>
+	    void ParkHiddenOrbitCamerasLikeEditMode() {
+		    if (_viewCameras == null || _editMode_disabledGO == null || _noEditMode_enabledGO == null) return;
+		    if (CryptomatteCapture.IsHoldingViewCameras || CryptomatteCapture.IsArmed) return;
+		    if (_orbitParked == null || _orbitParked.Length != _viewCameras.Count)
+			    _orbitParked = new bool[_viewCameras.Count];
+		    for (int i = 0; i < _viewCameras.Count; i++) {
+			    var vc = _viewCameras[i];
+			    if (vc == null) continue;
+			    bool park = OrbitCaptureHidesExtraViews && _curr_viewCamera != null && vc != _curr_viewCamera;
+			    if (park) {
+				    if (vc.transform.parent != _editMode_disabledGO)
+					    vc.transform.SetParent(_editMode_disabledGO, worldPositionStays: true);
+				    _orbitParked[i] = true;
+			    } else if (_orbitParked[i]) {
+				    if (vc.transform.parent == _editMode_disabledGO)
+					    vc.transform.SetParent(_noEditMode_enabledGO, worldPositionStays: true);
+				    _orbitParked[i] = false;
+			    }
+		    }
+		    if (OrbitCaptureHidesExtraViews && OrbitFreeLook && _curr_viewCamera != null)
+			    _curr_viewCamera.Set_ProjMat_center(new Vector2(0.5f, 0.5f));
+	    }
+
+	    /// <summary>Drop orbit's edit-mode park marks without moving cameras something else just parented.</summary>
+	    public void ForgetOrbitParkMarks() {
+		    if (_orbitParked == null) return;
+		    for (int i = 0; i < _orbitParked.Length; i++)
+			    _orbitParked[i] = false;
 	    }
 	    public int ix_specificViewCam(View_UserCamera cam) => _viewCameras.IndexOf(cam);
 	    
@@ -362,6 +403,9 @@ namespace spz {
 			    OrbitCaptureHidesExtraViews = false;
 			    CamerasMGR_PinsZone_UI.instance?.SetOrbitPinsHidden(false);
 		    }
+		    // This method just parented the shot. Do not let the orbit park
+		    // pull those cameras back to the live root.
+		    ForgetOrbitParkMarks();
 		    SyncOrbitCaptureCameraEnabled();
 		    return cam.gameObject.activeInHierarchy;
 	    }
@@ -585,22 +629,12 @@ namespace spz {
 	            Quaternion rot = vcam.transform.rotation;
 	            float fov = vcam.fovMgr._trueCameraFov;
 	            Vector2 center = vcam._projectionMat_center;
-	            if (OrbitFreeLook && _orbitPresetHold != null && i < _orbitPresetHold.Count) {
+	            if (OrbitFreeLook && !OrbitCaptureHidesExtraViews && _orbitPresetHold != null && i < _orbitPresetHold.Count) {
 		            OrbitPoseHold held = _orbitPresetHold[i];
 		            pos = held.pos;
 		            rot = held.rot;
 		            fov = held.fov;
 		            center = held.center;
-	            }
-	            // Trio / orbit capture keeps the other cameras alive for their column pins,
-	            // but the viewport draws only the current camera, centered. The projector
-	            // must match that one picture. Packing every column into the Krea depth
-	            // plate paints three bodies, then stamps the extras on the mesh.
-	            if (OrbitCaptureHidesExtraViews && _curr_viewCamera != null) {
-		            if (vcam != _curr_viewCamera)
-			            isActive = false;
-		            else
-			            center = new Vector2(0.5f, 0.5f);
 	            }
 	            var camGenInfo =  new CameraPovInfo( isActive, pos, rot, fov, center );
 	            infosList.Add(camGenInfo);
@@ -897,7 +931,6 @@ namespace spz {
 	        for (int i=0; i<_viewCameras.Count; ++i){
 	            View_UserCamera vcam = _viewCameras[i];
 	            if (vcam == null || vcam.gameObject.activeInHierarchy==false){ continue; }
-	            if (OrbitCaptureHidesExtraViews && vcam != _curr_viewCamera) { continue; }
 	            if (vcam.depthCam == null){ continue; }
 
 	            //the camera will only render "Geometry" layer.

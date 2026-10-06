@@ -7,7 +7,8 @@ namespace spz {
 
 	/// <summary>
 	/// Krea-2 mesh depth at generation resolution via Patil depth-control LoRA (not Union-Pro).
-	/// Per-view depth comes from <see cref="UserCameras_MGR"/> depth RT (same frustum as Multi View Z).
+	/// The init plate is the traditional depth RT: cameras that are active in the hierarchy,
+	/// each at the perspective-center pin stored on that camera.
 	/// Forge applies the LoRA from <c>models/Lora</c>; weights are also kept under ControlNet/Krea2.
 	/// </summary>
 	public static class SD_Krea2DepthChannel {

@@ -89,16 +89,11 @@ namespace spz {
 	        _camera.cullingMatrix = Matrix4x4.Ortho(-100_000, 100_000, -100_000, 100_000, -100_000, 100_000);
 
 	        Vector2 center = new Vector2(0.5f, 0.5f);
-	        // Cryptomatte writes a centered matte. Generation follows the perspective-center
-	        // pin, the same value the projector uses, so the image lands on the mesh.
-	        // Orbit / Trio hides the other columns and shows this camera at 0.5. The depth
-	        // plate is the Krea picture, so it uses that same center, not the stored column pin.
+	        // Cryptomatte writes a centered matte. Every other depth pass uses the
+	        // perspective-center pin stored on the view camera, the same value the
+	        // projector uses. Upstream does this in OnPreCull with no extra override.
 	        bool fullFrameDepth = CryptomatteCapture.IsArmed || CryptomatteCapture.IsHoldingViewCameras;
-	        bool orbitShowsThisCameraCentered = UserCameras_MGR.OrbitCaptureHidesExtraViews
-	            && _view_camera_inParent != null
-	            && UserCameras_MGR.instance != null
-	            && ReferenceEquals(_view_camera_inParent, UserCameras_MGR.instance._curr_viewCamera);
-	        if (!fullFrameDepth && !orbitShowsThisCameraCentered && _view_camera_inParent != null)
+	        if (!fullFrameDepth && _view_camera_inParent != null)
 		        center = _view_camera_inParent._projectionMat_center;
 	        CameraTools.ShiftViewportCenter_ofProjMat(_camera, center);
 	    }
