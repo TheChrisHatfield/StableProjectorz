@@ -448,6 +448,7 @@ namespace spz {
 	        RenderTexture tempRT = RenderTexture.GetTemporary(wh.x, wh.y, 0, dest_format);
 	           tempRT.filterMode = SceneResolution_MGR.resultTexFilterMode;
 
+	        RenderTexture prevSliceActive = RenderTexture.active;
 	        RenderTexture.active = tempRT;
 
 	        // Same hazard as the budgeted variant below: a throw inside the readback loop (allocation
@@ -473,7 +474,7 @@ namespace spz {
 	                texture2DList.Add(texture2D);
 	            }
 	        } finally {
-	            RenderTexture.active = null;
+	            RenderTexture.active = prevSliceActive;
 	            RenderTexture.ReleaseTemporary(tempRT);
 	        }
 	        return texture2DList;
