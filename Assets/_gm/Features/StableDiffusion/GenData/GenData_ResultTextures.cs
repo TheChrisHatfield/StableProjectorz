@@ -392,8 +392,10 @@ namespace spz {
 	            return new Vector3Int(_textureArray.width, _textureArray.height, _textureArray.volumeDepth); 
 	        }
 	        if(_textures2D?.Count>0){
-	            Texture tex = _textures2D.FirstOrDefault().Value;
-	            return new Vector3Int(tex.width, tex.height, 1);
+	            foreach (Texture tex in _textures2D.Values) {
+	                if (tex == null) continue;
+	                return new Vector3Int(tex.width, tex.height, 1);
+	            }
 	        }
 	        return default;
 	    }
