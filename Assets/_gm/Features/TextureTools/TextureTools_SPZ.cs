@@ -219,15 +219,10 @@ namespace spz {
 	        //Stable Diffusion puts several images into the same texture.
 	        //Here we calculate how many rows and columns it will arrange them into.
 	        if (combinedTexture == null || batchSize < 1) return System.Array.Empty<Texture2D>();
-	        int numRows, numCols;
-	        switch (batchSize){
-	            case 1: numRows = numCols = 1; break;
-	            case 2: numRows = 1; numCols = 2; break;
-	            case 3: case 4: numRows = 2; numCols = 2; break;
-	            case 5: case 6: numRows = 2; numCols = 3; break;
-	            case 7: case 8: numRows = 3; numCols = 3; break;
-	            default: numRows = numCols = 1; break; // Default to a 1x1 grid for unexpected batch sizes
-	        }
+	        // Same grid as the 1–8 cases (round sqrt for rows). A 1x1 fallback kept batch 9+ as one tiled sheet.
+	        int numRows = Mathf.Max(1, Mathf.RoundToInt(Mathf.Sqrt(batchSize)));
+	        if (numRows > batchSize) numRows = batchSize;
+	        int numCols = Mathf.CeilToInt(batchSize / (float)numRows);
 	        int singleImageWidth  = combinedTexture.width / numCols;
 	        int singleImageHeight = combinedTexture.height/ numRows;
 	        if (singleImageWidth < 1 || singleImageHeight < 1) return System.Array.Empty<Texture2D>();
