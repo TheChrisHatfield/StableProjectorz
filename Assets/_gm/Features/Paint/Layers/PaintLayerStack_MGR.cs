@@ -655,10 +655,14 @@ namespace spz {
 
 		bool CollapseVisibleLayersIntoOne_CpuFallback(List<PaintLayer> visibleLayers)
 		{
+			if (visibleLayers == null || visibleLayers.Count == 0 || visibleLayers[0] == null || visibleLayers[0].Content == null)
+				return false;
 			RenderUdims first = visibleLayers[0].Content;
 			int w = first.width;
 			int h = first.height;
 			int slices = first.UdimsCount;
+			if (w < 1 || h < 1 || slices < 1)
+				return false;
 			NotifyCollapseBegin(amortizedAcrossFrames: true, visibleLayers.Count, slices);
 
 			var allLayerSlices = new List<List<Texture2D>>();
@@ -688,8 +692,9 @@ namespace spz {
 				for (int li = 0; li < allLayerSlices.Count; li++)
 				{
 					var layerSlices = allLayerSlices[li];
-					if (s >= layerSlices.Count) continue;
+					if (layerSlices == null || s >= layerSlices.Count) continue;
 					Texture2D sliceTex = layerSlices[s];
+					if (sliceTex == null) continue;
 					Color[] fg = sliceTex.GetPixels();
 					float opacity = allLayerOpacities[li];
 
