@@ -75,6 +75,8 @@ namespace spz {
 	    }
 
 	    public RenderTexture GetDisposableRT_ContentCamTexture(){
+	        if (_contentCam_RT_ref == null || _contentCam_RT_ref.width < 1 || _contentCam_RT_ref.height < 1)
+	            return null;
 	        _manualRenderNow_contentCamera(_contentCam_RT_ref);
 	        var rt = new RenderTexture(_contentCam_RT_ref.descriptor);
 	        Graphics.Blit(_contentCam_RT_ref, rt);
@@ -201,9 +203,10 @@ namespace spz {
 	        // It will be used for showing depth as black-and-white, after it was rendered:
 	        _SD_depthCam_RT_R32_linear = rt;
 	        if(_SD_depthCam_RT_R32_contrast != null){  DestroyImmediate(_SD_depthCam_RT_R32_contrast);  }
-	        _SD_depthCam_RT_R32_contrast = new RenderTexture(rt.descriptor);
-
+	        _SD_depthCam_RT_R32_contrast = null;
 	        _Act_CreatedNewRenderTexture?.Invoke(rt, CameraTexType.DepthUserCamera);
+	        if (rt == null || rt.width < 1 || rt.height < 1) return;
+	        _SD_depthCam_RT_R32_contrast = new RenderTexture(rt.descriptor);
 	    }
 
 
