@@ -695,7 +695,16 @@ namespace spz {
 					if (layerSlices == null || s >= layerSlices.Count) continue;
 					Texture2D sliceTex = layerSlices[s];
 					if (sliceTex == null) continue;
-					Color[] fg = sliceTex.GetPixels();
+					Color[] fg;
+					try { fg = sliceTex.GetPixels(); }
+					catch (Exception ex) {
+						UnityEngine.Debug.LogWarning("[PaintLayerStack] Collapse: could not read slice pixels: " + ex.Message);
+						foreach (var made in resultTextures) if (made != null) UnityEngine.Object.DestroyImmediate(made);
+						foreach (var prevList in allLayerSlices)
+							foreach (var t in prevList) if (t != null) UnityEngine.Object.DestroyImmediate(t);
+						NotifyCollapseEnd(ok: false);
+						return false;
+					}
 					float opacity = allLayerOpacities[li];
 
 					for (int p = 0; p < accum.Length && p < fg.Length; p++)
@@ -835,7 +844,12 @@ namespace spz {
 					if (layerSlices == null || s >= layerSlices.Count) continue;
 					Texture2D sliceTex = layerSlices[s];
 					if (sliceTex == null) continue;
-					Color[] fg = sliceTex.GetPixels();
+					Color[] fg;
+					try { fg = sliceTex.GetPixels(); }
+					catch (Exception ex) {
+						UnityEngine.Debug.LogWarning("[PaintLayerStack] Collapse mask: could not read slice pixels: " + ex.Message);
+						continue;
+					}
 					float opacity = opacities[li];
 					for (int p = 0; p < accum.Length && p < fg.Length; p++)
 					{
