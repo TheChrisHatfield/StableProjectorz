@@ -191,10 +191,12 @@ namespace spz {
 	        GenData2D_Archive.instance?.DisposeGenerationData(guid);
 
 	        int count = _genGUID_to_iconGroup.Count;
-	        if(count> 0){//if list still has groups, select a new icon from a nearby generation-group
-	            nextGroupIx = nextGroupIx>=count? count-1 : nextGroupIx;
+	        if(count> 0 && _genGuids_ordered_in_grid.Count > 0){
+	            if (nextGroupIx < 0 || nextGroupIx >= _genGuids_ordered_in_grid.Count)
+	                nextGroupIx = _genGuids_ordered_in_grid.Count - 1;
 	            Guid next_guid = _genGuids_ordered_in_grid[nextGroupIx];
-	            _genGUID_to_iconGroup[next_guid].Ensure_IconSelectedAsMain();
+	            if (_genGUID_to_iconGroup.TryGetValue(next_guid, out ArtIconsGroup nextGroup) && nextGroup != null)
+	                nextGroup.Ensure_IconSelectedAsMain();
 	        }
 	    }
 
@@ -432,6 +434,10 @@ namespace spz {
 
 	        var iconsGroup = new ArtIconsGroup(this, genData, iconPrefab, _draggableItemsGrid, skip_these_icons);
 
+	        if (_genGUID_to_iconGroup.ContainsKey(genData.total_GUID)) {
+	            iconsGroup.Dispose();
+	            return null;
+	        }
 	        _genGUID_to_iconGroup.Add( genData.total_GUID,  iconsGroup );
 	        _genGuids_ordered_in_grid.Add( genData.total_GUID );
 
