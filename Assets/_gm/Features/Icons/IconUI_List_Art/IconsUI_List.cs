@@ -418,8 +418,10 @@ namespace spz {
 
 
 	    ArtIconsGroup Load_Make_IconGroup(GenData2D genData, ArtIconsGroup_SL icon_group_SL){
+	        if (genData == null) return null;
 	        IconUI iconPrefab;
 	        if(!OnWillGenerate_isMyKind(genData, out iconPrefab)){ return null; }
+	        if (icon_group_SL == null || icon_group_SL.icons == null) return null;
 
 	        var skip_these_icons = new List<bool>();
 
@@ -435,7 +437,9 @@ namespace spz {
 
 	        iconsGroup.Load_AfterSpawned(icon_group_SL);
 
-	        if(genData.total_GUID == new Guid(_iconsListSL._mainSelectedIcon_groupGuid)){
+	        if(_iconsListSL != null
+	           && Guid.TryParse(_iconsListSL._mainSelectedIcon_groupGuid, out Guid selectedGroup)
+	           && genData.total_GUID == selectedGroup){
 	            _mainSelectedIcon =  iconsGroup.chosenIcon;
 	        }
 	        return iconsGroup;
