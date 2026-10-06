@@ -418,7 +418,7 @@ namespace spz {
 		{
 			var visibleLayers = new List<PaintLayer>();
 			foreach (var l in _layers)
-				if (l.Visible && l.Content != null && l.Content.texArray != null)
+				if (l != null && l.Visible && l.Content != null && l.Content.texArray != null)
 					visibleLayers.Add(l);
 
 			if (visibleLayers.Count == 0)
