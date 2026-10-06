@@ -204,6 +204,7 @@ namespace spz {
 	    public static Texture2D[] Create_SubImages( Texture2D combinedTexture, int batchSize ){
 	        //Stable Diffusion puts several images into the same texture.
 	        //Here we calculate how many rows and columns it will arrange them into.
+	        if (combinedTexture == null || batchSize < 1) return System.Array.Empty<Texture2D>();
 	        int numRows, numCols;
 	        switch (batchSize){
 	            case 1: numRows = numCols = 1; break;
@@ -215,15 +216,21 @@ namespace spz {
 	        }
 	        int singleImageWidth  = combinedTexture.width / numCols;
 	        int singleImageHeight = combinedTexture.height/ numRows;
-        
-	        Texture2D[] subTextures = new Texture2D[batchSize];
+	        if (singleImageWidth < 1 || singleImageHeight < 1) return System.Array.Empty<Texture2D>();
 
-	        for (int i=0; i<batchSize; i++){// Extract each sub-image
+	        // A batch larger than the grid used to sample a negative Y and throw.
+	        int count = Mathf.Min(batchSize, numRows * numCols);
+	        Texture2D[] subTextures = new Texture2D[count];
+
+	        for (int i=0; i<count; i++){// Extract each sub-image
 	            int row = i / numCols;
 	            int col = i % numCols;
+	            int x = col * singleImageWidth;
+	            int y = (numRows - 1 - row) * singleImageHeight;
+	            if (x < 0 || y < 0 || x + singleImageWidth > combinedTexture.width || y + singleImageHeight > combinedTexture.height)
+	                continue;
 	            Texture2D newTex = new Texture2D(singleImageWidth, singleImageHeight);
-	            newTex.SetPixels(combinedTexture.GetPixels( col*singleImageWidth,  (numRows-1-row)*singleImageHeight, 
-	                                                        singleImageWidth,  singleImageHeight) );
+	            newTex.SetPixels(combinedTexture.GetPixels( x, y, singleImageWidth, singleImageHeight) );
 	            newTex.Apply();
 	            subTextures[i] = newTex;
 	        }
@@ -234,13 +241,13 @@ namespace spz {
 	    public static void Clone_Tex2D(Texture2D from, ref Texture2D dest_){
 	        if(dest_!=null){ GameObject.DestroyImmediate(dest_); }
 	        dest_ = null;
-	        if(from==null){ return; }
+	        if(from==null || from.width < 1 || from.height < 1){ return; }
 	        dest_ = new Texture2D(from.width, from.height, from.format, mipChain:from.mipmapCount>1 );
 	        Graphics.CopyTexture(from, dest_);
 	    }
 
 	    public static Texture2D Clone_Tex2D(Texture2D from){
-	        if(from==null){ return null; }
+	        if(from==null || from.width < 1 || from.height < 1){ return null; }
 	        var dest = new Texture2D(from.width, from.height, from.format, mipChain:from.mipmapCount>1 );
 	        Graphics.CopyTexture(from, dest);
 	        return dest;
