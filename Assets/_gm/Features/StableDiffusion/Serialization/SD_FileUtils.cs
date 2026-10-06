@@ -11,6 +11,7 @@ namespace spz {
 	{
 
 	    public static void CleanDirectory(string directoryPath){
+	        if (string.IsNullOrEmpty(directoryPath)) return;
 	        if(!Directory.Exists(directoryPath)){
 	            Directory.CreateDirectory(directoryPath);
 	            Debug.Log($"Created directory: {directoryPath}");
@@ -27,6 +28,7 @@ namespace spz {
 	    }
 
 	    public static int CountFiles_withExtensions(string directoryPath, params string[] extensions){
+	        if (string.IsNullOrEmpty(directoryPath) || extensions == null || extensions.Length == 0) return 0;
 	        if (!Directory.Exists(directoryPath)){ 
 	            return 0; 
 	        }try{
@@ -47,6 +49,8 @@ namespace spz {
 	    }
 
 	    public static bool IsAllFilesReady(string directoryPath, params string[] extensions){
+	        if (string.IsNullOrEmpty(directoryPath) || extensions == null || extensions.Length == 0)
+	            return true;
 	        if (!Directory.Exists(directoryPath)){ 
 	            return true; //return true to avoid getting stuck waiting for non-existing dir.
 	        }
