@@ -23,6 +23,9 @@ namespace spz {
 	    public const string KleinVaeModule = "flux2_klein_4b_vae.safetensors";
 	    public const string Krea2TextEncoderModule = "qwen3vl_4b_fp8_scaled.safetensors";
 	    public const string Krea2VaeModule = "qwen_image_vae.safetensors";
+	    public const string Flux1ClipModule = "clip_l.safetensors";
+	    public const string Flux1T5Module = "t5xxl_fp8_e4m3fn_scaled.safetensors";
+	    public const string Flux1VaeModule = "ae.safetensors";
 
 	    public static bool CheckpointNeedsKrea2Modules(string checkpointName){
 	        if (string.IsNullOrEmpty(checkpointName)) return false;

@@ -942,7 +942,8 @@ namespace spz {
 	            return;
 	        payload.sd_model_checkpoint = selectedModel_name;
 	        // Family comes from the checkpoint header. Filename is only the fallback.
-	        if (SdCheckpointModuleTable.TryResolve(selectedModel_name, out var modules)){
+	        SdForgeExternalModules.TryListInstalled(out var installedModules);
+	        if (SdCheckpointModuleTable.TryResolve(selectedModel_name, installedModules, out var modules)){
 	            payload.forge_additional_modules = modules.AdditionalModules;
 	            string vaeName = SD_VAE.instance != null ? SD_VAE.instance.selectedVAE_name : null;
 	            payload.sd_vae = modules.ResolveOutboundVae(vaeName);

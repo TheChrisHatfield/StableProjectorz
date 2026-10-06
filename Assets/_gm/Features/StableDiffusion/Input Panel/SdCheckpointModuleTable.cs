@@ -9,19 +9,29 @@ namespace spz {
 	/// </summary>
 	public readonly struct SdCheckpointModules {
 	    public readonly string TextEncoderModule;
+	    public readonly string TextEncoderModule2;
 	    public readonly string VaeModule;
 	    public readonly string VaeMatchToken;
 	    /// <summary>Klein must send its VAE even when the dropdown still says None.</summary>
 	    public readonly bool ForceVaeUnlessDropdownMatches;
 
-	    public SdCheckpointModules(string textEncoder, string vaeModule, string vaeMatchToken, bool forceVaeUnlessDropdownMatches){
+	    public SdCheckpointModules(string textEncoder, string vaeModule, string vaeMatchToken, bool forceVaeUnlessDropdownMatches, string textEncoder2 = ""){
 	        TextEncoderModule = textEncoder ?? "";
+	        TextEncoderModule2 = textEncoder2 ?? "";
 	        VaeModule = vaeModule ?? "";
 	        VaeMatchToken = vaeMatchToken ?? "";
 	        ForceVaeUnlessDropdownMatches = forceVaeUnlessDropdownMatches;
 	    }
 
-	    public string[] AdditionalModules => new[] { TextEncoderModule, VaeModule };
+	    public string[] AdditionalModules{
+	        get{
+	            var list = new System.Collections.Generic.List<string>(3);
+	            if (!string.IsNullOrEmpty(TextEncoderModule)) list.Add(TextEncoderModule);
+	            if (!string.IsNullOrEmpty(TextEncoderModule2)) list.Add(TextEncoderModule2);
+	            if (!string.IsNullOrEmpty(VaeModule)) list.Add(VaeModule);
+	            return list.ToArray();
+	        }
+	    }
 
 	    public string ResolveOutboundVae(string dropdownVae){
 	        bool dropdownMatches = !string.IsNullOrEmpty(dropdownVae)
@@ -52,26 +62,47 @@ namespace spz {
 	}
 
 	public static class SdCheckpointModuleTable {
-	    public static bool TryResolve(string checkpointName, out SdCheckpointModules modules){
+	    public static bool TryResolve(string checkpointName, out SdCheckpointModules modules) =>
+	        TryResolve(checkpointName, null, out modules);
+
+	    /// <param name="installedModules">
+	    /// Header-classified files from the Forge text-encoder and VAE folders.
+	    /// Null means those folders were not read, so each role uses its usual file name.
+	    /// </param>
+	    public static bool TryResolve(string checkpointName, System.Collections.Generic.IReadOnlyList<SdForgeExternalModules.ListedModule> installedModules, out SdCheckpointModules modules){
 	        modules = default;
 	        if (string.IsNullOrEmpty(checkpointName)) return false;
-	        if (SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName)){
-	            modules = new SdCheckpointModules(
-	                SD_OptionsPacket.KleinTextEncoderModule,
-	                SD_OptionsPacket.KleinVaeModule,
-	                "flux2_klein",
-	                forceVaeUnlessDropdownMatches: true);
-	            return true;
+	        var roles = SdForgeExternalModules.RolesFor(checkpointName);
+	        if (roles == null || roles.Length == 0) return false;
+
+	        var arch = ForgeNeoCheckpointRouter.TryClassify(checkpointName);
+	        bool forceVae = SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName);
+	        string text = "";
+	        string text2 = "";
+	        string vae = "";
+	        string vaeToken = "";
+	        bool any = false;
+	        for (int i = 0; i < roles.Length; i++){
+	            var role = roles[i];
+	            if (arch.kind != ForgeNeoUnetArchitecture.Kind.Unknown
+	                && role.SkipWhenEmbedded != ForgeNeoUnetArchitecture.Embedded.None
+	                && (arch.embedded & role.SkipWhenEmbedded) == role.SkipWhenEmbedded)
+	                continue;
+	            string picked = SdForgeExternalModules.Pick(role, installedModules);
+	            if (string.IsNullOrEmpty(picked)) continue;
+	            any = true;
+	            if (role.IsVae){
+	                vae = picked;
+	                vaeToken = role.VaeMatchToken;
+	            } else if (text.Length == 0){
+	                text = picked;
+	            } else {
+	                text2 = picked;
+	            }
 	        }
-	        if (SD_OptionsPacket.CheckpointNeedsKrea2Modules(checkpointName)){
-	            modules = new SdCheckpointModules(
-	                SD_OptionsPacket.Krea2TextEncoderModule,
-	                SD_OptionsPacket.Krea2VaeModule,
-	                "qwen_image",
-	                forceVaeUnlessDropdownMatches: false);
-	            return true;
-	        }
-	        return false;
+	        if (!any) return false;
+	        modules = new SdCheckpointModules(text, vae, vaeToken, forceVae, text2);
+	        return true;
 	    }
 	}
 }

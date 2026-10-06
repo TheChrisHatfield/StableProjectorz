@@ -146,6 +146,57 @@ public sealed class SdAdaptiveModelStackTests {
 		Assert.That(klein.ResolveOutboundVae("flux2_klein_4b_vae.safetensors"),
 			Is.EqualTo("flux2_klein_4b_vae.safetensors"));
 
+		Assert.That(SdCheckpointModuleTable.TryResolve("flux1-dev-kontext_fp8_scaled", out var kontext), Is.True);
+		Assert.That(kontext.AdditionalModules, Is.EqualTo(new[] {
+			SD_OptionsPacket.Flux1ClipModule,
+			SD_OptionsPacket.Flux1T5Module,
+			SD_OptionsPacket.Flux1VaeModule,
+		}));
+		Assert.That(kontext.ResolveOutboundVae("Automatic"), Is.EqualTo(SD_OptionsPacket.Flux1VaeModule));
+		Assert.That(kontext.ResolveOutboundVae("ae.safetensors"), Is.EqualTo("ae.safetensors"));
+		Assert.That(SdCheckpointModuleTable.TryResolve("juggernautXL_ragnarokBy", out _), Is.False);
+
+		var renamed = new[] {
+			new SdForgeExternalModules.ListedModule("t5xxl.safetensors", SdForgeExternalModules.ModuleKind.ClipL),
+			new SdForgeExternalModules.ListedModule("clip_l.safetensors", SdForgeExternalModules.ModuleKind.VaeSdxl),
+			new SdForgeExternalModules.ListedModule("notes.safetensors", SdForgeExternalModules.ModuleKind.T5),
+			new SdForgeExternalModules.ListedModule("export.safetensors", SdForgeExternalModules.ModuleKind.VaeFlux1),
+		};
+		Assert.That(SdCheckpointModuleTable.TryResolve("flux1-dev-kontext_fp8_scaled", renamed, out var picked), Is.True);
+		Assert.That(picked.AdditionalModules, Is.EqualTo(new[] {
+			"t5xxl.safetensors", "notes.safetensors", "export.safetensors",
+		}));
+		Assert.That(SdForgeExternalModules.Classify(
+			new[] { "text_model.encoder.layers.11.layer_norm1.weight" },
+			null, out _), Is.EqualTo(SdForgeExternalModules.ModuleKind.ClipL));
+		Assert.That(SdForgeExternalModules.Classify(
+			new[] { "encoder.block.0.layer.0.SelfAttention.k.weight" },
+			null, out _), Is.EqualTo(SdForgeExternalModules.ModuleKind.T5));
+		Assert.That(SdForgeExternalModules.Classify(
+			new[] { "decoder.mid.block_1.norm1.weight" },
+			null, out _), Is.EqualTo(SdForgeExternalModules.ModuleKind.VaeFlux1));
+
+		ForgeNeoCheckpointRouter.SetTestKeys("bundled-flux", new[] {
+			"double_blocks.0.img_attn.norm.key_norm.scale",
+			"img_in.weight",
+			"text_encoders.clip_l.transformer.text_model.final_layer_norm.weight",
+			"text_encoders.t5xxl.transformer.encoder.final_layer_norm.weight",
+			"vae.decoder.conv_in.weight",
+		});
+		Assert.That(SdCheckpointModuleTable.TryResolve("bundled-flux", out _), Is.False);
+
+		ForgeNeoCheckpointRouter.SetTestKeys("anima-base", new[] {
+			"blocks.0.mlp.layer1.weight",
+			"llm_adapter.blocks.0.cross_attn.q_proj.weight",
+		});
+		Assert.That(SdCheckpointModuleTable.TryResolve("anima-base", out _), Is.False);
+		var animaFiles = new[] {
+			new SdForgeExternalModules.ListedModule("renamed.safetensors", SdForgeExternalModules.ModuleKind.Qwen3, 2560),
+			new SdForgeExternalModules.ListedModule("also_renamed.safetensors", SdForgeExternalModules.ModuleKind.Qwen3, 1024),
+		};
+		Assert.That(SdCheckpointModuleTable.TryResolve("anima-base", animaFiles, out var anima), Is.True);
+		Assert.That(anima.TextEncoderModule, Is.EqualTo("also_renamed.safetensors"));
+
 		ForgeNeoCheckpointRouter.ClearTestKeys();
 		Assert.That(SD_OptionsPacket.CheckpointNeedsKleinModules("flux-2-klein-4b"), Is.True);
 		Assert.That(SD_OptionsPacket.CheckpointNeedsKleinModules("flux2-dev"), Is.False);
