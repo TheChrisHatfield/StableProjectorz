@@ -58,6 +58,10 @@ namespace spz {
 
 	            Objects_Renderer_MGR.instance?.EquipMaterial_on_Specific(myMeshes, visMat);
 
+	            float aspect = genData.camera_aspect();
+	            if (aspect > 0f && !float.IsInfinity(aspect))
+		            _cam.aspect = aspect;
+
 	            // Screen mask may be absent (shader defaults to white); byproducts itself can also be null
 	            // on clones / loads — do not NRE through the container.
 	            Texture screenMask = genData._byproductsOfRequest != null

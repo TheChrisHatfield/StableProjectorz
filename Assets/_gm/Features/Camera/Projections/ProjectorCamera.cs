@@ -138,6 +138,10 @@ namespace spz {
 	        Material mat = a.materialOnGeometry;
 	        if(mat == null || _myGenData == null || _myGenData.povInfos == null || _projectionCamera == null){ return; }
 
+	        float aspect = _myGenData.camera_aspect();
+	        if (aspect > 0f && !float.IsInfinity(aspect))
+		        _projectionCamera.aspect = aspect;
+
 	        if(numPOV==1){
 	            CameraPovInfo pov = _myGenData.povInfos.get_Nth_active_pov(0);
 	            if (pov == null) return;

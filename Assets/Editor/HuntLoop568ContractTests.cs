@@ -1,16 +1,17 @@
 using System.IO;
 using NUnit.Framework;
 
-/// <summary>3D image mirror allocated a render texture from a zero-size slot.</summary>
+/// <summary>Projection frustum aspect must match the generated image before the pin shift.</summary>
 public sealed class HuntLoop568ContractTests {
 	static string Read(params string[] parts) =>
 		File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), Path.Combine(parts)));
 
 	[Test]
-	public void Mirror_RejectsEmptySlotTexture() {
-		string multi = Read("Assets", "_gm", "Features", "3D Generate", "Gen3D_InputPanelBuilder_UI", "Gen3D_Multi_ImageInput_UI.cs");
-		string single = Read("Assets", "_gm", "Features", "3D Generate", "Gen3D_InputPanelBuilder_UI", "Gen3D_Single_ImageInput_UI.cs");
-		Assert.That(multi, Does.Contain("slot.visibleTexture_ref.width < 1 || slot.visibleTexture_ref.height < 1"));
-		Assert.That(single, Does.Contain("slot.visibleTexture_ref.width < 1 || slot.visibleTexture_ref.height < 1"));
+	public void Projection_UsesGenerationAspectBeforePinShift() {
+		string proj = Read("Assets", "_gm", "Features", "Camera", "Projections", "ProjectorCamera.cs");
+		Assert.That(proj, Does.Contain("_projectionCamera.aspect = aspect;"));
+		string help = Read("Assets", "_gm", "Features", "Camera", "Projections", "ProjCam_HelpTextures_Init.cs");
+		Assert.That(help, Does.Contain("_cam.aspect = aspect;"));
+		Assert.That(help, Does.Contain("genData.camera_aspect()"));
 	}
 }
