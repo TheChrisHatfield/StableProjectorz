@@ -80,7 +80,7 @@ namespace spz {
 	        if (SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(selectedCkpt)){
 	            Viewport_StatusText.instance?.ShowStatusText(
 	                SD_OptionsPacket.BitsAndBytesNf4SelectedAsCheckpointMessage(selectedCkpt),
-	                false, 8, true);
+	                false, 12f, false);
 	            return true;
 	        }
 	        bool klein = IsActiveCheckpointKlein();

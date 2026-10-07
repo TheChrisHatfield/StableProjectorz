@@ -208,7 +208,7 @@ namespace spz {
 	    public static string BitsAndBytesNf4SelectedAsCheckpointMessage(string checkpointName){
 	        string stem = CheckpointStem(checkpointName);
 	        if (string.IsNullOrEmpty(stem)) stem = "This file";
-	        return stem + " is a bitsandbytes NF4 pack. Forge reads the packed byte count as the model width and tries to allocate a huge tensor. Use an FP8 or FP16 Flux checkpoint instead.";
+	        return stem + " was skipped on purpose. It is a bitsandbytes NF4 file, which Forge cannot load. This is not an error. Choose an FP8 or FP16 Flux checkpoint instead.";
 	    }
 
 	    public static string NetworkLoRASelectedAsCheckpointMessage(string checkpointName){

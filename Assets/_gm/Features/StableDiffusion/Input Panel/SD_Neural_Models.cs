@@ -121,6 +121,7 @@ namespace spz {
 	    float _timeOf_SelectedTheModel = -9999;
 	    /// <summary>Last dropdown name that is a real checkpoint. A LoRA file must not replace it.</summary>
 	    string _acceptedCheckpointName;
+	    string _announcedNf4Stem;
 
 	    //if we loaded from a save-file, we migth want to select a model.
 	    //If we are not connected, this model won't be in the dropdown.
@@ -794,6 +795,7 @@ namespace spz {
 	        var newOptions  =  new List<TMP_Dropdown.OptionData>( listOfModels.models.Length );
 	        int droppedLoRAs = 0;
 	        int droppedNf4 = 0;
+	        string skippedNf4 = null;
 	        for(int i=0; i<listOfModels.models.Length; ++i){
 	            string model_name = StripExtensions(listOfModels.models[i].model_name);
 	            if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(model_name)){
@@ -802,6 +804,7 @@ namespace spz {
 	            }
 	            if (SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(model_name)){
 	                droppedNf4++;
+	                if (skippedNf4 == null) skippedNf4 = model_name;
 	                continue;
 	            }
 	            newOptions.Add( new TMP_Dropdown.OptionData(model_name) );
@@ -813,12 +816,15 @@ namespace spz {
 	            different |= _modelsDropdown.options[i].text != newOptions[i].text;
 	        }
 
+	        if (droppedNf4 > 0 && skippedNf4 != _announcedNf4Stem){
+	            _announcedNf4Stem = skippedNf4;
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                SD_OptionsPacket.BitsAndBytesNf4SelectedAsCheckpointMessage(skippedNf4),
+	                false, 12f, false);
+	        }
+
 	        if(different){
-	            if (droppedNf4 > 0){
-	                Viewport_StatusText.instance?.ShowStatusText(
-	                    "A bitsandbytes NF4 checkpoint was left out of the model list. Forge would treat its packed width as the model width. Use an FP8 or FP16 Flux checkpoint.",
-	                    false, 8, true);
-	            } else if (droppedLoRAs > 0){
+	            if (droppedNf4 == 0 && droppedLoRAs > 0){
 	                Viewport_StatusText.instance?.ShowStatusText(
 	                    "A LoRA in the checkpoint folder was left out of the model list. Add it with a <lora:name:1> prompt tag. Forge loads LoRAs from models/Lora.",
 	                    false, 8, true);
@@ -975,7 +981,7 @@ namespace spz {
 	                SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(selectedModel)
 	                    ? SD_OptionsPacket.BitsAndBytesNf4SelectedAsCheckpointMessage(selectedModel)
 	                    : SD_OptionsPacket.NetworkLoRASelectedAsCheckpointMessage(selectedModel),
-	                false, 8, true);
+	                false, 12f, false);
 	            int back = FindIndex_inDropdown(_acceptedCheckpointName);
 	            if (back >= 0)
 	                _modelsDropdown.SetValueWithoutNotify(back);

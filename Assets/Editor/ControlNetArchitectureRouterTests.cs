@@ -464,6 +464,8 @@ public sealed class ControlNetArchitectureRouterTests {
 		string msg = SD_OptionsPacket.BitsAndBytesNf4SelectedAsCheckpointMessage("flux1-dev-bnb-nf4-v2");
 		Assert.That(msg, Does.Contain("NF4"));
 		Assert.That(msg, Does.Contain("FP8"));
+		Assert.That(msg, Does.Contain("not an error"));
+		Assert.That(msg, Does.Contain("skipped on purpose"));
 		ForgeNeoCheckpointRouter.SetTestKeys("flux1-dev-fp8", new[] {
 			"double_blocks.0.img_attn.norm.key_norm.scale",
 			"img_in.weight",
