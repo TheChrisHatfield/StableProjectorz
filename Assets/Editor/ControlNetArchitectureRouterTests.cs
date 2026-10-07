@@ -469,6 +469,9 @@ public sealed class ControlNetArchitectureRouterTests {
 		string models = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
 			"Assets/_gm/Features/StableDiffusion/Input Panel/SD_Neural_Models.cs"));
 		Assert.That(models, Does.Contain("payload.sd_model_checkpoint = \"\""));
+		string options = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets/_gm/Features/StableDiffusion/Input Panel/SD_Options_Fetcher.cs"));
+		Assert.That(options, Does.Contain("droppedForbidden"));
 		ForgeNeoCheckpointRouter.SetTestKeys("flux1-dev-fp8", new[] {
 			"double_blocks.0.img_attn.norm.key_norm.scale",
 			"img_in.weight",

@@ -476,9 +476,17 @@ namespace spz {
 	        string beforeVae = currentOptions.sd_vae ?? "";
 	        string beforeMods = JoinModules(currentOptions.forge_additional_modules);
 	        Act_onWillSendOptions_AmmendPlz?.Invoke(currentOptions);
-	        bool reloadsCheckpoint = beforeCkpt != (currentOptions.sd_model_checkpoint ?? "")
-	            || beforeVae != (currentOptions.sd_vae ?? "")
-	            || beforeMods != JoinModules(currentOptions.forge_additional_modules);
+	        string afterCkpt = currentOptions.sd_model_checkpoint ?? "";
+	        string afterVae = currentOptions.sd_vae ?? "";
+	        string afterMods = JoinModules(currentOptions.forge_additional_modules);
+	        // Blanking a forbidden name does not load a new model. The skip message must stay up.
+	        bool droppedForbidden = afterCkpt.Length == 0
+	            && (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(beforeCkpt)
+	                || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(beforeCkpt))
+	            && beforeVae == afterVae
+	            && beforeMods == afterMods;
+	        bool reloadsCheckpoint = !droppedForbidden
+	            && (beforeCkpt != afterCkpt || beforeVae != afterVae || beforeMods != afterMods);
 	        if (reloadsCheckpoint)
 	            LaunchWebUIBatFile.NotifyCheckpointLoadStarted();
 
