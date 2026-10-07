@@ -466,6 +466,9 @@ public sealed class ControlNetArchitectureRouterTests {
 		Assert.That(msg, Does.Contain("FP8"));
 		Assert.That(msg, Does.Contain("not an error"));
 		Assert.That(msg, Does.Contain("skipped on purpose"));
+		string models = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets/_gm/Features/StableDiffusion/Input Panel/SD_Neural_Models.cs"));
+		Assert.That(models, Does.Contain("payload.sd_model_checkpoint = \"\""));
 		ForgeNeoCheckpointRouter.SetTestKeys("flux1-dev-fp8", new[] {
 			"double_blocks.0.img_attn.norm.key_norm.scale",
 			"img_in.weight",

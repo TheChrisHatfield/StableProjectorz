@@ -956,8 +956,22 @@ namespace spz {
 	        string selectedModel_name = GetSelectedModel_name();
 	        if(selectedModel_name == ""){ return; }
 	        if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(selectedModel_name)
-	            || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(selectedModel_name))
-	            return;
+	            || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(selectedModel_name)){
+	            // The live options packet can still name the bad file. Posting it again
+	            // reloads that checkpoint. Swap back to the last good model, or send no name.
+	            if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(payload.sd_model_checkpoint)
+	                || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(payload.sd_model_checkpoint)){
+	                string safe = _acceptedCheckpointName;
+	                if (!string.IsNullOrEmpty(safe)
+	                    && !SD_OptionsPacket.CheckpointFileIsNetworkLoRA(safe)
+	                    && !SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(safe))
+	                    selectedModel_name = safe;
+	                else {
+	                    payload.sd_model_checkpoint = "";
+	                    return;
+	                }
+	            } else return;
+	        }
 	        payload.sd_model_checkpoint = selectedModel_name;
 	        // Family comes from the checkpoint header. Filename is only the fallback.
 	        SdForgeExternalModules.TryListInstalled(out var installedModules);
