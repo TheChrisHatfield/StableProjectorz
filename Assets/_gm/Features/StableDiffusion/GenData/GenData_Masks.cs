@@ -1,4 +1,5 @@
 using NUnit.Framework.Constraints;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -187,12 +188,24 @@ namespace spz {
 
 	    List<RenderUdims> LoadUdimsList(StableProjectorz_SL spz, List<RenderUdims_SL> slList, GraphicsFormat format, FilterMode filter)
 	    {
-	        return slList.Select(sl => {
-	            if(sl == null){ return null; }
+	        var result = new List<RenderUdims>();
+	        if (slList == null) return result;
+	        for (int i = 0; i < slList.Count; i++) {
+	            if (slList[i] == null) {
+	                result.Add(null);
+	                continue;
+	            }
 	            var udims = new RenderUdims();
-	            udims.Load(spz.filepath_dataDir, sl, format, filter);
-	            return udims;
-	        }).ToList();
+	            try {
+	                udims.Load(spz.filepath_dataDir, slList[i], format, filter);
+	                result.Add(udims);
+	            } catch (Exception ex) {
+	                Debug.LogWarning("[GenData_Masks] Load udim " + i + " failed: " + ex.Message);
+	                udims.Dispose();
+	                result.Add(null);
+	            }
+	        }
+	        return result;
 	    }
 	}
 }//end namespace
