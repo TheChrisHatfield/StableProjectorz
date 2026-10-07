@@ -48,11 +48,13 @@ namespace spz {
 	    [SerializeField] Button _loadFromDiskButton;
 	    bool _loadFromDiskWired;
 	    Button _refreshListButton;
+	    TextMeshProUGUI _refreshStatusLabel;
 	    bool _refreshRunning;
 	    bool _refreshQueued;
 	    bool _announceRefreshResult;
 	    bool _modelsFetchApplied;
 	    int _refreshGeneration;
+	    float _refreshStatusHideAt = -1f;
 
 	    public string selectedModel_name => GetSelectedModel_name();
 	    public static Action<SDModelsList> Act_ListOfModelsReceived { get; set; } = null;
@@ -261,7 +263,8 @@ namespace spz {
 
 	    void OnRefreshModelListClicked(){
 	        _announceRefreshResult = true;
-	        RemoveRefreshStatusLabel();
+	        ShowRefreshStatus("Refreshing…", 0f);
+	        Viewport_StatusText.instance?.ShowStatusText("Refreshing model list…", false, 30f, false);
 	        if (Coroutines_MGR.instance == null) {
 	            AnnounceRefreshResult(false);
 	            return;
@@ -272,14 +275,32 @@ namespace spz {
 	    void AnnounceRefreshResult(bool applied){
 	        if (!_announceRefreshResult) return;
 	        _announceRefreshResult = false;
-	        RemoveRefreshStatusLabel();
-	        if (applied) return;
 	        var hub = StableDiffusion_Hub.instance;
-	        bool generating = hub != null && hub._generating;
-	        string status = generating
-	            ? "Can't refresh the model list while generating."
-	            : "Model list refresh failed.";
+	        bool generating = !applied && hub != null && hub._generating;
+	        string local = applied ? "Refresh complete" : (generating ? "Busy generating" : "Refresh failed");
+	        string status = applied
+	            ? "Model list refresh complete."
+	            : (generating
+	                ? "Can't refresh the model list while generating."
+	                : "Model list refresh failed.");
+	        ShowRefreshStatus(local, 4f);
 	        Viewport_StatusText.instance?.ShowStatusText(status, false, 4f, false);
+	    }
+
+	    void ShowRefreshStatus(string text, float hideAfterSeconds){
+	        EnsureRefreshStatusLabel();
+	        if (_refreshStatusLabel == null) return;
+	        _refreshStatusLabel.text = text;
+	        _refreshStatusLabel.gameObject.SetActive(true);
+	        _refreshStatusHideAt = hideAfterSeconds > 0f ? Time.time + hideAfterSeconds : -1f;
+	        PlaceRefreshStatusLabel();
+	        ThemeRefreshStatusLabel();
+	    }
+
+	    void HideRefreshStatus(){
+	        _refreshStatusHideAt = -1f;
+	        if (_refreshStatusLabel != null)
+	            _refreshStatusLabel.gameObject.SetActive(false);
 	    }
 
 	    void EnsureModelRefreshButton(){
@@ -332,22 +353,64 @@ namespace spz {
 	        }
 	        _refreshListButton.onClick.RemoveListener(OnRefreshModelListClicked);
 	        _refreshListButton.onClick.AddListener(OnRefreshModelListClicked);
-	        RemoveRefreshStatusLabel();
+	        EnsureRefreshStatusLabel();
 	        PlaceModelRefreshButton();
 	        ThemeModelRefreshButton();
 	    }
 
-	    void RemoveRefreshStatusLabel(){
+	    void EnsureRefreshStatusLabel(){
+	        if (_refreshListButton == null) return;
+	        if (_refreshStatusLabel != null) return;
 	        const string labelName = "ModelListRefreshStatus";
-	        Transform t = _refreshListButton != null
-	            ? _refreshListButton.transform
-	            : (_modelsDropdown != null ? _modelsDropdown.transform : null);
-	        for (int i = 0; t != null && i < 6; i++) {
-	            Transform existing = t.Find(labelName);
-	            if (existing != null)
-	                Destroy(existing.gameObject);
-	            t = t.parent;
+	        var parent = _refreshListButton.transform.parent;
+	        var existing = parent != null ? parent.Find(labelName) : null;
+	        if (existing != null)
+	            _refreshStatusLabel = existing.GetComponent<TextMeshProUGUI>();
+	        if (_refreshStatusLabel == null) {
+	            var go = new GameObject(labelName, typeof(RectTransform));
+	            go.transform.SetParent(parent, false);
+	            var le = go.AddComponent<LayoutElement>();
+	            le.ignoreLayout = true;
+	            _refreshStatusLabel = go.AddComponent<TextMeshProUGUI>();
+	            _refreshStatusLabel.fontSize = 12f;
+	            _refreshStatusLabel.alignment = TextAlignmentOptions.MidlineRight;
+	            _refreshStatusLabel.enableWordWrapping = false;
+	            _refreshStatusLabel.overflowMode = TextOverflowModes.Ellipsis;
+	            _refreshStatusLabel.raycastTarget = false;
+	            if (TMP_Settings.defaultFontAsset != null)
+	                _refreshStatusLabel.font = TMP_Settings.defaultFontAsset;
+	            var rt = go.GetComponent<RectTransform>();
+	            rt.sizeDelta = new Vector2(168f, 18f);
+	            go.SetActive(false);
 	        }
+	        ThemeRefreshStatusLabel();
+	    }
+
+	    void PlaceRefreshStatusLabel(){
+	        if (_refreshStatusLabel == null || _refreshListButton == null) return;
+	        var buttonRt = _refreshListButton.transform as RectTransform;
+	        var parent = buttonRt != null ? buttonRt.parent as RectTransform : null;
+	        var rt = _refreshStatusLabel.rectTransform;
+	        if (buttonRt == null || parent == null) return;
+	        if (rt.parent != parent)
+	            rt.SetParent(parent, false);
+	        rt.anchorMin = rt.anchorMax = parent.pivot;
+	        rt.pivot = new Vector2(1f, 1f);
+	        rt.sizeDelta = new Vector2(168f, 18f);
+	        rt.anchoredPosition = buttonRt.anchoredPosition + new Vector2(-26f, -2f);
+	        rt.SetSiblingIndex(buttonRt.GetSiblingIndex());
+	    }
+
+	    void ThemeRefreshStatusLabel(){
+	        if (_refreshStatusLabel == null) return;
+	        if (!SpzUiThemeOps.ShouldRecolorBoundChrome)
+	            _refreshStatusLabel.color = ModelRefreshInkColor();
+	        Color token = SpzUiThemeOps.ShouldRecolorBoundChrome
+	            ? SpzUiThemeOps.Active.textPrimary
+	            : ModelRefreshInkColor();
+	        SpzUiThemeOps.ApplyBoundChromeTmp(_refreshStatusLabel, token, 12f);
+	        if (!SpzUiThemeOps.ShouldRecolorBoundChrome)
+	            _refreshStatusLabel.color = ModelRefreshInkColor();
 	    }
 
 	    void RestoreModelCaptionInset(){
@@ -493,12 +556,14 @@ namespace spz {
 	            SpzUiThemeOps.ApplyBoundChromeGraphic(face, ModelRefreshFaceColor());
 	            if (glyph != null)
 	                SpzUiThemeOps.ApplyBoundChromeIconTint(glyph, ModelRefreshInkColor());
+	            ThemeRefreshStatusLabel();
 	            return;
 	        }
 	        var tokens = SpzUiThemeOps.Active;
 	        SpzUiThemeOps.ApplyBoundChromeGraphic(face, tokens.controlBg);
 	        if (glyph != null)
 	            SpzUiThemeOps.ApplyBoundChromeIconTint(glyph, tokens.textPrimary);
+	        ThemeRefreshStatusLabel();
 	    }
 
 	    /// <summary>Prefer this checkpoint after list refresh (also selects immediately if already listed).</summary>
@@ -582,10 +647,12 @@ namespace spz {
 	            EnsureLoadFromDiskButton();
 	        if (_refreshListButton == null)
 	            EnsureModelRefreshButton();
-	        else {
+	        else
 	            PlaceModelRefreshButton();
-	            RemoveRefreshStatusLabel();
-	        }
+	        if (_refreshStatusLabel != null && _refreshStatusLabel.gameObject.activeSelf)
+	            PlaceRefreshStatusLabel();
+	        if (_refreshStatusHideAt > 0f && Time.time >= _refreshStatusHideAt)
+	            HideRefreshStatus();
 	        if (_getModes_slideOut == null || _modelsDropdown == null) return;
 	        _getModes_slideOut._dontAutoHide = true;
 	        _getModes_slideOut.Toggle_if_Different( _modelsDropdown.IsExpanded );
