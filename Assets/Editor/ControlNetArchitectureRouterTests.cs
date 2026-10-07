@@ -449,6 +449,30 @@ public sealed class ControlNetArchitectureRouterTests {
 	}
 
 	[Test]
+	public void BitsAndBytesNf4_IsNotSentAsFlux(){
+		string[] packed = {
+			"double_blocks.0.img_attn.norm.key_norm.scale",
+			"img_in.weight",
+			"txt_in.weight",
+			"double_blocks.0.img_attn.qkv.weight.quant_state.bitsandbytes__nf4",
+		};
+		Assert.That(ForgeNeoUnetArchitecture.ClassifyFromKeys(packed).kind,
+			Is.EqualTo(ForgeNeoUnetArchitecture.Kind.BitsAndBytesNf4));
+		ForgeNeoCheckpointRouter.SetTestKeys("flux1-dev-bnb-nf4-v2", packed);
+		Assert.That(SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4("flux1-dev-bnb-nf4-v2"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksFlux1("flux1-dev-bnb-nf4-v2"), Is.False);
+		string msg = SD_OptionsPacket.BitsAndBytesNf4SelectedAsCheckpointMessage("flux1-dev-bnb-nf4-v2");
+		Assert.That(msg, Does.Contain("NF4"));
+		Assert.That(msg, Does.Contain("FP8"));
+		ForgeNeoCheckpointRouter.SetTestKeys("flux1-dev-fp8", new[] {
+			"double_blocks.0.img_attn.norm.key_norm.scale",
+			"img_in.weight",
+		});
+		Assert.That(SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4("flux1-dev-fp8"), Is.False);
+		Assert.That(SD_OptionsPacket.CheckpointLooksFlux1("flux1-dev-fp8"), Is.True);
+	}
+
+	[Test]
 	public void CheckpointHeaderKeys_OverrideFilename_ForPairing(){
 		ForgeNeoCheckpointRouter.SetTestKeys("random-dump.safetensors", new[] {
 			"txtfusion.projector.weight",

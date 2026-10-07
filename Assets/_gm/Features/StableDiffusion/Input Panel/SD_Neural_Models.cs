@@ -48,13 +48,11 @@ namespace spz {
 	    [SerializeField] Button _loadFromDiskButton;
 	    bool _loadFromDiskWired;
 	    Button _refreshListButton;
-	    TextMeshProUGUI _refreshStatusLabel;
 	    bool _refreshRunning;
 	    bool _refreshQueued;
 	    bool _announceRefreshResult;
 	    bool _modelsFetchApplied;
 	    int _refreshGeneration;
-	    float _refreshStatusHideAt = -1f;
 
 	    public string selectedModel_name => GetSelectedModel_name();
 	    public static Action<SDModelsList> Act_ListOfModelsReceived { get; set; } = null;
@@ -263,8 +261,7 @@ namespace spz {
 
 	    void OnRefreshModelListClicked(){
 	        _announceRefreshResult = true;
-	        ShowRefreshStatus("Refreshing…", 0f);
-	        Viewport_StatusText.instance?.ShowStatusText("Refreshing model list…", false, 30f, false);
+	        RemoveRefreshStatusLabel();
 	        if (Coroutines_MGR.instance == null) {
 	            AnnounceRefreshResult(false);
 	            return;
@@ -275,32 +272,14 @@ namespace spz {
 	    void AnnounceRefreshResult(bool applied){
 	        if (!_announceRefreshResult) return;
 	        _announceRefreshResult = false;
+	        RemoveRefreshStatusLabel();
+	        if (applied) return;
 	        var hub = StableDiffusion_Hub.instance;
-	        bool generating = !applied && hub != null && hub._generating;
-	        string local = applied ? "Refresh complete" : (generating ? "Busy generating" : "Refresh failed");
-	        string status = applied
-	            ? "Model list refresh complete."
-	            : (generating
-	                ? "Can't refresh the model list while generating."
-	                : "Model list refresh failed.");
-	        ShowRefreshStatus(local, 4f);
+	        bool generating = hub != null && hub._generating;
+	        string status = generating
+	            ? "Can't refresh the model list while generating."
+	            : "Model list refresh failed.";
 	        Viewport_StatusText.instance?.ShowStatusText(status, false, 4f, false);
-	    }
-
-	    void ShowRefreshStatus(string text, float hideAfterSeconds){
-	        EnsureRefreshStatusLabel();
-	        if (_refreshStatusLabel == null) return;
-	        _refreshStatusLabel.text = text;
-	        _refreshStatusLabel.gameObject.SetActive(true);
-	        _refreshStatusHideAt = hideAfterSeconds > 0f ? Time.time + hideAfterSeconds : -1f;
-	        PlaceRefreshStatusLabel();
-	        ThemeRefreshStatusLabel();
-	    }
-
-	    void HideRefreshStatus(){
-	        _refreshStatusHideAt = -1f;
-	        if (_refreshStatusLabel != null)
-	            _refreshStatusLabel.gameObject.SetActive(false);
 	    }
 
 	    void EnsureModelRefreshButton(){
@@ -353,64 +332,22 @@ namespace spz {
 	        }
 	        _refreshListButton.onClick.RemoveListener(OnRefreshModelListClicked);
 	        _refreshListButton.onClick.AddListener(OnRefreshModelListClicked);
-	        EnsureRefreshStatusLabel();
+	        RemoveRefreshStatusLabel();
 	        PlaceModelRefreshButton();
 	        ThemeModelRefreshButton();
 	    }
 
-	    void EnsureRefreshStatusLabel(){
-	        if (_refreshListButton == null) return;
-	        if (_refreshStatusLabel != null) return;
+	    void RemoveRefreshStatusLabel(){
 	        const string labelName = "ModelListRefreshStatus";
-	        var parent = _refreshListButton.transform.parent;
-	        var existing = parent != null ? parent.Find(labelName) : null;
-	        if (existing != null)
-	            _refreshStatusLabel = existing.GetComponent<TextMeshProUGUI>();
-	        if (_refreshStatusLabel == null) {
-	            var go = new GameObject(labelName, typeof(RectTransform));
-	            go.transform.SetParent(parent, false);
-	            var le = go.AddComponent<LayoutElement>();
-	            le.ignoreLayout = true;
-	            _refreshStatusLabel = go.AddComponent<TextMeshProUGUI>();
-	            _refreshStatusLabel.fontSize = 12f;
-	            _refreshStatusLabel.alignment = TextAlignmentOptions.MidlineRight;
-	            _refreshStatusLabel.enableWordWrapping = false;
-	            _refreshStatusLabel.overflowMode = TextOverflowModes.Ellipsis;
-	            _refreshStatusLabel.raycastTarget = false;
-	            if (TMP_Settings.defaultFontAsset != null)
-	                _refreshStatusLabel.font = TMP_Settings.defaultFontAsset;
-	            var rt = go.GetComponent<RectTransform>();
-	            rt.sizeDelta = new Vector2(168f, 18f);
-	            go.SetActive(false);
+	        Transform t = _refreshListButton != null
+	            ? _refreshListButton.transform
+	            : (_modelsDropdown != null ? _modelsDropdown.transform : null);
+	        for (int i = 0; t != null && i < 6; i++) {
+	            Transform existing = t.Find(labelName);
+	            if (existing != null)
+	                Destroy(existing.gameObject);
+	            t = t.parent;
 	        }
-	        ThemeRefreshStatusLabel();
-	    }
-
-	    void PlaceRefreshStatusLabel(){
-	        if (_refreshStatusLabel == null || _refreshListButton == null) return;
-	        var buttonRt = _refreshListButton.transform as RectTransform;
-	        var parent = buttonRt != null ? buttonRt.parent as RectTransform : null;
-	        var rt = _refreshStatusLabel.rectTransform;
-	        if (buttonRt == null || parent == null) return;
-	        if (rt.parent != parent)
-	            rt.SetParent(parent, false);
-	        rt.anchorMin = rt.anchorMax = parent.pivot;
-	        rt.pivot = new Vector2(1f, 1f);
-	        rt.sizeDelta = new Vector2(168f, 18f);
-	        rt.anchoredPosition = buttonRt.anchoredPosition + new Vector2(-26f, -2f);
-	        rt.SetSiblingIndex(buttonRt.GetSiblingIndex());
-	    }
-
-	    void ThemeRefreshStatusLabel(){
-	        if (_refreshStatusLabel == null) return;
-	        if (!SpzUiThemeOps.ShouldRecolorBoundChrome)
-	            _refreshStatusLabel.color = ModelRefreshInkColor();
-	        Color token = SpzUiThemeOps.ShouldRecolorBoundChrome
-	            ? SpzUiThemeOps.Active.textPrimary
-	            : ModelRefreshInkColor();
-	        SpzUiThemeOps.ApplyBoundChromeTmp(_refreshStatusLabel, token, 12f);
-	        if (!SpzUiThemeOps.ShouldRecolorBoundChrome)
-	            _refreshStatusLabel.color = ModelRefreshInkColor();
 	    }
 
 	    void RestoreModelCaptionInset(){
@@ -556,14 +493,12 @@ namespace spz {
 	            SpzUiThemeOps.ApplyBoundChromeGraphic(face, ModelRefreshFaceColor());
 	            if (glyph != null)
 	                SpzUiThemeOps.ApplyBoundChromeIconTint(glyph, ModelRefreshInkColor());
-	            ThemeRefreshStatusLabel();
 	            return;
 	        }
 	        var tokens = SpzUiThemeOps.Active;
 	        SpzUiThemeOps.ApplyBoundChromeGraphic(face, tokens.controlBg);
 	        if (glyph != null)
 	            SpzUiThemeOps.ApplyBoundChromeIconTint(glyph, tokens.textPrimary);
-	        ThemeRefreshStatusLabel();
 	    }
 
 	    /// <summary>Prefer this checkpoint after list refresh (also selects immediately if already listed).</summary>
@@ -647,12 +582,10 @@ namespace spz {
 	            EnsureLoadFromDiskButton();
 	        if (_refreshListButton == null)
 	            EnsureModelRefreshButton();
-	        else
+	        else {
 	            PlaceModelRefreshButton();
-	        if (_refreshStatusLabel != null && _refreshStatusLabel.gameObject.activeSelf)
-	            PlaceRefreshStatusLabel();
-	        if (_refreshStatusHideAt > 0f && Time.time >= _refreshStatusHideAt)
-	            HideRefreshStatus();
+	            RemoveRefreshStatusLabel();
+	        }
 	        if (_getModes_slideOut == null || _modelsDropdown == null) return;
 	        _getModes_slideOut._dontAutoHide = true;
 	        _getModes_slideOut.Toggle_if_Different( _modelsDropdown.IsExpanded );
@@ -694,7 +627,8 @@ namespace spz {
 	        }
         
 	        string activeModel_name = StripExtensions(options.sd_model_checkpoint);
-	        if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(activeModel_name)){
+	        if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(activeModel_name)
+	            || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(activeModel_name)){
 	            int back = FindIndex_inDropdown(_acceptedCheckpointName);
 	            if (back >= 0)
 	                _modelsDropdown.SetValueWithoutNotify(back);
@@ -792,10 +726,15 @@ namespace spz {
 	        //extract into list the names without extensions:
 	        var newOptions  =  new List<TMP_Dropdown.OptionData>( listOfModels.models.Length );
 	        int droppedLoRAs = 0;
+	        int droppedNf4 = 0;
 	        for(int i=0; i<listOfModels.models.Length; ++i){
 	            string model_name = StripExtensions(listOfModels.models[i].model_name);
 	            if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(model_name)){
 	                droppedLoRAs++;
+	                continue;
+	            }
+	            if (SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(model_name)){
+	                droppedNf4++;
 	                continue;
 	            }
 	            newOptions.Add( new TMP_Dropdown.OptionData(model_name) );
@@ -808,7 +747,11 @@ namespace spz {
 	        }
 
 	        if(different){
-	            if (droppedLoRAs > 0){
+	            if (droppedNf4 > 0){
+	                Viewport_StatusText.instance?.ShowStatusText(
+	                    "A bitsandbytes NF4 checkpoint was left out of the model list. Forge would treat its packed width as the model width. Use an FP8 or FP16 Flux checkpoint.",
+	                    false, 8, true);
+	            } else if (droppedLoRAs > 0){
 	                Viewport_StatusText.instance?.ShowStatusText(
 	                    "A LoRA in the checkpoint folder was left out of the model list. Add it with a <lora:name:1> prompt tag. Forge loads LoRAs from models/Lora.",
 	                    false, 8, true);
@@ -816,7 +759,8 @@ namespace spz {
 	            int prevIx = _modelsDropdown.value;
 	            string previousSelection = prevIx >= 0 && prevIx < _modelsDropdown.options.Count
 	                ? _modelsDropdown.options[prevIx].text : "";
-	            if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(previousSelection))
+	            if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(previousSelection)
+	                || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(previousSelection))
 	                previousSelection = _acceptedCheckpointName ?? "";
 	            using (SdAdaptiveModelStack.SuppressUserAdjust()){
 	            _modelsDropdown.ClearOptions();
@@ -938,7 +882,8 @@ namespace spz {
 	        if(!knowsValidModels()){ return; }
 	        string selectedModel_name = GetSelectedModel_name();
 	        if(selectedModel_name == ""){ return; }
-	        if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(selectedModel_name))
+	        if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(selectedModel_name)
+	            || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(selectedModel_name))
 	            return;
 	        payload.sd_model_checkpoint = selectedModel_name;
 	        // Family comes from the checkpoint header. Filename is only the fallback.
@@ -957,9 +902,12 @@ namespace spz {
 	    void OnDropdown_EntryPicked(int ix){
 	        string selectedModel = GetSelectedModel_name();
 	        if(selectedModel == ""){ return; }
-	        if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(selectedModel)){
+	        if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(selectedModel)
+	            || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(selectedModel)){
 	            Viewport_StatusText.instance?.ShowStatusText(
-	                SD_OptionsPacket.NetworkLoRASelectedAsCheckpointMessage(selectedModel),
+	                SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(selectedModel)
+	                    ? SD_OptionsPacket.BitsAndBytesNf4SelectedAsCheckpointMessage(selectedModel)
+	                    : SD_OptionsPacket.NetworkLoRASelectedAsCheckpointMessage(selectedModel),
 	                false, 8, true);
 	            int back = FindIndex_inDropdown(_acceptedCheckpointName);
 	            if (back >= 0)

@@ -77,6 +77,12 @@ namespace spz {
 	                false, 8, true);
 	            return true;
 	        }
+	        if (SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(selectedCkpt)){
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                SD_OptionsPacket.BitsAndBytesNf4SelectedAsCheckpointMessage(selectedCkpt),
+	                false, 8, true);
+	            return true;
+	        }
 	        bool klein = IsActiveCheckpointKlein();
 	        // Button press only — not isCanGenerate (that polls every frame and would snap dropdowns).
 	        if (!klein && !Connection_MGR.is_cloud_inference)

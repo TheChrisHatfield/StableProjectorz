@@ -12,6 +12,8 @@ namespace spz {
 	        Unknown,
 	        /// <summary>Safetensors that contain only LoRA deltas. Not a base checkpoint.</summary>
 	        NetworkLoRA,
+	        /// <summary>bitsandbytes NF4 pack. Packed byte counts are not Flux widths.</summary>
+	        BitsAndBytesNf4,
 	        Lumina2,
 	        Wan,
 	        SvdqFlux,
@@ -77,6 +79,11 @@ namespace spz {
 	        // Forge raises "Failed to recognize model" if that file is the selected checkpoint.
 	        if (AllKeysAreLoRADeltas(keys))
 	            return Make(Kind.NetworkLoRA, "lora_deltas_only");
+
+	        // Packed NF4 stores img_in / txt_in as uint8 [nbytes, 1]. Forge would
+	        // read that byte count as hidden size and allocate a huge Linear.
+	        if (HasSuf(keys, "quant_state.bitsandbytes__nf4"))
+	            return Make(Kind.BitsAndBytesNf4, "bnb_nf4");
 
 	        if (HasSuf(keys, "cap_embedder.1.weight")
 	            && (HasSuf(keys, "noise_refiner.0.attention.k_norm.weight")

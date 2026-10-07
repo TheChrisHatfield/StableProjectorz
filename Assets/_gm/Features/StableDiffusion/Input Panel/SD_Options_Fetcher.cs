@@ -191,6 +191,26 @@ namespace spz {
 	            == ForgeNeoUnetArchitecture.Kind.NetworkLoRA;
 	    }
 
+	    /// <summary>
+	    /// bitsandbytes NF4 checkpoint. Forge Neo has no loader for
+	    /// <c>quant_state.bitsandbytes__nf4</c>, so the packed width becomes the Flux hidden size.
+	    /// </summary>
+	    public static bool CheckpointFileIsBitsAndBytesNf4(string checkpointName){
+	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	        var k = ForgeNeoCheckpointRouter.TryClassifyKeys(checkpointName);
+	        if (k == ForgeNeoUnetArchitecture.Kind.BitsAndBytesNf4) return true;
+	        if (k != ForgeNeoUnetArchitecture.Kind.Unknown) return false;
+	        string n = checkpointName.ToLowerInvariant();
+	        return SD_VAE.VaeLabelContainsToken(n, "nf4")
+	            && (SD_VAE.VaeLabelContainsToken(n, "bnb") || n.Contains("bitsandbytes"));
+	    }
+
+	    public static string BitsAndBytesNf4SelectedAsCheckpointMessage(string checkpointName){
+	        string stem = CheckpointStem(checkpointName);
+	        if (string.IsNullOrEmpty(stem)) stem = "This file";
+	        return stem + " is a bitsandbytes NF4 pack. Forge reads the packed byte count as the model width and tries to allocate a huge tensor. Use an FP8 or FP16 Flux checkpoint instead.";
+	    }
+
 	    public static string NetworkLoRASelectedAsCheckpointMessage(string checkpointName){
 	        string stem = CheckpointStem(checkpointName);
 	        if (string.IsNullOrEmpty(stem)) stem = "This file";
