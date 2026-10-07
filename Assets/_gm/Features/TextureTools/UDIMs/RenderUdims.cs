@@ -210,14 +210,30 @@ namespace spz {
 	        _udims_shaderCoords = Init_Udim_shaderCoords(udims_sectors);
 
 	        List<Texture2D> tex2d_list = new List<Texture2D>();
-	        sl.textures.ForEach( path => LoadTex(filepath_dataDir, path, format, filter, tex2d_list) );
+	        for (int i = 0; i < sl.textures.Count; i++)
+	            LoadTex(filepath_dataDir, sl.textures[i], format, filter, tex2d_list);
 
-	        RenderTexture texArr =  this.texArray;
-	        TextureTools_SPZ.Texture2DList_to_TextureArray( ref texArr,  tex2d_list,  0,  format );
-	        texArr.filterMode =  filter;
-	        this.texArray =  texArr;
+	        RenderTexture texArr = null;
+	        Texture2D sizeSource = null;
+	        for (int i = 0; i < tex2d_list.Count; i++) {
+	            if (tex2d_list[i] != null) { sizeSource = tex2d_list[i]; break; }
+	        }
+	        if (sizeSource != null) {
+	            for (int i = 0; i < tex2d_list.Count; i++) {
+	                if (tex2d_list[i] != null) continue;
+	                tex2d_list[i] = new Texture2D(sizeSource.width, sizeSource.height, TextureFormat.RGBA32, false);
+	            }
+	            texArr = this.texArray;
+	            TextureTools_SPZ.Texture2DList_to_TextureArray( ref texArr,  tex2d_list,  0,  format );
+	            if (texArr != null)
+	                texArr.filterMode = filter;
+	        }
+	        this.texArray = texArr;
 
-	        tex2d_list.ForEach( t=>Texture.DestroyImmediate(t) );
+	        for (int i = 0; i < tex2d_list.Count; i++) {
+	            if (tex2d_list[i] != null)
+	                Texture.DestroyImmediate(tex2d_list[i]);
+	        }
 	    }
 
 
@@ -239,7 +255,7 @@ namespace spz {
 	    void LoadTex( string filepath_dataDir,  string pathInDataFolder, 
 	                  GraphicsFormat format,  FilterMode filter,  List<Texture2D> addHere){
 
-	        if(string.IsNullOrEmpty(pathInDataFolder)){  texArray = null;  return;  }
+	        if(string.IsNullOrEmpty(pathInDataFolder)){  addHere.Add(null);  return;  }
 
 	        Texture2D tex = ProjectSaveLoad_Helper.Load_Texture2D_from_DataFolder( filepath_dataDir,  pathInDataFolder, format, format );
 	        addHere.Add(tex);
