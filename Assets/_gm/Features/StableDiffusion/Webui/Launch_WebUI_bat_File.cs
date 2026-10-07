@@ -145,6 +145,53 @@ namespace spz {
 	        instance.BeginWebUiReadyWait();
 	    }
 
+	    Coroutine _checkpointLoadUi;
+	    bool _checkpointLoadUiOn;
+
+	    /// <summary>
+	    /// Checkpoint swap blocks Forge until the weights are in memory.
+	    /// The bat-launch wait is a different clock; this one runs only for that POST.
+	    /// </summary>
+	    public static void NotifyCheckpointLoadStarted() {
+	        if (instance == null) return;
+	        instance.BeginCheckpointLoadUi();
+	    }
+
+	    public static void NotifyCheckpointLoadFinished(bool ok) {
+	        if (instance == null) return;
+	        instance.EndCheckpointLoadUi(ok);
+	    }
+
+	    void BeginCheckpointLoadUi() {
+	        if (_isWaitingForWebUiReady) return;
+	        _loadNotifyStartedAt = Time.realtimeSinceStartup;
+	        _checkpointLoadUiOn = true;
+	        ShowSdLoadingNotification();
+	        if (_checkpointLoadUi != null)
+	            StopCoroutine(_checkpointLoadUi);
+	        _checkpointLoadUi = StartCoroutine(TickCheckpointLoadUi());
+	    }
+
+	    IEnumerator TickCheckpointLoadUi() {
+	        while (_checkpointLoadUiOn) {
+	            ShowSdLoadingNotification();
+	            yield return new WaitForSecondsRealtime(0.5f);
+	        }
+	    }
+
+	    void EndCheckpointLoadUi(bool ok) {
+	        if (!_checkpointLoadUiOn) return;
+	        _checkpointLoadUiOn = false;
+	        if (_checkpointLoadUi != null) {
+	            StopCoroutine(_checkpointLoadUi);
+	            _checkpointLoadUi = null;
+	        }
+	        if (_isWaitingForWebUiReady) return;
+	        ClearSdLoadingNotification(
+	            ok ? "Stable Diffusion is ready." : "Diffusion Model load failed.",
+	            ok);
+	    }
+
 	    void BeginWebUiReadyWait() {
 	        _loadNotifyStartedAt = Time.realtimeSinceStartup;
 	        ShowSdLoadingNotification();

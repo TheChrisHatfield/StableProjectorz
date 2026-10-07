@@ -184,9 +184,18 @@ namespace spz {
 	                    ApplySdInferenceEmblem(connected: true, cloudInference: cloud);
 	                }
 	                else{//Connection failed:
-	                    SetStatusColor( isStill_warmingUp()?  pendingColor : Color.red );
-	                    isConnected = false;
-	                    ApplySdInferenceEmblem(connected: false, cloudInference: false);
+	                    // Forge answers nothing while POST /options reloads a checkpoint (Flux.1 loads CLIP, T5, and the VAE).
+	                    // A failed ping in that window is the load, so the dropdown must stay on the selected model.
+	                    bool postingOptions = _panelKind == ConnectionPanel_Kind.StableDiffusion
+	                        && SD_Options_Fetcher.instance != null
+	                        && SD_Options_Fetcher.instance.IsPostingOptions;
+	                    if (postingOptions){
+	                        SetStatusColor(pendingColor);
+	                    } else {
+	                        SetStatusColor( isStill_warmingUp()?  pendingColor : Color.red );
+	                        isConnected = false;
+	                        ApplySdInferenceEmblem(connected: false, cloudInference: false);
+	                    }
 	                }
 	            }
 	            yield return new WaitForSeconds(spacing); // Check every 0.5 seconds

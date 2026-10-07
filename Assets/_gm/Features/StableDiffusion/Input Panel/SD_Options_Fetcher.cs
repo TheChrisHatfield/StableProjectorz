@@ -375,6 +375,8 @@ namespace spz {
 	    bool _isSendingReceiving = false;
 	    bool _wantsToSend_Asap = false;
 	    bool _neverSentYet = true;
+	    /// <summary>True while POST /options is in flight. Forge reloads the checkpoint on that request and stops answering pings.</summary>
+	    public bool IsPostingOptions { get; private set; }
 
 	    void Awake(){
 	        if (instance != null){ DestroyImmediate(this); return; }
@@ -449,11 +451,21 @@ namespace spz {
 	        _neverSentYet = false;
 	        _isSendingReceiving = true;
 	        _wantsToSend_Asap = false;
-        
+
+	        string beforeCkpt = currentOptions.sd_model_checkpoint ?? "";
+	        string beforeVae = currentOptions.sd_vae ?? "";
+	        string beforeMods = JoinModules(currentOptions.forge_additional_modules);
 	        Act_onWillSendOptions_AmmendPlz?.Invoke(currentOptions);
+	        bool reloadsCheckpoint = beforeCkpt != (currentOptions.sd_model_checkpoint ?? "")
+	            || beforeVae != (currentOptions.sd_vae ?? "")
+	            || beforeMods != JoinModules(currentOptions.forge_additional_modules);
+	        if (reloadsCheckpoint)
+	            LaunchWebUIBatFile.NotifyCheckpointLoadStarted();
 
 	        string json = currentOptions.ToOutboundJson();
 	        byte[] jsonToSend = new System.Text.UTF8Encoding().GetBytes(json);
+	        bool isBad = false;
+	        IsPostingOptions = true;
 	        using (UnityWebRequest request = new UnityWebRequest(Connection_MGR.A1111_SD_API_URL + "/options", "POST")) {
 	        request.uploadHandler = new UploadHandlerRaw(jsonToSend);
 	        request.downloadHandler = new DownloadHandlerBuffer();
@@ -461,17 +473,25 @@ namespace spz {
 	        request.SetRequestHeader("Content-Type", "application/json");
 
 	        yield return request.SendWebRequest();
-	        bool isBad = request.result == UnityWebRequest.Result.ConnectionError;
-	             isBad |= request.result == UnityWebRequest.Result.ProtocolError;
+	        isBad = request.result == UnityWebRequest.Result.ConnectionError
+	            || request.result == UnityWebRequest.Result.ProtocolError;
 	        if (isBad){
 	            Debug.LogError("Error sending options: " + request.error);
 	        }
 	        Act_OnSendOptions_done?.Invoke(request.result, request.error);
 	        }
 	        _isSendingReceiving = false;
+	        IsPostingOptions = false;
+	        if (reloadsCheckpoint)
+	            LaunchWebUIBatFile.NotifyCheckpointLoadFinished(!isBad);
 	        // Drain coalesced SubmitOptions_Asap calls that arrived mid-POST (e.g. Klein VAE heal).
 	        if (_wantsToSend_Asap && currentOptions != null)
 	            yield return SendOptionsRequest();
+	    }
+
+	    static string JoinModules(string[] mods){
+	        if (mods == null || mods.Length == 0) return "";
+	        return string.Join("\n", mods);
 	    }
 	}
 }//end namespace
