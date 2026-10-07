@@ -761,7 +761,11 @@ namespace spz {
 	        if (_controlNet_units == null) return;
 	        for (int i=0; i<loadedCount && i<_controlNet_units.Count; ++i){
 	             if (_controlNet_units[i] == null || unitsSL[i] == null) continue;
-	             _controlNet_units[i].Load(unitsSL[i], spz.filepath_dataDir);
+	             try {
+	                 _controlNet_units[i].Load(unitsSL[i], spz.filepath_dataDir);
+	             } catch (Exception ex) {
+	                 Debug.LogWarning("[ControlNets] Load unit " + i + " failed: " + ex.Message);
+	             }
 	        }
 	    }
 
