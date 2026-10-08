@@ -264,7 +264,8 @@ namespace spz {
 	        int povTotalCount = genData.povInfos.numAll;
 
 	        ComputeShader aShader = _AlignmentToVisibil_shader;
-	        if (aShader == null || b == null) return;
+	        // ProjBlendingParams is a struct; it always has a value (zeros mean no edge fade).
+	        if (aShader == null) return;
 
 	        // NOTICE: no need to set Count of Udims,
 	        // because CalcGroups_for_ComputeShader() will dispatch for all slices.
