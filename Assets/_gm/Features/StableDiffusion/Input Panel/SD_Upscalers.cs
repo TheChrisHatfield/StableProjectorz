@@ -130,8 +130,9 @@ namespace spz {
 	    void MaybeActivate_Upscale_buttons()
 	    {
 	        if (StableDiffusion_Hub.instance == null) return;
-	        bool can_genArt;
-	        bool can_genBG;
+	        // ?. can skip the call, so the out locals must already have a value.
+	        bool can_genArt = false;
+	        bool can_genBG = false;
 	        StableDiffusion_Hub.instance?.isCanGenerate(out can_genArt, out can_genBG);
 
 	        bool interactable = can_genArt || can_genBG;
