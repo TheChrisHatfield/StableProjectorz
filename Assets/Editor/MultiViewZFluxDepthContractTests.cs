@@ -30,8 +30,9 @@ public sealed class MultiViewZFluxDepthContractTests {
 		Assert.That(depth, Does.Contain("_view_camera_inParent._projectionMat_center"));
 		Assert.That(depth, Does.Not.Contain("orbitShowsThisCameraCentered"));
 		Assert.That(depth, Does.Not.Contain("SdDepthUsesIndependentFullFrame"));
-		Assert.That(mgr, Does.Contain("if (OrbitCaptureHidesExtraViews) return;"));
-		Assert.That(mgr, Does.Contain("ParkHiddenOrbitCamerasLikeEditMode"));
+		Assert.That(mgr, Does.Not.Contain("if (OrbitCaptureHidesExtraViews) return;"));
+		Assert.That(mgr, Does.Contain("leaves enabled cameras on the live root"));
+		Assert.That(mgr, Does.Contain("OrbitFreeLook && _orbitPresetHold != null"));
 		Assert.That(mgr, Does.Contain("SetParent(_editMode_disabledGO, worldPositionStays: true)"));
 		Assert.That(depth, Does.Contain("CryptomatteCapture.IsArmed"));
 		Assert.That(depth, Does.Contain("tightNearPlane"));

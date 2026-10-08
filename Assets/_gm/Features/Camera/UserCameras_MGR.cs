@@ -125,10 +125,8 @@ namespace spz {
 	    }
 
 	    public void ApplyHoldForCapture() {
-		    // Upstream depth renders the cameras that are live. While orbit is only
-		    // showing the current camera, do not swap the hidden column poses back
-		    // on — that sheet is three bodies, and Krea img2img copies it.
-		    if (OrbitCaptureHidesExtraViews) return;
+		    // Free look moves only the camera on screen. Content, depth, and normals
+		    // still need every preset shot, so put those poses back for the capture.
 		    if (!OrbitFreeLook || _orbitPresetHold == null || _viewCameras == null) return;
 		    if (_orbitCaptureDepth == 0) {
 			    _orbitLiveDuringCapture = new List<OrbitPoseHold>(_viewCameras.Count);
@@ -234,9 +232,9 @@ namespace spz {
 	    }
 
 	    /// <summary>
-	    /// Upstream edit mode parents every camera you are not looking at under the
-	    /// disabled root, so depth, content, and the projector all skip it. Orbit
-	    /// hide uses that same root instead of leaving the extras active.
+	    /// Multi View Z leaves enabled cameras on the live root so content and depth
+	    /// still composite every preset shot. The viewport skips the extras.
+	    /// Blend Cams still parks under the disabled root; this only releases an orbit park.
 	    /// </summary>
 	    void ParkHiddenOrbitCamerasLikeEditMode() {
 		    if (_viewCameras == null || _editMode_disabledGO == null || _noEditMode_enabledGO == null) return;
@@ -246,19 +244,15 @@ namespace spz {
 		    for (int i = 0; i < _viewCameras.Count; i++) {
 			    var vc = _viewCameras[i];
 			    if (vc == null) continue;
-			    bool park = OrbitCaptureHidesExtraViews && _curr_viewCamera != null && vc != _curr_viewCamera;
-			    if (park) {
-				    if (vc.transform.parent != _editMode_disabledGO)
-					    vc.transform.SetParent(_editMode_disabledGO, worldPositionStays: true);
-				    _orbitParked[i] = true;
-			    } else if (_orbitParked[i]) {
-				    if (vc.transform.parent == _editMode_disabledGO)
-					    vc.transform.SetParent(_noEditMode_enabledGO, worldPositionStays: true);
-				    _orbitParked[i] = false;
-			    }
+			    bool release = _orbitParked[i]
+			        || (OrbitCaptureHidesExtraViews
+			            && vc.gameObject.activeSelf
+			            && vc.transform.parent == _editMode_disabledGO);
+			    if (!release) continue;
+			    if (vc.transform.parent == _editMode_disabledGO)
+				    vc.transform.SetParent(_noEditMode_enabledGO, worldPositionStays: true);
+			    _orbitParked[i] = false;
 		    }
-		    if (OrbitCaptureHidesExtraViews && OrbitFreeLook && _curr_viewCamera != null)
-			    _curr_viewCamera.Set_ProjMat_center(new Vector2(0.5f, 0.5f));
 	    }
 
 	    /// <summary>Drop orbit's edit-mode park marks without moving cameras something else just parented.</summary>
@@ -629,7 +623,7 @@ namespace spz {
 	            Quaternion rot = vcam.transform.rotation;
 	            float fov = vcam.fovMgr._trueCameraFov;
 	            Vector2 center = vcam._projectionMat_center;
-	            if (OrbitFreeLook && !OrbitCaptureHidesExtraViews && _orbitPresetHold != null && i < _orbitPresetHold.Count) {
+	            if (OrbitFreeLook && _orbitPresetHold != null && i < _orbitPresetHold.Count) {
 		            OrbitPoseHold held = _orbitPresetHold[i];
 		            pos = held.pos;
 		            rot = held.rot;
@@ -1045,6 +1039,8 @@ namespace spz {
 	        if (ModelsHandler_3D.instance == null || ct == null) return;
 	        Equip_NormalsMaterial( objNormals_tex, ModelsHandler_3D.instance._allSelectedUdims );
 
+	        ApplyHoldForCapture();
+	        try {
 	        //Using this bool because 'i==0' might actually be inactive camera, so first camera might actually be later:
 	        bool clear = true;
 	        for(int i=0; i<_viewCameras.Count; ++i){
@@ -1066,6 +1062,9 @@ namespace spz {
 	            }
 
 	            clear = false;
+	        }
+	        } finally {
+		        RestoreLiveAfterCapture();
 	        }
 	    }
 
