@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using UnityEngine;
 using System;
 using SimpleFileBrowser;
@@ -29,6 +30,8 @@ namespace spz {
 	    // without having to convert our unity meshes into the needed format.
 	    public byte[] _modelBytesCache { get; private set; } = null;
 	    public string _modelBytesCache_filename { get; private set; } = "";
+	    byte[] _pendingModelBytes;
+	    string _pendingModelBytesName;
 	    public bool _isImportingModel { get; private set; } = false;
 	    /// <summary>Result of the most recently finished import (false if never imported or last run failed).</summary>
 	    public bool _lastImportSucceeded { get; private set; } = false;
@@ -80,26 +83,42 @@ namespace spz {
 	        // Read the file BEFORE announcing the start / parking the model: the start callback used
 	        // to remove the scene model, and a locked exchange FBX is common. Bytes must be in hand
 	        // first; Assimp runs in the coroutine before any destructive replace.
-	        try {
-		        _modelBytesCache = File.ReadAllBytes(filepath);
-		        _modelBytesCache_filename = Path.GetFileName(filepath);
-	        } catch (Exception e) {
-		        OnError("Could not read file: " + e.Message);
-		        return;
-	        }
+	        // The read itself is off the main thread so a large FBX does not freeze the UI.
+	        // Assimp starts only after that read succeeds, so a locked file never parses a
+	        // different snapshot than the bytes we keep for export. The cache is published
+	        // only after Init accepts the mesh.
+	        byte[] readBytes = null;
+	        Exception readError = null;
+	        string readName = Path.GetFileName(filepath);
+	        var readThread = new Thread(() => {
+		        try {
+			        readBytes = File.ReadAllBytes(filepath);
+		        } catch (Exception e) {
+			        readError = e;
+		        }
+	        });
+	        readThread.IsBackground = true;
+	        readThread.Start();
 
 	        // _isImportingModel is already true. If StartCoroutine refuses because this helper's
 	        // GameObject is inactive, no ImportRoutine ever runs to clear it.
 	        try {
-		        Viewport_StatusText.instance?.ShowStatusText($"Importing {Path.GetFileName(filepath)}...", false, 15, true);
-		        StartCoroutine(ImportRoutine(filepath, applyExportAxisBasis));
+		        long fileBytes = new FileInfo(filepath).Length;
+		        string sizeNote = fileBytes >= 64L * 1024L * 1024
+			        ? $" ({fileBytes / (1024L * 1024L)} MB)"
+			        : "";
+		        Viewport_StatusText.instance?.ShowStatusText(
+			        $"Importing {readName}{sizeNote}...", false, fileBytes >= 64L * 1024L * 1024 ? 120f : 15f, true);
+		        StartCoroutine(ImportRoutine(filepath, applyExportAxisBasis, readThread,
+			        () => readBytes, () => readError, readName));
 	        } catch (Exception e) {
 		        OnError("Could not start the import: " + e.Message);
 		        return;
 	        }
 	    }
 
-	    IEnumerator ImportRoutine(string filepath, bool applyExportAxisBasis)
+	    IEnumerator ImportRoutine(string filepath, bool applyExportAxisBasis, Thread readThread,
+		    Func<byte[]> readBytes, Func<Exception> readError, string readName)
 	    {
 	        // Using our custom AssimpLoader wrapper (AssimpNetter)
 	        AssimpLoader loader = new AssimpLoader();
@@ -108,12 +127,22 @@ namespace spz {
 
 	        yield return null; // Wait one frame to allow UI to update (show status text)
 
-	        try {
-	            loadedGo = loader.Load(filepath, applyExportAxisBasis);
-	        } 
-	        catch(Exception e) {
-	            error = e.Message;
+	        while (readThread.IsAlive) yield return null;
+	        readThread.Join();
+	        Exception bytesError = readError();
+	        if (bytesError != null) {
+		        OnError("Could not read file: " + bytesError.Message);
+		        yield break;
 	        }
+	        // Hold the bytes until Init accepts the mesh. A failed import must keep the previous
+	        // cache, which still matches the model left in the scene.
+	        _pendingModelBytes = readBytes();
+	        _pendingModelBytesName = readName;
+
+	        yield return loader.Load(filepath, applyExportAxisBasis, (go, err) => {
+		        loadedGo = go;
+		        error = err ?? "";
+	        });
 
 	        if(loadedGo == null){
 	            // Current model was never parked/removed — fail closed with the scene intact.
@@ -138,6 +167,7 @@ namespace spz {
 	        string statusMsg = $"Importing failed.\nError: {errorMsg}";
 	        Viewport_StatusText.instance?.ShowStatusText(statusMsg, false, 15, true);
 	        Resources.UnloadUnusedAssets();
+	        _pendingModelBytes = null;
 	        // Never leave a deferred project-load SL attached to a failed/aborted import —
 	        // the next successful import would otherwise apply the wrong mesh metadata.
 	        _modelsHandler_SL = null;
@@ -176,6 +206,7 @@ namespace spz {
 		        return;
 	        }
 	        if(!success){
+		        _pendingModelBytes = null;
 		        mh?.RestoreParkedModelAfterFailedImport();
 		        Destroy(loadedRoot);
 		        _modelsHandler_SL = null;
@@ -184,6 +215,12 @@ namespace spz {
 		        _Act_onImportComplete?.Invoke(false, null);
 		        Viewport_StatusText.instance?.ShowStatusText("Importing failed.\nError: Model Init returned false", false, 15, true);
 		        return;
+	        }
+
+	        if (_pendingModelBytes != null) {
+		        _modelBytesCache = _pendingModelBytes;
+		        _modelBytesCache_filename = _pendingModelBytesName ?? "";
+		        _pendingModelBytes = null;
 	        }
 
 	        mh?.CommitParkedModelDiscard();
