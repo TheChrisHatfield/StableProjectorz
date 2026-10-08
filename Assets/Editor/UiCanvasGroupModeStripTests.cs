@@ -41,8 +41,26 @@ public sealed class UiCanvasGroupModeStripTests {
 			UiCanvasGroupModeStrip.Tick(cg, show: true, fadeInSpeed: 1000f);
 
 			Assert.That(go.activeSelf, Is.True);
-			Assert.That(cg.alpha, Is.GreaterThan(0f));
+			Assert.That(cg.alpha, Is.EqualTo(1f));
 			Assert.That(cg.blocksRaycasts, Is.True);
+			Assert.That(cg.interactable, Is.True);
+		}
+		finally {
+			Object.DestroyImmediate(go);
+		}
+	}
+
+	[Test]
+	public void Tick_HideThenShow_UnblocksImmediately() {
+		var go = new GameObject("ModeStripRoundTrip", typeof(CanvasGroup));
+		try {
+			var cg = go.GetComponent<CanvasGroup>();
+			UiCanvasGroupModeStrip.Tick(cg, show: false, fadeInSpeed: 5f);
+			UiCanvasGroupModeStrip.Tick(cg, show: true, fadeInSpeed: 5f);
+			Assert.That(go.activeSelf, Is.True);
+			Assert.That(cg.interactable, Is.True);
+			Assert.That(cg.blocksRaycasts, Is.True);
+			Assert.That(cg.alpha, Is.EqualTo(1f));
 		}
 		finally {
 			Object.DestroyImmediate(go);
