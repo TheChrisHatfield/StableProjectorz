@@ -451,6 +451,14 @@ namespace spz {
 	            SetAuthoredButtonColor(but, true);
 	        }
 	        _Act_OnDimensionChanged?.Invoke(_dimensionMode);
+	        GlobalClickBlocker.PurgeStaleLockers();
+	    }
+
+
+	    /// <summary>Re-fire the current mode so strips and paint gates resync after a project load.</summary>
+	    public void ReapplyCurrentMode() {
+		    _Act_OnDimensionChanged?.Invoke(_dimensionMode);
+		    GlobalClickBlocker.PurgeStaleLockers();
 	    }
 
 

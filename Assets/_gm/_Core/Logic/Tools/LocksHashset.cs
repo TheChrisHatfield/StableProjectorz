@@ -12,6 +12,13 @@ namespace spz {
 
 	    public bool isLocked(){ return lockers.Count > 0; }
 
+	    /// <summary>Drop Unity objects destroyed without Unlock (file-browser teardown, domain objects).</summary>
+	    public void RemoveDestroyedUnityObjects() {
+		    int prevCount = lockers.Count;
+		    lockers.RemoveWhere(o => o is UnityEngine.Object u && u == null);
+		    if (prevCount > 0 && lockers.Count == 0) { OnUnlocked(); act_was1_now0?.Invoke(); }
+	    }
+
 	    public void Lock(object requestor){
 	        int prevCount = lockers.Count;
 	        lockers.Add(requestor);

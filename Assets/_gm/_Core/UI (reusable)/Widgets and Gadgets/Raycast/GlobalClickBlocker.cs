@@ -25,6 +25,13 @@ namespace spz {
 	        return _lock.isLocked();
 	    }
 
+	    /// <summary>Mode switches and project loads must not inherit a locker that was destroyed mid-dialog.</summary>
+	    public static void PurgeStaleLockers() {
+		    _lock.RemoveDestroyedUnityObjects();
+		    if (_lock.isLocked()) { return; }
+		    _list.ForEach(b => { if (b != null) b.gameObject.SetActive(false); });
+	    }
+
 	    void Awake(){
 	        _list.Add(this);
 	        gameObject.AddComponent<NonDrawingGraphic>();
