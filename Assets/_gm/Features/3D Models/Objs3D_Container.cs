@@ -63,12 +63,14 @@ namespace spz {
 	            if (isolateAndEnable[i] != null){ isolateAndEnable[i].ToggleRender(true); }
 	        }
 
-	        isolatedMeshes    = isolateAndEnable;
-	        isolatedRenderers = new List<Renderer>(isolateAndEnable.Count);
+	        isolatedMeshes = isolateAndEnable;
+	        // Property is IReadOnlyList, so fill a concrete list then publish it.
+	        var isolatedRendererList = new List<Renderer>(isolateAndEnable.Count);
 	        for (int i = 0; i < isolateAndEnable.Count; ++i){
 	            SD_3D_Mesh mesh = isolateAndEnable[i];
-	            isolatedRenderers.Add(mesh != null ? mesh._meshRenderer : null);
+	            isolatedRendererList.Add(mesh != null ? mesh._meshRenderer : null);
 	        }
+	        isolatedRenderers = isolatedRendererList;
 
 	            doSomething();//do user instruction
 	        } finally {

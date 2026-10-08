@@ -9,7 +9,7 @@ public sealed class IsolationProjectionAoHdrContractTests {
 			"Assets", "_gm", "Features", "3D Models", "Objs3D_Container.cs"));
 		Assert.That(src, Does.Contain("if (meshes == null || isolateAndEnable == null || doSomething == null)"));
 		Assert.That(src, Does.Contain("if (meshes[i] == null){ wasEnabled.Add(false); continue; }"));
-		Assert.That(src, Does.Contain("isolatedRenderers.Add(mesh != null ? mesh._meshRenderer : null)"));
+		Assert.That(src, Does.Contain("isolatedRendererList.Add(mesh != null ? mesh._meshRenderer : null)"));
 	}
 
 	[Test]
