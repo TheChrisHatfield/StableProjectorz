@@ -93,8 +93,12 @@ public sealed class RibbonTabStripOverflowScrollTests {
 			Assert.That(barCorners[0].y, Is.GreaterThanOrEqualTo(viewCorners[0].y - 0.51f),
 				"the slider must stay inside the ribbon so every tab can drag it");
 			Assert.That(barCorners[1].y, Is.LessThanOrEqualTo(viewCorners[1].y + 0.51f));
-			Assert.That(strip.offsetMin.y, Is.EqualTo(barRt.sizeDelta.y).Within(0.51f),
-				"tab captions sit above the slider band");
+			Assert.That(strip.offsetMin.y, Is.EqualTo(0f).Within(0.51f),
+				"the slider overlays the bar and must not reserve a row that grows the right panel");
+			Assert.That(board.sizeDelta.y, Is.EqualTo(35f).Within(0.51f),
+				"overflow must not change the authored right-panel bar height");
+			Assert.That(scroll.viewport.sizeDelta.y, Is.EqualTo(35f).Within(0.51f));
+			Assert.That(bar.GetComponent<LayoutElement>().ignoreLayout, Is.True);
 			var trackImg = bar.GetComponent<Image>();
 			Assert.That(trackImg.maskable, Is.False, "RectMask2D must not clip the seam track");
 			Assert.That(trackImg.raycastTarget, Is.True, "the seam track is the drag target");

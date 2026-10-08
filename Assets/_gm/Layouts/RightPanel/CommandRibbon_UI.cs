@@ -42,7 +42,7 @@ namespace spz {
 	    /// <summary>Runtime clip host so extra add-on tabs scroll inside the right-panel bar instead of drawing past it.</summary>
 	    const string kRibbonTabStripViewportName = "RibbonTabStripViewport";
 	    const string kRibbonTabStripScrollbarName = "RibbonTabStripScrollbar";
-	    /// <summary>Visual thickness of the overflow track. Reserved inside the ribbon, under the tab captions.</summary>
+	    /// <summary>Visual thickness of the overflow track. Overlays the existing ribbon; it must not add height to the right panel.</summary>
 	    const float kRibbonTabStripScrollbarHitH = 12f;
 	    /// <summary>Inset so the thumb sits inside the track instead of filling the full seam.</summary>
 	    const float kRibbonTabStripScrollbarHandlePad = 1f;
@@ -263,11 +263,11 @@ namespace spz {
 			    fitter = strip.gameObject.AddComponent<ContentSizeFitter>();
 		    fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
 		    fitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
-		    // Leave the bottom band of the ribbon for the scrollbar. Same band on every tab —
-		    // it must not drop into the panel, or Art/Mesh/ControlNet cover the drag.
+		    // Overlay the track on the existing bar. Insetting the strip by the track height
+		    // grew the right-hand panel when overflow turned on.
 		    strip.anchorMin = new Vector2(0f, 0f);
 		    strip.anchorMax = new Vector2(0f, 1f);
-		    strip.offsetMin = new Vector2(0f, kRibbonTabStripScrollbarHitH);
+		    strip.offsetMin = Vector2.zero;
 		    strip.offsetMax = new Vector2(preferred, 0f);
 		    float keepH = scroll != null && scroll.horizontal ? scroll.horizontalNormalizedPosition : 0f;
 		    if (scroll != null) {
@@ -281,7 +281,9 @@ namespace spz {
 		    }
 		    SetRibbonTabStripScrollbarVisible(viewport, scroll, true);
 		    EnsureRibbonTabStripWheelCatcher(viewport);
+		    KeepRibbonTabStripHostHeight(viewport);
 		    LayoutRebuilder.ForceRebuildLayoutImmediate(strip);
+		    KeepRibbonTabStripHostHeight(viewport);
 		    if (scroll != null)
 			    scroll.horizontalNormalizedPosition = keepH;
 	    }
@@ -308,6 +310,8 @@ namespace spz {
 		    strip.SetParent(vp, false);
 		    strip.localRotation = Quaternion.identity;
 		    strip.localScale = Vector3.one;
+		    var pin = go.AddComponent<RibbonTabStripHostHeightPin>();
+		    pin.authoredHeight = vp.rect.height > 1f ? vp.rect.height : vp.sizeDelta.y;
 
 		    var scroll = go.GetComponent<ScrollRect>();
 		    scroll.content = strip;
@@ -461,6 +465,10 @@ namespace spz {
 		    cols.colorMultiplier = 1f;
 		    cols.fadeDuration = 0f;
 		    sb.colors = cols;
+		    var sbLayout = sbGo.GetComponent<LayoutElement>();
+		    if (sbLayout == null)
+			    sbLayout = sbGo.AddComponent<LayoutElement>();
+		    sbLayout.ignoreLayout = true;
 		    if (sbGo.GetComponent<RibbonTabStripOverflowGrip>() == null)
 			    sbGo.AddComponent<RibbonTabStripOverflowGrip>();
 		    scroll.horizontalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
@@ -513,8 +521,8 @@ namespace spz {
 	    }
 
 	    /// <summary>
-	    /// Sit the overflow track in the bottom band of the ribbon, under the captions and still inside
-	    /// the bar. Hanging it into the panel made the drag Paint-only.
+	    /// Sit the overflow track on the bottom edge of the existing ribbon. It overlays that edge
+	    /// and does not insert a row, so the right-panel body keeps its authored height.
 	    /// </summary>
 	    public static void PlaceRibbonTabStripScrollbarUnderTabs(RectTransform sbRt) {
 		    if (sbRt == null) return;
@@ -524,11 +532,23 @@ namespace spz {
 		    sbRt.sizeDelta = new Vector2(0f, kRibbonTabStripScrollbarHitH);
 		    sbRt.anchoredPosition = Vector2.zero;
 		    var viewport = sbRt.parent as RectTransform;
+		    KeepRibbonTabStripHostHeight(viewport);
 		    var scroll = viewport != null ? viewport.GetComponent<ScrollRect>() : null;
-		    if (scroll == null || !scroll.horizontal || scroll.content == null) return;
+		    if (scroll == null || scroll.content == null) return;
 		    RectTransform strip = scroll.content;
-		    if (strip.offsetMin.y >= kRibbonTabStripScrollbarHitH - 0.5f) return;
-		    strip.offsetMin = new Vector2(strip.offsetMin.x, kRibbonTabStripScrollbarHitH);
+		    if (strip.offsetMin.y > 0.5f)
+			    strip.offsetMin = new Vector2(strip.offsetMin.x, 0f);
+	    }
+
+	    /// <summary>The tab bar height is authored. Overflow must not add the track's thickness to it.</summary>
+	    public static void KeepRibbonTabStripHostHeight(RectTransform viewport) {
+		    if (viewport == null) return;
+		    var pin = viewport.GetComponent<RibbonTabStripHostHeightPin>();
+		    if (pin == null || pin.authoredHeight < 1f) return;
+		    bool topAnchored = Mathf.Abs(viewport.anchorMax.y - viewport.anchorMin.y) < 0.001f;
+		    if (!topAnchored) return;
+		    if (Mathf.Abs(viewport.sizeDelta.y - pin.authoredHeight) <= 0.5f) return;
+		    viewport.sizeDelta = new Vector2(viewport.sizeDelta.x, pin.authoredHeight);
 	    }
 
 	    /// <summary>Expand the thumb's hit rect without changing Scrollbar.size (which would clip scroll range).</summary>
@@ -2868,6 +2888,11 @@ namespace spz {
 	    }
 
 
+	}
+
+	/// <summary>Authored height of the tab bar, captured when the overflow viewport is created.</summary>
+	public sealed class RibbonTabStripHostHeightPin : MonoBehaviour {
+		public float authoredHeight;
 	}
 
 	/// <summary>
