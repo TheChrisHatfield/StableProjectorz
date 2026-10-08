@@ -544,6 +544,18 @@ namespace spz {
 	    }
 
 
+	    /// <summary>Mesh-select blocks viewport paint. Clear it when returning to SD/UV or after a project load.</summary>
+	    public void ClearManualSelectMode() {
+		    _manuallyEnabled = false;
+		    _isSelectMode = false;
+		    get_selectMode_toggle()?.SetIsOnWithoutNotify(false);
+	    }
+
+	    void OnDimensionChanged_ReleasePaintBlock(DimensionMode mode) {
+		    if (mode == DimensionMode.dim_sd || mode == DimensionMode.dim_uv)
+			    ClearManualSelectMode();
+	    }
+
 	    void OnToggled_SelectMode(bool isOn){
 	        _manuallyEnabled = isOn;
 	        string msg = "Show/Hide meshes.  You can just Ctrl+click them to do it easier :)\nAlso, Ctrl+A to select all, or Ctrl+D to deselect all.\n";
@@ -556,6 +568,7 @@ namespace spz {
 	        instance = this;
 
 	        StaticEvents.SubscribeAppend<bool>(nameof(ClickSelectMeshes_Toggle_UI)+"_toggle", OnToggled_SelectMode);
+	        DimensionMode_MGR._Act_OnDimensionChanged += OnDimensionChanged_ReleasePaintBlock;
 	    }
 
 	    void Start(){
@@ -563,6 +576,8 @@ namespace spz {
 	    }
 
 	    void OnDestroy(){
+	        DimensionMode_MGR._Act_OnDimensionChanged -= OnDimensionChanged_ReleasePaintBlock;
+	        if (instance == this) instance = null;
 	        Update_callbacks_MGR.meshClick_mgr -= OnUpdate;
 	        StaticEvents.Unsubscribe<bool>(nameof(ClickSelectMeshes_Toggle_UI) + "_toggle", OnToggled_SelectMode);
 	    }//end()
