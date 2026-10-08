@@ -20,6 +20,27 @@ public sealed class FullViewCenterMaxOffChromeTests {
 	}
 
 	[Test]
+	public void OpenRight_KeepsMonitorResolution_Source() {
+		string path = Path.Combine(Application.dataPath, "_gm", "Features", "Viewport", "ViewportFullViewOnScreen_Driver.cs");
+		string src = File.ReadAllText(path);
+		int adaptive = src.IndexOf("void ApplyAdaptiveResolutionToSdInputsForCurrentSideState", System.StringComparison.Ordinal);
+		Assert.That(adaptive, Is.GreaterThan(0));
+		int adaptiveEnd = src.IndexOf("void NotifyLayoutRefreshedForPendingGenRefit", adaptive, System.StringComparison.Ordinal);
+		Assert.That(adaptiveEnd, Is.GreaterThan(adaptive));
+		string body = src.Substring(adaptive, adaptiveEnd - adaptive);
+		Assert.That(body, Does.Contain("ApplyFullSrnScreenResolutionToSdInputs()"));
+		Assert.That(body, Does.Not.Contain("ApplyOpenRightMainSlotResolutionToSdInputs()"),
+			"OPEN RIGHT must not rewrite SD W/H to the viewport slot");
+		int openRight = src.IndexOf("void ApplyOpenRightMainSlotResolutionToSdInputs", System.StringComparison.Ordinal);
+		Assert.That(openRight, Is.GreaterThan(0));
+		int openEnd = src.IndexOf("HasCapturedGenResolutionForFullViewSession", openRight, System.StringComparison.Ordinal);
+		Assert.That(openEnd, Is.GreaterThan(openRight));
+		string openBody = src.Substring(openRight, openEnd - openRight);
+		Assert.That(openBody, Does.Contain("ApplyFullSrnScreenResolutionToSdInputs()"));
+		Assert.That(openBody, Does.Not.Contain("mainViewportRect"));
+	}
+
+	[Test]
 	public void OuterChromeBinder_ResubscribesAfterSubsystemRegistration_Source() {
 		string path = Path.Combine(Application.dataPath, "_gm", "Features", "Viewport", "FullView_OuterPanel_Chrome_Binder.cs");
 		string src = File.ReadAllText(path);

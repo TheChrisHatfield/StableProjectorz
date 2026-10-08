@@ -191,50 +191,10 @@ namespace spz {
 		}
 
 		static bool _loggedFullSrnApplyOnce;
-		static bool _loggedOpenRightApplyOnce;
-		static bool _loggedOpenRightSourceOnce;
-
-		static bool TryGetRectScreenPixelSize(RectTransform rt, out Vector2 sizePx) {
-			sizePx = Vector2.zero;
-			if (rt == null) {
-				return false;
-			}
-			var canvas = rt.GetComponentInParent<Canvas>();
-			Camera cam = null;
-			if (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay) {
-				cam = canvas.worldCamera;
-			}
-
-			// 1) Preferred: world corners projected into screen pixels using the effective UI camera.
-			Vector3[] corners = new Vector3[4];
-			rt.GetWorldCorners(corners);
-			Vector2 bl = RectTransformUtility.WorldToScreenPoint(cam, corners[0]);
-			Vector2 tr = RectTransformUtility.WorldToScreenPoint(cam, corners[2]);
-			float worldW = Mathf.Abs(tr.x - bl.x);
-			float worldH = Mathf.Abs(tr.y - bl.y);
-			if (worldW >= 1f && worldH >= 1f) {
-				sizePx = new Vector2(worldW, worldH);
-				return true;
-			}
-
-			// 2) Fallback: rect size times root-canvas scale factor.
-			float scale = 1f;
-			if (canvas != null) {
-				var root = canvas.rootCanvas != null ? canvas.rootCanvas : canvas;
-				scale = Mathf.Max(0.0001f, root.scaleFactor);
-			}
-			float rectW = Mathf.Abs(rt.rect.width * scale);
-			float rectH = Mathf.Abs(rt.rect.height * scale);
-			if (rectW >= 1f && rectH >= 1f) {
-				sizePx = new Vector2(rectW, rectH);
-				return true;
-			}
-			return false;
-		}
 
 		/// <summary>
-		/// <b>FULL SRN path</b> — set SD W/H from monitor <see cref="Screen.currentResolution"/> (fallback: <see cref="Screen.width"/>/height).
-		/// Not the game window; only used for on-screen full view entry, not for OPEN RIGHT.
+		/// Set SD W/H from the monitor the game window is on (fallback: <see cref="Screen.width"/>/height).
+		/// Used for FULL SRN entry and while the right panel is opened from that session. Not the game window, and not the smaller viewport slot.
 		/// </summary>
 		public static void ApplyFullSrnScreenResolutionToSdInputs() {
 			var sd = SD_InputPanel_UI.instance;
@@ -252,42 +212,11 @@ namespace spz {
 		}
 
 		/// <summary>
-		/// <b>OPEN RIGHT path</b> — use the current main viewport slot pixel size (canvas region available while right
-		/// panel is open), not monitor size.
+		/// <b>OPEN RIGHT path</b> — keep the same monitor size FULL SRN already applied.
+		/// Opening the right panel only shows that column; it must not rewrite SD W/H to the smaller viewport slot.
 		/// </summary>
 		public static void ApplyOpenRightMainSlotResolutionToSdInputs() {
-			var sd = SD_InputPanel_UI.instance;
-			if (sd == null) {
-				return;
-			}
-			Vector2 slotPx = Vector2.zero;
-			string source = "none";
-			var mainVp = MainViewport_UI.instance;
-			if (mainVp != null) {
-				if (mainVp.mainViewportRect != null && TryGetRectScreenPixelSize(mainVp.mainViewportRect, out slotPx)) {
-					source = "mainViewportRect(screen)";
-				}
-				if (slotPx.sqrMagnitude < 16f && mainVp.innerViewportRect != null && TryGetRectScreenPixelSize(mainVp.innerViewportRect, out slotPx)) {
-					source = "innerViewportRect(screen)";
-				}
-			}
-			if (slotPx.sqrMagnitude < 16f) {
-				Vector2Int screenPx = ResolveBestScreenPixelSize();
-				slotPx = new Vector2(screenPx.x, screenPx.y);
-				source = "screenFallback";
-			}
-
-			int w = Mathf.Max(64, Mathf.RoundToInt(slotPx.x));
-			int h = Mathf.Max(64, Mathf.RoundToInt(slotPx.y));
-			if (!_loggedOpenRightSourceOnce) {
-				_loggedOpenRightSourceOnce = true;
-				Debug.Log($"[ViewportFullViewOnScreen_Driver] OPEN RIGHT size source={source}, slotPx={slotPx.x:0.##}x{slotPx.y:0.##}");
-			}
-			if (!_loggedOpenRightApplyOnce) {
-				_loggedOpenRightApplyOnce = true;
-				Debug.Log($"[ViewportFullViewOnScreen_Driver] ApplyOpenRightMainSlotResolutionToSdInputs → SetWidthHeight({w}, {h})");
-			}
-			sd.SetWidthHeight(w, h);
+			ApplyFullSrnScreenResolutionToSdInputs();
 		}
 
 		/// <summary>
@@ -297,9 +226,8 @@ namespace spz {
 		public static bool HasCapturedGenResolutionForFullViewSession => _capturedGenResolution;
 
 		/// <summary>
-		/// Single adaptive resolver to prevent FULL SRN vs OPEN RIGHT ping-pong:
-		/// center-only (!left && !right) => monitor resolution,
-		/// open-right (!left && right) => viewport slot size.
+		/// While the left column stays hidden (center-only FULL SRN, or OPEN RIGHT), SD W/H stay at monitor size.
+		/// The right-panel button must not switch generation size to the viewport slot.
 		/// Only runs inside an explicit FULL SRN session that captured the prior SD size (see <see cref="TryEnter"/>).
 		/// </summary>
 		public static void ApplyAdaptiveResolutionToSdInputsForCurrentSideState() {
@@ -308,16 +236,13 @@ namespace spz {
 				return;
 			}
 			var sk = Global_Skeleton_UI.instance;
-			if (sk == null || !sk.TryGetSidePanelVisibility(out bool left, out bool right)) {
+			if (sk == null || !sk.TryGetSidePanelVisibility(out bool left, out _)) {
 				return;
 			}
-			if (!left && !right) {
-				ApplyFullSrnScreenResolutionToSdInputs();
+			if (left) {
 				return;
 			}
-			if (!left && right) {
-				ApplyOpenRightMainSlotResolutionToSdInputs();
-			}
+			ApplyFullSrnScreenResolutionToSdInputs();
 		}
 
 		/// <summary>
