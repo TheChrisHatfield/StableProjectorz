@@ -157,7 +157,7 @@ namespace spz {
 	        if (SD_OptionsPacket.CheckpointLooksAnima(checkpointName))
 	            return new[] {
 	                Text(ModuleKind.Qwen3, 1024, "qwen3_0.6b.safetensors", ForgeNeoUnetArchitecture.Embedded.QwenText, false),
-	                Vae(ModuleKind.VaeQwen, SD_OptionsPacket.Krea2VaeModule, "qwen_image", false),
+	                Vae(ModuleKind.VaeQwen, SD_OptionsPacket.Krea2VaeModule, "qwen_image", true),
 	            };
 	        if (SD_OptionsPacket.CheckpointLooksZImage(checkpointName))
 	            return new[] {

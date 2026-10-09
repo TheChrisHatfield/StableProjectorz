@@ -124,7 +124,9 @@ public sealed class SdAdaptiveModelStackTests {
 			"llm_adapter.blocks.0.cross_attn.q_proj.weight",
 		});
 		Assert.That(SD_OptionsPacket.CheckpointNeedsKleinModules("flux-2-klein-4b"), Is.False);
-		Assert.That(SdCheckpointModuleTable.TryResolve("flux-2-klein-4b", out _), Is.False);
+		Assert.That(SdCheckpointModuleTable.TryResolve("flux-2-klein-4b", out var namedKlein), Is.True);
+		Assert.That(namedKlein.VaeModule, Is.EqualTo(SD_OptionsPacket.Krea2VaeModule));
+		Assert.That(namedKlein.TextEncoderModule, Is.EqualTo(""));
 
 		ForgeNeoCheckpointRouter.SetTestKeys("custom-checkpoint", new[] {
 			"txtfusion.projector.weight",
@@ -191,7 +193,13 @@ public sealed class SdAdaptiveModelStackTests {
 			"blocks.0.mlp.layer1.weight",
 			"llm_adapter.blocks.0.cross_attn.q_proj.weight",
 		});
-		Assert.That(SdCheckpointModuleTable.TryResolve("anima-base", out _), Is.False);
+		Assert.That(SdCheckpointModuleTable.TryResolve("anima-base", out var animaUnread), Is.True);
+		Assert.That(animaUnread.TextEncoderModule, Is.EqualTo(""));
+		Assert.That(animaUnread.VaeModule, Is.EqualTo(SD_OptionsPacket.Krea2VaeModule));
+		Assert.That(animaUnread.ResolveOutboundVae("Automatic"), Is.EqualTo(SD_OptionsPacket.Krea2VaeModule));
+		string vaeSrc = System.IO.File.ReadAllText(System.IO.Path.Combine(
+			UnityEngine.Application.dataPath, "_gm", "Features", "StableDiffusion", "Input Panel", "SD_VAE.cs"));
+		Assert.That(vaeSrc, Does.Contain("TryListInstalled"));
 		var animaFiles = new[] {
 			new SdForgeExternalModules.ListedModule("renamed.safetensors", SdForgeExternalModules.ModuleKind.Qwen3, 2560),
 			new SdForgeExternalModules.ListedModule("also_renamed.safetensors", SdForgeExternalModules.ModuleKind.Qwen3, 1024),

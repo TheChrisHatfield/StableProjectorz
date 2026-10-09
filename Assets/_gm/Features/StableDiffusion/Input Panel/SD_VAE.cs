@@ -476,7 +476,10 @@ namespace spz {
 	        // cannot put None back over the Klein VAE, or leave a Klein VAE on Krea.
 	        string checkpoint = SD_Neural_Models.instance != null
 	            ? SD_Neural_Models.instance.selectedModel_name : null;
-	        if (SdCheckpointModuleTable.TryResolve(checkpoint, out var modules))
+	        // Null here means "folders were not read", so Anima would skip its VAE and
+	        // a later subscriber would write Automatic back over the resolved file.
+	        SdForgeExternalModules.TryListInstalled(out var installedModules);
+	        if (SdCheckpointModuleTable.TryResolve(checkpoint, installedModules, out var modules))
 	            opt.sd_vae = modules.ResolveOutboundVae(selectedVAE_name);
 	        else
 	            opt.sd_vae = selectedVAE_name;
