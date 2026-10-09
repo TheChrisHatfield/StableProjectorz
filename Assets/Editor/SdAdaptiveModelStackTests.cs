@@ -202,6 +202,19 @@ public sealed class SdAdaptiveModelStackTests {
 		Assert.That(anima.VaeModule, Is.EqualTo("vae_renamed.safetensors"));
 		Assert.That(anima.ResolveOutboundVae("Automatic"), Is.EqualTo("vae_renamed.safetensors"));
 
+		var ditFiles = new[] {
+			new SdForgeExternalModules.ListedModule("qwen_wide.safetensors", SdForgeExternalModules.ModuleKind.Qwen3, 2560),
+			new SdForgeExternalModules.ListedModule("qwen_narrow.safetensors", SdForgeExternalModules.ModuleKind.Qwen3, 1024),
+			new SdForgeExternalModules.ListedModule("ae_renamed.safetensors", SdForgeExternalModules.ModuleKind.VaeFlux1),
+			new SdForgeExternalModules.ListedModule("qwen_vae.safetensors", SdForgeExternalModules.ModuleKind.VaeQwen),
+		};
+		Assert.That(SdCheckpointModuleTable.TryResolve("Z-Image-Turbo.safetensors", ditFiles, out var zimage), Is.True);
+		Assert.That(zimage.TextEncoderModule, Is.EqualTo("qwen_wide.safetensors"));
+		Assert.That(zimage.VaeModule, Is.EqualTo("ae_renamed.safetensors"));
+		Assert.That(SdCheckpointModuleTable.TryResolve("Neta-Lumina-v1.safetensors", ditFiles, out var lumina), Is.True);
+		Assert.That(lumina.VaeModule, Is.EqualTo("ae_renamed.safetensors"));
+		Assert.That(lumina.TextEncoderModule, Is.EqualTo(""));
+
 		var flux2Keys = new[] {
 			"double_blocks.0.img_attn.norm.key_norm.scale",
 			"img_in.weight",
@@ -253,6 +266,14 @@ public sealed class SdAdaptiveModelStackTests {
 			"qwen_image_vae.safetensors", "krea2_turbo_fp8_scaled"), Is.False);
 		Assert.That(SdAdaptiveModelStack.VaeIsForeignToCheckpoint(
 			"qwen_image_vae.safetensors", "flux1-dev-fp8"), Is.True);
+		Assert.That(SdAdaptiveModelStack.VaeIsForeignToCheckpoint(
+			"ae.safetensors", "anima-base-v1.0"), Is.True);
+		Assert.That(SdAdaptiveModelStack.VaeIsForeignToCheckpoint(
+			"ae.safetensors", "flux1-dev-fp8"), Is.False);
+		Assert.That(SdAdaptiveModelStack.VaeIsForeignToCheckpoint(
+			"ae.safetensors", "krea2_turbo_fp8_scaled"), Is.True);
+		Assert.That(SdAdaptiveModelStack.VaeIsForeignToCheckpoint(
+			"ae.safetensors", "Z-Image-Turbo.safetensors"), Is.False);
 		var anima = SdAdaptiveModelStack.Recommend("anima-base-v1.0");
 		Assert.That(anima.Steps, Is.EqualTo(20));
 		Assert.That(anima.Cfg, Is.EqualTo(4f));

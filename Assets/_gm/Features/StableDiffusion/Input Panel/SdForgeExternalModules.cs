@@ -160,9 +160,15 @@ namespace spz {
 	                Vae(ModuleKind.VaeQwen, SD_OptionsPacket.Krea2VaeModule, "qwen_image", false),
 	            };
 	        if (SD_OptionsPacket.CheckpointLooksZImage(checkpointName))
-	            return new[] { Text(ModuleKind.Qwen3, 2560, "qwen3_4b.safetensors", ForgeNeoUnetArchitecture.Embedded.QwenText, false) };
+	            return new[] {
+	                Text(ModuleKind.Qwen3, 2560, "qwen3_4b.safetensors", ForgeNeoUnetArchitecture.Embedded.QwenText, false),
+	                Vae(ModuleKind.VaeFlux1, SD_OptionsPacket.Flux1VaeModule, "ae", true),
+	            };
 	        if (SD_OptionsPacket.CheckpointLooksLumina2(checkpointName))
-	            return new[] { Text(ModuleKind.Gemma2, 0, "gemma2_2b.safetensors", ForgeNeoUnetArchitecture.Embedded.Gemma, false) };
+	            return new[] {
+	                Text(ModuleKind.Gemma2, 0, "gemma2_2b.safetensors", ForgeNeoUnetArchitecture.Embedded.Gemma, false),
+	                Vae(ModuleKind.VaeFlux1, SD_OptionsPacket.Flux1VaeModule, "ae", true),
+	            };
 	        if (SD_OptionsPacket.CheckpointLooksQwenImage(checkpointName))
 	            return new[] {
 	                Text(ModuleKind.Qwen3Vl, 0, SD_OptionsPacket.Krea2TextEncoderModule, ForgeNeoUnetArchitecture.Embedded.QwenVl, false),
