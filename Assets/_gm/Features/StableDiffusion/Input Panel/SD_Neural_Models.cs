@@ -594,6 +594,17 @@ namespace spz {
 	        }
 	    }
 
+	    public static bool CheckpointStemsMatch(string a, string b){
+	        return string.Equals(CheckpointStemOnly(a), CheckpointStemOnly(b), StringComparison.OrdinalIgnoreCase);
+	    }
+
+	    static string CheckpointStemOnly(string name){
+	        string n = NormalizeCheckpointPrefer(name);
+	        int slash = n.LastIndexOf('/');
+	        if (slash >= 0 && slash < n.Length - 1) n = n.Substring(slash + 1);
+	        return n;
+	    }
+
 	    static string NormalizeCheckpointPrefer(string name){
 	        if (string.IsNullOrEmpty(name)) return "";
 	        string n = name.Trim().Replace('\\', '/');
@@ -972,9 +983,25 @@ namespace spz {
 	                }
 	            } else return;
 	        }
-	        payload.sd_model_checkpoint = selectedModel_name;
-	        // Family comes from the checkpoint header. Filename is only the fallback.
+	        // Anima with no Qwen3 0.6B file asserts inside Forge if this name is posted.
+	        // Leave a live other checkpoint alone. Do not reload Anima until the file exists.
 	        SdForgeExternalModules.TryListInstalled(out var installedModules);
+	        if (SdCheckpointModuleTable.TryAnimaMissingTextEncoderMessage(selectedModel_name, installedModules, out _)){
+	            string live = payload.sd_model_checkpoint ?? "";
+	            bool liveIsAnima = live.Length == 0 || SD_OptionsPacket.CheckpointLooksAnima(live);
+	            if (!liveIsAnima) return;
+	            string safe = _acceptedCheckpointName;
+	            if (!string.IsNullOrEmpty(safe)
+	                && !SD_OptionsPacket.CheckpointLooksAnima(safe)
+	                && !SD_OptionsPacket.CheckpointFileIsNetworkLoRA(safe)
+	                && !SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(safe))
+	                selectedModel_name = safe;
+	            else {
+	                payload.sd_model_checkpoint = "";
+	                return;
+	            }
+	        }
+	        payload.sd_model_checkpoint = selectedModel_name;
 	        if (SdCheckpointModuleTable.TryResolve(selectedModel_name, installedModules, out var modules)){
 	            payload.forge_additional_modules = modules.AdditionalModules;
 	            string vaeName = SD_VAE.instance != null ? SD_VAE.instance.selectedVAE_name : null;

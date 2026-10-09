@@ -479,10 +479,14 @@ namespace spz {
 	        string afterCkpt = currentOptions.sd_model_checkpoint ?? "";
 	        string afterVae = currentOptions.sd_vae ?? "";
 	        string afterMods = JoinModules(currentOptions.forge_additional_modules);
+	        SdForgeExternalModules.TryListInstalled(out var listedForAnima);
+	        bool animaOmitted = afterCkpt.Length == 0
+	            && SdCheckpointModuleTable.TryAnimaMissingTextEncoderMessage(beforeCkpt, listedForAnima, out _);
 	        // Blanking a forbidden name does not load a new model. The skip message must stay up.
 	        bool droppedForbidden = afterCkpt.Length == 0
 	            && (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(beforeCkpt)
-	                || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(beforeCkpt))
+	                || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(beforeCkpt)
+	                || animaOmitted)
 	            && beforeVae == afterVae
 	            && beforeMods == afterMods;
 	        bool reloadsCheckpoint = !droppedForbidden

@@ -88,6 +88,22 @@ namespace spz {
 	            Viewport_StatusText.instance?.ShowStatusText(animaText, false, 12f, false);
 	            return true;
 	        }
+	        if (SD_OptionsPacket.CheckpointLooksAnima(selectedCkpt)){
+	            var opts = SD_Options_Fetcher.instance;
+	            if (opts != null && opts.currentOptions != null){
+	                bool posting = opts.IsPostingOptions;
+	                bool liveMatches = SD_Neural_Models.CheckpointStemsMatch(
+	                    opts.currentOptions.sd_model_checkpoint, selectedCkpt);
+	                if (posting || !liveMatches){
+	                    if (!posting)
+	                        opts.SubmitOptions_Asap();
+	                    Viewport_StatusText.instance?.ShowStatusText(
+	                        "Anima is loading. Generate again when the load line finishes.",
+	                        false, 8f, false);
+	                    return true;
+	                }
+	            }
+	        }
 	        bool klein = IsActiveCheckpointKlein();
 	        // Button press only — not isCanGenerate (that polls every frame and would snap dropdowns).
 	        if (!klein && !Connection_MGR.is_cloud_inference)

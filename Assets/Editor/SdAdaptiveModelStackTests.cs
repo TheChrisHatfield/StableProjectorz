@@ -235,6 +235,16 @@ public sealed class SdAdaptiveModelStackTests {
 		string hubSrc = System.IO.File.ReadAllText(System.IO.Path.Combine(
 			UnityEngine.Application.dataPath, "_gm", "Features", "StableDiffusion", "StableDiffusion_Hub.cs"));
 		Assert.That(hubSrc, Does.Contain("TryAnimaMissingTextEncoderMessage"));
+		Assert.That(hubSrc, Does.Contain("Anima is loading"));
+		string modelsSrc = System.IO.File.ReadAllText(System.IO.Path.Combine(
+			UnityEngine.Application.dataPath, "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Neural_Models.cs"));
+		Assert.That(modelsSrc, Does.Contain("TryAnimaMissingTextEncoderMessage"));
+		string optionsSrc = System.IO.File.ReadAllText(System.IO.Path.Combine(
+			UnityEngine.Application.dataPath, "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Options_Fetcher.cs"));
+		Assert.That(optionsSrc, Does.Contain("animaOmitted"));
+		Assert.That(SD_Neural_Models.CheckpointStemsMatch(
+			"anima-base-v1.0", "models/Stable-diffusion/anima-base-v1.0.safetensors"), Is.True);
+		Assert.That(SD_Neural_Models.CheckpointStemsMatch("anima-base-v1.0", "flux1-dev-fp8"), Is.False);
 
 		var ditFiles = new[] {
 			new SdForgeExternalModules.ListedModule("qwen_wide.safetensors", SdForgeExternalModules.ModuleKind.Qwen3, 2560),
