@@ -247,7 +247,7 @@ public sealed class SdAdaptiveModelStackTests {
 		Assert.That(SD_Neural_Models.CheckpointStemsMatch("anima-base-v1.0", "flux1-dev-fp8"), Is.False);
 		Assert.That(SdCheckpointModuleTable.TryResolve("qwen-image", out var qwenUnread), Is.True);
 		Assert.That(qwenUnread.VaeModule, Is.EqualTo(SD_OptionsPacket.Krea2VaeModule));
-		Assert.That(qwenUnread.TextEncoderModule, Is.EqualTo(""));
+		Assert.That(qwenUnread.TextEncoderModule, Is.EqualTo(SD_OptionsPacket.Krea2TextEncoderModule));
 
 		var ditFiles = new[] {
 			new SdForgeExternalModules.ListedModule("qwen_wide.safetensors", SdForgeExternalModules.ModuleKind.Qwen3, 2560),

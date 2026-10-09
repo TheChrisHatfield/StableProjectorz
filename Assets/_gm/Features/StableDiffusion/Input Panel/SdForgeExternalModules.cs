@@ -171,7 +171,7 @@ namespace spz {
 	            };
 	        if (SD_OptionsPacket.CheckpointLooksQwenImage(checkpointName))
 	            return new[] {
-	                Text(ModuleKind.Qwen3Vl, 0, SD_OptionsPacket.Krea2TextEncoderModule, ForgeNeoUnetArchitecture.Embedded.QwenVl, false),
+	                Text(ModuleKind.Qwen3Vl, 0, SD_OptionsPacket.Krea2TextEncoderModule, ForgeNeoUnetArchitecture.Embedded.QwenVl, true),
 	                Vae(ModuleKind.VaeQwen, SD_OptionsPacket.Krea2VaeModule, "qwen_image", true),
 	            };
 	        return Array.Empty<Role>();
