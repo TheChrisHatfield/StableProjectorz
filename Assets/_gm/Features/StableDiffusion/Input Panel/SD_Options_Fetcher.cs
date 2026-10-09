@@ -331,6 +331,39 @@ namespace spz {
 	    /// InstantX Union-Pro + leftover SD1.5 sliders (CFG 7.5 / 30 steps) reconstructs the clay
 	    /// ContentCam instead of painting from the prompt. Schnell: CFG 1, steps 1–8. Dev: cap CFG if ≥5.
 	    /// </summary>
+	    /// <summary>
+	    /// DPM++ 2M's automatic schedule is Karras. On Flux, Klein, Krea, and Anima that schedule
+	    /// locks the depth image, so the mesh comes back as a flat silhouette. Euler is left alone.
+	    /// SDXL keeps DPM++ 2M.
+	    /// </summary>
+	    public static bool TryUseFlowFamilySampler(string checkpointName, ref string sampler, ref string scheduler){
+	        if (!UsesEulerFlowRecipe(checkpointName)) return false;
+	        if (SamplerIsFluxFlow(sampler) && !SchedulerIsKarras(scheduler)) return false;
+	        sampler = "Euler";
+	        scheduler = "Simple";
+	        return true;
+	    }
+
+	    public static bool UsesEulerFlowRecipe(string checkpointName){
+	        return CheckpointLooksFlux1(checkpointName)
+	            || CheckpointNeedsKleinModules(checkpointName)
+	            || CheckpointLooksKrea2(checkpointName)
+	            || CheckpointLooksFlux2Dev(checkpointName)
+	            || CheckpointLooksAnima(checkpointName);
+	    }
+
+	    static bool SamplerIsFluxFlow(string sampler){
+	        if (string.IsNullOrEmpty(sampler)) return false;
+	        if (string.Equals(sampler, "Euler", StringComparison.OrdinalIgnoreCase)) return true;
+	        if (string.Equals(sampler, "Euler a", StringComparison.OrdinalIgnoreCase)) return true;
+	        return sampler.IndexOf("RF", StringComparison.Ordinal) >= 0;
+	    }
+
+	    static bool SchedulerIsKarras(string scheduler){
+	        return !string.IsNullOrEmpty(scheduler)
+	            && scheduler.IndexOf("karras", StringComparison.OrdinalIgnoreCase) >= 0;
+	    }
+
 	    public static bool TryClampFlux1ForgeSampling(string checkpointName, ref int steps, ref float cfgScale){
 	        if (!CheckpointLooksFlux1(checkpointName)) return false;
 	        bool changed = false;

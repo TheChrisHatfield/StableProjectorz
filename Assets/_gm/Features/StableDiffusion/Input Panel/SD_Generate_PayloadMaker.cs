@@ -141,15 +141,25 @@ namespace spz {
 	        string ckpt = SD_InputPanel_UI.instance?.models?.selectedModel_name;
 	        int steps = payload.steps;
 	        float cfg = payload.cfg_scale;
+	        string sampler = payload.sampler_name;
+	        string scheduler = payload.scheduler;
+	        bool flow = SD_OptionsPacket.TryUseFlowFamilySampler(ckpt, ref sampler, ref scheduler);
 	        bool flux1 = SD_OptionsPacket.TryClampFlux1ForgeSampling(ckpt, ref steps, ref cfg);
 	        bool flux2 = !flux1 && SD_OptionsPacket.TryClampFlux2ForgeSampling(ckpt, ref steps, ref cfg);
 	        bool anima = !flux1 && !flux2 && SD_OptionsPacket.TryClampAnimaForgeSampling(ckpt, ref steps, ref cfg);
 	        bool krea = !flux1 && !flux2 && !anima && SD_OptionsPacket.TryClampKrea2ForgeSampling(ckpt, ref steps, ref cfg);
-	        if (!flux1 && !flux2 && !anima && !krea) return;
+	        if (!flux1 && !flux2 && !anima && !krea && !flow) return;
 	        payload.steps = steps;
 	        payload.cfg_scale = cfg;
+	        if (flow){
+	            payload.sampler_name = sampler;
+	            payload.scheduler = scheduler;
+	            ApplyFlux1FlowSamplerToUi(sampler, scheduler);
+	        }
 	        Viewport_StatusText.instance?.ShowStatusText(
-	            flux1
+	            flow
+	                ? FlowFamilySamplerMessage(ckpt)
+	                : flux1
 	                ? $"FLUX.1 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
 	                : flux2
 	                    ? $"FLUX.2 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
@@ -159,20 +169,46 @@ namespace spz {
 	            false, 5f, false);
 	    }
 
+	    static string FlowFamilySamplerMessage(string checkpointName){
+	        string family = "FLUX.1";
+	        if (SD_OptionsPacket.CheckpointLooksKrea2(checkpointName)) family = "Krea-2";
+	        else if (SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName)) family = "Klein";
+	        else if (SD_OptionsPacket.CheckpointLooksAnima(checkpointName)) family = "Anima";
+	        else if (SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName)) family = "FLUX.2";
+	        return family + " sampling sent as Euler / Simple. DPM++ 2M is an SDXL sampler and locks the depth image.";
+	    }
+
+	    static void ApplyFlux1FlowSamplerToUi(string sampler, string scheduler){
+	        using (SdAdaptiveModelStack.SuppressUserAdjust()){
+	            SD_Samplers.instance?.TrySelectSamplerByName(sampler, out _, out _, exactOnly: true);
+	            SD_Scheduler.instance?.TrySelectSchedulerByName(scheduler, out _, out _, exactOnly: true);
+	        }
+	    }
+
 	    void ApplyFlux1ForgeSamplingGuards(SD_img2img_payload payload, bool isMakingBackgrounds){
 	        if (payload == null || isMakingBackgrounds) return;
 	        string ckpt = SD_InputPanel_UI.instance?.models?.selectedModel_name;
 	        int steps = payload.steps;
 	        float cfg = payload.cfg_scale;
+	        string sampler = payload.sampler_name;
+	        string scheduler = payload.scheduler;
+	        bool flow = SD_OptionsPacket.TryUseFlowFamilySampler(ckpt, ref sampler, ref scheduler);
 	        bool flux1 = SD_OptionsPacket.TryClampFlux1ForgeSampling(ckpt, ref steps, ref cfg);
 	        bool flux2 = !flux1 && SD_OptionsPacket.TryClampFlux2ForgeSampling(ckpt, ref steps, ref cfg);
 	        bool anima = !flux1 && !flux2 && SD_OptionsPacket.TryClampAnimaForgeSampling(ckpt, ref steps, ref cfg);
 	        bool krea = !flux1 && !flux2 && !anima && SD_OptionsPacket.TryClampKrea2ForgeSampling(ckpt, ref steps, ref cfg);
-	        if (!flux1 && !flux2 && !anima && !krea) return;
+	        if (!flux1 && !flux2 && !anima && !krea && !flow) return;
 	        payload.steps = steps;
 	        payload.cfg_scale = cfg;
+	        if (flow){
+	            payload.sampler_name = sampler;
+	            payload.scheduler = scheduler;
+	            ApplyFlux1FlowSamplerToUi(sampler, scheduler);
+	        }
 	        Viewport_StatusText.instance?.ShowStatusText(
-	            flux1
+	            flow
+	                ? FlowFamilySamplerMessage(ckpt)
+	                : flux1
 	                ? $"FLUX.1 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
 	                : flux2
 	                    ? $"FLUX.2 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
