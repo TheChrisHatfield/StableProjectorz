@@ -155,7 +155,10 @@ namespace spz {
 	            || SD_OptionsPacket.CheckpointLooksSvdqFlux(checkpointName))
 	            return FluxClipRoles();
 	        if (SD_OptionsPacket.CheckpointLooksAnima(checkpointName))
-	            return new[] { Text(ModuleKind.Qwen3, 1024, "qwen3_0.6b.safetensors", ForgeNeoUnetArchitecture.Embedded.QwenText, false) };
+	            return new[] {
+	                Text(ModuleKind.Qwen3, 1024, "qwen3_0.6b.safetensors", ForgeNeoUnetArchitecture.Embedded.QwenText, false),
+	                Vae(ModuleKind.VaeQwen, SD_OptionsPacket.Krea2VaeModule, "qwen_image", false),
+	            };
 	        if (SD_OptionsPacket.CheckpointLooksZImage(checkpointName))
 	            return new[] { Text(ModuleKind.Qwen3, 2560, "qwen3_4b.safetensors", ForgeNeoUnetArchitecture.Embedded.QwenText, false) };
 	        if (SD_OptionsPacket.CheckpointLooksLumina2(checkpointName))

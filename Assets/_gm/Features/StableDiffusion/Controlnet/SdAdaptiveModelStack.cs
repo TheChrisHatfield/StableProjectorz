@@ -383,9 +383,13 @@ namespace spz {
 	    public static bool VaeIsForeignToCheckpoint(string vaeName, string checkpointName){
 	        if (string.IsNullOrEmpty(vaeName)) return false;
 	        bool kleinVae = SD_VAE.VaeLabelContainsToken(vaeName, "flux2_klein");
-	        bool kreaVae = SD_VAE.VaeLabelContainsToken(vaeName, "qwen_image");
+	        bool qwenVae = SD_VAE.VaeLabelContainsToken(vaeName, "qwen_image");
 	        if (kleinVae && !SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName)) return true;
-	        if (kreaVae && !SD_OptionsPacket.CheckpointLooksKrea2(checkpointName)) return true;
+	        // Anima and Qwen-Image use AutoencoderKLQwenImage, the same file as Krea-2.
+	        bool keepsQwenVae = SD_OptionsPacket.CheckpointLooksKrea2(checkpointName)
+	            || SD_OptionsPacket.CheckpointLooksAnima(checkpointName)
+	            || SD_OptionsPacket.CheckpointLooksQwenImage(checkpointName);
+	        if (qwenVae && !keepsQwenVae) return true;
 	        return false;
 	    }
 

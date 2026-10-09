@@ -195,9 +195,12 @@ public sealed class SdAdaptiveModelStackTests {
 		var animaFiles = new[] {
 			new SdForgeExternalModules.ListedModule("renamed.safetensors", SdForgeExternalModules.ModuleKind.Qwen3, 2560),
 			new SdForgeExternalModules.ListedModule("also_renamed.safetensors", SdForgeExternalModules.ModuleKind.Qwen3, 1024),
+			new SdForgeExternalModules.ListedModule("vae_renamed.safetensors", SdForgeExternalModules.ModuleKind.VaeQwen),
 		};
 		Assert.That(SdCheckpointModuleTable.TryResolve("anima-base", animaFiles, out var anima), Is.True);
 		Assert.That(anima.TextEncoderModule, Is.EqualTo("also_renamed.safetensors"));
+		Assert.That(anima.VaeModule, Is.EqualTo("vae_renamed.safetensors"));
+		Assert.That(anima.ResolveOutboundVae("Automatic"), Is.EqualTo("vae_renamed.safetensors"));
 
 		var flux2Keys = new[] {
 			"double_blocks.0.img_attn.norm.key_norm.scale",
@@ -243,11 +246,13 @@ public sealed class SdAdaptiveModelStackTests {
 	}
 
 	[Test]
-	public void Anima_DoesNotKeepTheKreaVae(){
+	public void Anima_KeepsTheQwenImageVae(){
 		Assert.That(SdAdaptiveModelStack.VaeIsForeignToCheckpoint(
-			"qwen_image_vae.safetensors", "anima-base-v1.0"), Is.True);
+			"qwen_image_vae.safetensors", "anima-base-v1.0"), Is.False);
 		Assert.That(SdAdaptiveModelStack.VaeIsForeignToCheckpoint(
 			"qwen_image_vae.safetensors", "krea2_turbo_fp8_scaled"), Is.False);
+		Assert.That(SdAdaptiveModelStack.VaeIsForeignToCheckpoint(
+			"qwen_image_vae.safetensors", "flux1-dev-fp8"), Is.True);
 		var anima = SdAdaptiveModelStack.Recommend("anima-base-v1.0");
 		Assert.That(anima.Steps, Is.EqualTo(20));
 		Assert.That(anima.Cfg, Is.EqualTo(4f));
