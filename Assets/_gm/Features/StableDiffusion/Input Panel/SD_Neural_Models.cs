@@ -708,7 +708,8 @@ namespace spz {
         
 	        string activeModel_name = StripExtensions(options.sd_model_checkpoint);
 	        if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(activeModel_name)
-	            || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(activeModel_name)){
+	            || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(activeModel_name)
+	            || SD_OptionsPacket.CheckpointFileIsUnsupportedFlux2Width(activeModel_name)){
 	            int back = FindIndex_inDropdown(_acceptedCheckpointName);
 	            if (back >= 0)
 	                _modelsDropdown.SetValueWithoutNotify(back);

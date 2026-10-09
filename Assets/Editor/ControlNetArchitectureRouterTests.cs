@@ -507,6 +507,7 @@ public sealed class ControlNetArchitectureRouterTests {
 		string models = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
 			"Assets/_gm/Features/StableDiffusion/Input Panel/SD_Neural_Models.cs"));
 		Assert.That(models, Does.Contain("CheckpointFileIsUnsupportedFlux2Width(model_name)"));
+		Assert.That(models, Does.Contain("CheckpointFileIsUnsupportedFlux2Width(activeModel_name)"));
 	}
 
 	[Test]
