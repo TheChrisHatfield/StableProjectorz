@@ -1013,7 +1013,8 @@ namespace spz {
 	            if (!string.IsNullOrEmpty(safe)
 	                && !SD_OptionsPacket.CheckpointLooksAnima(safe)
 	                && !SD_OptionsPacket.CheckpointFileIsNetworkLoRA(safe)
-	                && !SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(safe))
+	                && !SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(safe)
+	                && !SD_OptionsPacket.CheckpointFileIsUnsupportedFlux2Width(safe))
 	                selectedModel_name = safe;
 	            else {
 	                payload.sd_model_checkpoint = "";
@@ -1050,10 +1051,13 @@ namespace spz {
 	                _modelsDropdown.SetValueWithoutNotify(back);
 	            return;
 	        }
-	        _acceptedCheckpointName = selectedModel;
 	        SdForgeExternalModules.TryListInstalled(out var animaModules);
-	        if (SdCheckpointModuleTable.TryAnimaMissingTextEncoderMessage(selectedModel, animaModules, out string animaText))
+	        bool animaWaiting = SdCheckpointModuleTable.TryAnimaMissingTextEncoderMessage(
+	            selectedModel, animaModules, out string animaText);
+	        if (animaWaiting)
 	            Viewport_StatusText.instance?.ShowStatusText(animaText, false, 12f, false);
+	        else
+	            _acceptedCheckpointName = selectedModel;
 	        // Populate VAE, sampler, steps, CFG, and ControlNet for this checkpoint.
 	        // A project load is ignored inside ApplyForUserCheckpointPick.
 	        SdAdaptiveModelStack.ApplyForUserCheckpointPick(selectedModel);

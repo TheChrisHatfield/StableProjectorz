@@ -239,6 +239,8 @@ public sealed class SdAdaptiveModelStackTests {
 		string modelsSrc = System.IO.File.ReadAllText(System.IO.Path.Combine(
 			UnityEngine.Application.dataPath, "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Neural_Models.cs"));
 		Assert.That(modelsSrc, Does.Contain("TryAnimaMissingTextEncoderMessage"));
+		Assert.That(modelsSrc, Does.Contain("animaWaiting"));
+		Assert.That(modelsSrc, Does.Contain("CheckpointFileIsUnsupportedFlux2Width(safe)"));
 		string optionsSrc = System.IO.File.ReadAllText(System.IO.Path.Combine(
 			UnityEngine.Application.dataPath, "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Options_Fetcher.cs"));
 		Assert.That(optionsSrc, Does.Contain("animaOmitted"));
