@@ -287,8 +287,11 @@ public sealed class ForgeNeoSwapPayloadPhaseCTests {
 		string table = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SdCheckpointModuleTable.cs"));
-		Assert.That(table, Does.Contain("SD_OptionsPacket.KleinVaeModule"));
 		Assert.That(table, Does.Contain("CheckpointNeedsKleinModules"));
+		string modules = File.ReadAllText(Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SdForgeExternalModules.cs"));
+		Assert.That(modules, Does.Contain("SD_OptionsPacket.KleinVaeModule"));
 		string fetcher = File.ReadAllText(Path.Combine(
 			Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Options_Fetcher.cs"));

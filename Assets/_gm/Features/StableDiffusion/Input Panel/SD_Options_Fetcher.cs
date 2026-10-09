@@ -36,20 +36,24 @@ namespace spz {
 
 	    public static bool CheckpointNeedsKleinModules(string checkpointName){
 	        if (string.IsNullOrEmpty(checkpointName)) return false;
-	        var keys = ForgeNeoCheckpointRouter.TryClassifyKeys(checkpointName);
+	        var arch = ForgeNeoCheckpointRouter.TryClassify(checkpointName);
 	        // A header that is not Flux.2 is a different family, even if the file was renamed to "klein".
-	        if (keys != ForgeNeoUnetArchitecture.Kind.Unknown
-	            && keys != ForgeNeoUnetArchitecture.Kind.Flux2)
+	        if (arch.kind != ForgeNeoUnetArchitecture.Kind.Unknown
+	            && arch.kind != ForgeNeoUnetArchitecture.Kind.Flux2)
 	            return false;
+	        // This Forge build's only Flux.2 classes are Klein 4B (3072) and 9B (4096).
+	        // Both need the external Qwen stack. The filename is not part of that decision.
+	        // Width 0 means the header shapes were not read.
+	        if (arch.kind == ForgeNeoUnetArchitecture.Kind.Flux2 && arch.ditHidden != 0)
+	            return arch.ditHidden == 3072 || arch.ditHidden == 4096;
 	        string n = checkpointName.ToLowerInvariant();
-	        // Klein and FLUX.2-dev share the Flux.2 header. The distilled 4B stack is the one
-	        // that needs the external text encoder and VAE. Bare flux2 names must not pull them.
+	        // Unread width: Klein and a bare flux2 name share the family token.
 	        // "klein" must be its own token so "notklein" does not match.
 	        bool hasKlein = SD_VAE.VaeLabelContainsToken(n, "klein");
 	        bool hasFlux2 = SD_VAE.VaeLabelContainsToken(n, "flux2")
 	            || SD_VAE.VaeLabelContainsToken(n, "flux-2")
 	            || SD_VAE.VaeLabelContainsToken(n, "flux.2");
-	        if (keys == ForgeNeoUnetArchitecture.Kind.Flux2)
+	        if (arch.kind == ForgeNeoUnetArchitecture.Kind.Flux2)
 	            return hasKlein;
 	        return hasKlein && hasFlux2;
 	    }

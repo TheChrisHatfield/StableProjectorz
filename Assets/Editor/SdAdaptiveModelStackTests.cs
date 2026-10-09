@@ -328,6 +328,31 @@ public sealed class SdAdaptiveModelStackTests {
 	}
 
 	[Test]
+	public void Flux2HiddenSize_SelectsKleinModulesWithoutTheFilename(){
+		Assert.That(SD_OptionsPacket.CheckpointNeedsKleinModules("flux2-dev"), Is.False);
+		string[] flux2Keys = {
+			"double_blocks.0.img_attn.norm.key_norm.scale",
+			"img_in.weight",
+			"double_stream_modulation_img.lin.weight",
+		};
+		ForgeNeoCheckpointRouter.SetTestKeys("renamed-stack", flux2Keys,
+			new Dictionary<string, int> { { "txt_in.weight", 3072 } });
+		Assert.That(SD_OptionsPacket.CheckpointNeedsKleinModules("renamed-stack"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksFlux2Dev("renamed-stack"), Is.False);
+		Assert.That(SD_OptionsPacket.CheckpointFileIsUnsupportedFlux2Width("renamed-stack"), Is.False);
+		Assert.That(SdGenArtMeshRouting.AllowsGenArtWithoutControlNetUnit("renamed-stack"), Is.True);
+		Assert.That(SdCheckpointModuleTable.TryResolve("renamed-stack", out var klein4), Is.True);
+		Assert.That(klein4.TextEncoderModule, Is.EqualTo(SD_OptionsPacket.KleinTextEncoderModule));
+		Assert.That(klein4.VaeModule, Is.EqualTo(SD_OptionsPacket.KleinVaeModule));
+
+		ForgeNeoCheckpointRouter.SetTestKeys("renamed-stack", flux2Keys,
+			new Dictionary<string, int> { { "txt_in.weight", 6144 } });
+		Assert.That(SD_OptionsPacket.CheckpointNeedsKleinModules("renamed-stack"), Is.False);
+		Assert.That(SD_OptionsPacket.CheckpointFileIsUnsupportedFlux2Width("renamed-stack"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksFlux2Dev("renamed-stack"), Is.True);
+	}
+
+	[Test]
 	public void Recommend_Krea2UsesEightSteps(){
 		var r = SdAdaptiveModelStack.Recommend("krea2_turbo_fp8_scaled");
 		Assert.That(r.Steps, Is.EqualTo(8));
