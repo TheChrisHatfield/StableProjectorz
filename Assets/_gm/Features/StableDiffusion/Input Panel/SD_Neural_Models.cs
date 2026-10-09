@@ -122,6 +122,7 @@ namespace spz {
 	    /// <summary>Last dropdown name that is a real checkpoint. A LoRA file must not replace it.</summary>
 	    string _acceptedCheckpointName;
 	    string _announcedNf4Stem;
+	    string _announcedWideFlux2Stem;
 
 	    //if we loaded from a save-file, we migth want to select a model.
 	    //If we are not connected, this model won't be in the dropdown.
@@ -807,6 +808,8 @@ namespace spz {
 	        int droppedLoRAs = 0;
 	        int droppedNf4 = 0;
 	        string skippedNf4 = null;
+	        int droppedWideFlux2 = 0;
+	        string skippedWideFlux2 = null;
 	        for(int i=0; i<listOfModels.models.Length; ++i){
 	            string model_name = StripExtensions(listOfModels.models[i].model_name);
 	            if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(model_name)){
@@ -816,6 +819,11 @@ namespace spz {
 	            if (SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(model_name)){
 	                droppedNf4++;
 	                if (skippedNf4 == null) skippedNf4 = model_name;
+	                continue;
+	            }
+	            if (SD_OptionsPacket.CheckpointFileIsUnsupportedFlux2Width(model_name)){
+	                droppedWideFlux2++;
+	                if (skippedWideFlux2 == null) skippedWideFlux2 = model_name;
 	                continue;
 	            }
 	            newOptions.Add( new TMP_Dropdown.OptionData(model_name) );
@@ -833,9 +841,15 @@ namespace spz {
 	                SD_OptionsPacket.BitsAndBytesNf4SelectedAsCheckpointMessage(skippedNf4),
 	                false, 12f, false);
 	        }
+	        if (droppedNf4 == 0 && droppedWideFlux2 > 0 && skippedWideFlux2 != _announcedWideFlux2Stem){
+	            _announcedWideFlux2Stem = skippedWideFlux2;
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                SD_OptionsPacket.UnsupportedFlux2WidthMessage(skippedWideFlux2),
+	                false, 12f, false);
+	        }
 
 	        if(different){
-	            if (droppedNf4 == 0 && droppedLoRAs > 0){
+	            if (droppedNf4 == 0 && droppedWideFlux2 == 0 && droppedLoRAs > 0){
 	                Viewport_StatusText.instance?.ShowStatusText(
 	                    "A LoRA in the checkpoint folder was left out of the model list. Add it with a <lora:name:1> prompt tag. Forge loads LoRAs from models/Lora.",
 	                    false, 8, true);
@@ -844,7 +858,8 @@ namespace spz {
 	            string previousSelection = prevIx >= 0 && prevIx < _modelsDropdown.options.Count
 	                ? _modelsDropdown.options[prevIx].text : "";
 	            if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(previousSelection)
-	                || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(previousSelection))
+	                || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(previousSelection)
+	                || SD_OptionsPacket.CheckpointFileIsUnsupportedFlux2Width(previousSelection))
 	                previousSelection = _acceptedCheckpointName ?? "";
 	            using (SdAdaptiveModelStack.SuppressUserAdjust()){
 	            _modelsDropdown.ClearOptions();
@@ -967,15 +982,18 @@ namespace spz {
 	        string selectedModel_name = GetSelectedModel_name();
 	        if(selectedModel_name == ""){ return; }
 	        if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(selectedModel_name)
-	            || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(selectedModel_name)){
+	            || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(selectedModel_name)
+	            || SD_OptionsPacket.CheckpointFileIsUnsupportedFlux2Width(selectedModel_name)){
 	            // The live options packet can still name the bad file. Posting it again
 	            // reloads that checkpoint. Swap back to the last good model, or send no name.
 	            if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(payload.sd_model_checkpoint)
-	                || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(payload.sd_model_checkpoint)){
+	                || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(payload.sd_model_checkpoint)
+	                || SD_OptionsPacket.CheckpointFileIsUnsupportedFlux2Width(payload.sd_model_checkpoint)){
 	                string safe = _acceptedCheckpointName;
 	                if (!string.IsNullOrEmpty(safe)
 	                    && !SD_OptionsPacket.CheckpointFileIsNetworkLoRA(safe)
-	                    && !SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(safe))
+	                    && !SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(safe)
+	                    && !SD_OptionsPacket.CheckpointFileIsUnsupportedFlux2Width(safe))
 	                    selectedModel_name = safe;
 	                else {
 	                    payload.sd_model_checkpoint = "";
@@ -1017,11 +1035,14 @@ namespace spz {
 	        string selectedModel = GetSelectedModel_name();
 	        if(selectedModel == ""){ return; }
 	        if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(selectedModel)
-	            || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(selectedModel)){
+	            || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(selectedModel)
+	            || SD_OptionsPacket.CheckpointFileIsUnsupportedFlux2Width(selectedModel)){
 	            Viewport_StatusText.instance?.ShowStatusText(
 	                SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(selectedModel)
 	                    ? SD_OptionsPacket.BitsAndBytesNf4SelectedAsCheckpointMessage(selectedModel)
-	                    : SD_OptionsPacket.NetworkLoRASelectedAsCheckpointMessage(selectedModel),
+	                    : SD_OptionsPacket.CheckpointFileIsUnsupportedFlux2Width(selectedModel)
+	                        ? SD_OptionsPacket.UnsupportedFlux2WidthMessage(selectedModel)
+	                        : SD_OptionsPacket.NetworkLoRASelectedAsCheckpointMessage(selectedModel),
 	                false, 12f, false);
 	            int back = FindIndex_inDropdown(_acceptedCheckpointName);
 	            if (back >= 0)

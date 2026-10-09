@@ -481,6 +481,35 @@ public sealed class ControlNetArchitectureRouterTests {
 	}
 
 	[Test]
+	public void Flux2DevWidth_IsNotSentAsKlein(){
+		string[] flux2 = {
+			"double_blocks.0.img_attn.norm.key_norm.scale",
+			"img_in.weight",
+			"double_stream_modulation_img.lin.weight",
+			"txt_in.weight",
+		};
+		var wide = new Dictionary<string, int> { { "txt_in.weight", 6144 } };
+		var klein4 = new Dictionary<string, int> { { "txt_in.weight", 3072 } };
+		ForgeNeoCheckpointRouter.SetTestKeys("flux2-dev-fp8_scaled", flux2, wide);
+		Assert.That(SD_OptionsPacket.CheckpointFileIsUnsupportedFlux2Width("flux2-dev-fp8_scaled"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksFlux2Dev("flux2-dev-fp8_scaled"), Is.True);
+		string msg = SD_OptionsPacket.UnsupportedFlux2WidthMessage("flux2-dev-fp8_scaled");
+		Assert.That(msg, Does.Contain("6144"));
+		Assert.That(msg, Does.Contain("not an error"));
+		Assert.That(msg, Does.Contain("skipped on purpose"));
+		ForgeNeoCheckpointRouter.SetTestKeys("flux-2-klein-4b", flux2, klein4);
+		Assert.That(SD_OptionsPacket.CheckpointFileIsUnsupportedFlux2Width("flux-2-klein-4b"), Is.False);
+		ForgeNeoCheckpointRouter.SetTestKeys("flux2-dev-unread", flux2);
+		Assert.That(SD_OptionsPacket.CheckpointFileIsUnsupportedFlux2Width("flux2-dev-unread"), Is.False);
+		string hub = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets/_gm/Features/StableDiffusion/StableDiffusion_Hub.cs"));
+		Assert.That(hub, Does.Contain("CheckpointFileIsUnsupportedFlux2Width"));
+		string models = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets/_gm/Features/StableDiffusion/Input Panel/SD_Neural_Models.cs"));
+		Assert.That(models, Does.Contain("CheckpointFileIsUnsupportedFlux2Width(model_name)"));
+	}
+
+	[Test]
 	public void CheckpointHeaderKeys_OverrideFilename_ForPairing(){
 		ForgeNeoCheckpointRouter.SetTestKeys("random-dump.safetensors", new[] {
 			"txtfusion.projector.weight",

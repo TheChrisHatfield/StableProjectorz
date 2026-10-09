@@ -211,6 +211,27 @@ namespace spz {
 	        return stem + " was skipped on purpose. It is a bitsandbytes NF4 file, which Forge cannot load. This is not an error. Choose an FP8 or FP16 Flux checkpoint instead.";
 	    }
 
+	    /// <summary>
+	    /// This Forge build's Flux.2 classes are Klein 4B (3072) and 9B (4096).
+	    /// A wider header, such as FLUX.2-dev at 6144, matches neither class.
+	    /// Width 0 means the header was not read, so the file is left alone.
+	    /// </summary>
+	    public static bool CheckpointFileIsUnsupportedFlux2Width(string checkpointName){
+	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	        var arch = ForgeNeoCheckpointRouter.TryClassify(checkpointName);
+	        if (arch.kind != ForgeNeoUnetArchitecture.Kind.Flux2) return false;
+	        if (arch.ditHidden == 0) return false;
+	        return arch.ditHidden != 3072 && arch.ditHidden != 4096;
+	    }
+
+	    public static string UnsupportedFlux2WidthMessage(string checkpointName){
+	        string stem = CheckpointStem(checkpointName);
+	        if (string.IsNullOrEmpty(stem)) stem = "This file";
+	        int hidden = ForgeNeoCheckpointRouter.TryClassify(checkpointName).ditHidden;
+	        return stem + " was skipped on purpose. It is a Flux.2 file with hidden size " + hidden
+	            + ". This Forge build only loads Flux.2 Klein 4B (3072) and 9B (4096). This is not an error. Choose flux-2-klein-4b instead.";
+	    }
+
 	    public static string NetworkLoRASelectedAsCheckpointMessage(string checkpointName){
 	        string stem = CheckpointStem(checkpointName);
 	        if (string.IsNullOrEmpty(stem)) stem = "This file";
@@ -486,6 +507,7 @@ namespace spz {
 	        bool droppedForbidden = afterCkpt.Length == 0
 	            && (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(beforeCkpt)
 	                || SD_OptionsPacket.CheckpointFileIsBitsAndBytesNf4(beforeCkpt)
+	                || SD_OptionsPacket.CheckpointFileIsUnsupportedFlux2Width(beforeCkpt)
 	                || animaOmitted)
 	            && beforeVae == afterVae
 	            && beforeMods == afterMods;

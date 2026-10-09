@@ -83,6 +83,12 @@ namespace spz {
 	                false, 12f, false);
 	            return true;
 	        }
+	        if (SD_OptionsPacket.CheckpointFileIsUnsupportedFlux2Width(selectedCkpt)){
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                SD_OptionsPacket.UnsupportedFlux2WidthMessage(selectedCkpt),
+	                false, 12f, false);
+	            return true;
+	        }
 	        SdForgeExternalModules.TryListInstalled(out var animaModules);
 	        if (SdCheckpointModuleTable.TryAnimaMissingTextEncoderMessage(selectedCkpt, animaModules, out string animaText)){
 	            Viewport_StatusText.instance?.ShowStatusText(animaText, false, 12f, false);
