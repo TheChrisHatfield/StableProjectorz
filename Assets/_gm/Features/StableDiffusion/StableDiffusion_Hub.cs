@@ -83,6 +83,11 @@ namespace spz {
 	                false, 12f, false);
 	            return true;
 	        }
+	        SdForgeExternalModules.TryListInstalled(out var animaModules);
+	        if (SdCheckpointModuleTable.TryAnimaMissingTextEncoderMessage(selectedCkpt, animaModules, out string animaText)){
+	            Viewport_StatusText.instance?.ShowStatusText(animaText, false, 12f, false);
+	            return true;
+	        }
 	        bool klein = IsActiveCheckpointKlein();
 	        // Button press only — not isCanGenerate (that polls every frame and would snap dropdowns).
 	        if (!klein && !Connection_MGR.is_cloud_inference)

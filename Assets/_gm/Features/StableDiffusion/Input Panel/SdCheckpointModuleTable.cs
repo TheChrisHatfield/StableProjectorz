@@ -104,5 +104,36 @@ namespace spz {
 	        modules = new SdCheckpointModules(text, vae, vaeToken, forceVae, text2);
 	        return true;
 	    }
-	}
+
+	    /// <summary>
+	    /// Anima's pipeline loads Qwen3 0.6B (hidden 1024). A scanned folder with only the
+	    /// Klein 4B encoder is not that file. Null means the folders were not read.
+	    /// </summary>
+	    public static bool TryAnimaMissingTextEncoderMessage(
+	        string checkpointName,
+	        System.Collections.Generic.IReadOnlyList<SdForgeExternalModules.ListedModule> installed,
+	        out string message){
+	        message = null;
+	        if (installed == null || !SD_OptionsPacket.CheckpointLooksAnima(checkpointName))
+	            return false;
+	        var arch = ForgeNeoCheckpointRouter.TryClassify(checkpointName);
+	        if (arch.kind != ForgeNeoUnetArchitecture.Kind.Unknown
+	            && (arch.embedded & ForgeNeoUnetArchitecture.Embedded.QwenText) == ForgeNeoUnetArchitecture.Embedded.QwenText)
+	            return false;
+	        for (int i = 0; i < installed.Count; i++){
+	            var file = installed[i];
+	            if (file.Kind == SdForgeExternalModules.ModuleKind.Qwen3 && file.Hidden == 1024)
+	                return false;
+	        }
+	        string stem = checkpointName ?? "";
+	        stem = stem.Replace('\\', '/');
+	        int slash = stem.LastIndexOf('/');
+	        if (slash >= 0 && slash < stem.Length - 1) stem = stem.Substring(slash + 1);
+	        if (stem.EndsWith(".safetensors", System.StringComparison.OrdinalIgnoreCase))
+	            stem = stem.Substring(0, stem.Length - ".safetensors".Length);
+	        if (string.IsNullOrEmpty(stem)) stem = "This checkpoint";
+	        message = stem + " needs a Qwen3 0.6B text encoder (width 1024). The text-encoder folder has none. This is not an error in the checkpoint. Add qwen3_0.6b.safetensors there. The 4B Klein encoder is a different width and will not be used.";
+	        return true;
+	    }
+}
 }

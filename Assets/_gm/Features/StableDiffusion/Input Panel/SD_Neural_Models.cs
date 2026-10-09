@@ -1002,6 +1002,9 @@ namespace spz {
 	            return;
 	        }
 	        _acceptedCheckpointName = selectedModel;
+	        SdForgeExternalModules.TryListInstalled(out var animaModules);
+	        if (SdCheckpointModuleTable.TryAnimaMissingTextEncoderMessage(selectedModel, animaModules, out string animaText))
+	            Viewport_StatusText.instance?.ShowStatusText(animaText, false, 12f, false);
 	        // Populate VAE, sampler, steps, CFG, and ControlNet for this checkpoint.
 	        // A project load is ignored inside ApplyForUserCheckpointPick.
 	        SdAdaptiveModelStack.ApplyForUserCheckpointPick(selectedModel);

@@ -209,6 +209,32 @@ public sealed class SdAdaptiveModelStackTests {
 		Assert.That(anima.TextEncoderModule, Is.EqualTo("also_renamed.safetensors"));
 		Assert.That(anima.VaeModule, Is.EqualTo("vae_renamed.safetensors"));
 		Assert.That(anima.ResolveOutboundVae("Automatic"), Is.EqualTo("vae_renamed.safetensors"));
+		var animaTextFolder = new[] {
+			new SdForgeExternalModules.ListedModule("qwen_wide.safetensors", SdForgeExternalModules.ModuleKind.Qwen3, 2560),
+			new SdForgeExternalModules.ListedModule("qwen_vl.safetensors", SdForgeExternalModules.ModuleKind.Qwen3Vl, 2560),
+		};
+		Assert.That(SdCheckpointModuleTable.TryAnimaMissingTextEncoderMessage(
+			"anima-base-v1.0", animaTextFolder, out string animaMissing), Is.True);
+		Assert.That(animaMissing, Does.Contain("not an error"));
+		Assert.That(animaMissing, Does.Contain("1024"));
+		Assert.That(SdCheckpointModuleTable.TryAnimaMissingTextEncoderMessage(
+			"anima-base-v1.0", null, out _), Is.False);
+		Assert.That(SdCheckpointModuleTable.TryAnimaMissingTextEncoderMessage(
+			"flux1-dev", animaTextFolder, out _), Is.False);
+		Assert.That(SdCheckpointModuleTable.TryAnimaMissingTextEncoderMessage(
+			"anima-base-v1.0",
+			new[] { new SdForgeExternalModules.ListedModule("qwen_06.safetensors", SdForgeExternalModules.ModuleKind.Qwen3, 1024) },
+			out _), Is.False);
+		ForgeNeoCheckpointRouter.SetTestKeys("anima-bundled", new[] {
+			"blocks.0.mlp.layer1.weight",
+			"llm_adapter.blocks.0.cross_attn.q_proj.weight",
+			"text_encoders.qwen3_06b.transformer.model.layers.0.weight",
+		});
+		Assert.That(SdCheckpointModuleTable.TryAnimaMissingTextEncoderMessage(
+			"anima-bundled", animaTextFolder, out _), Is.False);
+		string hubSrc = System.IO.File.ReadAllText(System.IO.Path.Combine(
+			UnityEngine.Application.dataPath, "_gm", "Features", "StableDiffusion", "StableDiffusion_Hub.cs"));
+		Assert.That(hubSrc, Does.Contain("TryAnimaMissingTextEncoderMessage"));
 
 		var ditFiles = new[] {
 			new SdForgeExternalModules.ListedModule("qwen_wide.safetensors", SdForgeExternalModules.ModuleKind.Qwen3, 2560),
