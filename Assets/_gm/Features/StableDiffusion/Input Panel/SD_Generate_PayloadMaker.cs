@@ -140,7 +140,7 @@ namespace spz {
 	    }
 
 	    void ApplyFlux1ForgeSamplingGuards(SD_txt2img_payload payload, bool isMakingBackgrounds){
-	        if (payload == null || isMakingBackgrounds) return;
+	        if (payload == null) return;
 	        string ckpt = SD_InputPanel_UI.instance?.models?.selectedModel_name;
 	        int steps = payload.steps;
 	        float cfg = payload.cfg_scale;
@@ -204,7 +204,7 @@ namespace spz {
 	    }
 
 	    void ApplyFlux1ForgeSamplingGuards(SD_img2img_payload payload, bool isMakingBackgrounds){
-	        if (payload == null || isMakingBackgrounds) return;
+	        if (payload == null) return;
 	        string ckpt = SD_InputPanel_UI.instance?.models?.selectedModel_name;
 	        int steps = payload.steps;
 	        float cfg = payload.cfg_scale;

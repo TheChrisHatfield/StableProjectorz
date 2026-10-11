@@ -404,6 +404,26 @@ namespace spz {
 
 	            inpainting_fill = (int)InpaintingFill.LatentNoise,
 	        };
+	        string ckpt = input.models?.selectedModel_name;
+	        int steps = payload.steps;
+	        float cfg = payload.cfg_scale;
+	        string sampler = payload.sampler_name;
+	        string scheduler = payload.scheduler;
+	        bool flow = SD_OptionsPacket.TryUseFlowFamilySampler(ckpt, ref sampler, ref scheduler);
+	        bool flux1 = SD_OptionsPacket.TryClampFlux1ForgeSampling(ckpt, ref steps, ref cfg);
+	        bool flux2 = !flux1 && SD_OptionsPacket.TryClampFlux2ForgeSampling(ckpt, ref steps, ref cfg);
+	        bool anima = !flux1 && !flux2 && SD_OptionsPacket.TryClampAnimaForgeSampling(ckpt, ref steps, ref cfg);
+	        bool krea = !flux1 && !flux2 && !anima && SD_OptionsPacket.TryClampKrea2ForgeSampling(ckpt, ref steps, ref cfg);
+	        bool klein = !flux1 && !flux2 && !anima && !krea && SD_OptionsPacket.TryClampKleinForgeSampling(ckpt, ref steps, ref cfg);
+	        if (flux1 || flux2 || anima || krea || klein || flow){
+	            payload.steps = steps;
+	            payload.cfg_scale = cfg;
+	            if (flow){
+	                payload.sampler_name = sampler;
+	                payload.scheduler = scheduler;
+	            }
+	        }
+
 	        var ctrlList = SD_ControlNetsList_UI.instance;
 	        ControlNet_NetworkArgs ctrlNets_args = new ControlNet_NetworkArgs();
 	        ctrlNets_args.args = new ControlNetUnit_NetworkArgs[1];

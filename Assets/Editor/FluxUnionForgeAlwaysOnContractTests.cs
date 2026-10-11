@@ -140,6 +140,8 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		string skybox = Read("Assets", "_gm", "Features", "Skybox + Background", "HDR_PanoSkybox_MGR.cs");
 		Assert.That(skybox, Does.Contain("EnsureOffUnlessAttached"));
 		Assert.That(maker, Does.Contain("ApplyFlux1ForgeSamplingGuards"));
+		Assert.That(maker, Does.Not.Contain("payload == null || isMakingBackgrounds"));
+		Assert.That(skybox, Does.Contain("TryUseFlowFamilySampler"));
 		Assert.That(maker, Does.Contain("TryClampFlux1ForgeSampling"));
 		Assert.That(maker, Does.Contain("TryUseFlowFamilySampler"));
 		string dpm = "DPM++ 2M";
