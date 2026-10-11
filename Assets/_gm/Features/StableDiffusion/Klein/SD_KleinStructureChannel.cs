@@ -520,6 +520,16 @@ namespace spz {
 	            return true;
 	        return false;
 	    }
+
+	    /// <summary>
+	    /// Forge ImageStitch still runs on Kontext when enable+refs are leftover from Klein.
+	    /// Send a disabled unit so those clay refs are cleared.
+	    /// </summary>
+	    public static void EnsureOffUnlessAttached(Dictionary<string, AlwaysOn_Value> alwayson){
+	        if (alwayson == null) return;
+	        if (alwayson.ContainsKey(AlwaysOnScriptName)) return;
+	        alwayson[AlwaysOnScriptName] = ImageStitch_AlwaysOnArgs.Disabled();
+	    }
 	}
 
 	/// <summary>Neo Gradio positional args for ImageStitch Integrated alwayson.</summary>
@@ -530,6 +540,12 @@ namespace spz {
 	        var clone = (ImageStitch_AlwaysOnArgs)MemberwiseClone();
 	        clone.args = args != null ? (object[])args.Clone() : null;
 	        return clone;
+	    }
+
+	    public static ImageStitch_AlwaysOnArgs Disabled(){
+	        return new ImageStitch_AlwaysOnArgs {
+	            args = new object[] { false, System.Array.Empty<object>(), 1024f },
+	        };
 	    }
 
 	    public static ImageStitch_AlwaysOnArgs FromReferenceBase64(string base64, int maxSide){

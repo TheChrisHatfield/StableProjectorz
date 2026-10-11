@@ -410,18 +410,23 @@ namespace spz {
 	        // InstantX / Fun-Union / Anima mesh-depth: ContentCam is the clay viewport.
 	        // With preprocessor None that RGB is sent as the control plate, so Flux.1-Kontext
 	        // and Union-Pro reconstruct the orange silhouette instead of the albedo prompt.
+	        // Capture Depth even if the Depth toggle is missing and TrySet fails.
+	        WhatImageToSend_CTRLNET whatToSend = _imgsDisplay != null
+	            ? _imgsDisplay._whatImageToSend
+	            : WhatImageToSend_CTRLNET.None;
 	        if (keepFluxDepthControl
-	            && _imgsDisplay != null
-	            && (_imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.ContentCam
-	                || _imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.None
-	                || _imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.VertexColors)){
+	            && whatToSend != WhatImageToSend_CTRLNET.Depth
+	            && whatToSend != WhatImageToSend_CTRLNET.Normals
+	            && whatToSend != WhatImageToSend_CTRLNET.CustomFile
+	            && whatToSend != WhatImageToSend_CTRLNET.Cryptomatte){
 	            TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false);
+	            whatToSend = WhatImageToSend_CTRLNET.Depth;
 	            Viewport_StatusText.instance?.ShowStatusText(
 	                "Mesh-depth Gen Art uses Depth, not ContentCam. ContentCam reconstructs the clay.",
 	                false, 5f, false);
 	        }
 
-	        Texture2D imageToSend = getDisposableTexture_toSend(intermediates);
+	        Texture2D imageToSend = getDisposableTexture_toSend(intermediates, whatToSend);
 	        // Depth/ContentCam/etc. with a null capture would encode to "" and Neo often fails the whole job.
 	        if (imageToSend == null && !isForInpaint()){
 	            if (Viewport_StatusText.instance != null){
@@ -440,20 +445,19 @@ namespace spz {
 	            return null;
 	        }
 	        // CustomFile copies are not stored on intermediates — free after encode.
-	        if (_imgsDisplay != null
-	            && (_imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.CustomFile
-	                || _imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.Cryptomatte)
+	        if ((whatToSend == WhatImageToSend_CTRLNET.CustomFile
+	                || whatToSend == WhatImageToSend_CTRLNET.Cryptomatte)
 	            && imageToSend != null){
 	            UnityEngine.Object.Destroy(imageToSend);
 	        }
-	        HowToResizeImg_CTRLNET resizeMode =  _imgsDisplay._whatImageToSend==WhatImageToSend_CTRLNET.CustomFile
-	            || _imgsDisplay._whatImageToSend==WhatImageToSend_CTRLNET.Cryptomatte?
+	        HowToResizeImg_CTRLNET resizeMode = whatToSend == WhatImageToSend_CTRLNET.CustomFile
+	            || whatToSend == WhatImageToSend_CTRLNET.Cryptomatte?
 	                                                                            _imgsDisplay._customImg_howResize 
 	                                                                          : HowToResizeImg_CTRLNET.ScaleToFit_InnerFit;
 	        var wireReq = new ControlNetForgeWire.WireRequest {
 	            checkpointName = sdCkpt,
 	            controlNetModelName = cnModel,
-	            whatToSend = _imgsDisplay != null ? _imgsDisplay._whatImageToSend : WhatImageToSend_CTRLNET.None,
+	            whatToSend = whatToSend,
 	            uiPreprocessorModule = _preprocessor != null ? _preprocessor.currPreprocessorName() : "None",
 	        };
 	        var wire = ControlNetForgeWire.Resolve(wireReq);
@@ -520,9 +524,11 @@ namespace spz {
 	    }
 
 
-	    Texture2D getDisposableTexture_toSend(SD_GenRequestArgs_byproducts intermediates){
+	    Texture2D getDisposableTexture_toSend(
+	        SD_GenRequestArgs_byproducts intermediates,
+	        WhatImageToSend_CTRLNET whatToSend){
 	        var cams = UserCameras_MGR.instance != null ? UserCameras_MGR.instance.camTextures : null;
-	        switch (_imgsDisplay._whatImageToSend){
+	        switch (whatToSend){
 	            case WhatImageToSend_CTRLNET.None:
 	                return null;
 
