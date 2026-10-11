@@ -121,6 +121,11 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		Assert.That(hub, Does.Contain("&& !colorInpaintFeedsNetwork"));
 		Assert.That(hub, Does.Contain("do_img2Img = false"));
 		Assert.That(hub, Does.Contain("orange silhouette"));
+		string unit = Read("Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "ControlNetUnit_UI.cs");
+		Assert.That(unit, Does.Contain("ContentCam reconstructs the clay"));
+		Assert.That(SD_OptionsPacket.CheckpointLooksFlux1Kontext("flux1-dev-kontext_fp8_scaled"), Is.True);
+		Assert.That(SD_OptionsPacket.CheckpointLooksFlux1Kontext("flux1-dev-fp8"), Is.False);
+		Assert.That(SD_OptionsPacket.CheckpointLooksInstantXControlNetHost("flux1-dev-kontext_fp8_scaled"), Is.True);
 		string maker = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Generate_PayloadMaker.cs");
 		Assert.That(maker, Does.Contain("ApplyFlux1ForgeSamplingGuards"));
 		Assert.That(maker, Does.Contain("TryClampFlux1ForgeSampling"));

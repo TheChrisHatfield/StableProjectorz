@@ -320,6 +320,16 @@ namespace spz {
 	               || CheckpointLooksPiD(checkpointName);
 	    }
 
+	    /// <summary>
+	    /// Forge sets <c>dynamic_args.kontext</c> when the checkpoint path contains "kontext".
+	    /// ImageStitch refs and img2img init are copied into the transformer. Clay ContentCam
+	    /// as a ref reconstructs the orange mesh; mesh lock is Union-Pro Depth, not ContentCam.
+	    /// </summary>
+	    public static bool CheckpointLooksFlux1Kontext(string checkpointName){
+	        if (!CheckpointLooksFlux1(checkpointName)) return false;
+	        return SD_VAE.VaeLabelContainsToken(checkpointName, "kontext");
+	    }
+
 	    /// <summary>Distilled FLUX.1 schnell — Forge sampling must stay CFG 1 / few steps.</summary>
 	    public static bool CheckpointLooksFlux1Schnell(string checkpointName){
 	        if (!CheckpointLooksFlux1(checkpointName)) return false;

@@ -407,6 +407,20 @@ namespace spz {
 	            }
 	        }
 
+	        // InstantX / Fun-Union / Anima mesh-depth: ContentCam is the clay viewport.
+	        // With preprocessor None that RGB is sent as the control plate, so Flux.1-Kontext
+	        // and Union-Pro reconstruct the orange silhouette instead of the albedo prompt.
+	        if (keepFluxDepthControl
+	            && _imgsDisplay != null
+	            && (_imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.ContentCam
+	                || _imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.None
+	                || _imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.VertexColors)){
+	            TrySetWhatImageToSend(WhatImageToSend_CTRLNET.Depth, allowOpenFileDialog: false);
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                "Mesh-depth Gen Art uses Depth, not ContentCam. ContentCam reconstructs the clay.",
+	                false, 5f, false);
+	        }
+
 	        Texture2D imageToSend = getDisposableTexture_toSend(intermediates);
 	        // Depth/ContentCam/etc. with a null capture would encode to "" and Neo often fails the whole job.
 	        if (imageToSend == null && !isForInpaint()){
