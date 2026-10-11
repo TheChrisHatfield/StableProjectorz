@@ -397,13 +397,38 @@ namespace spz {
 	    }
 
 	    /// <summary>
-	    /// Krea-2 turbo is distilled at CFG 1. A leftover SDXL CFG of 7+ reconstructs the depth plate.
+	    /// Krea-2 turbo is distilled at CFG 1 / 8 steps. Anima leftover 20 / 4 is below the old
+	    /// CFG≥5 gate, so it was sent as-is and the depth plate decoded as speckle.
 	    /// </summary>
 	    public static bool TryClampKrea2ForgeSampling(string checkpointName, ref int steps, ref float cfgScale){
 	        if (!CheckpointLooksKrea2(checkpointName)) return false;
-	        if (cfgScale < 5f) return false;
-	        cfgScale = 1f;
-	        return true;
+	        bool changed = false;
+	        int clampedSteps = Mathf.Clamp(steps, 1, 8);
+	        if (clampedSteps != steps){
+	            steps = clampedSteps;
+	            changed = true;
+	        }
+	        if (Mathf.Abs(cfgScale - 1f) > 0.01f){
+	            cfgScale = 1f;
+	            changed = true;
+	        }
+	        return changed;
+	    }
+
+	    /// <summary>Klein distilled stack is 4 steps / CFG 1. Leftover Anima 20 / 4 is not a Flux.2-dev cap.</summary>
+	    public static bool TryClampKleinForgeSampling(string checkpointName, ref int steps, ref float cfgScale){
+	        if (!CheckpointNeedsKleinModules(checkpointName)) return false;
+	        bool changed = false;
+	        int clampedSteps = Mathf.Clamp(steps, 1, 4);
+	        if (clampedSteps != steps){
+	            steps = clampedSteps;
+	            changed = true;
+	        }
+	        if (Mathf.Abs(cfgScale - 1f) > 0.01f){
+	            cfgScale = 1f;
+	            changed = true;
+	        }
+	        return changed;
 	    }
 
 	    /// <summary>Anima LLLite + leftover CFG 7.5 overfits the control plate. Cap to the Anima recipe, CFG 4.</summary>

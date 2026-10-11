@@ -148,24 +148,20 @@ namespace spz {
 	        bool flux2 = !flux1 && SD_OptionsPacket.TryClampFlux2ForgeSampling(ckpt, ref steps, ref cfg);
 	        bool anima = !flux1 && !flux2 && SD_OptionsPacket.TryClampAnimaForgeSampling(ckpt, ref steps, ref cfg);
 	        bool krea = !flux1 && !flux2 && !anima && SD_OptionsPacket.TryClampKrea2ForgeSampling(ckpt, ref steps, ref cfg);
-	        if (!flux1 && !flux2 && !anima && !krea && !flow) return;
+	        bool klein = !flux1 && !flux2 && !anima && !krea && SD_OptionsPacket.TryClampKleinForgeSampling(ckpt, ref steps, ref cfg);
+	        if (!flux1 && !flux2 && !anima && !krea && !klein && !flow) return;
 	        payload.steps = steps;
 	        payload.cfg_scale = cfg;
+	        ApplyClampedSamplingToUi(steps, cfg);
 	        if (flow){
 	            payload.sampler_name = sampler;
 	            payload.scheduler = scheduler;
 	            ApplyFlux1FlowSamplerToUi(sampler, scheduler);
 	        }
 	        Viewport_StatusText.instance?.ShowStatusText(
-	            flow
-	                ? FlowFamilySamplerMessage(ckpt)
-	                : flux1
-	                ? $"FLUX.1 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
-	                : flux2
-	                    ? $"FLUX.2 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
-	                    : krea
-	                        ? $"Krea-2 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
-	                        : $"Anima sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored).",
+	            flux1 || flux2 || anima || krea || klein
+	                ? ClampedSamplingMessage(cfg, steps, flux1, flux2, krea, klein)
+	                : FlowFamilySamplerMessage(ckpt),
 	            false, 5f, false);
 	    }
 
@@ -176,6 +172,25 @@ namespace spz {
 	        else if (SD_OptionsPacket.CheckpointLooksAnima(checkpointName)) family = "Anima";
 	        else if (SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName)) family = "FLUX.2";
 	        return family + " sampling sent as Euler / Simple. DPM++ 2M is an SDXL sampler and locks the depth image.";
+	    }
+
+	    static string ClampedSamplingMessage(float cfg, int steps,
+	        bool flux1, bool flux2, bool krea, bool klein){
+	        string family = flux1 ? "FLUX.1"
+	            : flux2 ? "FLUX.2"
+	            : krea ? "Krea-2"
+	            : klein ? "Klein"
+	            : "Anima";
+	        return family + $" sampling sent as CFG {cfg:0.#} / {steps} steps (UI leftover sliders ignored).";
+	    }
+
+	    static void ApplyClampedSamplingToUi(int steps, float cfg){
+	        var panel = SD_InputPanel_UI.instance;
+	        if (panel == null) return;
+	        using (SdAdaptiveModelStack.SuppressUserAdjust()){
+	            panel.sampleSteps_slider?.SetSliderValue(steps, true);
+	            panel.CFG_scale_slider?.SetSliderValue(cfg, true);
+	        }
 	    }
 
 	    static void ApplyFlux1FlowSamplerToUi(string sampler, string scheduler){
@@ -197,24 +212,20 @@ namespace spz {
 	        bool flux2 = !flux1 && SD_OptionsPacket.TryClampFlux2ForgeSampling(ckpt, ref steps, ref cfg);
 	        bool anima = !flux1 && !flux2 && SD_OptionsPacket.TryClampAnimaForgeSampling(ckpt, ref steps, ref cfg);
 	        bool krea = !flux1 && !flux2 && !anima && SD_OptionsPacket.TryClampKrea2ForgeSampling(ckpt, ref steps, ref cfg);
-	        if (!flux1 && !flux2 && !anima && !krea && !flow) return;
+	        bool klein = !flux1 && !flux2 && !anima && !krea && SD_OptionsPacket.TryClampKleinForgeSampling(ckpt, ref steps, ref cfg);
+	        if (!flux1 && !flux2 && !anima && !krea && !klein && !flow) return;
 	        payload.steps = steps;
 	        payload.cfg_scale = cfg;
+	        ApplyClampedSamplingToUi(steps, cfg);
 	        if (flow){
 	            payload.sampler_name = sampler;
 	            payload.scheduler = scheduler;
 	            ApplyFlux1FlowSamplerToUi(sampler, scheduler);
 	        }
 	        Viewport_StatusText.instance?.ShowStatusText(
-	            flow
-	                ? FlowFamilySamplerMessage(ckpt)
-	                : flux1
-	                ? $"FLUX.1 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
-	                : flux2
-	                    ? $"FLUX.2 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
-	                    : krea
-	                        ? $"Krea-2 sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored)."
-	                        : $"Anima sampling sent as CFG {cfg:0.#} / {steps} steps (UI SD1.5 sliders ignored).",
+	            flux1 || flux2 || anima || krea || klein
+	                ? ClampedSamplingMessage(cfg, steps, flux1, flux2, krea, klein)
+	                : FlowFamilySamplerMessage(ckpt),
 	            false, 5f, false);
 	    }
 

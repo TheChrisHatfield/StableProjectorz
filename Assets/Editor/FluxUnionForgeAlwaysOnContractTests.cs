@@ -181,8 +181,19 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		Assert.That(SD_OptionsPacket.TryClampKrea2ForgeSampling("krea2_turbo_fp8_scaled.safetensors", ref kreaSteps, ref kreaCfg), Is.True);
 		Assert.That(kreaSteps, Is.EqualTo(8));
 		Assert.That(kreaCfg, Is.EqualTo(1f));
+		int kreaAnimaLeftover = 20;
+		float kreaAnimaCfg = 4f;
+		Assert.That(SD_OptionsPacket.TryClampKrea2ForgeSampling("krea2_turbo_fp8_scaled.safetensors", ref kreaAnimaLeftover, ref kreaAnimaCfg), Is.True);
+		Assert.That(kreaAnimaLeftover, Is.EqualTo(8));
+		Assert.That(kreaAnimaCfg, Is.EqualTo(1f));
 		float kreaOk = 1f;
 		Assert.That(SD_OptionsPacket.TryClampKrea2ForgeSampling("krea2_turbo_fp8_scaled.safetensors", ref kreaSteps, ref kreaOk), Is.False);
+		int kleinDistillSteps = 20;
+		float kleinDistillCfg = 4f;
+		Assert.That(SD_OptionsPacket.TryClampKleinForgeSampling("flux-2-klein-4b.safetensors", ref kleinDistillSteps, ref kleinDistillCfg), Is.True);
+		Assert.That(kleinDistillSteps, Is.EqualTo(4));
+		Assert.That(kleinDistillCfg, Is.EqualTo(1f));
+		Assert.That(maker, Does.Contain("TryClampKleinForgeSampling"));
 	}
 
 	[Test]
