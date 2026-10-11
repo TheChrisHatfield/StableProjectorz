@@ -522,8 +522,8 @@ namespace spz {
 	    }
 
 	    /// <summary>
-	    /// Forge ImageStitch still runs on Kontext when enable+refs are leftover from Klein.
-	    /// Send a disabled unit so those clay refs are cleared.
+	    /// Forge ImageStitch applies leftover enable+refs when kontext, edit, klein, or wan
+	    /// is set. Send a disabled unit unless Klein already attached this payload.
 	    /// </summary>
 	    public static void EnsureOffUnlessAttached(Dictionary<string, AlwaysOn_Value> alwayson){
 	        if (alwayson == null) return;

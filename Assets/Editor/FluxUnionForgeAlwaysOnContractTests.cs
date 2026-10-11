@@ -136,6 +136,9 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		Assert.That(stitch.Count, Is.EqualTo(1));
 		string maker = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Generate_PayloadMaker.cs");
 		Assert.That(maker, Does.Contain("EnsureOffUnlessAttached"));
+		Assert.That(maker, Does.Not.Contain("!kleinGenArt && SD_OptionsPacket.CheckpointLooksFlux1Kontext"));
+		string skybox = Read("Assets", "_gm", "Features", "Skybox + Background", "HDR_PanoSkybox_MGR.cs");
+		Assert.That(skybox, Does.Contain("EnsureOffUnlessAttached"));
 		Assert.That(maker, Does.Contain("ApplyFlux1ForgeSamplingGuards"));
 		Assert.That(maker, Does.Contain("TryClampFlux1ForgeSampling"));
 		Assert.That(maker, Does.Contain("TryUseFlowFamilySampler"));

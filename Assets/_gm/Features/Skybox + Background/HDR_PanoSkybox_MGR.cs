@@ -410,6 +410,7 @@ namespace spz {
 	        ctrlNets_args.args[0] = getCtrlNetArgs(depthWithSphere);
 
 	        payload.alwayson_scripts.Add("controlnet", ctrlNets_args);//https://github.com/Mikubill/sd-webui-controlnet/wiki/API#examples-1
+	        SD_KleinStructureChannel.EnsureOffUnlessAttached(payload.alwayson_scripts);
 
 	        return payload;
 	    }

@@ -134,11 +134,9 @@ namespace spz {
 	                KleinStructureTrace.Set("bake_allowed", true);
 	            }
 	        }
-	        // Kontext copies ImageStitch refs into the transformer. A leftover Klein stitch
-	        // would reconstruct the clay. Flux.1-Kontext does not attach stitch, so turn it off.
-	        if (!kleinGenArt && SD_OptionsPacket.CheckpointLooksFlux1Kontext(
-	                SD_InputPanel_UI.instance?.models?.selectedModel_name))
-	            SD_KleinStructureChannel.EnsureOffUnlessAttached(payload_.alwayson_scripts);
+	        // Leftover Klein ImageStitch enable+refs apply on Kontext, Qwen-Edit, Klein, and Wan.
+	        // Klein attach already wrote the key; otherwise send a disabled unit.
+	        SD_KleinStructureChannel.EnsureOffUnlessAttached(payload_.alwayson_scripts);
 	    }
 
 	    void ApplyFlux1ForgeSamplingGuards(SD_txt2img_payload payload, bool isMakingBackgrounds){
@@ -528,9 +526,7 @@ namespace spz {
 	                KleinStructureTrace.Set("bake_allowed", true);
 	            }
 	        }
-	        if (!kleinGenArt && SD_OptionsPacket.CheckpointLooksFlux1Kontext(
-	                SD_InputPanel_UI.instance?.models?.selectedModel_name))
-	            SD_KleinStructureChannel.EnsureOffUnlessAttached(payload_.alwayson_scripts);
+	        SD_KleinStructureChannel.EnsureOffUnlessAttached(payload_.alwayson_scripts);
 	    }
 
 
