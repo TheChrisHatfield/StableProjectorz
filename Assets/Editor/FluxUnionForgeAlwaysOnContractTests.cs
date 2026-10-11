@@ -179,10 +179,14 @@ public sealed class FluxUnionForgeAlwaysOnContractTests {
 		float devCfg = 7.5f;
 		Assert.That(SD_OptionsPacket.TryClampFlux1ForgeSampling("flux1-dev-fp8.safetensors", ref devSteps, ref devCfg), Is.True);
 		Assert.That(devSteps, Is.EqualTo(20));
-		Assert.That(devCfg, Is.EqualTo(3.5f));
+		Assert.That(devCfg, Is.EqualTo(1f));
 		int okSteps = 20;
-		float okCfg = 3.5f;
+		float okCfg = 1f;
 		Assert.That(SD_OptionsPacket.TryClampFlux1ForgeSampling("flux1-dev-fp8.safetensors", ref okSteps, ref okCfg), Is.False);
+		int kontextSteps = 20;
+		float kontextCfg = 3.5f;
+		Assert.That(SD_OptionsPacket.TryClampFlux1ForgeSampling("flux1-dev-kontext_fp8_scaled", ref kontextSteps, ref kontextCfg), Is.True);
+		Assert.That(kontextCfg, Is.EqualTo(1f));
 		int f2Steps = 20;
 		float f2Cfg = 7.5f;
 		Assert.That(SD_OptionsPacket.TryClampFlux2ForgeSampling("FLUX.2-dev.safetensors", ref f2Steps, ref f2Cfg), Is.True);

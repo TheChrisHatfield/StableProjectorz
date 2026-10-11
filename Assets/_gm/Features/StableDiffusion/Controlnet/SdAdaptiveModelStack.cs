@@ -174,9 +174,11 @@ namespace spz {
 	            return new SdStackRecipe("Euler", "Simple", 8, 1f, "qwen_image");
 	        if (SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName))
 	            return new SdStackRecipe("Euler", "Simple", 20, 3.5f, "");
+	        // Flux.1-dev / Kontext: distilled guidance is already ~3.5. Panel CFG 3.5 on top
+	        // plus a long negative collapses to a white dummy. Live Gen Art locked CFG 1 / 20.
 	        if (SD_OptionsPacket.CheckpointLooksFlux1(checkpointName)
 	            || SD_OptionsPacket.CheckpointLooksInstantXControlNetHost(checkpointName))
-	            return new SdStackRecipe("Euler", "Simple", 20, 3.5f, "");
+	            return new SdStackRecipe("Euler", "Simple", 20, 1f, "");
 	        if (SD_OptionsPacket.CheckpointLooksAnima(checkpointName))
 	            return new SdStackRecipe("Euler", "Simple", 20, 4f, "");
 	        if (ControlNetUnit_Dropdowns.CheckpointLooksXl(checkpointName))

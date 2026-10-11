@@ -339,7 +339,8 @@ namespace spz {
 
 	    /// <summary>
 	    /// InstantX Union-Pro + leftover SD1.5 sliders (CFG 7.5 / 30 steps) reconstructs the clay
-	    /// ContentCam instead of painting from the prompt. Schnell: CFG 1, steps 1–8. Dev: cap CFG if ≥5.
+	    /// ContentCam instead of painting from the prompt. Schnell: CFG 1, steps 1–8.
+	    /// Dev / Kontext: CFG 1 (distilled guidance is already ~3.5).
 	    /// </summary>
 	    /// <summary>
 	    /// DPM++ 2M's automatic schedule is Karras. On Flux, Klein, Krea, and Anima that schedule
@@ -383,14 +384,9 @@ namespace spz {
 	                steps = clampedSteps;
 	                changed = true;
 	            }
-	            if (Mathf.Abs(cfgScale - 1f) > 0.01f){
-	                cfgScale = 1f;
-	                changed = true;
-	            }
-	            return changed;
 	        }
-	        if (cfgScale >= 5f){
-	            cfgScale = 3.5f;
+	        if (Mathf.Abs(cfgScale - 1f) > 0.01f){
+	            cfgScale = 1f;
 	            changed = true;
 	        }
 	        return changed;

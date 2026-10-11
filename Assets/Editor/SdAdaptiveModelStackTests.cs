@@ -53,6 +53,20 @@ public sealed class SdAdaptiveModelStackTests {
 	}
 
 	[Test]
+	public void Recommend_Flux1DevAndKontextUseCfg1(){
+		var dev = SdAdaptiveModelStack.Recommend("flux1-dev-fp8");
+		Assert.That(dev.Sampler, Is.EqualTo("Euler"));
+		Assert.That(dev.Scheduler, Is.EqualTo("Simple"));
+		Assert.That(dev.Steps, Is.EqualTo(20));
+		Assert.That(dev.Cfg, Is.EqualTo(1f));
+		var kontext = SdAdaptiveModelStack.Recommend("flux1-dev-kontext_fp8_scaled");
+		Assert.That(kontext.Steps, Is.EqualTo(20));
+		Assert.That(kontext.Cfg, Is.EqualTo(1f));
+		var flux2 = SdAdaptiveModelStack.Recommend("FLUX.2-dev.safetensors");
+		Assert.That(flux2.Cfg, Is.EqualTo(3.5f));
+	}
+
+	[Test]
 	public void Save_SilosOnlyWhenTheOpenFileLeftTheAppliedRecipe(){
 		var baseline = new SdStackSnapshot("flux1-dev-fp8", "Euler", "Simple", 20, 3.5f, "ae.safetensors");
 		var same = baseline;
