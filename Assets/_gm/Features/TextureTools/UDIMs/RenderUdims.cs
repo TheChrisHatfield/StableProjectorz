@@ -17,15 +17,15 @@ namespace spz {
 	    public List<UDIM_Sector> udims_sectors { get; private set; } = new List<UDIM_Sector>();//where on UV space each texture maps to.
 	    Vector4[] _udims_shaderCoords = null;
 
-	    public int width => texArray.width;
-	    public int height => texArray.height;
+	    public int width => texArray != null ? texArray.width : 0;
+	    public int height => texArray != null ? texArray.height : 0;
 	    public Vector2Int widthHeight => new Vector2Int(width, height);
-	    public int UdimsCount => texArray.volumeDepth;
-	    public GraphicsFormat graphicsFormat => texArray.graphicsFormat;
-	    public RenderTextureDescriptor descriptorRT => texArray.descriptor;
+	    public int UdimsCount => texArray != null ? texArray.volumeDepth : 0;
+	    public GraphicsFormat graphicsFormat => texArray != null ? texArray.graphicsFormat : GraphicsFormat.None;
+	    public RenderTextureDescriptor descriptorRT => texArray != null ? texArray.descriptor : default;
 
-	    public FilterMode filterMode => texArray.filterMode;
-	    public void Set_FilterMode(FilterMode filterMode) => texArray.filterMode = filterMode;
+	    public FilterMode filterMode => texArray != null ? texArray.filterMode : FilterMode.Bilinear;
+	    public void Set_FilterMode(FilterMode filterMode) { if (texArray != null) texArray.filterMode = filterMode; }
 
 
 	    public RenderUdims Clone(bool copyTextureContents=true){
