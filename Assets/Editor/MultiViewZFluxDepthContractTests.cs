@@ -33,6 +33,14 @@ public sealed class MultiViewZFluxDepthContractTests {
 		Assert.That(mgr, Does.Not.Contain("if (OrbitCaptureHidesExtraViews) return;"));
 		Assert.That(mgr, Does.Contain("leaves enabled cameras on the live root"));
 		Assert.That(mgr, Does.Contain("OrbitFreeLook && _orbitPresetHold != null"));
+		int contentCam = mgr.IndexOf("public void RenderContentCameras", System.StringComparison.Ordinal);
+		Assert.That(contentCam, Is.GreaterThan(0));
+		string contentBody = mgr.Substring(contentCam, System.Math.Min(1600, mgr.Length - contentCam));
+		int strip = contentBody.IndexOf("TemporaryPreventWireframe_onSelected(isPreventWireframe: true)", System.StringComparison.Ordinal);
+		int fin = contentBody.IndexOf("finally", System.StringComparison.Ordinal);
+		Assert.That(strip, Is.GreaterThan(0));
+		Assert.That(fin, Is.GreaterThan(strip));
+		Assert.That(contentBody.Substring(fin), Does.Contain("TemporaryPreventWireframe_onSelected(isPreventWireframe: false)"));
 		Assert.That(mgr, Does.Contain("SetParent(_editMode_disabledGO, worldPositionStays: true)"));
 		Assert.That(depth, Does.Contain("CryptomatteCapture.IsArmed"));
 		Assert.That(depth, Does.Contain("tightNearPlane"));

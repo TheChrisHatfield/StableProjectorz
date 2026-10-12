@@ -1012,10 +1012,12 @@ namespace spz {
 
 	        TextureTools_SPZ.ClearRenderTexture(_camTextures._contentCam_RT_ref, Color.black); //MODIF is this needed? We render into dest_2d
 	        ApplyHoldForCapture();
+	        bool strippedWire = false;
 	        try {
 
-	        if(force_noWireframeMat){  //no need to disable meshes manually. But maybe ensure 'wireframe' isn't used:
-	            Objects_Renderer_MGR.instance?.TemporaryPreventWireframe_onSelected(isPreventWireframe: true);
+	        if(force_noWireframeMat && Objects_Renderer_MGR.instance != null){
+	            Objects_Renderer_MGR.instance.TemporaryPreventWireframe_onSelected(isPreventWireframe: true);
+	            strippedWire = true;
 	        } // ELSE, KEEP PREVIOUS MATERIALS AS IS.
 
 	        //Using this bool because 'i==0' might actually be inactive camera, so first camera might actually be later:
@@ -1031,6 +1033,8 @@ namespace spz {
 	            clear = false;
 	        }
 	        } finally {
+		        if (strippedWire)
+			        Objects_Renderer_MGR.instance?.TemporaryPreventWireframe_onSelected(isPreventWireframe: false);
 		        RestoreLiveAfterCapture();
 	        }
 	    }
