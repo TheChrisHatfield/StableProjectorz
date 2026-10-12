@@ -231,8 +231,10 @@ namespace spz {
 	    }
 
 	    protected virtual void Start(){
-	        _launchButton.onClick.AddListener(OnStartWebuiButton);
-	        _fileButton.onClick.AddListener(OnSpecifyFileButton);
+	        if (_launchButton != null)
+	            _launchButton.onClick.AddListener(OnStartWebuiButton);
+	        if (_fileButton != null)
+	            _fileButton.onClick.AddListener(OnSpecifyFileButton);
 
 	        _filepath = PlayerPrefs.GetString(_playerPrefs_filepathID, _defaultRelativePath);
 	        _filepath = _filepath.Length<2048? _filepath : _defaultRelativePath;//helps if glitched
