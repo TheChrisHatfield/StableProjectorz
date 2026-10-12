@@ -230,7 +230,7 @@ namespace spz {
 	    protected virtual void Awake(){
 	        if (_gauss_toggle != null) _gauss_toggle.onValueChanged.AddListener( isOn => OnVideoTypeToggle(_gauss_toggle, isOn) );
 	        if (_mesh_toggle != null) _mesh_toggle.onValueChanged.AddListener( isOn => OnVideoTypeToggle(_mesh_toggle, isOn) );
-	        _radiance_toggle.onValueChanged.AddListener( isOn => OnVideoTypeToggle(_radiance_toggle, isOn) );
+	        if (_radiance_toggle != null) _radiance_toggle.onValueChanged.AddListener( isOn => OnVideoTypeToggle(_radiance_toggle, isOn) );
 	        _gauss_toggle.isOn = true;
 	        SpzUiThemeOps.ThemeChanged += ApplyThemeTokens;
 	        ApplyThemeTokens();
