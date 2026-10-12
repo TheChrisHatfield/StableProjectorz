@@ -392,11 +392,23 @@ namespace spz {
 	    }
 
 	    public void OnAfter_AllLoaded(){
-	        //remove previous icon groups:
-	        foreach(var kvp in _genGUID_to_iconGroup){  Destroy_IconsGroup_ofGeneration(kvp.Value.myGenData);  }
+	        // Snapshot first. Destroy removes from this dictionary, and a live foreach throws
+	        // before the saved groups are spawned.
+	        var previous = _genGUID_to_iconGroup.Values.ToList();
+	        foreach (var group in previous) {
+	            if (group == null) continue;
+	            if (group.myGenData == null) {
+	                group.Dispose();
+	                continue;
+	            }
+	            Destroy_IconsGroup_ofGeneration(group.myGenData);
+	        }
 	        _genGUID_to_iconGroup.Clear();
+	        _genGuids_ordered_in_grid.Clear();
 
-	        _draggableItemsGrid.OnLoad();//AFTER headers were loaded in child class. Recals dimensions, BEFORE we start spawning icons.
+	        if (_iconsListSL == null) return;
+	        if (_draggableItemsGrid != null)
+	            _draggableItemsGrid.OnLoad();//AFTER headers were loaded in child class. Recals dimensions, BEFORE we start spawning icons.
 
 	        var archive = GenData2D_Archive.instance;
 	        if (archive == null) {
