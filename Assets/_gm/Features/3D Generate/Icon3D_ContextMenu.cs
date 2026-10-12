@@ -45,7 +45,8 @@ namespace spz {
 	    } 
 
 	    void Update(){
-	        if(Time.time > _confirmByTime){ _text.text = "GEN"; }
+	        if (_text == null || Time.time <= _confirmByTime) return;
+	        _text.text = "GEN";
 	    }
 
 	    void Start(){
