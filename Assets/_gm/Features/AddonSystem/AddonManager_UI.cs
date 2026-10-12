@@ -389,7 +389,7 @@ namespace spz {
 				_saveAddonSettings_button = existing.GetComponent<Button>();
 				if (_saveAddonSettings_button != null) {
 					// IL2CPP: method-group RemoveListener often misses; RemoveAllListeners matches Install Bind.
-					_saveAddonSettings_button.onClick.RemoveAllListeners();
+					if (_saveAddonSettings_button != null) _saveAddonSettings_button.onClick.RemoveAllListeners();
 					_saveAddonSettings_button.onClick.AddListener(OnSaveAddonSettings);
 					AttachTooltip(_saveAddonSettings_button.gameObject,
 						"Persist enabled add-ons and Preferences (e.g. Show in Command Ribbon) for the next launch.");
