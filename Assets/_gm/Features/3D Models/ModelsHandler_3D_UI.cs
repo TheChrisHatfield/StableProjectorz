@@ -184,7 +184,7 @@ namespace spz {
 	        ModelsHandler_3D.Act_onImported += OnModelsHandler_ImportDone;
 	        SD_3D_Mesh.Act_OnWillDestroyMesh += OnWillDestroyMesh;
 
-	        _loadModel_button.onClick.AddListener( OnImportModel_button );
+	        if (_loadModel_button != null) _loadModel_button.onClick.AddListener( OnImportModel_button );
 	        _import_button.onClick.AddListener( OnImportModel_button );
 	        _import_andKeepIcons_button.onClick.AddListener( OnImportModel_andKeepIcons_button );
 
