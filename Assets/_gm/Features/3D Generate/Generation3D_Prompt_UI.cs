@@ -42,7 +42,7 @@ namespace spz {
 
 	    protected virtual void Awake(){
 	        if (_txt_input != null){
-	            _txt_input.onValueChanged.AddListener((txt) => OnTextChanged(txt));
+	            if (_txt_input != null) _txt_input.onValueChanged.AddListener((txt) => OnTextChanged(txt));
 	            _txt_input.onValidateInput += OnValidateNewText;
 	        }
 
