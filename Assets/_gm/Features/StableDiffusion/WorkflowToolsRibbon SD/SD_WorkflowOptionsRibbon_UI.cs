@@ -477,20 +477,24 @@ namespace spz {
         
 	        SD_Options_Fetcher.Act_onWillSendOptions_AmmendPlz += OnWillSendOptions_AmmendPlz;
 
-	        _tileableInpaint.onValueChanged.AddListener( OnTileableToggle );
+	        if (_tileableInpaint != null)
+	            _tileableInpaint.onValueChanged.AddListener( OnTileableToggle );
 	        WireOptionToggleChromeRefresh(_softInpaint);
 	        WireOptionToggleChromeRefresh(_tileableInpaint);
 	        WireOptionToggleChromeRefresh(_ignoreDepthOrNormals);
 
 	        StableDiffusion_Hub._Act_img2img_requested += On_img2img_requested;
 
-	        _reThink_slider.onValueChanged.AddListener( OnReThinkSlider );
+	        if (_reThink_slider != null)
+	            _reThink_slider.onValueChanged.AddListener( OnReThinkSlider );
 	        if (_reThink_slider_mini != null) {
 		        _reThink_slider_mini.onValueChanged.AddListener( OnReThinkSliderMini);
 	        }
 
-	        _blur_slider.onValueChanged.AddListener(OnBlurSlider);
-	        _edgeThresh_slider.onValueChanged.AddListener(OnEdgeThreshSlider);
+	        if (_blur_slider != null)
+	            _blur_slider.onValueChanged.AddListener(OnBlurSlider);
+	        if (_edgeThresh_slider != null)
+	            _edgeThresh_slider.onValueChanged.AddListener(OnEdgeThreshSlider);
 	        SpzUiThemeOps.ThemeChanged += ApplyThemeTokens;
 	        ApplyThemeTokens();
 	    }
