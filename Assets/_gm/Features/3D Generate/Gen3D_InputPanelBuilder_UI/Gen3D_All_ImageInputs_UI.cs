@@ -90,7 +90,7 @@ namespace spz {
 	        if (_singleImage_toggle != null)
 	            if (_singleImage_toggle != null) _singleImage_toggle.onValueChanged.AddListener(OnTab_SingleImage);
 	        if (_multiImage_toggle != null)
-	            _multiImage_toggle.onValueChanged.AddListener(OnTab_MultiImage);
+	            if (_multiImage_toggle != null) _multiImage_toggle.onValueChanged.AddListener(OnTab_MultiImage);
 	        if (_multiImage != null)
 	            OnTab_MultiImage(true);
 	    }
