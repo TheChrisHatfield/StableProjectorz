@@ -45,6 +45,7 @@ namespace spz {
 	        List<IconUI> iconUIs = new List<IconUI>(256);
 	        foreach(var kvp in _genGUID_to_iconGroup){
 	            var grp = kvp.Value;
+	            if (grp == null) continue;
 	            grp.DoForEachIcon(i=>iconUIs.Add(i));
 	        }
 	        return iconUIs;
@@ -54,6 +55,7 @@ namespace spz {
 	        int num = 0;
 	        foreach(var kvp in _genGUID_to_iconGroup){
 	            var grp = kvp.Value;
+	            if (grp == null) continue;
 	            num += grp.NumAlive;
 	        }
 	        return num;
@@ -72,7 +74,7 @@ namespace spz {
 
 	    public bool Any_IconGroup_withSoloFlag(){
 	        foreach(var kvp in _genGUID_to_iconGroup){
-	            if (kvp.Value.showMyIcons_as_solo){ return true; }
+	            if (kvp.Value != null && kvp.Value.showMyIcons_as_solo){ return true; }
 	        }
 	        return false;
 	    }
@@ -127,7 +129,7 @@ namespace spz {
 
 	        foreach(var kvp in _genGUID_to_iconGroup){
 	            ArtIconsGroup grp = kvp.Value;
-	            if(grp==skipThis){ continue; }
+	            if(grp == null || grp==skipThis){ continue; }
 	            grp.showMyIcons_as_solo=false;
 	            if(sendEventsToIcons){  grp.DoForEachIcon( ForeachIconOfGroup ); }
 	        }
@@ -150,15 +152,19 @@ namespace spz {
 
 	    void OnWillGenerate(GenData2D genData){
 	        IconUI iconPrefab;
-	        if(!OnWillGenerate_isMyKind(genData, out iconPrefab)){ return; }
+	        if (genData == null || !OnWillGenerate_isMyKind(genData, out iconPrefab)){ return; }
+	        if (_genGUID_to_iconGroup.ContainsKey(genData.total_GUID)) return;
 
 	        var imgsOfGen = new ArtIconsGroup(this, genData, iconPrefab, _draggableItemsGrid);
 
-	        var autoScroll = _container.GetComponentInParent<ScrollRect_AutoScroll>(includeInactive:true);
+	        var autoScroll = _container != null
+	            ? _container.GetComponentInParent<ScrollRect_AutoScroll>(includeInactive:true)
+	            : null;
 	        autoScroll?.ScrollToEnd(0.4f, isScrollDown:true);
 
-	        _genGUID_to_iconGroup.Add( genData.total_GUID,  imgsOfGen );
-	        _genGuids_ordered_in_grid.Add( genData.total_GUID );
+	        _genGUID_to_iconGroup[genData.total_GUID] = imgsOfGen;
+	        if (!_genGuids_ordered_in_grid.Contains(genData.total_GUID))
+	            _genGuids_ordered_in_grid.Add( genData.total_GUID );
 	    }
 
 
@@ -182,6 +188,14 @@ namespace spz {
 
 
 	    public virtual void OnIconGroup_WillDestroySelf( ArtIconsGroup group ){
+	        if (group == null) return;
+	        if (group.myGenData == null) {
+	            foreach (Guid key in _genGUID_to_iconGroup.Where(k => ReferenceEquals(k.Value, group)).Select(k => k.Key).ToList()) {
+	                _genGUID_to_iconGroup.Remove(key);
+	                _genGuids_ordered_in_grid.Remove(key);
+	            }
+	            return;
+	        }
 	        Guid guid = group.myGenData.total_GUID;
         
 	        int nextGroupIx = _genGuids_ordered_in_grid.IndexOf(guid);
@@ -377,9 +391,15 @@ namespace spz {
         
 	        foreach(var kvp in _genGUID_to_iconGroup){
 	            ArtIconsGroup group = kvp.Value;
+	            if (group == null) continue;
 	            var entry = new GenGUID_and_ArtIconsGroup_SL();
 	            entry.guid = kvp.Key.ToString();
-	            entry.groupSL = group.Save();
+	            try {
+	                entry.groupSL = group.Save();
+	            } catch (Exception ex) {
+	                Debug.LogWarning("[IconsUI_List] Save icon group failed: " + ex.Message);
+	                continue;
+	            }
 	            saveHere.generationGUID_to_iconGrps.Add(entry);
 	        }
 	        saveHere._mainSelectedIcon_groupGuid = _mainSelectedIcon?.generation_guid.ToString() ?? "";

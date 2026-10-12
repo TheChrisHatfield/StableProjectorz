@@ -215,6 +215,7 @@ namespace spz {
 
 
 	    public void Load_AfterSpawned( ArtIconsGroup_SL grpSL ){
+	        if (grpSL == null || icons == null) return;
 	        showMyIcons_as_solo = grpSL.showMyIcons_as_solo;
 	        hideMyIcons_please  = grpSL.hideMyIcons_please;
 
@@ -225,12 +226,19 @@ namespace spz {
 	        }
 	        chosenIcon = pick >= 0 ? icons[pick] : null;
 
-	        for(int i=0; i<grpSL.icons.Count; ++i) {
+	        if (grpSL.icons == null) return;
+	        int n = Math.Min(grpSL.icons.Count, icons.Length);
+	        for(int i=0; i<n; ++i) {
 	            IconUI_SL iconSL = grpSL.icons[i];
-	            if(iconSL == null){ icons[i]=null; continue; }
+	            if(iconSL == null){ icons[i] = null; continue; }
+	            if(icons[i] == null){ continue; }
 
 	            bool isChosen = grpSL.chosenIconIx == i;
-	            icons[i].Load_AfterSpawned( iconSL, isChosen );
+	            try {
+	                icons[i].Load_AfterSpawned( iconSL, isChosen );
+	            } catch (Exception ex) {
+	                Debug.LogWarning("[ArtIconsGroup] Load icon " + i + " failed: " + ex.Message);
+	            }
 	        }
 	    }
 

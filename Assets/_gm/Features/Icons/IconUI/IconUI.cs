@@ -61,8 +61,8 @@ namespace spz {
 	    }
 
 	    public bool isShowing_contextMenu() => isShowing_artContextMenu() || isShowing_aoContextMenu();
-	    public bool isShowing_artContextMenu() => _art_contextMenu.gameObject?.activeSelf ?? false;
-	    public bool isShowing_aoContextMenu()  => _AO_contextMenu.gameObject?.activeSelf ?? false;
+	    public bool isShowing_artContextMenu() => _art_contextMenu != null && _art_contextMenu.gameObject.activeSelf;
+	    public bool isShowing_aoContextMenu()  => _AO_contextMenu != null && _AO_contextMenu.gameObject.activeSelf;
 
 
 	    public ProjBlendingParams projBends()=>_art_contextMenu?.projBlends ?? new ProjBlendingParams();
@@ -218,17 +218,20 @@ namespace spz {
 
 	        _myOwnerList = GetComponentInParent<IconsUI_List>(includeInactive:true);
 
+	        if (myIconsGroup == null) return;
 	        this._myIconGroup  = myIconsGroup;
 	        this._genData  = myIconsGroup.myGenData;
-	        this._texture_guids = textureGuids;
+	        this._texture_guids = textureGuids ?? new List<Guid>();
 
-	        _picture.OnAfterInstatiated(_art_contextMenu, _AO_contextMenu);
-	        _hideSolo_buttons.OnAfterInstantiated();
-	        _selectionFrame.OnAfterInstantiated();
-	        _hovers.OnAfterInstantiated();
+	        _picture?.OnAfterInstatiated(_art_contextMenu, _AO_contextMenu);
+	        _selectionFrame?.OnAfterInstantiated();
+	        _hovers?.OnAfterInstantiated();
 
-	        _hideSolo_buttons.onHide_click += OnToggle_Hide;
-	        _hideSolo_buttons.onSolo_click += OnToggle_Solo;
+	        if (_hideSolo_buttons != null) {
+	            _hideSolo_buttons.OnAfterInstantiated();
+	            _hideSolo_buttons.onHide_click += OnToggle_Hide;
+	            _hideSolo_buttons.onSolo_click += OnToggle_Solo;
+	        }
 
 	        if(_art_contextMenu != null){
 	            // Enable go, gives layout chance to update. We might reparent some of its buttons later, so need
@@ -263,6 +266,7 @@ namespace spz {
 	            var asArt = menuInViewport as ViewportContextMenu_Art_UI;
 	          var asArtAO = menuInViewport as ViewportContextMenu_AO_UI;
 	        if (asArt){
+	            if (_art_contextMenu == null) return;
 	            asArt.onHueSlider += _art_contextMenu.ForceChange_slider_hueOffset;
 	            asArt.onSaturationSlider += _art_contextMenu.ForceChange_slider_saturation;
 	            asArt.onValueSlider += _art_contextMenu.ForceChange_slider_value;
@@ -275,6 +279,7 @@ namespace spz {
 	            return;
 	        }
 	        if(asArtAO){
+	            if (_AO_contextMenu == null) return;
 	            asArtAO.onVisibilitySlider += _AO_contextMenu.ForceChange_slider_visibility;
 	            asArtAO.onHalfSlider += _AO_contextMenu.ForceChange_slider_half;
 	            asArtAO.onDarkSlider += _AO_contextMenu.ForceChange_slider_dark;
@@ -289,7 +294,7 @@ namespace spz {
 
 	    public IconUI_SL Save(){
 	        IconUI_SL icon_sl = new IconUI_SL();
-	        icon_sl.texture_guids = texture_guids.Select(g=>g.ToString()).ToList();
+	        icon_sl.texture_guids = (_texture_guids ?? new List<Guid>()).Select(g=>g.ToString()).ToList();
 	        icon_sl.did_deinit = _deinit;
 
 	        if(_art_contextMenu != null){
@@ -323,8 +328,8 @@ namespace spz {
 	        if (_AO_contextMenu != null && icon_sl != null && icon_sl.aoContextMenu != null)
 	            _AO_contextMenu.Set_AOInfo( icon_sl.aoContextMenu.aoInfo );
 
-	        _picture.OnLoad_AfterSpawned();
-	        _hovers.OnLoadAfterSpawned(isChosen_in_group);
+	        _picture?.OnLoad_AfterSpawned();
+	        _hovers?.OnLoadAfterSpawned(isChosen_in_group);
 	    }
 
 
