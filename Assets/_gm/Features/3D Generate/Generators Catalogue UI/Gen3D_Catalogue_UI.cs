@@ -91,7 +91,8 @@ namespace spz {
 	            }
 	        }
 	        string msg = "Failed to fetch the catalogue from all URLs. Check the internet connection";
-	        _statusText.ShowStatusText(msg, 3);
+	        if (_statusText != null)
+	            _statusText.ShowStatusText(msg, 3);
 	        _fetchCatalogue_crtn = null;
 	    } 
 
