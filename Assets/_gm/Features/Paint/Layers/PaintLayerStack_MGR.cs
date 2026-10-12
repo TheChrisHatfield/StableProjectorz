@@ -940,7 +940,7 @@ namespace spz {
 			for (int i = 0; i < layerIndexExclusive && i < _layers.Count; i++)
 			{
 				var l = _layers[i];
-				if (!l.Visible || l.Content == null) continue;
+				if (l == null || !l.Visible || l.Content == null) continue;
 				_compositeBlendMat.SetTexture("_Background", a.texArray);
 				_compositeBlendMat.SetFloat("_Opacity", Mathf.Clamp01(l.Opacity));
 				SetCompositeBlendSliceRangeFull(a);
@@ -972,7 +972,7 @@ namespace spz {
 			Graphics.CopyTexture(baseLayer.texArray, a.texArray);
 			foreach (var l in _layers)
 			{
-				if (!l.Visible || l.Content == null) continue;
+				if (l == null || !l.Visible || l.Content == null) continue;
 				_compositeBlendMat.SetTexture("_Background", a.texArray);
 				_compositeBlendMat.SetFloat("_Opacity", Mathf.Clamp01(l.Opacity));
 				SetCompositeBlendSliceRangeFull(a);
@@ -995,7 +995,7 @@ namespace spz {
 			{
 				if (i == excludeLayerIndex) continue;
 				var l = _layers[i];
-				if (l.Visible && l.Content != null) visibleCount++;
+				if (l != null && l.Visible && l.Content != null) visibleCount++;
 			}
 			if (visibleCount == 0)
 			{
@@ -1007,7 +1007,7 @@ namespace spz {
 			{
 				if (i == excludeLayerIndex) continue;
 				var l = _layers[i];
-				if (!l.Visible || l.Content == null) continue;
+				if (l == null || !l.Visible || l.Content == null) continue;
 				first = l.Content;
 				break;
 			}
@@ -1042,7 +1042,7 @@ namespace spz {
 			{
 				if (i == excludeLayerIndex) continue;
 				var l = _layers[i];
-				if (!l.Visible || l.Content == null) continue;
+				if (l == null || !l.Visible || l.Content == null) continue;
 				if (!foundFirst)
 				{
 					// The runtime display path (`EntireColorLayer_BlitApply`) multiplies each layer by its
@@ -1176,7 +1176,7 @@ namespace spz {
 			{
 				if (i == excludeLayerIndex) continue;
 				var l = _layers[i];
-				if (l.Visible && l.Content != null) visibleCount++;
+				if (l != null && l.Visible && l.Content != null) visibleCount++;
 			}
 			if (visibleCount == 0)
 			{
@@ -1194,7 +1194,7 @@ namespace spz {
 			{
 				if (i == excludeLayerIndex) continue;
 				var l = _layers[i];
-				if (!l.Visible || l.Content == null) continue;
+				if (l == null || !l.Visible || l.Content == null) continue;
 				first = l.Content;
 				break;
 			}
@@ -1234,7 +1234,7 @@ namespace spz {
 				{
 					if (i == excludeLayerIndex) continue;
 					var l = _layers[i];
-					if (!l.Visible || l.Content == null) continue;
+					if (l == null || !l.Visible || l.Content == null) continue;
 					if (!foundFirst)
 					{
 						for (int s = sliceBegin; s < sliceEndExclusive; s++)

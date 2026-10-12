@@ -12,26 +12,30 @@ namespace spz {
 	    public static StableDiffusion_Prompts_UI instance { get; private set; } = null;
 
 	    public void Save( SD_GenSettingsInput_UI fill_this ){
+	        if (fill_this == null) return;
 	        // 1) Clean & store the main prompts
-	        fill_this.positivePrompt = CleanNewlines( StripColorTags(_positive_input.text) );
+	        fill_this.positivePrompt = _positive_input != null
+	            ? CleanNewlines( StripColorTags(_positive_input.text) ) : "";
 	        fill_this.negativePrompt = _negative_input!=null ? CleanNewlines( StripColorTags(_negative_input.text) ) : "";
 
 	        fill_this.positivePromptPresets = new List<string>();
 	        fill_this.negativePromptPresets = new List<string>();
 
 	        // 2) Clean & store each preset
-	        for(int i=0; i<_positive_prompts.Count; ++i){
-	            fill_this.positivePromptPresets.Add( CleanNewlines(_positive_prompts[i]) );
+	        if (_positive_prompts != null) {
+	            for(int i=0; i<_positive_prompts.Count; ++i){
+	                fill_this.positivePromptPresets.Add( CleanNewlines(_positive_prompts[i]) );
+	            }
 	        }
 
-	        if (_negative_input != null){
+	        if (_negative_input != null && _negative_prompts != null){
 	            for(int i=0; i<_negative_prompts.Count; ++i){
 	                fill_this.negativePromptPresets.Add( CleanNewlines(_negative_prompts[i]) );
 	            }
 	        }
 
-	        fill_this.positivePromptPreset_ix = _positive_presetToggles.FindIndex(t => t.isOn);
-	        fill_this.negativePromptPreset_ix = _negative_presetToggles.FindIndex(t => t.isOn);
+	        fill_this.positivePromptPreset_ix = IndexOfOnToggle(_positive_presetToggles);
+	        fill_this.negativePromptPreset_ix = IndexOfOnToggle(_negative_presetToggles);
 	    }
 
 	    public void Load(SD_GenSettingsInput_UI fromThis){
@@ -430,6 +434,13 @@ namespace spz {
 
 	    // Removes repeated newlines and trims whitespace so we don't store or load large blank sections.
 	    // Dec 2024: user showed a .spz save file with huge amount of consecutive \r\n  which lagged his project.
+	    static int IndexOfOnToggle(List<Toggle> toggles) {
+	        if (toggles == null) return -1;
+	        for (int i = 0; i < toggles.Count; i++)
+	            if (toggles[i] != null && toggles[i].isOn) return i;
+	        return -1;
+	    }
+
 	    protected static string CleanNewlines(string text){
 	        if (string.IsNullOrEmpty(text)){ return text; }
 	        text = Regex.Replace(text, @"[\r\n]+", "\n");// Replace consecutive \r or \n with a single \n
