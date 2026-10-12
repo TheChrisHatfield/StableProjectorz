@@ -29,5 +29,7 @@ public sealed class Save2DArtBusyGuardTests {
 		string exactBody = src.Substring(exact, art - exact);
 		Assert.That(exactBody, Does.Contain("if( _isSaving )"),
 			"Save2DArt_ExactPath must not clear _isSaving mid-export.");
+		Assert.That(exactBody, Does.Contain("finally"));
+		Assert.That(exactBody, Does.Contain("_isSaving = false"));
 	}
 }

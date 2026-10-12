@@ -24,7 +24,7 @@ public sealed class SpzGoExportPathExistsTests {
 			"SaveDefaultDoor_toFile must only set _path_recentlyExported when FBX exists.");
 		Assert.That(saveSrc, Does.Contain("!File.Exists( path_exported3D )"),
 			"Export3D_with_textures_ToPath must fail if mesh file was not written.");
-		Assert.That(saveSrc, Does.Contain("_isSaving"),
-			"Concurrent export must be gated while another save is in progress.");
+		Assert.That(saveSrc, Does.Contain("mesh write threw"),
+			"A throwing mesh write must release _isSaving instead of leaving export stuck.");
 	}
 }

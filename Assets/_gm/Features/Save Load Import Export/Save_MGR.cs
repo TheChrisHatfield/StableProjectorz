@@ -325,7 +325,14 @@ namespace spz {
 		    // Drop stale ready sidecar before rewriting FBX so Blender cannot auto-import a half-finished export.
 		    TryDeleteSpzGoExchangeReadyStamp( meshFilePath );
 		    _isSaving = true;
-		    mh.ExportModelToPath( meshFilePath );
+		    try {
+			    mh.ExportModelToPath( meshFilePath );
+		    } catch( Exception ex ) {
+			    _isSaving = false;
+			    TryDeleteSpzGoExchangeReadyStamp( meshFilePath );
+			    UnityEngine.Debug.LogWarning( "[Save_MGR] Export3D_with_textures_ToPath: mesh write threw: " + ex.Message );
+			    return false;
+		    }
 		    string path_exported3D = mh._path_recentlyExported;
 		    if( string.IsNullOrEmpty( path_exported3D ) || !File.Exists( path_exported3D ) ){
 			    _isSaving = false;
@@ -459,9 +466,13 @@ namespace spz {
 		        return;
 	        }
 	        _isSaving = true;
-	        TextureTools_SPZ.EncodeAndSaveTexture(saveMe, pathAbs);
-	        if(destroyTex){  DestroyImmediate(saveMe);  }
-	        _isSaving = false;
+	        try {
+		        TextureTools_SPZ.EncodeAndSaveTexture(saveMe, pathAbs);
+		        if(destroyTex){  DestroyImmediate(saveMe);  }
+	        } finally {
+		        // Encode can throw. Leaving _isSaving set refuses every later save until restart.
+		        _isSaving = false;
+	        }
 	    }
 
 
