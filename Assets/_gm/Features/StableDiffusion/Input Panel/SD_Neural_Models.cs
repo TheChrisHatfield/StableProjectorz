@@ -177,7 +177,8 @@ namespace spz {
 	    }
 
 	    void Start(){
-	        _modelsDropdown.onValueChanged.AddListener( OnDropdown_EntryPicked );
+	        if (_modelsDropdown != null)
+	            _modelsDropdown.onValueChanged.AddListener( OnDropdown_EntryPicked );
 	        StartCoroutine( EnsureFetchStarted_crtn() );
 	        SD_Options_Fetcher.Act_onOptionsRetrieved += OnOptionsReceived;
 	        SD_Options_Fetcher.Act_onWillSendOptions_AmmendPlz += OnWillSendOptions_AmmendPlz;
@@ -755,6 +756,7 @@ namespace spz {
 	        string skippedWideFlux2 = null;
 	        for(int i=0; i<listOfModels.models.Length; ++i){
 	            if (listOfModels.models[i] == null) continue;
+	            if (string.IsNullOrEmpty(listOfModels.models[i].model_name)) continue;
 	            string model_name = StripExtensions(listOfModels.models[i].model_name);
 	            if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(model_name)){
 	                droppedLoRAs++;
@@ -818,8 +820,8 @@ namespace spz {
 
     
 	    int FindIndex_inDropdown(string activeModel_name){
-	        if (_modelsDropdown.options.Count==0){ return -1; }
-	        return _modelsDropdown.options.FindIndex( opt=> opt.text==activeModel_name );
+	        if (_modelsDropdown == null || _modelsDropdown.options == null || _modelsDropdown.options.Count==0){ return -1; }
+	        return _modelsDropdown.options.FindIndex( opt=> opt != null && opt.text==activeModel_name );
 	    }
 
 
@@ -835,8 +837,11 @@ namespace spz {
 	    public List<string> ListCheckpointNames(){
 	        var list = new List<string>();
 	        if (_modelsDropdown == null) return list;
-	        for (int i = 0; i < _modelsDropdown.options.Count; i++)
-	            list.Add(_modelsDropdown.options[i].text);
+	        for (int i = 0; i < _modelsDropdown.options.Count; i++) {
+	            var opt = _modelsDropdown.options[i];
+	            if (opt == null || string.IsNullOrEmpty(opt.text)) continue;
+	            list.Add(opt.text);
+	        }
 	        return list;
 	    }
 
