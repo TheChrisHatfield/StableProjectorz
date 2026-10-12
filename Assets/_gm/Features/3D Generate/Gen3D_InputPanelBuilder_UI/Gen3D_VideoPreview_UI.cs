@@ -228,7 +228,7 @@ namespace spz {
 
     
 	    protected virtual void Awake(){
-	        _gauss_toggle.onValueChanged.AddListener( isOn => OnVideoTypeToggle(_gauss_toggle, isOn) );
+	        if (_gauss_toggle != null) _gauss_toggle.onValueChanged.AddListener( isOn => OnVideoTypeToggle(_gauss_toggle, isOn) );
 	        _mesh_toggle.onValueChanged.AddListener( isOn => OnVideoTypeToggle(_mesh_toggle, isOn) );
 	        _radiance_toggle.onValueChanged.AddListener( isOn => OnVideoTypeToggle(_radiance_toggle, isOn) );
 	        _gauss_toggle.isOn = true;
