@@ -89,8 +89,10 @@ namespace spz {
 	        }
 	        string want = name.Trim();
 	        var labels = new List<string>(_schedulers_dropdown.options.Count);
-	        for (int i = 0; i < _schedulers_dropdown.options.Count; i++)
-	            labels.Add(_schedulers_dropdown.options[i].text);
+	        for (int i = 0; i < _schedulers_dropdown.options.Count; i++) {
+	            var opt = _schedulers_dropdown.options[i];
+	            labels.Add(opt != null ? opt.text : null);
+	        }
 	        int ix = SdAdaptiveModelStack.FindExactCatalogName(labels, want);
 	        if (ix < 0 && !exactOnly){
 	            ix = labels.FindIndex(opt =>
@@ -109,8 +111,11 @@ namespace spz {
 	    public List<string> ListSchedulerNames(){
 	        var list = new List<string>();
 	        if (_schedulers_dropdown == null) return list;
-	        for (int i = 0; i < _schedulers_dropdown.options.Count; i++)
-	            list.Add(_schedulers_dropdown.options[i].text);
+	        for (int i = 0; i < _schedulers_dropdown.options.Count; i++) {
+	            var opt = _schedulers_dropdown.options[i];
+	            if (opt == null || string.IsNullOrEmpty(opt.text)) continue;
+	            list.Add(opt.text);
+	        }
 	        return list;
 	    }
 
@@ -209,7 +214,8 @@ namespace spz {
 	        for (int i = 0; i < schedulers.Length; i++) {
 	            var scheduler = schedulers[i];
 	            if (scheduler == null) continue;
-	            newOptions.Add(new TMP_Dropdown.OptionData(scheduler.name ?? ""));
+	            if (string.IsNullOrEmpty(scheduler.name)) continue;
+	            newOptions.Add(new TMP_Dropdown.OptionData(scheduler.name));
 	        }
 	        bool different = newOptions.Count != _schedulers_dropdown.options.Count;
 
