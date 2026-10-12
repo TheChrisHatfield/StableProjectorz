@@ -88,7 +88,7 @@ namespace spz {
     
 	    void Awake(){
 	        if (_singleImage_toggle != null)
-	            _singleImage_toggle.onValueChanged.AddListener(OnTab_SingleImage);
+	            if (_singleImage_toggle != null) _singleImage_toggle.onValueChanged.AddListener(OnTab_SingleImage);
 	        if (_multiImage_toggle != null)
 	            _multiImage_toggle.onValueChanged.AddListener(OnTab_MultiImage);
 	        if (_multiImage != null)
