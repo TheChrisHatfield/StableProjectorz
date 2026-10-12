@@ -30,7 +30,7 @@ namespace spz {
 	            Viewport_StatusText.instance?.ShowStatusText("3D icon has no generation data — skipped.", false, 4f, false);
 	            return;
 	        }
-	        _wholeIcon_button._onMouseClick += OnMouseClick;
+	        if (_wholeIcon_button != null) _wholeIcon_button._onMouseClick += OnMouseClick;
 	        _contextMenu.onGenerateButton += OnGenerateButton;
 	        _genData.Subscribe_for_TextureUpdates(_bgIcon_ref.texture_guids, OnTextureUpdated);
 
