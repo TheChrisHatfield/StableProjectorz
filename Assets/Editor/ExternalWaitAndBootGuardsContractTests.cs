@@ -13,6 +13,29 @@ public sealed class WaitForRenderAllAlwaysCompletesContractTests {
 		Assert.That(body, Does.Contain("finally"));
 		Assert.That(body, Does.Contain("onReady?.Invoke()"));
 		Assert.That(body, Does.Contain("Objects_Renderer_MGR.instance != null"));
+		int fin = body.IndexOf("finally", System.StringComparison.Ordinal);
+		int clear = body.IndexOf("_skip_AO_blit = false", System.StringComparison.Ordinal);
+		Assert.That(clear, Is.GreaterThan(fin), "AO skip must clear even when the wait is stopped");
+		Assert.That(body.IndexOf("Force_KeepRenderingCameras(false)", System.StringComparison.Ordinal), Is.GreaterThan(fin));
+	}
+}
+
+public sealed class UvStartColorNullGuardsContractTests {
+	[Test]
+	public void ApplyStartingColor_SkipsMissingProjectorAndViewCamera() {
+		string path = Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Render", "Objects_Renderer_MGR.cs");
+		string src = File.ReadAllText(path);
+		int i = src.IndexOf("void ApplyStartingColor()", System.StringComparison.Ordinal);
+		int end = src.IndexOf("void ToggleVertexColors(", i, System.StringComparison.Ordinal);
+		Assert.That(i, Is.GreaterThan(0));
+		Assert.That(end, Is.GreaterThan(i));
+		string body = src.Substring(i, end - i);
+		Assert.That(body, Does.Contain("ProjectorCameras_MGR.instance != null"));
+		Assert.That(body, Does.Contain("if (view == null) return;"));
+		int toggle = src.IndexOf("void ToggleVertexColors(", System.StringComparison.Ordinal);
+		string toggleBody = src.Substring(toggle, System.Math.Min(400, src.Length - toggle));
+		Assert.That(toggleBody, Does.Contain("ModelsHandler_3D_UI.instance != null"));
 	}
 }
 

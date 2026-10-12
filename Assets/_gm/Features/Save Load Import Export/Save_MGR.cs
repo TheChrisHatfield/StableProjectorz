@@ -687,12 +687,15 @@ namespace spz {
 	                Objects_Renderer_MGR.instance._skip_AO_blit = skipAO_blit;
 	            }
 	            for(int i=0; i<3; ++i){ yield return null; }
+	        } finally {
+	            // A stopped wait used to leave AO skipped and the cameras forced on.
 	            if (Objects_Renderer_MGR.instance != null)
 	                Objects_Renderer_MGR.instance._skip_AO_blit = false;
-        
-	            UserCameras_Permissions.Force_KeepRenderingCameras(false);
-	        } finally {
-	            // Always complete so callers clear _isSaving even if renderer was null mid-boot.
+	            try {
+		            UserCameras_Permissions.Force_KeepRenderingCameras(false);
+	            } catch (Exception ex) {
+		            UnityEngine.Debug.LogWarning("[Save_MGR] Could not release the render lock: " + ex.Message);
+	            }
 	            onReady?.Invoke();
 	        }
 	    }

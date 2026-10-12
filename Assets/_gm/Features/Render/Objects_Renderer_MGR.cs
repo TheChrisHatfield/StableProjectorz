@@ -144,7 +144,9 @@ namespace spz {
 
 	        var archive = GenData2D_Archive.instance;
 	        bool hasAO = archive != null && archive.Find_GenData_ofKind(GenerationData_Kind.AmbientOcclusion, search_lastToFirst: true) != null;
-	        if (hasAO && !_skip_AO_blit && ProjectorCameras_MGR.instance._showOrderOfProjections == false){
+	        bool projectionOrder = ProjectorCameras_MGR.instance != null
+	                               && ProjectorCameras_MGR.instance._showOrderOfProjections;
+	        if (hasAO && !_skip_AO_blit && !projectionOrder){
 	            startingColor = Color.white;
 	            startingColor.a = 1;//Notice, the uv islands/chunks will start with alpha 1.
 	        }
@@ -156,14 +158,16 @@ namespace spz {
 
 	        // it's important NOT to frustum cull: even if camera is looking at the object, remember that we are going to render into UVs.
 	        // This would likely cause the camera to ignore the object.
-	        UserCameras_MGR.instance._curr_viewCamera.RenderImmediate_Arr( _accumulation_uv_RT.texArray,  ignore_nonSelected_meshes: false,
+	        var view = UserCameras_MGR.instance != null ? UserCameras_MGR.instance._curr_viewCamera : null;
+	        if (view == null) return;
+	        view.RenderImmediate_Arr( _accumulation_uv_RT.texArray,  ignore_nonSelected_meshes: false,
 	                                                                       _colorUVchunks_mat,  useClearingColor:false,  Color.clear,
 	                                                                       dontFrustumCull:true);
 	    }
 
 
 	    void ToggleVertexColors(bool forceOff=false){
-	        bool showVertColors =  ModelsHandler_3D_UI.instance._showVertexColors_on3d;
+	        bool showVertColors = ModelsHandler_3D_UI.instance != null && ModelsHandler_3D_UI.instance._showVertexColors_on3d;
 	             showVertColors &= _numObjectsEverImported > 1;//for some reason default Dungeon door shows as White vertex colors, though only after Build.
 	                                                           //Even though the door has no vertex colors. So, need to disable it manually.
 	             showVertColors &= !forceOff;
