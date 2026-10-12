@@ -754,6 +754,7 @@ namespace spz {
 	        int droppedWideFlux2 = 0;
 	        string skippedWideFlux2 = null;
 	        for(int i=0; i<listOfModels.models.Length; ++i){
+	            if (listOfModels.models[i] == null) continue;
 	            string model_name = StripExtensions(listOfModels.models[i].model_name);
 	            if (SD_OptionsPacket.CheckpointFileIsNetworkLoRA(model_name)){
 	                droppedLoRAs++;
