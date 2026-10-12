@@ -20,14 +20,15 @@ namespace spz {
 	    public void HighlightProjCamera(ProjectorCamera projCam) =>  _highlight_projCam = projCam;//pass 'null' to stop highlighting.
 
 	    public int projCameraIx(ProjectorCamera pc) => _projCameras?.IndexOf(pc)?? -1;
-	    public ProjectorCamera ix_toProjCam(int ix) => (ix<0 || ix>=_projCameras.Count)? null : _projCameras[ix];
-	    public int num_projCameras => _projCameras.Count;
+	    public ProjectorCamera ix_toProjCam(int ix) =>
+	        (_projCameras == null || ix < 0 || ix >= _projCameras.Count) ? null : _projCameras[ix];
+	    public int num_projCameras => _projCameras?.Count ?? 0;
 
 
 	    //we will draw black to white colors instead of projections, to show which projection is render when.
 	    public bool _showOrderOfProjections{
-	        get => _renderHelper._showOrderOfProjections;
-	        set => _renderHelper._showOrderOfProjections =value;
+	        get => _renderHelper != null && _renderHelper._showOrderOfProjections;
+	        set { if (_renderHelper != null) _renderHelper._showOrderOfProjections = value; }
 	    }
 
 	    //for example, when user scales entire 3d model (all meshes).
@@ -37,13 +38,14 @@ namespace spz {
 	    }
 
 	    public void RenderProjCamera( ProjectorCamera pcam, int pcamIx, RenderUdims intoHereRT){
+	        if (_renderHelper == null || pcam == null || intoHereRT == null) return;
 	        _renderHelper.RenderProjCamera(pcam, intoHereRT, pcamIx,  isHighlight:false);
 	    }
 
 	    //can show checker-pattern that's drawn on top of all other projections.
 	    //Useful to show where some selected projectorCamera is shining, even if its overlapped by some other projection
 	    public void HighlightProjCamera_maybe(RenderUdims intoHereRT){
-	        if (_highlight_projCam == null){ return; }
+	        if (_highlight_projCam == null || _renderHelper == null || intoHereRT == null){ return; }
 	        _renderHelper.RenderProjCamera(_highlight_projCam, intoHereRT, -1,  isHighlight:true);
 	    }
 
@@ -51,6 +53,9 @@ namespace spz {
 	    // each such a camera will eventually have its own 2D art.
 	    // The camera will be able to project this art, and can be repositioned wherever.
 	    public ProjectorCamera Spawn_ProjCamera(){
+	        if (_projCamera_PREFAB == null) return null;
+	        if (_projCameras == null)
+	            _projCameras = new List<ProjectorCamera>();
 	        ProjectorCamera projCam = Instantiate(_projCamera_PREFAB, transform);
 	        _projCameras.Add(projCam);
 	        return projCam;
@@ -59,7 +64,7 @@ namespace spz {
 
 	    public void Destroy_ProjCamera(ProjectorCamera cam){
 	        if (cam == null){ return; }
-	        _projCameras.Remove(cam);
+	        _projCameras?.Remove(cam);
 
 	        if(_highlight_projCam == cam){ _highlight_projCam=null; }
 	        DestroyImmediate(cam.gameObject);
@@ -94,26 +99,49 @@ namespace spz {
 
 	#region save/load  init/deinit
 	    public void Save(StableProjectorz_SL spz){
+	        if (spz == null) return;
 	        spz.projectorCameras = new ProjectorCameras_SL();
 	        spz.projectorCameras.projCameras = new List<ProjectorCamera_SL>();
+	        if (_projCameras == null) return;
 
 	        foreach (var pcam in _projCameras){
+	            if (pcam == null) continue;
 	            var projCamSL = new ProjectorCamera_SL();
-	            pcam.Save(projCamSL);
-	            spz.projectorCameras.projCameras.Add(projCamSL);
+	            try {
+	                pcam.Save(projCamSL);
+	                spz.projectorCameras.projCameras.Add(projCamSL);
+	            } catch (System.Exception ex) {
+	                UnityEngine.Debug.LogWarning("[ProjectorCameras] skipped one projector while saving: " + ex.Message);
+	            }
 	        }
 	    }
 
 	    public void Load( StableProjectorz_SL spz ){
-	        if (spz.projectorCameras == null || spz.projectorCameras.projCameras == null) return;
+	        if (spz == null || spz.projectorCameras == null || spz.projectorCameras.projCameras == null) return;
+	        if (_projCameras == null)
+	            _projCameras = new List<ProjectorCamera>();
 
-	        _projCameras.ForEach(pc=>DestroyImmediate(pc));
+	        for (int i = 0; i < _projCameras.Count; i++) {
+	            if (_projCameras[i] != null)
+	                DestroyImmediate(_projCameras[i]);
+	        }
 	        _projCameras.Clear();
+	        if (_projCamera_PREFAB == null) return;
 
 	        foreach(var projCamSL in spz.projectorCameras.projCameras){
-	             ProjectorCamera projCam = Instantiate(_projCamera_PREFAB, transform);
-	            _projCameras.Add(projCam);
-	            projCam.Load(projCamSL);
+	            if (projCamSL == null) continue;
+	            ProjectorCamera projCam = null;
+	            try {
+	                projCam = Instantiate(_projCamera_PREFAB, transform);
+	                _projCameras.Add(projCam);
+	                projCam.Load(projCamSL);
+	            } catch (System.Exception ex) {
+	                UnityEngine.Debug.LogWarning("[ProjectorCameras] skipped one projector while loading: " + ex.Message);
+	                if (projCam != null) {
+	                    _projCameras.Remove(projCam);
+	                    DestroyImmediate(projCam);
+	                }
+	            }
 	        }
 	    }
 

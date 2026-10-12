@@ -829,11 +829,21 @@ namespace spz {
 
 
 	    public void StartFOV_compensatedAdjustment(){
-	        _viewCameras.ForEach(vc => { if (vc != null) { vc.fovMgr.Start_offsetCompensated_FOV(); } });
+	        if (_viewCameras == null) return;
+	        for (int i = 0; i < _viewCameras.Count; i++) {
+	            var vc = _viewCameras[i];
+	            if (vc == null || vc.fovMgr == null) continue;
+	            vc.fovMgr.Start_offsetCompensated_FOV();
+	        }
 	    }
 
 	    public void SetFieldOfView_allCameras(float fov){
-	        _viewCameras.ForEach(vc => { if (vc != null) { vc.fovMgr.SetFieldOfView(fov, compensateByDistanceOffset: true); } });
+	        if (_viewCameras == null) return;
+	        for (int i = 0; i < _viewCameras.Count; i++) {
+	            var vc = _viewCameras[i];
+	            if (vc == null || vc.fovMgr == null) continue;
+	            vc.fovMgr.SetFieldOfView(fov, compensateByDistanceOffset: true);
+	        }
 	        _Act_OnFovChanged?.Invoke(fov);
 	    }
 

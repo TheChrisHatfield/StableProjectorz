@@ -36,27 +36,37 @@ namespace spz {
     
 
 	    //when we can expand the options slide-out (save/load, export, etc)
-	    void OnOptionsHoverStart( PointerEventData p )
-	        => _options_slideOut.Toggle_if_Different(true);
+	    void OnOptionsHoverStart( PointerEventData p ) {
+	        if (_options_slideOut == null) return;
+	        _options_slideOut.Toggle_if_Different(true);
+	    }
+
+	    static void WireMenuButton(Button button, Action action) {
+	        if (button == null) return;
+	        button.onClick.AddListener(() => action?.Invoke());
+	    }
 
 
 	    void Awake(){
 	        if (instance != null){ DestroyImmediate(this.gameObject); return; }
 	        instance = this;
 
-	        _save_button.onClick.AddListener( ()=>OnExportFinalTex_Button?.Invoke() );
-	        _export_finalTex_dilate_button.onClick.AddListener( ()=>OnExportFinalTex_Button?.Invoke() );
-	        _export_finalTex_NoDilate_button.onClick.AddListener( ()=>OnExportFinalTex_NoDilate_Button?.Invoke() );
-	        _export_views_button.onClick.AddListener( ()=>OnExportViews_Button?.Invoke() );
-
-	        _export_all_art_icons.onClick.AddListener( ()=>OnExportAllArt_Icons_Button?.Invoke() );
-	        _export_all_artBG_icons.onClick.AddListener( ()=>OnExportAllArtBG_Icons_Button?.Invoke() );
-
-	        _export_3d_button.onClick.AddListener( ()=>OnExport3D_Button?.Invoke() );
-
-	        _save_project_button.onClick.AddListener( ()=>OnSaveProject_Button?.Invoke() );
-	        _load_project_button.onClick.AddListener( ()=>OnLoadProject_Button?.Invoke() );
-	        _optionSlideOut_hoverAreas.ForEach( h=> h.onSurfaceEnter += OnOptionsHoverStart );
+	        WireMenuButton(_save_button, () => OnExportFinalTex_Button?.Invoke());
+	        WireMenuButton(_export_finalTex_dilate_button, () => OnExportFinalTex_Button?.Invoke());
+	        WireMenuButton(_export_finalTex_NoDilate_button, () => OnExportFinalTex_NoDilate_Button?.Invoke());
+	        WireMenuButton(_export_views_button, () => OnExportViews_Button?.Invoke());
+	        WireMenuButton(_export_all_art_icons, () => OnExportAllArt_Icons_Button?.Invoke());
+	        WireMenuButton(_export_all_artBG_icons, () => OnExportAllArtBG_Icons_Button?.Invoke());
+	        WireMenuButton(_export_3d_button, () => OnExport3D_Button?.Invoke());
+	        WireMenuButton(_save_project_button, () => OnSaveProject_Button?.Invoke());
+	        WireMenuButton(_load_project_button, () => OnLoadProject_Button?.Invoke());
+	        if (_optionSlideOut_hoverAreas != null) {
+	            for (int i = 0; i < _optionSlideOut_hoverAreas.Count; i++) {
+	                var h = _optionSlideOut_hoverAreas[i];
+	                if (h != null)
+	                    h.onSurfaceEnter += OnOptionsHoverStart;
+	            }
+	        }
 
 	        SpzUiThemeOps.ThemeChanged += ApplyThemeTokens;
 	        ApplyThemeTokens();

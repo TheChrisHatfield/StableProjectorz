@@ -496,8 +496,11 @@ namespace spz {
 	    }
     
 
-	    public void DisposeTextures( IReadOnlyList<Guid> textureGuids)
-	        => textureGuids.ForEach( tguid=>_generatedTextures?.DisposeTexture(tguid) );
+	    public void DisposeTextures( IReadOnlyList<Guid> textureGuids) {
+	        if (textureGuids == null || _generatedTextures == null) return;
+	        for (int i = 0; i < textureGuids.Count; i++)
+	            _generatedTextures.DisposeTexture(textureGuids[i]);
+	    }
 
 
 	    public void ClearAllTextures_ToColor(Color color){
