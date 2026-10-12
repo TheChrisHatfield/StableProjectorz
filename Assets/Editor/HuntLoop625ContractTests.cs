@@ -13,4 +13,19 @@ public sealed class HuntLoop625ContractTests {
 		Assert.That(src, Does.Contain("exten != \".png\" && exten != \".jpg\" && exten != \".jpeg\" && exten != \".tga\""));
 		Assert.That(src, Does.Contain("job.extension == \".jpg\" || job.extension == \".jpeg\""));
 	}
+
+	[Test]
+	public void ClearRenderTexture_RestoresActiveTargetIfClearThrows() {
+		string src = Read("Assets", "_gm", "Features", "TextureTools", "TextureTools_SPZ.cs");
+		int i = src.IndexOf("public static void ClearRenderTexture(");
+		Assert.That(i, Is.GreaterThan(0));
+		int end = src.IndexOf("public static void Dispose_RT(", i);
+		Assert.That(end, Is.GreaterThan(i));
+		string body = src.Substring(i, end - i);
+		int clear = body.IndexOf("GL.Clear(");
+		int fin = body.IndexOf("finally");
+		Assert.That(clear, Is.GreaterThan(0));
+		Assert.That(fin, Is.GreaterThan(clear));
+		Assert.That(body, Does.Contain("RenderTexture.active = currentActiveRT"));
+	}
 }

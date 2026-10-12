@@ -102,6 +102,8 @@ namespace spz {
 	        if (width <= 0 || height <= 0) return src;
 	        if (src.width == width && src.height == height) return src;
 	        var resized = ResizeTexture2D_Exact_KeepSrc(src, width, height);
+	        if (resized == null || ReferenceEquals(resized, src))
+		        return src;
 	        UnityEngine.Object.Destroy(src);
 	        return resized;
 	    }
@@ -745,9 +747,12 @@ namespace spz {
 	        // Using Graphics.SetRenderTarget() instead of 'RenderTexture.active'
 	        // This way we can clear Texture Arrays.  1 to set the whole texture array as a render target.
 	        // https://docs.unity3d.com/2020.1/Documentation/Manual/class-Texture2DArray.html
-	        Graphics.SetRenderTarget(rt, 0, CubemapFace.Unknown, depthSlice:-1);
-	        GL.Clear(clearDepth:clearDepth, clearColor:clearColor, col);
-	        RenderTexture.active = currentActiveRT;
+	        try {
+		        Graphics.SetRenderTarget(rt, 0, CubemapFace.Unknown, depthSlice:-1);
+		        GL.Clear(clearDepth:clearDepth, clearColor:clearColor, col);
+	        } finally {
+		        RenderTexture.active = currentActiveRT;
+	        }
 	    }
 
    
@@ -768,7 +773,7 @@ namespace spz {
 	    public static int GetChannelCount(Texture tex){
 	        if (tex == null) return 0;
 	        // Format names repeat a letter per byte (R8G8B8A8 matches seven times). Component count is the real channel count.
-	        return GraphicsFormatUtility.GetComponentCount(tex.graphicsFormat);
+	        return (int)GraphicsFormatUtility.GetComponentCount(tex.graphicsFormat);
 	    }
 
 
