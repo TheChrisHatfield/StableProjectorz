@@ -647,8 +647,10 @@ namespace spz {
 	    void Awake(){
 	        ControlNetUnit_DownloadHelper._onSomeUnit_startedDownloadModel += OnSomeUnit_StartDownloadModel;
 	        ControlNetUnit_DownloadHelper._onSomeUnit_stoppedDownloadModel += OnSomeUnit_StopDownloadModel;
-	        _model_dropdown.onValueChanged.AddListener( OnModelDropdown_ValueChanged );
-	        _preprocessor_dropdown.onValueChanged.AddListener( OnPreprocessorDropdown_ValChanged );
+	        if (_model_dropdown != null)
+	            _model_dropdown.onValueChanged.AddListener( OnModelDropdown_ValueChanged );
+	        if (_preprocessor_dropdown != null)
+	            _preprocessor_dropdown.onValueChanged.AddListener( OnPreprocessorDropdown_ValChanged );
 	        /* _controlType_dropdown.onValueChanged.AddListener( (int ix)=>OnModelDropdown_ValueChanged(_controlType_dropdown) ); */
 	    }
 
