@@ -34,6 +34,11 @@ public sealed class RembgShadowRCancelKillContractTests {
 		Assert.That(src, Does.Contain("KillProcessTree"));
 		int cancel = src.IndexOf("void OnCancelShadowR_Button()", System.StringComparison.Ordinal);
 		int stop = src.IndexOf("StopAllCoroutines()", cancel, System.StringComparison.Ordinal);
+		Assert.That(cancel, Is.GreaterThan(0));
+		Assert.That(stop, Is.GreaterThan(cancel));
+		string cancelHead = src.Substring(cancel, stop - cancel);
+		Assert.That(cancelHead, Does.Contain("hub == null"),
+			"Cancel must not NRE when the hub is already destroyed, or the process tree is left running.");
 		Assert.That(src.IndexOf("KillActiveShadowRProcess()", cancel, System.StringComparison.Ordinal),
 			Is.GreaterThan(0).And.LessThan(stop),
 			"Must kill the process tree before StopAllCoroutines.");

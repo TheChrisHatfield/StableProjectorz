@@ -136,13 +136,14 @@ namespace spz {
 
 
 	    void OnCancelShadowR_Button(){
-	        if(StableDiffusion_Hub.instance._isGeneratingWhat != Generate_RequestingWhat.Shadow_R_delighting){
-	            return;//someone else's generation.
+	        var hub = StableDiffusion_Hub.instance;
+	        if (hub == null || hub._isGeneratingWhat != Generate_RequestingWhat.Shadow_R_delighting){
+	            return;//someone else's generation, or the hub is already gone.
 	        }
 	        KillActiveShadowRProcess();
 	        StopAllCoroutines();
 	        GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
-	        StableDiffusion_Hub.instance?.MarkCustomWorkflow_Done();
+	        hub.MarkCustomWorkflow_Done();
 	    }
 
 	    void KillActiveShadowRProcess(){
