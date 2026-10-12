@@ -140,18 +140,21 @@ namespace spz {
 	    public static void TempEnable_UDIMs_Keywords_GLOBAL(int numUdim, Action doStuff){
 	        var keywords = new List<int>(){8, 16, 24};
 	        keywords.ForEach(i =>Shader.DisableKeyword("NUM_SLICES_UPTO_"+i) );
-	        for(int i=0; i<keywords.Count; ++i){
-	            bool lastIter =  i==(keywords.Count-1);
-	            if(!lastIter && numUdim > keywords[i]){ continue; }
-	            Shader.EnableKeyword("NUM_SLICES_UPTO_" + keywords[i]);
-	            Shader.SetGlobalInt("_NumUDIM", numUdim); //Set both udims and slices, just in case.
-	            Shader.SetGlobalInt("_NumSlices", numUdim);//Because sometimes our includes use either of them.
-	            Shader.EnableKeyword("USING_TEXTURE_ARRAY");
-	            break;
+	        try {
+	            for(int i=0; i<keywords.Count; ++i){
+	                bool lastIter =  i==(keywords.Count-1);
+	                if(!lastIter && numUdim > keywords[i]){ continue; }
+	                Shader.EnableKeyword("NUM_SLICES_UPTO_" + keywords[i]);
+	                Shader.SetGlobalInt("_NumUDIM", numUdim); //Set both udims and slices, just in case.
+	                Shader.SetGlobalInt("_NumSlices", numUdim);//Because sometimes our includes use either of them.
+	                Shader.EnableKeyword("USING_TEXTURE_ARRAY");
+	                break;
+	            }
+	            doStuff?.Invoke();
+	        } finally {
+	            keywords.ForEach(i =>Shader.DisableKeyword("NUM_SLICES_UPTO_"+i) );
+	            Shader.DisableKeyword("USING_TEXTURE_ARRAY");
 	        }
-	        doStuff();
-	        keywords.ForEach(i =>Shader.DisableKeyword("NUM_SLICES_UPTO_"+i) );
-	        Shader.DisableKeyword("USING_TEXTURE_ARRAY");
 	    }
 
 
@@ -169,12 +172,13 @@ namespace spz {
 	    }
     
 	    public static void BlitMat_withAllUdims(RenderUdims src, RenderUdims dest, Material mat){
-	        RenderUdims minUdims = dest;
-	        if(src!=null){  minUdims =  src.UdimsCount<dest.UdimsCount?  src : dest;  }
+	        if (dest == null || mat == null || src == null) return;
+	        if (src.texArray == null || dest.texArray == null) return;
+	        RenderUdims minUdims = src.UdimsCount < dest.UdimsCount ? src : dest;
 	        SetNumUdims(minUdims, mat);
 	        mat.SetInteger("_NumUDIM", src.UdimsCount);
 	        mat.SetInteger("_NumSlices", src.UdimsCount);
-	        Graphics.Blit(src.texArray,dest.texArray, mat);
+	        Graphics.Blit(src.texArray, dest.texArray, mat);
 	    }
 
 	    public static void assertSameSize(params RenderUdims[] renderUdims){
