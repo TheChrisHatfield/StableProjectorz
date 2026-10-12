@@ -46,8 +46,8 @@ namespace spz {
 	    public static Action<IconUI,IReadOnlyList<Guid>,IReadOnlyList<Guid>> Act_OnSomeIcon_TextureGuidsChanged { get; set; } = null;
 
 
-	    public bool isChosen() =>  this == _myIconGroup.chosenIcon;
-	    public bool isMainSelected => _myOwnerList._mainSelectedIcon == this;
+	    public bool isChosen() => _myIconGroup != null && this == _myIconGroup.chosenIcon;
+	    public bool isMainSelected => _myOwnerList != null && _myOwnerList._mainSelectedIcon == this;
 	    public IconsUI_List _myOwnerList { get; private set; } = null;
 	    public ArtIconsGroup _myIconGroup { get; private set; } = null;
 
@@ -85,9 +85,10 @@ namespace spz {
 
 
 	    public void Toggle_ContextMenu(bool isShow){
-	        if(isShow  && _hideSolo_buttons.is_HideOrSoloCover_showing){ return; }
+	        if (isShow && _hideSolo_buttons != null && _hideSolo_buttons.is_HideOrSoloCover_showing){ return; }
 
-	        _picture.OnToggled_ContextMenu(isShow);
+	        _picture?.OnToggled_ContextMenu(isShow);
+	        if (_genData == null) return;
         
 	        if(_genData.kind == GenerationData_Kind.AmbientOcclusion){
 	            _AO_contextMenu?.ShowOrHide( isShow );
@@ -97,6 +98,7 @@ namespace spz {
 	    }
 
 	    public void OnMyIconGroup_HiddenOrSolo(bool someGroupRemains_asSolo){
+	        if (_myIconGroup == null || _hideSolo_buttons == null) return;
 	        bool isRemainSolo   = _myIconGroup.showMyIcons_as_solo;
 	        //true only if its not our group who is solo:
 	        bool OTHER_GroupRemains_asSolo =  someGroupRemains_asSolo && !isRemainSolo; 
@@ -112,6 +114,7 @@ namespace spz {
 
 	    //invoked when either Hide or Solo button was pressed for this icon.
 	    void OnToggle_Hide(bool isOn){
+	        if (_myOwnerList == null) return;
 	        var visibil = isOn? ArtIconsGroup.GroupVisibility.Hide 
 	                          : ArtIconsGroup.GroupVisibility.DontHide;
 	        _myOwnerList.ChangeVisibility_of_IconGroup(this, visibil);
@@ -120,6 +123,7 @@ namespace spz {
 
 
 	    void OnToggle_Solo(bool isOn){
+	        if (_myOwnerList == null) return;
 	        var visibil = isOn? ArtIconsGroup.GroupVisibility.Solo
 	                          : ArtIconsGroup.GroupVisibility.DontSolo;
 	        _myOwnerList.ChangeVisibility_of_IconGroup(this, visibil);
@@ -195,9 +199,13 @@ namespace spz {
 
 
 	    void SyncSliders_inMyGroup( Action invokeAfter ){ //when our context menu slider changes value, 
+	        if (_myIconGroup == null || _art_contextMenu == null) {
+	            invokeAfter?.Invoke();
+	            return;
+	        }
 	        _myIconGroup.DoForEachIcon(sync);             //make sure the sliders in our sibling icons copy it.
 	        void sync(IconUI icon){
-	            if(icon == this){ return; }
+	            if(icon == this || icon == null || icon._art_contextMenu == null){ return; }
 	            icon._art_contextMenu.Set_ProjBlends( _art_contextMenu.projBlends, doCallback:false );
 	            icon._art_contextMenu.Set_BgBlends( _art_contextMenu.bgBlends, doCallback:false );
 	            icon._art_contextMenu.Set_HSVC( _art_contextMenu.hsvc, doCallback:false );
