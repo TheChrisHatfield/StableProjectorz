@@ -1,6 +1,6 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Web;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -19,8 +19,8 @@ namespace spz {
 	    string _latestSelected_text = "";
 
 	    void OnButtonClicked(){
-	        if(_latestSelected_text == ""){ return; }
-	        string encodedQuery = _latestSelected_text.Replace(" ", "+");
+	        if(string.IsNullOrEmpty(_latestSelected_text)){ return; }
+	        string encodedQuery = Uri.EscapeDataString(_latestSelected_text);
 	        string url = $"https://www.google.com/search?q={encodedQuery}&tbm=isch";
 	        Application.OpenURL(url);
 	    }
@@ -54,7 +54,8 @@ namespace spz {
 	            if (mImg != null)
 	                SpzUiThemeOps.RestoreAuthoredGraphic(mImg);
 	        }
-	        _image.sprite =  highlighted!=""? _activeSprite : _inactiveSprite;
+	        if (_image != null)
+	            _image.sprite =  highlighted!=""? _activeSprite : _inactiveSprite;
 
 	        // Only update the latest-selected text, if highlighted isn't "".
 	        // UI is polled at different framerate than Update. 
@@ -63,7 +64,7 @@ namespace spz {
 	    }
 
 	    string GetHighlightedText(){
-	        if(!_myPrompt.isFocused){ return ""; }
+	        if(_myPrompt == null || !_myPrompt.isFocused){ return ""; }
 	        int selectionStart = _myPrompt.selectionStringAnchorPosition;
 	        int selectionEnd   = _myPrompt.selectionStringFocusPosition;
 
@@ -76,14 +77,18 @@ namespace spz {
 	        // Check if there's any text selected
 	        if (selectionStart == selectionEnd){ return ""; }
         
-	        string txt = _myPrompt.text.Substring(selectionStart, selectionEnd-selectionStart);
+	        string txt = _myPrompt.text ?? "";
+	        if (selectionStart < 0 || selectionEnd > txt.Length || selectionStart >= selectionEnd){ return ""; }
+	        txt = txt.Substring(selectionStart, selectionEnd-selectionStart);
 	        return StableDiffusion_Prompts_UI.StripColorTags( txt );
 	    }
 
 
 	    void Awake(){
-	        _button.onClick.AddListener( OnButtonClicked );
-	        _image.sprite = _inactiveSprite;
+	        if (_button != null)
+	            _button.onClick.AddListener( OnButtonClicked );
+	        if (_image != null)
+	            _image.sprite = _inactiveSprite;
 	    }
 
 	}
