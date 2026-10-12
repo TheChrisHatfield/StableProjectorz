@@ -550,33 +550,33 @@ namespace spz {
 	        if (SdDisconnectPlaceholder.ShouldHoldCatalogs()) yield break;
 
 	        _isSendingReceiving = true;
-	        using (UnityWebRequest request = UnityWebRequest.Get(Connection_MGR.A1111_SD_API_URL + "/options")) {
-	        yield return request.SendWebRequest();
-	        bool isBad = request.result == UnityWebRequest.Result.ConnectionError;
-	             isBad |= request.result == UnityWebRequest.Result.ProtocolError;
-	        if (isBad){
-	            _isSendingReceiving = false;
-	            yield break;
-	        }
-	        string body = request.downloadHandler != null ? request.downloadHandler.text : null;
-	        SD_OptionsPacket parsed = null;
-	        if (!string.IsNullOrWhiteSpace(body)) {
-	            try { parsed = JsonUtility.FromJson<SD_OptionsPacket>(body); }
-	            catch { parsed = null; }
-	        }
-	        if (parsed == null) {
-	            _isSendingReceiving = false;
-	            yield break;
-	        }
-	        currentOptions = parsed;
-	        try { Act_onOptionsRetrieved?.Invoke(currentOptions); }
-	        catch (System.Exception e) { UnityEngine.Debug.LogException(e); }
-	        }// dispose before nested send — options polling is frequent
+	        try {
+		        using (UnityWebRequest request = UnityWebRequest.Get(Connection_MGR.A1111_SD_API_URL + "/options")) {
+			        yield return request.SendWebRequest();
+			        bool isBad = request.result == UnityWebRequest.Result.ConnectionError;
+			        isBad |= request.result == UnityWebRequest.Result.ProtocolError;
+			        if (isBad)
+				        yield break;
+			        string body = request.downloadHandler != null ? request.downloadHandler.text : null;
+			        SD_OptionsPacket parsed = null;
+			        if (!string.IsNullOrWhiteSpace(body)) {
+				        try { parsed = JsonUtility.FromJson<SD_OptionsPacket>(body); }
+				        catch { parsed = null; }
+			        }
+			        if (parsed == null)
+				        yield break;
+			        currentOptions = parsed;
+			        try { Act_onOptionsRetrieved?.Invoke(currentOptions); }
+			        catch (System.Exception e) { UnityEngine.Debug.LogException(e); }
+		        }// dispose before nested send — options polling is frequent
 
-	        if (_wantsToSend_Asap || _neverSentYet){// if never sent yet, send once.
-	            yield return (SendOptionsRequest());// It gives ability for important settings to activate from start.
-	        }                                       // For example, refiner wants to be in done the first pass, not after upscale.
-	        _isSendingReceiving = false;
+		        if (_wantsToSend_Asap || _neverSentYet){// if never sent yet, send once.
+			        yield return (SendOptionsRequest());// It gives ability for important settings to activate from start.
+		        }                                       // For example, refiner wants to be in done the first pass, not after upscale.
+	        } finally {
+		        // A failed request, a thrown callback, or a stopped poll must not stick the busy flag.
+		        _isSendingReceiving = false;
+	        }
 	    }
 
 	    IEnumerator SendOptionsRequest(){
@@ -613,24 +613,28 @@ namespace spz {
 
 	        string json = currentOptions.ToOutboundJson();
 	        byte[] jsonToSend = new System.Text.UTF8Encoding().GetBytes(json);
-	        bool isBad = false;
+	        bool isBad = true;
 	        IsPostingOptions = true;
-	        using (UnityWebRequest request = new UnityWebRequest(Connection_MGR.A1111_SD_API_URL + "/options", "POST")) {
-	        request.uploadHandler = new UploadHandlerRaw(jsonToSend);
-	        request.downloadHandler = new DownloadHandlerBuffer();
+	        try {
+		        using (UnityWebRequest request = new UnityWebRequest(Connection_MGR.A1111_SD_API_URL + "/options", "POST")) {
+			        request.uploadHandler = new UploadHandlerRaw(jsonToSend);
+			        request.downloadHandler = new DownloadHandlerBuffer();
 
-	        request.SetRequestHeader("Content-Type", "application/json");
+			        request.SetRequestHeader("Content-Type", "application/json");
 
-	        yield return request.SendWebRequest();
-	        isBad = request.result == UnityWebRequest.Result.ConnectionError
-	            || request.result == UnityWebRequest.Result.ProtocolError;
-	        if (isBad){
-	            Debug.LogError("Error sending options: " + request.error);
+			        yield return request.SendWebRequest();
+			        isBad = request.result == UnityWebRequest.Result.ConnectionError
+			            || request.result == UnityWebRequest.Result.ProtocolError;
+			        if (isBad){
+				        Debug.LogError("Error sending options: " + request.error);
+			        }
+			        try { Act_OnSendOptions_done?.Invoke(request.result, request.error); }
+			        catch (System.Exception e) { UnityEngine.Debug.LogException(e); isBad = true; }
+		        }
+	        } finally {
+		        _isSendingReceiving = false;
+		        IsPostingOptions = false;
 	        }
-	        Act_OnSendOptions_done?.Invoke(request.result, request.error);
-	        }
-	        _isSendingReceiving = false;
-	        IsPostingOptions = false;
 	        if (reloadsCheckpoint)
 	            LaunchWebUIBatFile.NotifyCheckpointLoadFinished(!isBad);
 	        // Drain coalesced SubmitOptions_Asap calls that arrived mid-POST (e.g. Klein VAE heal).
