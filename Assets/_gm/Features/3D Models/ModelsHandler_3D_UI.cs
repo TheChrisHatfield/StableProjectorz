@@ -185,7 +185,7 @@ namespace spz {
 	        SD_3D_Mesh.Act_OnWillDestroyMesh += OnWillDestroyMesh;
 
 	        if (_loadModel_button != null) _loadModel_button.onClick.AddListener( OnImportModel_button );
-	        _import_button.onClick.AddListener( OnImportModel_button );
+	        if (_import_button != null) _import_button.onClick.AddListener( OnImportModel_button );
 	        _import_andKeepIcons_button.onClick.AddListener( OnImportModel_andKeepIcons_button );
 
 	        _selectAll_button.onClick.AddListener( OnSelectAll_button );
