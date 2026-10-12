@@ -191,8 +191,13 @@ namespace spz {
 	        if (_selectAll_button != null) _selectAll_button.onClick.AddListener( OnSelectAll_button );
 	        if (_deleteAllNonSelected_button != null) _deleteAllNonSelected_button.onClick.AddListener( OnDeleteAllNonSelected_button );
 
-	        _loadModel_button.GetComponent<MouseHoverSensor_UI>().onSurfaceEnter += (cursor)=>OnImportButtonHover(isStoppedHover:false);
-	        _loadModel_button.GetComponent<MouseHoverSensor_UI>().onSurfaceExit  += (cursor)=>OnImportButtonHover(isStoppedHover:true);
+	        if (_loadModel_button != null) {
+	            var importHover = _loadModel_button.GetComponent<MouseHoverSensor_UI>();
+	            if (importHover != null) {
+	                importHover.onSurfaceEnter += (cursor)=>OnImportButtonHover(isStoppedHover:false);
+	                importHover.onSurfaceExit  += (cursor)=>OnImportButtonHover(isStoppedHover:true);
+	            }
+	        }
 
 	        SpzUiThemeOps.ThemeChanged += ApplyMeshListChromeThemeTokens;
 	        ApplyMeshListChromeThemeTokens();
