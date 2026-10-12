@@ -428,6 +428,117 @@ def angle_from_prior(module: str, prior_yaw: float, prior_pitch: float) -> Tuple
     return yaw, pitch
 
 
+# One catalog step (front → front_right). Custom view turns this into a column width.
+PATTERN_STEP_DEG = 45.0
+
+
+def column_span_deg(vertical_fov_deg: float, count: int, aspect: float) -> float:
+    """Horizontal degrees one tiled column occupies at this FOV and aspect."""
+    n = max(1, int(count))
+    tan_v = _tan_vertical(vertical_fov_deg)
+    aspect = max(1e-4, float(aspect))
+    half_h = math.atan(aspect * tan_v)
+    return math.degrees(2.0 * half_h / n)
+
+
+def _signed_delta(deg: float) -> float:
+    return (float(deg) + 180.0) % 360.0 - 180.0
+
+
+def _axes_angle_deg(a: Tuple[float, float], b: Tuple[float, float]) -> float:
+    da = direction_on_sphere(a[0], a[1])
+    db = direction_on_sphere(b[0], b[1])
+    return math.degrees(math.acos(max(-1.0, min(1.0, _dot(da, db)))))
+
+
+def adapt_modules_to_view(
+    modules: Sequence[str],
+    prior: dict,
+    aspect: float,
+) -> List[Tuple[str, float, float]]:
+    """Keep the preset's pattern. Space it by this view so the columns do not overlap.
+
+    The first module stays on the framed yaw and pitch. Every other module keeps its
+    catalog offset in 45° steps, and one step becomes the width of one tiled column
+    at the framed FOV. A camera that would still share a column is dropped, farthest
+    from the framed view first. Top and bottom are dropped when the vertical FOV
+    already covers that pitch.
+    """
+    if not modules:
+        return []
+    prior_yaw = float(prior["yaw"])
+    prior_pitch = float(prior["pitch"])
+    fov = clamp_fov(float(prior["fov"]))
+    base_yaw, _base_pitch = angle_from_prior(modules[0], 0.0, 0.0)
+    pattern: List[Tuple[str, float, bool, float]] = []
+    for module in modules:
+        yaw, pitch = angle_from_prior(module, 0.0, 0.0)
+        polar = abs(pitch) >= 89.0
+        if polar:
+            units = 0.0
+            rel_pitch = pitch
+        else:
+            units = _signed_delta(yaw - base_yaw) / PATTERN_STEP_DEG
+            rel_pitch = 0.0
+        pattern.append((module, units, polar, rel_pitch))
+
+    vert = fov
+    kept: List[Tuple[str, float, bool, float]] = []
+    for i, item in enumerate(pattern):
+        if i == 0:
+            # The framed camera owns slot 0, whatever the preset called that module.
+            kept.append((item[0], 0.0, False, 0.0))
+            continue
+        if item[2] and abs(item[3] - prior_pitch) < vert - 0.5:
+            continue
+        kept.append(item)
+    if not kept:
+        kept = [(pattern[0][0], 0.0, False, 0.0)]
+
+    for _ in range(MAX_SLOTS):
+        placed, drop = _place_relative_pattern(kept, prior_yaw, prior_pitch, fov, aspect)
+        if placed is not None:
+            return placed
+        if drop is None or drop == 0 or drop >= len(kept):
+            return [(kept[0][0], prior_yaw, prior_pitch)]
+        kept = [item for i, item in enumerate(kept) if i != drop]
+    return [(modules[0], prior_yaw, prior_pitch)]
+
+
+def _place_relative_pattern(
+    kept: Sequence[Tuple[str, float, bool, float]],
+    prior_yaw: float,
+    prior_pitch: float,
+    fov: float,
+    aspect: float,
+) -> Tuple[List[Tuple[str, float, float]] | None, int | None]:
+    span = column_span_deg(fov, len(kept), aspect)
+    # Yaw degrees shrink on the sphere as pitch rises. Open the yaw step so the
+    # optical axes stay one column apart at this view's pitch.
+    cos_p = math.cos(math.radians(max(-85.0, min(85.0, prior_pitch))))
+    cos_p = max(0.2, abs(cos_p))
+    step = span / cos_p
+    placed: List[Tuple[str, float, float]] = []
+    for module, units, polar, polar_pitch in kept:
+        if polar:
+            yaw, pitch = prior_yaw % 360.0, float(polar_pitch)
+        else:
+            yaw = (prior_yaw + units * step) % 360.0
+            pitch = max(-85.0, min(85.0, float(prior_pitch)))
+        placed.append((module, yaw, pitch))
+    drop = None
+    worst = span
+    for i in range(len(placed)):
+        for j in range(i + 1, len(placed)):
+            gap = _axes_angle_deg((placed[i][1], placed[i][2]), (placed[j][1], placed[j][2]))
+            if gap + 1e-3 < span and gap < worst:
+                worst = gap
+                drop = j if i == 0 else i
+    if drop is None:
+        return placed, None
+    return None, drop
+
+
 def build_povs(
     modules: Sequence[str],
     origin: Sequence[float],
@@ -487,22 +598,23 @@ def build_povs_from_prior(
     installed_slots: int = MAX_SLOTS,
     disabled_poses: Iterable[dict] | None = None,
 ) -> List[dict]:
-    """Same preset angles, placed on the framed camera's distance and aim."""
+    """Preset pattern on the framed camera's distance and aim, spaced by this view's columns."""
     count = len(modules)
     if count < 1 or count > MAX_SLOTS:
         raise ValueError("module count must be 1..6")
-    slots = max(count, min(MAX_SLOTS, int(installed_slots)))
-    _ = aspect
     aim = prior["aim"]
     dist = max(0.25, float(prior["distance"]))
     fov_v = clamp_fov(float(prior["fov"]))
-    yaw0 = float(prior["yaw"])
-    pitch0 = float(prior["pitch"])
+    placed = adapt_modules_to_view(modules, prior, aspect)
+    count = len(placed)
+    if count < 1 or count > MAX_SLOTS:
+        raise ValueError("module count must be 1..6")
+    slots = max(count, min(MAX_SLOTS, int(installed_slots)))
     disabled = list(disabled_poses or [])
     povs = []
     for i in range(slots):
         if i < count:
-            yaw, pitch = angle_from_prior(modules[i], yaw0, pitch0)
+            _module, yaw, pitch = placed[i]
             pos, rot = pose_for_module(aim, yaw, pitch, dist)
             cx, cy = perspective_center(i, count)
             povs.append({

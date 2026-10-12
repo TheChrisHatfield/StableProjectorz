@@ -433,6 +433,13 @@ def apply_orbit() -> bool:
             _refresh_module_line()
     try:
         if _custom_prior:
+            kept = pose.adapt_modules_to_view(_modules, _custom_prior, _aspect_from(snap))
+            kept_ids = [item[0] for item in kept]
+            if kept_ids != list(_modules):
+                _modules = kept_ids
+                if _locked >= len(_modules):
+                    _locked = max(0, len(_modules) - 1)
+                _refresh_module_line()
             povs = pose.build_povs_from_prior(
                 _modules,
                 _custom_prior,

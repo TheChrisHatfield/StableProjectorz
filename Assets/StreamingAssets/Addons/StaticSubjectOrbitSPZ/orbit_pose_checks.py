@@ -164,6 +164,46 @@ class OrbitPoseChecks(unittest.TestCase):
         body_fit = pose.orbit_distance((2.0, 4.0, 1.0), 28.0, 4, 1.0, angles=[(0.0, 0.0)])
         self.assertLess(dist, body_fit)
 
+    def test_custom_spacing_follows_the_column(self):
+        prior = {
+            "aim": (0.0, 0.0, 0.0),
+            "distance": 1.2,
+            "fov": 30.0,
+            "yaw": 10.0,
+            "pitch": 5.0,
+        }
+        placed = pose.adapt_modules_to_view(pose.preset_trio(), prior, 1.0)
+        self.assertEqual([item[0] for item in placed], pose.preset_trio())
+        self.assertAlmostEqual(placed[0][1], 10.0, places=3)
+        self.assertAlmostEqual(placed[0][2], 5.0, places=3)
+        span = pose.column_span_deg(30.0, 3, 1.0)
+        cos_p = math.cos(math.radians(5.0))
+        step = span / cos_p
+        self.assertAlmostEqual(pose._signed_delta(placed[1][1] - 10.0), step, places=3)
+        self.assertAlmostEqual(pose._signed_delta(placed[2][1] - 10.0), -step, places=3)
+        self.assertGreater(step, 0.0)
+        self.assertLess(step, 45.0)
+
+    def test_custom_drops_top_when_the_vertical_fov_already_covers_it(self):
+        prior = {
+            "aim": (0.0, 0.0, 0.0),
+            "distance": 2.0,
+            "fov": 120.0,
+            "yaw": 0.0,
+            "pitch": 0.0,
+        }
+        modules = ["top", "front", "right", "bottom"]
+        placed = pose.adapt_modules_to_view(modules, prior, 1.0)
+        names = [item[0] for item in placed]
+        self.assertEqual(names[0], "top")
+        self.assertAlmostEqual(placed[0][2], 0.0, places=3)
+        self.assertNotIn("bottom", names)
+        span = pose.column_span_deg(120.0, len(placed), 1.0)
+        for i in range(len(placed)):
+            for j in range(i + 1, len(placed)):
+                gap = pose._axes_angle_deg((placed[i][1], placed[i][2]), (placed[j][1], placed[j][2]))
+                self.assertGreaterEqual(gap + 1e-3, span)
+
     def test_apply_does_not_call_restore_or_generate(self):
         init_path = os.path.join(os.path.dirname(__file__), "__init__.py")
         with open(init_path, encoding="utf-8") as f:
