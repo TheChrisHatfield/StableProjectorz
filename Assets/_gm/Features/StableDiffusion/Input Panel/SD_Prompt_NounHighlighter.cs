@@ -36,6 +36,10 @@ namespace spz {
 	    }
 
 	    void Start(){
+	        if (string.IsNullOrEmpty(tokenizerModelFileName)
+	            || string.IsNullOrEmpty(posTaggerModelFileName)
+	            || string.IsNullOrEmpty(tagDictFileName))
+	            return;
 	        string tokenizerModelPath = System.IO.Path.Combine(Application.streamingAssetsPath, tokenizerModelFileName);
 	        string posTaggerModelPath = System.IO.Path.Combine(Application.streamingAssetsPath, posTaggerModelFileName);
 	        string tagDictPath = System.IO.Path.Combine(Application.streamingAssetsPath, tagDictFileName);
@@ -46,7 +50,8 @@ namespace spz {
 	    public string HighlightNouns(string prompt, bool isPositivePrompt)
 	    {
 	        if(string.IsNullOrWhiteSpace(prompt)){ return prompt; }
-	        if(Settings_MGR.instance.get_prompt_textHighlight() == false){ return prompt; }
+	        if(Settings_MGR.instance == null || Settings_MGR.instance.get_prompt_textHighlight() == false){ return prompt; }
+	        if (posTagger == null) return prompt;
 
 	        Color col = isPositivePrompt? _colorPositive : _colorNegative;
 	        string hex = ColorUtility.ToHtmlStringRGB(col);
