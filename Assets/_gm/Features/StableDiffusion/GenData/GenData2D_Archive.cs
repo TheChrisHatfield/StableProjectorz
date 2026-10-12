@@ -24,9 +24,21 @@ namespace spz {
 	    // 'internal_guid' is a 'Globaly Unqiue Identifier'.
 	    // Stable Diffusion won't know this, so this is for our use here in unity.
 	    public void WillGenerate(GenData2D data){
-	        _internalGUID_to_genData.Add( data.total_GUID,  data );
-	        _GUIDs_ordered.Add( data.total_GUID );
-	        OnWillGenerate?.Invoke(data);
+	        if (data == null) return;
+	        Guid g = data.total_GUID;
+	        if (_internalGUID_to_genData.ContainsKey(g)) {
+	            if (!_GUIDs_ordered.Contains(g)) _GUIDs_ordered.Add(g);
+	            return;
+	        }
+	        _internalGUID_to_genData.Add( g,  data );
+	        _GUIDs_ordered.Add( g );
+	        if (OnWillGenerate == null) return;
+	        foreach (Delegate handler in OnWillGenerate.GetInvocationList()) {
+	            try { ((Action<GenData2D>)handler)(data); }
+	            catch (Exception ex) {
+	                Debug.LogWarning("[GenData2D_Archive] WillGenerate listener failed: " + ex.Message);
+	            }
+	        }
 	    }
 
 	    public GenData2D GenerationGUID_toData(Guid guid){
@@ -51,7 +63,10 @@ namespace spz {
 	        int dir = search_lastToFirst? -1 : 1;
 	        while(ix!=to){
 	            Guid guid = _GUIDs_ordered[ix];
-	            GenData2D genDat = _internalGUID_to_genData[guid];
+	            if (!_internalGUID_to_genData.TryGetValue(guid, out GenData2D genDat) || genDat == null) {
+	                ix += dir;
+	                continue;
+	            }
 	            if (genDat.isBeingDisposed){ ix += dir; continue; }
 	            if(genDat.kind == kind){ return genDat; }
 	            ix += dir;
@@ -62,20 +77,26 @@ namespace spz {
 
 	    public List<GenData2D> FindAll_GenData_ofKind( GenerationData_Kind kind ){
 	        List<GenData2D> list =  _internalGUID_to_genData.Select(kvp=>kvp.Value)
-	                                        .Where(genDat=> genDat.kind == kind).ToList();
+	                                        .Where(genDat=> genDat != null && genDat.kind == kind).ToList();
 	        return list;
 	    }
 
 	    public void Save(StableProjectorz_SL here){
+	        if (here == null) return;
 	        here.generations_MGR = new Generations2D_MGR_SL();
 	        here.generations_MGR.guid_to_genData = new Dictionary<string, GenData2D_SL>();
 
 	        foreach(var kvp in _internalGUID_to_genData){
-	            Guid guid = kvp.Key;
-	            GenData2D_SL genDat =  kvp.Value.Save(here);
-	            here.generations_MGR.guid_to_genData.Add(guid.ToString(), genDat);
+	            if (kvp.Value == null) continue;
+	            try {
+	                GenData2D_SL genDat = kvp.Value.Save(here);
+	                if (genDat == null) continue;
+	                here.generations_MGR.guid_to_genData[kvp.Key.ToString()] = genDat;
+	            } catch (Exception ex) {
+	                Debug.LogWarning("[GenData2D_Archive] Save generation failed: " + ex.Message);
+	            }
 	        }
-	        here.generations_MGR.GUIDs_ordered = _GUIDs_ordered.Select(g=>g.ToString()).ToList();
+	        here.generations_MGR.GUIDs_ordered = (_GUIDs_ordered ?? new List<Guid>()).Select(g=>g.ToString()).ToList();
 	        here.generations_MGR.latestGeneration_GUID = latestGeneration_GUID.ToString();
 	    }
 

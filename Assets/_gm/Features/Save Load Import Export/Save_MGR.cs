@@ -892,11 +892,15 @@ namespace spz {
 	            else if (canUseIx){ suffix = " " + ix; }
 	            string fp = pathBeforeExten + suffix + exten;
 
-	            var job = TextureTools_SPZ.CaptureEncodeJob(tex, fp);
-	            if (job != null){
-	                pending.Add(new _EncodeInFlight{ task = Task.Run(() => TextureTools_SPZ.RunEncodeJobToDisk(job)), tex = tex, fp = job.filePath });
-	            } else {
-	                TextureTools_SPZ.EncodeAndSaveTexture(tex, fp); // sync fallback (unsupported format / unreadable tex)
+	            try {
+	                var job = TextureTools_SPZ.CaptureEncodeJob(tex, fp);
+	                if (job != null){
+	                    pending.Add(new _EncodeInFlight{ task = Task.Run(() => TextureTools_SPZ.RunEncodeJobToDisk(job)), tex = tex, fp = job.filePath });
+	                } else {
+	                    TextureTools_SPZ.EncodeAndSaveTexture(tex, fp); // sync fallback (unsupported format / unreadable tex)
+	                }
+	            } catch (Exception ex) {
+	                UnityEngine.Debug.LogWarning("[Save_MGR] Encode texture failed: " + ex.Message);
 	            }
 	            ++ix;
 	            Viewport_StatusText.instance?.ReportProgress(Mathf.Lerp(p0, p1, ix / (float)total));
@@ -915,7 +919,11 @@ namespace spz {
 	            if (pending[i].task.IsFaulted && pending[i].tex != null){
 	                UnityEngine.Debug.LogWarning("[Save_MGR] Off-thread encode failed, retrying sync: "
 	                    + pending[i].task.Exception?.GetBaseException().Message);
-	                TextureTools_SPZ.EncodeAndSaveTexture(pending[i].tex, pending[i].fp);
+	                try {
+	                    TextureTools_SPZ.EncodeAndSaveTexture(pending[i].tex, pending[i].fp);
+	                } catch (Exception ex) {
+	                    UnityEngine.Debug.LogWarning("[Save_MGR] Sync encode retry failed: " + ex.Message);
+	                }
 	            }
 	        }
 	        Viewport_StatusText.instance?.ReportProgress(p1);
@@ -968,7 +976,11 @@ namespace spz {
 	            string suffix = "";
 	            if(val.isNonDefault && canUseUdims){ suffix =  "_" + val.ToString(); }
 	            else if (canUseIx){  suffix  =  " " + ix; }
-	            TextureTools_SPZ.EncodeAndSaveTexture(tex, pathBeforeExten+suffix+exten);
+	            try {
+	                TextureTools_SPZ.EncodeAndSaveTexture(tex, pathBeforeExten+suffix+exten);
+	            } catch (Exception ex) {
+	                Debug.LogWarning("[Save_MGR] Encode texture failed: " + ex.Message);
+	            }
 	            ++ix;
 	        }
 	    }
