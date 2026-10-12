@@ -182,7 +182,7 @@ namespace spz {
 	        if(instance != null){ DestroyImmediate(this); return; }
 	        instance = this;
 
-	        _rembg_button.onClick.AddListener( OnButton_RemBG );
+	        if (_rembg_button != null) _rembg_button.onClick.AddListener( OnButton_RemBG );
 	        //Begin the toggle as false, but true->false, to trigger the callback:
 	        _makeScreenshots_toggle.onValueChanged.AddListener( OnMakeScreenshotsToggle );
 	        _makeScreenshots_toggle.isOn = true;
