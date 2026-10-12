@@ -95,6 +95,9 @@ namespace spz {
 			px = py = 0;
 			if (accum == null || accum.texArray == null || accum.udims_sectors == null || accum.udims_sectors.Count == 0)
 				return false;
+			// width/height 0 makes Clamp(..., 0, size-1) return -1 and the GPU read throws.
+			if (accum.width < 1 || accum.height < 1)
+				return false;
 
 			if (RoutesBrushThroughUvLayoutSpace && GetWarp01() >= FullUvLayoutWarpThreshold) {
 				if (!TryViewport01ToMeshUvRaw(viewport01, out Vector2 meshUv))
