@@ -139,7 +139,8 @@ namespace spz {
 
 	    protected override void Awake(){
 	        base.Awake();
-	        _multiFiles_hint_text.gameObject.SetActive(true);
+	        if (_multiFiles_hint_text != null)
+	            _multiFiles_hint_text.gameObject.SetActive(true);
 	    }
 
 	    protected override void Start(){
