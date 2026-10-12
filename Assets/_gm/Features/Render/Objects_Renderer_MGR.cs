@@ -308,11 +308,14 @@ namespace spz {
 	            chunksCpy?.Dispose();
 	            return;
 	        }
-	        dilationArg.separate_UVchunks_R8_WillAlter = chunksCpy.texArray;
-	        dilationArg.isRunInstantly = true;
-	        dilationArg.findUVchunkBorders_thenBlurThem = false;
-	        TextureDilation_MGR.instance?.Dillate(dilationArg);
-	        chunksCpy.Dispose();
+	        try {
+		        dilationArg.separate_UVchunks_R8_WillAlter = chunksCpy.texArray;
+		        dilationArg.isRunInstantly = true;
+		        dilationArg.findUVchunkBorders_thenBlurThem = false;
+		        TextureDilation_MGR.instance?.Dillate(dilationArg);
+	        } finally {
+		        chunksCpy.Dispose();
+	        }
 	    }
 
     

@@ -37,6 +37,21 @@ public sealed class UvStartColorNullGuardsContractTests {
 		string toggleBody = src.Substring(toggle, System.Math.Min(400, src.Length - toggle));
 		Assert.That(toggleBody, Does.Contain("ModelsHandler_3D_UI.instance != null"));
 	}
+
+	[Test]
+	public void AntiSeams_DisposesChunkCopyIfDilationThrows() {
+		string path = Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Render", "Objects_Renderer_MGR.cs");
+		string src = File.ReadAllText(path);
+		int i = src.IndexOf("void AntiSeams_maybe()", System.StringComparison.Ordinal);
+		Assert.That(i, Is.GreaterThan(0));
+		string body = src.Substring(i, System.Math.Min(900, src.Length - i));
+		int dilate = body.IndexOf("Dillate(dilationArg)", System.StringComparison.Ordinal);
+		int fin = body.IndexOf("finally", System.StringComparison.Ordinal);
+		Assert.That(dilate, Is.GreaterThan(0));
+		Assert.That(fin, Is.GreaterThan(dilate));
+		Assert.That(body, Does.Contain("chunksCpy.Dispose()"));
+	}
 }
 
 public sealed class SdVaeCoroutinesMgrGuardContractTests {
