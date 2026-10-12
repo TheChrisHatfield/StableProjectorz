@@ -14,4 +14,21 @@ public sealed class HuntLoop630ContractTests {
 		Assert.That(unpack, Is.GreaterThan(0));
 		Assert.That(push, Is.GreaterThan(unpack));
 	}
+
+	[Test]
+	public void ScratchResize_KeepsTheOldBufferUntilTheNewOneExists() {
+		string src = Read("Assets", "_gm", "Features", "Paint", "Undo", "PaintUndo_MGR.cs");
+		int i = src.IndexOf("void EnsureRestoreScratchMatches", System.StringComparison.Ordinal);
+		int j = src.IndexOf("void EnsureCaptureScratchSlot", System.StringComparison.Ordinal);
+		Assert.That(i, Is.GreaterThan(0));
+		Assert.That(j, Is.GreaterThan(i));
+		string restore = src.Substring(i, j - i);
+		int alloc = restore.IndexOf("_scratchRestore = new RenderUdims(", System.StringComparison.Ordinal);
+		int drop = restore.IndexOf("previous?.Dispose()", System.StringComparison.Ordinal);
+		Assert.That(alloc, Is.GreaterThan(0));
+		Assert.That(drop, Is.GreaterThan(alloc));
+		string capture = src.Substring(j, System.Math.Min(900, src.Length - j));
+		Assert.That(capture.IndexOf("_scratchCapture[slot] = new RenderUdims(", System.StringComparison.Ordinal),
+			Is.LessThan(capture.IndexOf("previous?.Dispose()", System.StringComparison.Ordinal)));
+	}
 }

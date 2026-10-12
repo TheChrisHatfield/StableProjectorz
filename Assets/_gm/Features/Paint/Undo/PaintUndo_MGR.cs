@@ -438,8 +438,9 @@ namespace spz {
 			    && _scratchRestore.UdimsCount == target.UdimsCount
 			    && _scratchRestore.graphicsFormat == target.graphicsFormat)
 				return;
-			_scratchRestore?.Dispose();
+			var previous = _scratchRestore;
 			_scratchRestore = new RenderUdims(target.udims_sectors, target.widthHeight, target.graphicsFormat, target.filterMode, Color.clear, 0);
+			previous?.Dispose();
 		}
 
 		void EnsureCaptureScratchSlot(int slot, RenderUdims target) {
@@ -452,8 +453,9 @@ namespace spz {
 			    && s.UdimsCount == target.UdimsCount
 			    && s.graphicsFormat == target.graphicsFormat)
 				return;
-			_scratchCapture[slot]?.Dispose();
+			var previous = _scratchCapture[slot];
 			_scratchCapture[slot] = new RenderUdims(target.udims_sectors, target.widthHeight, target.graphicsFormat, target.filterMode, Color.clear, 0);
+			previous?.Dispose();
 		}
 
 		void EnsureUploadStaging(int w, int h, GraphicsFormat fmt) {
