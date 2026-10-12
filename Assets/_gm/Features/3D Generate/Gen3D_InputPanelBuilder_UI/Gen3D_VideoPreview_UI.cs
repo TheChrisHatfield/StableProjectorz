@@ -244,9 +244,12 @@ namespace spz {
 	    }
 
 	       protected virtual void OnEnable(){
-	        Init_MakeVideoTexture(ref _videoPlayer_gauss, ref _video_renderTex_gauss, _videoPlayer_gauss.GetComponent<RawImage>());
-	        Init_MakeVideoTexture(ref _videoPlayer_mesh, ref _video_renderTex_mesh,  _videoPlayer_mesh.GetComponent<RawImage>());
-	        Init_MakeVideoTexture(ref _videoPlayer_radiance, ref _video_renderTex_radiance,  _videoPlayer_radiance.GetComponent<RawImage>());
+	        if (_videoPlayer_gauss != null)
+	            Init_MakeVideoTexture(ref _videoPlayer_gauss, ref _video_renderTex_gauss, _videoPlayer_gauss.GetComponent<RawImage>());
+	        if (_videoPlayer_mesh != null)
+	            Init_MakeVideoTexture(ref _videoPlayer_mesh, ref _video_renderTex_mesh,  _videoPlayer_mesh.GetComponent<RawImage>());
+	        if (_videoPlayer_radiance != null)
+	            Init_MakeVideoTexture(ref _videoPlayer_radiance, ref _video_renderTex_radiance,  _videoPlayer_radiance.GetComponent<RawImage>());
 	    }
     
 	    protected virtual void OnDisable(){
