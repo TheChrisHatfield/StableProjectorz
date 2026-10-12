@@ -19,6 +19,7 @@ namespace spz {
 	    [SerializeField] Button _generate_button;
 
 	    void Start(){
+	        if (_generate_button == null) return;
 	        _generate_button.onClick.AddListener( OnGenerateButton );
 	    }
 
