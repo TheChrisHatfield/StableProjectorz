@@ -292,6 +292,7 @@ namespace spz {
 
 	    //passing ix=-1 will toggle any first camera that's not equal to 'isOn'.
 	    public void ToggleViewCamera(int ix, bool isOn, bool doCallback=true){
+	        if (_viewCameras == null) return;
 	        if (ix == -1){//from 0 onwards:
 	            ix = _viewCameras.FindIndex(vc => vc != null && vc.gameObject.activeSelf != isOn);
 	        }
@@ -312,6 +313,7 @@ namespace spz {
 	    }
 
 	    public void DisableAll_but_CurrViewCam(bool doCallbacks=true){
+		    if (_viewCameras == null) return;
 		    int skipIx = ix_currentViewCam;
 		    if (skipIx < 0) {
 			    skipIx = _viewCameras.FindIndex(c => c != null && c.gameObject.activeInHierarchy);
@@ -424,7 +426,7 @@ namespace spz {
 
 	    //even though multile ViewCameras might be on, only 1 is "Current".
 	    void SetCurrViewCamera(int ix){
-		    if (_viewCameras.Count == 0) {
+		    if (_viewCameras == null || _viewCameras.Count == 0) {
 			    return;
 		    }
 	        if (ix < 0) { ix = 0; }
@@ -1141,13 +1143,18 @@ namespace spz {
 	    void Awake(){
 	        if(instance != null){ DestroyImmediate(this.gameObject); return; }
 	        instance = this;
-	        _viewCameras.ForEach(cam => { if (cam != null) { cam.OnInit(); } });
+	        if (_viewCameras != null)
+	            _viewCameras.ForEach(cam => { if (cam != null) { cam.OnInit(); } });
         
 	        MultiView_Ribbon_UI.OnStartEditMode += OnStartEditMode;
 	        MultiView_Ribbon_UI.OnStop1_EditMode  += OnStopEditMode;
 
-	        _normals_mat = new Material(_normalsShader);
-	        _uv_preview_bg_mat_cpy = new Material(_uvPreview_bg_mat);   _uvPreview_bg_mat=null;//to avoid modifying the original.
+	        if (_normalsShader != null)
+	            _normals_mat = new Material(_normalsShader);
+	        if (_uvPreview_bg_mat != null) {
+	            _uv_preview_bg_mat_cpy = new Material(_uvPreview_bg_mat);
+	            _uvPreview_bg_mat = null;//to avoid modifying the original.
+	        }
 	    }
 
 	    void Start(){
@@ -1155,18 +1162,22 @@ namespace spz {
 	        ToggleViewCamera(0, true);
 	        DisableAll_but_CurrViewCam();
 	        //these two should always remain Disabled and Enabled. We'll be parenting cameras under them when needed:
-	        _editMode_disabledGO.gameObject.SetActive(false);
-	        _noEditMode_enabledGO.gameObject.SetActive(true);
+	        if (_editMode_disabledGO != null)
+	            _editMode_disabledGO.gameObject.SetActive(false);
+	        if (_noEditMode_enabledGO != null)
+	            _noEditMode_enabledGO.gameObject.SetActive(true);
 
 	        Action<RenderTexture> act =  (RenderTexture dest) => RenderContentCameras(dest, force_noWireframeMat:true, CameraClearFlags.Skybox);
-	        _camTextures.Init( manualRenderNow_contentCamera:act );
+	        if (_camTextures != null)
+	            _camTextures.Init( manualRenderNow_contentCamera:act );
 
 	        Update_callbacks_MGR.cameraParams        += OnUpdate_CameraParams;
 	        Update_callbacks_MGR.viewCam_depthRender += OnUpdate_ViewCams_depth_ids_Render;
 	        Update_callbacks_MGR.content_depthRender += OnUpdate_SD_DepthCams_render;
 	        Update_callbacks_MGR.userCams_render     += OnUpdate_cams_render;
 	      #if UNITY_EDITOR
-	        _showLastDepthMat = new Material(_visualizeLastDepth_shader);
+	        if (_visualizeLastDepth_shader != null)
+	            _showLastDepthMat = new Material(_visualizeLastDepth_shader);
 	      #endif
 	    }
 
