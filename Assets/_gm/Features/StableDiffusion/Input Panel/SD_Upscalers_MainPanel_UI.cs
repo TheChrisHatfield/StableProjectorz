@@ -29,9 +29,12 @@ namespace spz {
 	        StaticEvents.SubscribeAppend("SD_Upscalers:PlayAttentionAnim", PlayAttentionAnim);
 	        StaticEvents.SubscribeAppend<string>("SD_Upscalers:SetSelectedByName", SetSelectedUpscaler);
 
-	        _upscalersDropdown.onValueChanged.AddListener((ix) => StaticEvents.Invoke<int>("SD_Upscalers_UI", ix));
-	        _upscaleVisible_x2_button.onClick.AddListener(() => StaticEvents.Invoke("SD_Upscalers_UI:OnUpscaleX2"));
-	        _upscaleVisible_x4_button.onClick.AddListener(() => StaticEvents.Invoke("SD_Upscalers_UI:OnUpscaleX4"));
+	        if (_upscalersDropdown != null)
+	            _upscalersDropdown.onValueChanged.AddListener((ix) => StaticEvents.Invoke<int>("SD_Upscalers_UI", ix));
+	        if (_upscaleVisible_x2_button != null)
+	            _upscaleVisible_x2_button.onClick.AddListener(() => StaticEvents.Invoke("SD_Upscalers_UI:OnUpscaleX2"));
+	        if (_upscaleVisible_x4_button != null)
+	            _upscaleVisible_x4_button.onClick.AddListener(() => StaticEvents.Invoke("SD_Upscalers_UI:OnUpscaleX4"));
 	        ApplyThemeTokens();
 	    }
 
