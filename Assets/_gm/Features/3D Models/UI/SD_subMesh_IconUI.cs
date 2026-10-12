@@ -31,7 +31,7 @@ namespace spz {
 	        SnapshotAuthoredBgColors();
         
 	        //doing it all here, because Start() might not be invoked until entire panel becomes active:
-	        _wholeIcon_button.onClick.AddListener(OnWholeIcon_button);
+	        if (_wholeIcon_button != null) _wholeIcon_button.onClick.AddListener(OnWholeIcon_button);
 	        _rmvButton.onClick.AddListener(OnRemoveButton);
         
 	        SD_3D_Mesh.Act_OnWillDestroyMesh += OnWillDestroyMesh;
