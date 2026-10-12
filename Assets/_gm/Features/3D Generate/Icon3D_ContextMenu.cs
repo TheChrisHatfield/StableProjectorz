@@ -51,7 +51,7 @@ namespace spz {
 
 	    void Start(){
 	        if (_exportMeshButton != null) _exportMeshButton.onClick.AddListener(OnExportMeshButton);
-	        _generateButton.onClick.AddListener(OnGenerateButton);
+	        if (_generateButton != null) _generateButton.onClick.AddListener(OnGenerateButton);
 	        SpzUiThemeOps.ThemeChanged += ApplyThemeTokens;
 	        ApplyThemeTokens();
 	    }
