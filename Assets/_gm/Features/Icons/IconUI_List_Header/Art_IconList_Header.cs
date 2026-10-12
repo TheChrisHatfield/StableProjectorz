@@ -52,6 +52,7 @@ namespace spz {
 	    IconsUI_List _myList;
     
 	    public void OnPulsate_MergeAll_Button(bool isPulsate){
+	        if (_merge_all_anim == null) return;
 	        if(_merge_all_anim.isPlaying==isPulsate){ return; }
 	        _merge_all_anim.transform.localScale = Vector3.one;
 	        if(isPulsate && (StableDiffusion_Hub.instance == null || StableDiffusion_Hub.instance._generating==false)){ 
@@ -68,17 +69,17 @@ namespace spz {
 	    void OnBakeAmbientOcclusion_Button(){
 	        Toggle_BakeAO_buttons(false);
 	        AmbientOcclusionBake_Args args = new AmbientOcclusionBake_Args{
-	            withBlur    =  _BakeAO_withBlur_button.isPressed,
-	            darkerBelow =  _BakeAO_darkerBelow_button.isPressed,
+	            withBlur    =  _BakeAO_withBlur_button != null && _BakeAO_withBlur_button.isPressed,
+	            darkerBelow =  _BakeAO_darkerBelow_button != null && _BakeAO_darkerBelow_button.isPressed,
 	        };
 	        AmbientOcclusion_Baker.instance?.BakeAO( args,  (isSuccess)=>Toggle_BakeAO_buttons(true) );
 	    }
 
 
 	    void Toggle_BakeAO_buttons(bool isShow){
-	        if(_bakeAO_optionsSlideOut.isShowing){ _bakeAO_optionsSlideOut.Toggle_if_Different(false); }
-	        _StopBakeAO_button.gameObject.SetActive(!isShow);
-	        _BakeAO_button.gameObject.SetActive(isShow);
+	        if(_bakeAO_optionsSlideOut != null && _bakeAO_optionsSlideOut.isShowing){ _bakeAO_optionsSlideOut.Toggle_if_Different(false); }
+	        if (_StopBakeAO_button != null) _StopBakeAO_button.gameObject.SetActive(!isShow);
+	        if (_BakeAO_button != null) _BakeAO_button.gameObject.SetActive(isShow);
 	    }
 
 
@@ -93,61 +94,74 @@ namespace spz {
 
 
 	    public void Save(IconsList_Header_SL here){
-	        here.numIcons_inGrid = _numIconsPerRow_button._num;
-	        here.bakeAO_withBlur = _BakeAO_withBlur_button.isPressed;
-	        here.bakeAO_shineAbove = _BakeAO_darkerBelow_button.isPressed;
+	        if (here == null) return;
+	        if (_numIconsPerRow_button != null) here.numIcons_inGrid = _numIconsPerRow_button._num;
+	        if (_BakeAO_withBlur_button != null) here.bakeAO_withBlur = _BakeAO_withBlur_button.isPressed;
+	        if (_BakeAO_darkerBelow_button != null) here.bakeAO_shineAbove = _BakeAO_darkerBelow_button.isPressed;
 	        var sl_as_bg  = here as ArtBG_IconsList_Header_SL;
 	        var sl_as_art = here as Art2D_IconsList_Header_SL;
 	    }
 
 	    public void Load(IconsList_Header_SL sl){
-	        _numIconsPerRow_button.Press_Manually(sl.numIcons_inGrid);//updates its text and will invoke our callback.
-	        _BakeAO_withBlur_button.ForceSameValueAs( sl.bakeAO_withBlur );
-	        _BakeAO_darkerBelow_button.ForceSameValueAs( sl.bakeAO_shineAbove );
+	        if (sl == null) return;
+	        _numIconsPerRow_button?.Press_Manually(sl.numIcons_inGrid);//updates its text and will invoke our callback.
+	        _BakeAO_withBlur_button?.ForceSameValueAs( sl.bakeAO_withBlur );
+	        _BakeAO_darkerBelow_button?.ForceSameValueAs( sl.bakeAO_shineAbove );
+	    }
+
+	    static void WireClick(Button button, UnityEngine.Events.UnityAction action) {
+	        if (button != null && action != null) button.onClick.AddListener(action);
 	    }
 
 	    void Awake(){
 	        Init_ImportButtons();
-	        _BakeAO_button.GetComponent<MouseHoverSensor_UI>().onSurfaceEnter += (cursor)=> OnBakeAmbientOcclusion_ButtonStartHover();
-	        _BakeAO_button.onClick.AddListener( OnBakeAmbientOcclusion_Button );
-	        _StopBakeAO_button.onClick.AddListener( OnStopBakeAmbientOcclusion_Button );
-        
-	        _headerSettings_button.GetComponent<MouseHoverSensor_UI>().onSurfaceEnter += (cursor)=>OnHeaderSettings_ButtonHover(isStoppedHover:false);
-	        _headerSettings_button.GetComponent<MouseHoverSensor_UI>().onSurfaceExit  += (cursor)=>OnHeaderSettings_ButtonHover(isStoppedHover:true);
+	        var bakeHover = _BakeAO_button != null ? _BakeAO_button.GetComponent<MouseHoverSensor_UI>() : null;
+	        if (bakeHover != null)
+	            bakeHover.onSurfaceEnter += (cursor)=> OnBakeAmbientOcclusion_ButtonStartHover();
+	        WireClick(_BakeAO_button, OnBakeAmbientOcclusion_Button);
+	        WireClick(_StopBakeAO_button, OnStopBakeAmbientOcclusion_Button);
 
-	        _merge_all_button.onClick.AddListener( ()=>onMerge_all_icons() );
+	        var settingsHover = _headerSettings_button != null ? _headerSettings_button.GetComponent<MouseHoverSensor_UI>() : null;
+	        if (settingsHover != null) {
+	            settingsHover.onSurfaceEnter += (cursor)=>OnHeaderSettings_ButtonHover(isStoppedHover:false);
+	            settingsHover.onSurfaceExit  += (cursor)=>OnHeaderSettings_ButtonHover(isStoppedHover:true);
+	        }
 
-	        _del_AllIcons_button.onClick.AddListener( ()=>onDel_AllIcons() );
-	        _del_HiddenIcons_button.onClick.AddListener( ()=>onDel_HiddenIcons() );
-	        _del_NotSelectedIcons_button.onClick.AddListener( ()=>onDel_NonSelectedIcons() );
-	        _numIconsPerRow_button.onNumPerRow_changed +=  (num)=>onNumIconsPerRow_button?.Invoke(num);
+	        WireClick(_merge_all_button, ()=>onMerge_all_icons?.Invoke());
+	        WireClick(_del_AllIcons_button, ()=>onDel_AllIcons?.Invoke());
+	        WireClick(_del_HiddenIcons_button, ()=>onDel_HiddenIcons?.Invoke());
+	        WireClick(_del_NotSelectedIcons_button, ()=>onDel_NonSelectedIcons?.Invoke());
+	        if (_numIconsPerRow_button != null)
+	            _numIconsPerRow_button.onNumPerRow_changed +=  (num)=>onNumIconsPerRow_button?.Invoke(num);
 	    }
 
 	    void Init_ImportButtons(){
-	        _import_button.onClick.AddListener( ()=>onImport_CustomImageButton?.Invoke(GenerationData_Kind.UvTextures_FromFile) );
-	        _import_button.GetComponent<MouseHoverSensor_UI>().onSurfaceEnter += (cursor)=> OnImportTextureFromFile_Hover();
+	        WireClick(_import_button, ()=>onImport_CustomImageButton?.Invoke(GenerationData_Kind.UvTextures_FromFile));
+	        var importHover = _import_button != null ? _import_button.GetComponent<MouseHoverSensor_UI>() : null;
+	        if (importHover != null)
+	            importHover.onSurfaceEnter += (cursor)=> OnImportTextureFromFile_Hover();
 
 	        //uv, projections:
-	        _loadFromFile_uv_button.onClick.AddListener(  ()=>onImport_CustomImageButton?.Invoke(GenerationData_Kind.UvTextures_FromFile) );
-	        _loadFromFile_normals_button.onClick.AddListener( ()=>onImport_CustomImageButton?.Invoke(GenerationData_Kind.UvNormals_FromFile) );
-	        _loadFromFile_projection_button.onClick.AddListener( ()=> onImport_CustomImageButton?.Invoke(GenerationData_Kind.SD_ProjTextures) );
+	        WireClick(_loadFromFile_uv_button, ()=>onImport_CustomImageButton?.Invoke(GenerationData_Kind.UvTextures_FromFile));
+	        WireClick(_loadFromFile_normals_button, ()=>onImport_CustomImageButton?.Invoke(GenerationData_Kind.UvNormals_FromFile));
+	        WireClick(_loadFromFile_projection_button, ()=> onImport_CustomImageButton?.Invoke(GenerationData_Kind.SD_ProjTextures));
 
 	        //bgs:
-	        _importBG_fromFile_button.onClick.AddListener( ()=>onImport_CustomImageButton?.Invoke(GenerationData_Kind.SD_Backgrounds) );
-	        _importBG_from_currView_button.onClick.AddListener( ()=> onImport_BG_fromCurrView?.Invoke() );
-	        _importBG_normals_fromFile_button.onClick.AddListener( ()=> onImport_CustomImageButton?.Invoke(GenerationData_Kind.BgNormals_FromFile) );
+	        WireClick(_importBG_fromFile_button, ()=>onImport_CustomImageButton?.Invoke(GenerationData_Kind.SD_Backgrounds));
+	        WireClick(_importBG_from_currView_button, ()=> onImport_BG_fromCurrView?.Invoke());
+	        WireClick(_importBG_normals_fromFile_button, ()=> onImport_CustomImageButton?.Invoke(GenerationData_Kind.BgNormals_FromFile));
 
 	        //enable/disable:
 	        _myList = GetComponentInParent<IconsUI_List>();
 	        bool isForBG = (_myList as ArtBG_IconsUI_List) != null;
 
-	        _importBG_fromFile_button.gameObject.SetActive(isForBG);
-	        _importBG_from_currView_button.gameObject.SetActive(isForBG);
-	        _importBG_normals_fromFile_button.gameObject.SetActive(isForBG);
+	        if (_importBG_fromFile_button != null) _importBG_fromFile_button.gameObject.SetActive(isForBG);
+	        if (_importBG_from_currView_button != null) _importBG_from_currView_button.gameObject.SetActive(isForBG);
+	        if (_importBG_normals_fromFile_button != null) _importBG_normals_fromFile_button.gameObject.SetActive(isForBG);
 
-	        _loadFromFile_uv_button.gameObject.SetActive( !isForBG );
-	        _loadFromFile_normals_button.gameObject.SetActive( !isForBG );
-	        _loadFromFile_projection_button.gameObject.SetActive( !isForBG );
+	        if (_loadFromFile_uv_button != null) _loadFromFile_uv_button.gameObject.SetActive( !isForBG );
+	        if (_loadFromFile_normals_button != null) _loadFromFile_normals_button.gameObject.SetActive( !isForBG );
+	        if (_loadFromFile_projection_button != null) _loadFromFile_projection_button.gameObject.SetActive( !isForBG );
 	        if (_importToLayer_button != null)
 	        {
 	            _importToLayer_button.gameObject.SetActive(!isForBG);
@@ -156,13 +170,14 @@ namespace spz {
 	        }
 
 	        int numButtons = isForBG ? 3 : 3;
-	        var slideout_rtf = _customTex_slideOut.transform as RectTransform;
-	        slideout_rtf.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, numButtons*40);
+	        var slideout_rtf = _customTex_slideOut != null ? _customTex_slideOut.transform as RectTransform : null;
+	        if (slideout_rtf != null)
+	            slideout_rtf.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, numButtons*40);
 	    }
 
 
 	    void OnDestroy(){
-	        _import_button.onClick.RemoveAllListeners();
+	        if (_import_button != null) _import_button.onClick.RemoveAllListeners();
 	        if (_importToLayer_button != null) _importToLayer_button.onClick.RemoveAllListeners();
 	    }
 
