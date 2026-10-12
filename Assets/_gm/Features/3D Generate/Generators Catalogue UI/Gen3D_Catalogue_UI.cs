@@ -139,7 +139,7 @@ namespace spz {
 	        instance = this;
 	        if (_close_button != null) _close_button.onClick.AddListener( ()=>Hide() );
 	        if (_close_surface != null) _close_surface.onClick.AddListener( ()=>Hide() );
-	        _discord_button.onClick.AddListener( OnJoinDiscordButton );
+	        if (_discord_button != null) _discord_button.onClick.AddListener( OnJoinDiscordButton );
 	    }
 
 	    void Start(){
