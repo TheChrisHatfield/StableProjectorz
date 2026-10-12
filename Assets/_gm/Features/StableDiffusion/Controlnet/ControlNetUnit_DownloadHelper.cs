@@ -183,13 +183,15 @@ namespace spz {
 
     
 	    void Update(){
+	        if (_getMore_slideOut == null || _modelsDropdown == null) return;
 	        _getMore_slideOut._dontAutoHide = true;
 	        _getMore_slideOut.Toggle_if_Different(_modelsDropdown.IsExpanded);
 	    }
 
 
 	    void Awake(){
-	        _download_mandatoryDepthModel.onClick.AddListener( OnDownload_MandatoryDepthModel_button );
+	        if (_download_mandatoryDepthModel != null)
+	            _download_mandatoryDepthModel.onClick.AddListener( OnDownload_MandatoryDepthModel_button );
 	        _onSomeUnit_startedDownloadModel += OnSomeUnit_StartDownloadModel;
 	        _onSomeUnit_stoppedDownloadModel += OnSomeUnit_StopDownloadModel;
 	        _onSomeUnit_downloadModelPcnt  += OnSomeUnit_DownloadModelPcnt;
