@@ -347,7 +347,12 @@ namespace spz {
 	    void Populate_Dropdown(SD_VAEList list_of_VAE){
 	        if (SdDisconnectPlaceholder.ShouldHoldCatalogs()) return;
 	        if (list_of_VAE == null || list_of_VAE.vae_models == null || _vaeDropdown == null) return;
-	        var newOptions  =  Array.ConvertAll(list_of_VAE.vae_models, model => new TMP_Dropdown.OptionData(model.model_name)).ToList();
+	        var newOptions = new List<TMP_Dropdown.OptionData>(list_of_VAE.vae_models.Length);
+	        for (int i = 0; i < list_of_VAE.vae_models.Length; i++) {
+	            var model = list_of_VAE.vae_models[i];
+	            if (model == null) continue;
+	            newOptions.Add(new TMP_Dropdown.OptionData(model.model_name ?? ""));
+	        }
 	         if(!newOptions.Exists(opt => opt.text != null && opt.text.ToLower() == "none")){  newOptions.Insert(0, new TMP_Dropdown.OptionData("None")); }
 	         if(!newOptions.Exists(opt => opt.text == "Automatic")){  newOptions.Insert(1, new TMP_Dropdown.OptionData("Automatic")); }
 	         //about the 'Automatic' https://github.com/AUTOMATIC1111/stable-diffusion-webui/discussions/12857#discussion-5573080
