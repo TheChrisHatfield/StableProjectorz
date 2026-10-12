@@ -237,7 +237,13 @@ namespace spz {
 	        if (SdDisconnectPlaceholder.ShouldHoldCatalogs()) return;
 	        if (_samplers_dropdown == null || _listOfSamplers == null || _listOfSamplers.samplers == null) return;
 
-	        var newOptions =  Array.ConvertAll(_listOfSamplers.samplers, sampler => new TMP_Dropdown.OptionData(sampler.name)).ToList();
+	        var samplers = _listOfSamplers.samplers;
+	        var newOptions = new List<TMP_Dropdown.OptionData>(samplers.Length);
+	        for (int i = 0; i < samplers.Length; i++) {
+	            var sampler = samplers[i];
+	            if (sampler == null) continue;
+	            newOptions.Add(new TMP_Dropdown.OptionData(sampler.name ?? ""));
+	        }
 	        bool different =  newOptions.Count != _samplers_dropdown.options.Count;
 
 	        for(int i=0; i<newOptions.Count && !different; ++i){
@@ -252,7 +258,7 @@ namespace spz {
 	            using (SdAdaptiveModelStack.SuppressUserAdjust()){
 	            _samplers_dropdown.ClearOptions();
 	            _samplers_dropdown.AddOptions(newOptions);
-	            int newIx   =  Array.FindIndex(_listOfSamplers.samplers, sampler => sampler.name==previousSelection);
+	            int newIx = newOptions.FindIndex(opt => opt.text == previousSelection);
 	            if(newIx>=0){ _samplers_dropdown.value = newIx; }
 	            }
 	        }
