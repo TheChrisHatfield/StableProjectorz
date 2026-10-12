@@ -55,11 +55,13 @@ namespace spz {
 	    }
 
 	    public void Save(StableProjectorz_SL spz){
-	        getSceneRes_ui().Save(spz);
+	        if (spz == null) return;
+	        getSceneRes_ui()?.Save(spz);
 	    }
 
 	    public void Load(StableProjectorz_SL spz){
-	        getSceneRes_ui().Load(spz);
+	        if (spz == null) return;
+	        getSceneRes_ui()?.Load(spz);
 	    }
 
 

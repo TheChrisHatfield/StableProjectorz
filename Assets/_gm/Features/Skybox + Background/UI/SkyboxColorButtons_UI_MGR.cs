@@ -42,6 +42,7 @@ namespace spz {
 	    }
 
 	    void OnButton_CopyToTop(){
+	        if (_bot_image == null) return;
 	        OnColorChanged(isTop:true, _bot_image.color);
 	    }
 
@@ -49,8 +50,15 @@ namespace spz {
 	    void OnColorChanged(bool isTop, Color newColor){
 	        if(SkyboxBackground_MGR.instance == null){ return; }//scenes are probably still loading
 
-	        SkyboxBackground_MGR.instance?.SetTopOrBottomColor(isTop, newColor);
+	        SkyboxBackground_MGR.instance.SetTopOrBottomColor(isTop, newColor);
 	        Image img = isTop ? _top_image : _bot_image;
+	        if (img == null || _preset_clear_image == null) {
+	            if (img != null && newColor != Color.clear) {
+	                img.color = newColor;
+	                img.sprite = null;
+	            }
+	            return;
+	        }
 	        if(newColor == Color.clear){
 	            img.color  = _preset_clear_image.color;
 	            img.sprite = _preset_clear_image.sprite;
@@ -58,23 +66,30 @@ namespace spz {
 	            img.color = newColor;
 	            img.sprite = null;
 	            //not clear color. Ensure the other part isn't clear any more either:
-	            if(_top_image.sprite == _preset_clear_image.sprite){
-	                _top_image.color = Color.black;
-	                _top_image.sprite = null;
-	                SkyboxBackground_MGR.instance?.SetTopOrBottomColor(isTop:true, _top_image.color);
-	            } 
-	            if(_bot_image.sprite == _preset_clear_image.sprite){
-	                _bot_image.color = Color.black;
-	                _bot_image.sprite = null;
-	                SkyboxBackground_MGR.instance?.SetTopOrBottomColor(isTop:false, _bot_image.color);
-	            }
+	            DropClearPreset(_top_image, isTop:true);
+	            DropClearPreset(_bot_image, isTop:false);
 	        }//end if newColor not clear
+	    }
+
+	    void DropClearPreset(Image img, bool isTop) {
+	        if (img == null || _preset_clear_image == null) return;
+	        if (img.sprite != _preset_clear_image.sprite) return;
+	        img.color = Color.black;
+	        img.sprite = null;
+	        SkyboxBackground_MGR.instance?.SetTopOrBottomColor(isTop, img.color);
+	    }
+
+	    static Color SavedSkyColor(Image img, Image clearPreset) {
+	        if (img == null) return Color.clear;
+	        if (clearPreset != null && img.sprite == clearPreset.sprite) return Color.clear;
+	        return img.color;
 	    }
 
 
 	    void OnButton_BottomOrTop(bool isTop){
 	        Button button = isTop ? _top_button : _bot_button;
 	        Image image   = isTop ? _top_image : _bot_image;
+	        if (button == null || image == null) return;
 	        Vector2 screenPoint = RectTransformUtility.WorldToScreenPoint(null, button.transform.position);
 	        MouseWorkbench_Zone.instance?.ShowAtScreenCoord(screenPoint, image.color, 
 	                                                    c=>OnColorChanged(isTop, c), 
@@ -83,13 +98,14 @@ namespace spz {
 
 
 	    public void Save(StableProjectorz_SL spz){
+	        if (spz == null) return;
 	        spz.skyboxColorButtons = new SkyboxColorButtons_UI_SL();
-	        spz.skyboxColorButtons.color_bot  =  _bot_image.sprite==_preset_clear_image.sprite ?  Color.clear : _bot_image.color;
-	        spz.skyboxColorButtons.color_top  =  _top_image.sprite==_preset_clear_image.sprite ?  Color.clear : _top_image.color;
+	        spz.skyboxColorButtons.color_bot = SavedSkyColor(_bot_image, _preset_clear_image);
+	        spz.skyboxColorButtons.color_top = SavedSkyColor(_top_image, _preset_clear_image);
 	    }
 
 	    public void Load(StableProjectorz_SL spz){
-	        if (spz.skyboxColorButtons == null) return;
+	        if (spz == null || spz.skyboxColorButtons == null) return;
 	        OnColorChanged(isTop:false, spz.skyboxColorButtons.color_bot);
 	        OnColorChanged(isTop:true,  spz.skyboxColorButtons.color_top);
 	    }
@@ -98,15 +114,22 @@ namespace spz {
 	    void Awake(){
 	        if(instance != null){ DestroyImmediate(this.gameObject); return; }
 	        instance = this;
-	        _preset_clear_button.onClick.AddListener(()=> OnPresetButton(Color.clear)); //enables txt2image
-	        _preset_white_button.onClick.AddListener(()=>OnPresetButton(Color.white));
-	        _preset_gray_button.onClick.AddListener( ()=>OnPresetButton(Color.gray) );
-	        _preset_black_button.onClick.AddListener(()=>OnPresetButton(Color.black));
+	        if (_preset_clear_button != null)
+	            _preset_clear_button.onClick.AddListener(()=> OnPresetButton(Color.clear)); //enables txt2image
+	        if (_preset_white_button != null)
+	            _preset_white_button.onClick.AddListener(()=>OnPresetButton(Color.white));
+	        if (_preset_gray_button != null)
+	            _preset_gray_button.onClick.AddListener( ()=>OnPresetButton(Color.gray) );
+	        if (_preset_black_button != null)
+	            _preset_black_button.onClick.AddListener(()=>OnPresetButton(Color.black));
 
-	        _copy_to_top_button.onClick.AddListener(OnButton_CopyToTop);
+	        if (_copy_to_top_button != null)
+	            _copy_to_top_button.onClick.AddListener(OnButton_CopyToTop);
 
-	        _bot_button.onClick.AddListener( ()=>OnButton_BottomOrTop(isTop:false) );
-	        _top_button.onClick.AddListener( ()=>OnButton_BottomOrTop(isTop:true) );
+	        if (_bot_button != null)
+	            _bot_button.onClick.AddListener( ()=>OnButton_BottomOrTop(isTop:false) );
+	        if (_top_button != null)
+	            _top_button.onClick.AddListener( ()=>OnButton_BottomOrTop(isTop:true) );
 	    }
 
 	    void Start(){

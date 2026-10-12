@@ -191,32 +191,40 @@ namespace spz {
 
 
 	    public void Save(StableProjectorz_SL spz){
+	        if (spz == null) return;
 	        spz.sceneResolution = new SceneResolution_SL();
 	        spz.sceneResolution.scene_texResolution = resultTexQuality;
 	        spz.sceneResolution.scene_texFilterMode = resultTexFilterMode.ToString();
 	    }
 
 	    public void Load(StableProjectorz_SL spz){
-	        if (spz.sceneResolution == null) return;
+	        if (spz == null || spz.sceneResolution == null) return;
 	        int newRes = spz.sceneResolution.scene_texResolution;
 	        bool isIncreaseRes =  newRes>= resultTexQuality;
 	        OnAdd_texResolutionQuality(isIncreaseRes, force_pickThisRes:newRes);
         
-	        bool isPoint = spz.sceneResolution.scene_texFilterMode.ToLower().Contains("point");
+	        string filterMode = spz.sceneResolution.scene_texFilterMode ?? "";
+	        bool isPoint = filterMode.IndexOf("point", System.StringComparison.OrdinalIgnoreCase) >= 0;
 	        Toggle filterToggle = isPoint? _textureFilterPoint_toggle : _textureFilterBilinear_toggle;
-	        OnTextureFilterMode_Toggle(true, filterToggle);
+	        if (filterToggle != null)
+	            OnTextureFilterMode_Toggle(true, filterToggle);
 	    }
 
 
 	    void Awake(){
 	        EventsBinder.Bind_Clickable_to_event(nameof(SceneResolution_MGR), this);
 
-	        _sub_texResolutionQuality.onClick.AddListener( ()=>OnAdd_texResolutionQuality(increase:false) );
-	        _add_texResolutionQuality.onClick.AddListener( ()=>OnAdd_texResolutionQuality(increase:true) );
+	        if (_sub_texResolutionQuality != null)
+	            _sub_texResolutionQuality.onClick.AddListener( ()=>OnAdd_texResolutionQuality(increase:false) );
+	        if (_add_texResolutionQuality != null)
+	            _add_texResolutionQuality.onClick.AddListener( ()=>OnAdd_texResolutionQuality(increase:true) );
 
-	        _textureFilterPoint_toggle.onValueChanged.AddListener( isOn=>OnTextureFilterMode_Toggle(isOn, _textureFilterPoint_toggle) );
-	        _textureFilterBilinear_toggle.onValueChanged.AddListener( isOn=>OnTextureFilterMode_Toggle(isOn, _textureFilterBilinear_toggle) );
-	        _save_texResQuality_text.text = "SAVE " + textureRes_to_abbreviation();
+	        if (_textureFilterPoint_toggle != null)
+	            _textureFilterPoint_toggle.onValueChanged.AddListener( isOn=>OnTextureFilterMode_Toggle(isOn, _textureFilterPoint_toggle) );
+	        if (_textureFilterBilinear_toggle != null)
+	            _textureFilterBilinear_toggle.onValueChanged.AddListener( isOn=>OnTextureFilterMode_Toggle(isOn, _textureFilterBilinear_toggle) );
+	        if (_save_texResQuality_text != null)
+	            _save_texResQuality_text.text = "SAVE " + textureRes_to_abbreviation();
 
 	        StableDiffusion_Hub._Act_img2img_willRequest += OnWillRequest_img2img;
 
