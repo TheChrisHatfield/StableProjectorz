@@ -229,7 +229,7 @@ namespace spz {
 	    void OnDestroy(){
 	        SpzUiThemeOps.ThemeChanged -= ApplyThemeTokens;
 	        if (_showAlphaOnly_toggle != null)
-	            _showAlphaOnly_toggle.onValueChanged.RemoveListener(OnOptionToggleChromeChanged);
+	            if (_showAlphaOnly_toggle != null) _showAlphaOnly_toggle.onValueChanged.RemoveListener(OnOptionToggleChromeChanged);
 	        if (_makeScreenshots_toggle != null)
 	            _makeScreenshots_toggle.onValueChanged.RemoveListener(OnOptionToggleChromeChanged);
 	        Screenshot_MGR._Act_OnScreenshot -= OnSomeScreenshotTaken;
