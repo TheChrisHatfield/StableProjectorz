@@ -237,7 +237,7 @@ namespace spz {
 	    }
 
 	    protected virtual void Start(){
-	        _video_OK_button.onClick.AddListener( OnVideo_Liked );
+	        if (_video_OK_button != null) _video_OK_button.onClick.AddListener( OnVideo_Liked );
 	        _video_NO_button.onClick.AddListener( OnVideo_Disliked );
 	        _video_retry_button.onClick.AddListener( OnVideoRetry );
 	        _videoPreview_go.gameObject.SetActive(false);
