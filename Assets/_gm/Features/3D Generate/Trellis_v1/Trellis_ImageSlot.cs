@@ -142,7 +142,7 @@ namespace spz {
 
 
 	    void Awake(){
-	        _imageButton._onMouseClick += OnImageButton;
+	        if (_imageButton != null) _imageButton._onMouseClick += OnImageButton;
 
 	        //always begin Mirror button as off (will show if hovered)
 	        if (_mirrorButton != null){ _mirrorButton.gameObject.SetActive(false); }
