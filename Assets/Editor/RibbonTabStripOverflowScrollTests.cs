@@ -93,8 +93,8 @@ public sealed class RibbonTabStripOverflowScrollTests {
 			Assert.That(barCorners[0].y, Is.GreaterThanOrEqualTo(viewCorners[0].y - 0.51f),
 				"the slider must stay inside the ribbon so every tab can drag it");
 			Assert.That(barCorners[1].y, Is.LessThanOrEqualTo(viewCorners[1].y + 0.51f));
-			Assert.That(strip.offsetMin.y, Is.EqualTo(0f).Within(0.51f),
-				"the slider overlays the bar and must not reserve a row that grows the right panel");
+			Assert.That(strip.offsetMin.y, Is.EqualTo(CommandRibbon_UI.kRibbonTabStripScrollbarHitH).Within(0.51f),
+				"tabs sit above the slider so the track is not painted across the labels");
 			Assert.That(board.sizeDelta.y, Is.EqualTo(35f).Within(0.51f),
 				"overflow must not change the authored right-panel bar height");
 			Assert.That(scroll.viewport.sizeDelta.y, Is.EqualTo(35f).Within(0.51f));
@@ -102,8 +102,8 @@ public sealed class RibbonTabStripOverflowScrollTests {
 			var trackImg = bar.GetComponent<Image>();
 			Assert.That(trackImg.maskable, Is.False, "RectMask2D must not clip the seam track");
 			Assert.That(trackImg.raycastTarget, Is.True, "the seam track is the drag target");
-			Assert.That(trackImg.color.a, Is.LessThanOrEqualTo(0.10f),
-				"track must stay quite transparent so tab labels show through");
+			Assert.That(trackImg.color.a, Is.InRange(0.28f, 0.6f),
+				"track stays slightly transparent, still visible in its own band");
 			Assert.That(trackImg.raycastPadding.w, Is.EqualTo(0f),
 				"track hit must not climb into the tab captions");
 			Assert.That(trackImg.raycastPadding.y, Is.EqualTo(0f),
@@ -115,8 +115,8 @@ public sealed class RibbonTabStripOverflowScrollTests {
 			Assert.That(sliding, Is.Not.Null);
 			var handleImg = sliding.Find("Handle")?.GetComponent<Image>();
 			Assert.That(handleImg, Is.Not.Null);
-			Assert.That(handleImg.color.a, Is.LessThanOrEqualTo(0.30f),
-				"thumb must stay slightly transparent over the seam");
+			Assert.That(handleImg.color.a, Is.InRange(0.55f, 0.9f),
+				"thumb stays slightly transparent and still easy to see");
 			Assert.That(handleImg.raycastPadding.x, Is.GreaterThanOrEqualTo(24f),
 				"crowded strips keep a wide handle hit without changing Scrollbar.size");
 			Assert.That(handleImg.raycastPadding.w, Is.EqualTo(0f),
@@ -170,6 +170,8 @@ public sealed class RibbonTabStripOverflowScrollTests {
 			var bar = scroll.viewport.Find("RibbonTabStripScrollbar");
 			Assert.That(bar, Is.Not.Null);
 			Assert.That(bar.gameObject.activeSelf, Is.False);
+			Assert.That(strip.offsetMin.y, Is.EqualTo(0f).Within(0.51f),
+				"a row that fits must not keep a blank slider band");
 		}
 		finally {
 			if (board != null)

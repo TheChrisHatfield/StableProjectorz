@@ -43,7 +43,7 @@ namespace spz {
 	    const string kRibbonTabStripViewportName = "RibbonTabStripViewport";
 	    const string kRibbonTabStripScrollbarName = "RibbonTabStripScrollbar";
 	    /// <summary>Visual thickness of the overflow track. Overlays the existing ribbon; it must not add height to the right panel.</summary>
-	    const float kRibbonTabStripScrollbarHitH = 12f;
+	    public const float kRibbonTabStripScrollbarHitH = 12f;
 	    /// <summary>Inset so the thumb sits inside the track instead of filling the full seam.</summary>
 	    const float kRibbonTabStripScrollbarHandlePad = 1f;
 	    /// <summary>Extra handle hit padding (left/right) so a crowded strip stays grabbable without lying about Scrollbar.size.</summary>
@@ -55,8 +55,8 @@ namespace spz {
 	    public const float kRibbonTabStripScrollbarHandleRaycastPadBottom = 0f;
 	    /// <summary>Do not grow the hit upward. An upward pad steals clicks from the tab captions.</summary>
 	    public const float kRibbonTabStripScrollbarHandleRaycastPadTop = 0f;
-	    public const float kRibbonTabStripScrollbarTrackAlpha = 0.07f;
-	    public const float kRibbonTabStripScrollbarHandleAlpha = 0.22f;
+	    public const float kRibbonTabStripScrollbarTrackAlpha = 0.45f;
+	    public const float kRibbonTabStripScrollbarHandleAlpha = 0.72f;
 	    /// <summary>Fixed layout width for the soft vertical bar before each add-on strip tab (uGUI layout units).</summary>
 	    const float kRibbonAddonDividerLayoutWidth = 6f;
 
@@ -263,11 +263,11 @@ namespace spz {
 			    fitter = strip.gameObject.AddComponent<ContentSizeFitter>();
 		    fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
 		    fitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
-		    // Overlay the track on the existing bar. Insetting the strip by the track height
-		    // grew the right-hand panel when overflow turned on.
+		    // The track keeps the authored bar height. Tabs occupy the space above it
+		    // so the slider is not painted across the labels.
 		    strip.anchorMin = new Vector2(0f, 0f);
 		    strip.anchorMax = new Vector2(0f, 1f);
-		    strip.offsetMin = Vector2.zero;
+		    strip.offsetMin = new Vector2(0f, kRibbonTabStripScrollbarHitH);
 		    strip.offsetMax = new Vector2(preferred, 0f);
 		    float keepH = scroll != null && scroll.horizontal ? scroll.horizontalNormalizedPosition : 0f;
 		    if (scroll != null) {
@@ -491,8 +491,11 @@ namespace spz {
 		    bool overflow = preferred > viewW + 0.5f;
 		    if (Mathf.Abs(viewW - _lastRibbonStripWidth) <= 1f
 		        && Mathf.Abs(preferred - _lastRibbonStripPreferred) <= 1f
-		        && overflow == _lastRibbonStripOverflow)
+		        && overflow == _lastRibbonStripOverflow) {
+			    if (!overflow)
+				    CollapseRibbonTabStripBand(strip);
 			    return;
+		    }
 		    _lastRibbonStripWidth = viewW;
 		    _lastRibbonStripPreferred = preferred;
 		    _lastRibbonStripOverflow = overflow;
@@ -521,8 +524,8 @@ namespace spz {
 	    }
 
 	    /// <summary>
-	    /// Sit the overflow track on the bottom edge of the existing ribbon. It overlays that edge
-	    /// and does not insert a row, so the right-panel body keeps its authored height.
+	    /// Sit the overflow track along the bottom of the ribbon. The tab row gives up that band
+	    /// only while the strip is actually scrolling; otherwise the band collapses.
 	    /// </summary>
 	    public static void PlaceRibbonTabStripScrollbarUnderTabs(RectTransform sbRt) {
 		    if (sbRt == null) return;
@@ -536,8 +539,14 @@ namespace spz {
 		    var scroll = viewport != null ? viewport.GetComponent<ScrollRect>() : null;
 		    if (scroll == null || scroll.content == null) return;
 		    RectTransform strip = scroll.content;
-		    if (strip.offsetMin.y > 0.5f)
-			    strip.offsetMin = new Vector2(strip.offsetMin.x, 0f);
+		    float band = scroll.horizontal ? kRibbonTabStripScrollbarHitH : 0f;
+		    if (Mathf.Abs(strip.offsetMin.y - band) > 0.5f)
+			    strip.offsetMin = new Vector2(strip.offsetMin.x, band);
+	    }
+
+	    static void CollapseRibbonTabStripBand(RectTransform strip) {
+		    if (strip == null || strip.offsetMin.y <= 0.5f) return;
+		    strip.offsetMin = new Vector2(strip.offsetMin.x, 0f);
 	    }
 
 	    /// <summary>The tab bar height is authored. Overflow must not add the track's thickness to it.</summary>
