@@ -34,6 +34,7 @@ namespace spz {
 	    // We can find all neeeded meshes, given their ids.
 	    public List<SD_3D_Mesh> getMeshes_by_uniqueIDs( List<ushort> unique_ids ){
 	        var found = new List<SD_3D_Mesh>();
+	        if (unique_ids == null || meshID_to_mesh == null) return found;
 	        for(int i=0; i<unique_ids.Count; ++i){
 	            ushort id = unique_ids[i];
 	            SD_3D_Mesh mesh = null;
@@ -210,6 +211,7 @@ namespace spz {
 
 	        Bounds totalBounds = renderer[0].bounds;
 	        for(int i=1; i<renderer.Length; ++i){
+	            if (renderer[i] == null) continue;
 	            totalBounds.Encapsulate(renderer[i].bounds);
 	        }
 	        //excessively large meshes might not scale correctly. Might warn user later.
@@ -279,14 +281,24 @@ namespace spz {
     
 
 	    void Init_MeshesFromCurrGO(){
-	        Debug.Assert(meshes.Count==0, "meshes should have been despawned + cleared before my Init");
+	        if (currModelRootGO == null) return;
+	        if (meshes == null) meshes = new List<SD_3D_Mesh>();
+	        if (renderers == null) renderers = new List<Renderer>();
+	        if (meshID_to_mesh == null) meshID_to_mesh = new Dictionary<ushort, SD_3D_Mesh>();
 
 	        Renderer[] renderComponents = currModelRootGO.GetComponentsInChildren<Renderer>();//both MeshRenderer and SkinnedMeshRenderer
         
 	        for(int i=0; i<renderComponents.Length; ++i){
+	            if (renderComponents[i] == null) continue;
 	            var sdMesh = renderComponents[i].gameObject.AddComponent<SD_3D_Mesh>();
+	            if (sdMesh == null) continue;
+	            sdMesh.EnsureUniqueId();
+	            int spins = 0;
+	            while (meshID_to_mesh.ContainsKey(sdMesh.unique_id) && spins++ < 16)
+	                sdMesh.ReassignUniqueId();
+	            if (!meshID_to_mesh.ContainsKey(sdMesh.unique_id))
+	                meshID_to_mesh.Add(sdMesh.unique_id, sdMesh);
 	            this.meshes.Add(sdMesh);
-	            this.meshID_to_mesh.Add(sdMesh.unique_id, sdMesh);
 	            this.renderers.Add( renderComponents[i] );
 	        }
 	    }

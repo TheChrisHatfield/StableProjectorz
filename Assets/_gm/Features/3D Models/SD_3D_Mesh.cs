@@ -45,6 +45,7 @@ namespace spz {
 	    public MeshCollider _meshCollider { get; private set; }
 
 	    public ushort unique_id{ get; private set; }//assigned during Awake
+	    bool _uniqueIdAssigned;
 	    public List<UDIM_Sector> _udimSectors { get; private set; } = new List<UDIM_Sector>();
 	    public void InitUDIMs(List<UDIM_Sector> sectors) => _udimSectors = sectors;
 
@@ -153,9 +154,13 @@ namespace spz {
 	    }
 
 	    public void Load(SD_3D_Mesh_SL meshSL){
+	        if (meshSL == null) return;
 	        unique_id = meshSL.unique_id;
+	        _uniqueIdAssigned = true;
 	        _udimSectors = meshSL.udimSectors;
 	        SD_3D_Mesh_UniqueIDMaker.OnLoad_SetNextUniqueID( meshSL.unique_id );
+	        if (_matPropertyBlock != null)
+	            _matPropertyBlock.SetVector("_UniqueMeshID", SD_3D_Mesh_UniqueIDMaker.EncodeID_intoColor(unique_id));
 	    }
 
 
@@ -173,8 +178,23 @@ namespace spz {
 	        SD_3D_Mesh._Act_onDeselectAll -= OnDeselectAll;
 	    }
 
+	    /// <summary>Awake assigns the id on active objects. Import also calls this so an inactive renderer still gets an id before the lookup map is filled.</summary>
+	    public void EnsureUniqueId() {
+	        if (_uniqueIdAssigned) return;
+	        unique_id = SD_3D_Mesh_UniqueIDMaker.nextId();
+	        _uniqueIdAssigned = true;
+	    }
+
+	    /// <summary>Pick another id when the lookup map already has this one (wrapped 16-bit ids).</summary>
+	    public void ReassignUniqueId() {
+	        unique_id = SD_3D_Mesh_UniqueIDMaker.nextId();
+	        _uniqueIdAssigned = true;
+	        if (_matPropertyBlock != null)
+	            _matPropertyBlock.SetVector("_UniqueMeshID", SD_3D_Mesh_UniqueIDMaker.EncodeID_intoColor(unique_id));
+	    }
+
 	    void Awake(){
-	        unique_id =  SD_3D_Mesh_UniqueIDMaker.nextId();
+	        EnsureUniqueId();
 
 	        _matPropertyBlock = new MaterialPropertyBlock();
 	        //will be used in clicking:
