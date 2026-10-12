@@ -17,6 +17,8 @@ public sealed class HuntLoop62ContractTests {
 		Assert.That(helper, Does.Contain("meshID_to_mesh[sl.unique_id] = mesh"));
 		Assert.That(helper, Does.Not.Contain("new HashSet<ushort>(_modelsHandler_SL.selectedMeshes )"));
 		Assert.That(helper, Does.Not.Contain("o3d.meshes.ForEach"));
+		Assert.That(helper, Does.Contain("The mesh is already committed"));
+		Assert.That(helper, Does.Not.Contain("OnError(\"UDIM scan failed:"));
 
 		string handler = Read("Assets", "_gm", "Features", "3D Models", "ModelsHandler_3D.cs");
 		Assert.That(handler, Does.Contain("if (m == null) continue"));

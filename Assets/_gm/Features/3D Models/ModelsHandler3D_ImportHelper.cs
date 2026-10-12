@@ -229,7 +229,15 @@ namespace spz {
 		        _udims_helper.Init_FindAll_UDIMs( o3d.meshes, (pcnt01)=>OnUDIMsProgress01(pcnt01, loadedRoot) );
 	        } catch (Exception ex) {
 		        Debug.LogError("[ModelsHandler3D_ImportHelper] UDIM scan failed: " + ex.Message);
-		        OnError("UDIM scan failed: " + ex.Message);
+		        // The mesh is already committed. OnError would tell listeners the import failed
+		        // and leave the new model in the scene with the lock cleared as a failure.
+		        try {
+			        OnUDIMsProgress01(1f, loadedRoot);
+		        } catch (Exception ex2) {
+			        Debug.LogException(ex2);
+			        if (_isImportingModel)
+				        OnImportComplete();
+		        }
 	        }
 	    }
 
