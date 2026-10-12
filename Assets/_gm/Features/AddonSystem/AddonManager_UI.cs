@@ -289,7 +289,7 @@ namespace spz {
 
 	void Start() {
 		if (_openPanel_button != null) {
-			_openPanel_button.onClick.AddListener(OpenPanel);
+			if (_openPanel_button != null) _openPanel_button.onClick.AddListener(OpenPanel);
 			AttachTooltip(_openPanel_button.gameObject, "Open the Add-on Manager.");
 		}
 		// Header Install/Refresh/… may only exist after CreatePanelIfNeeded — bind after setup.
