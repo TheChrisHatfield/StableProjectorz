@@ -77,8 +77,26 @@ namespace spz {
 	        string msg = "Importing, scanning UVs...";
 	        float dur = 10;
 	        Viewport_StatusText.instance?.ShowStatusText(msg, false, dur, false);
+	        if (meshes3d == null) {
+		        FinishWithAtLeastOneUdim(progress01);
+		        return;
+	        }
 	        StopAllCoroutines();
-	        StartCoroutine(ManageTaskExecution(meshes3d, progress01));
+	        try {
+		        StartCoroutine(ManageTaskExecution(meshes3d, progress01));
+	        } catch (Exception ex) {
+		        UnityEngine.Debug.LogWarning("[UDIMs_Helper] Could not start UV scan: " + ex.Message);
+		        FinishWithAtLeastOneUdim(progress01);
+	        }
+	    }
+
+	    void FinishWithAtLeastOneUdim(Action<float> progress01) {
+	        if (_allKnownUdims.Count == 0) {
+		        var tile = new UDIM_Sector(0, 0);
+		        _allKnownUdims.Add(tile);
+		        _allKnownUdims_HS.Add(tile);
+	        }
+	        progress01?.Invoke(1.0f);
 	    }
 
 
@@ -131,29 +149,40 @@ namespace spz {
 	            Interlocked.Decrement(ref _runningTaskCount);
 	            return;
 	        }
-	        //access all unity properties now, won't be allowed to access them inside Task:
 	        Mesh sharedMesh = mesh3d._sharedMesh;
-	        List<Vector2> uvs = new List<Vector2>(sharedMesh.vertexCount);
-	        sharedMesh.GetUVs(0, uvs);
-
-	        var task =  Task.Run(() => { return CountUDIMsForMesh(uvs); });
-
-	        task.ContinueWith(t => {
-	            try {
-	                if (t.IsFaulted || t.IsCanceled) {
-	                    UnityEngine.Debug.LogWarning(
-	                        "[UDIMs_Helper] UDIM scan task failed: " + (t.Exception?.GetBaseException().Message ?? t.Status.ToString()));
-	                    return;
-	                }
-	                mesh3d.InitUDIMs(t.Result);
-	                foreach (UDIM_Sector udim in t.Result){
-	                    _allKnownUdims_HS.Add(udim);
-	                }
-	            } finally {
-	                // Always decrement — faulted ContinueWith used to hang ManageTaskExecution forever.
-	                Interlocked.Decrement(ref _runningTaskCount);
-	            }
-	        }, TaskScheduler.FromCurrentSynchronizationContext());
+	        List<Vector2> uvs;
+	        try {
+		        uvs = new List<Vector2>(sharedMesh.vertexCount);
+		        sharedMesh.GetUVs(0, uvs);
+	        } catch (Exception ex) {
+		        UnityEngine.Debug.LogWarning("[UDIMs_Helper] Could not read UVs: " + ex.Message);
+		        Interlocked.Decrement(ref _runningTaskCount);
+		        return;
+	        }
+	        if (SynchronizationContext.Current == null) {
+		        UnityEngine.Debug.LogWarning("[UDIMs_Helper] No sync context; skipping UDIM task so import can finish.");
+		        Interlocked.Decrement(ref _runningTaskCount);
+		        return;
+	        }
+	        var task = Task.Run(() => CountUDIMsForMesh(uvs));
+	        try {
+		        task.ContinueWith(t => {
+			        try {
+				        if (t.IsFaulted || t.IsCanceled) {
+					        UnityEngine.Debug.LogWarning("[UDIMs_Helper] UDIM scan task failed: " + (t.Exception?.GetBaseException().Message ?? t.Status.ToString()));
+					        return;
+				        }
+				        mesh3d.InitUDIMs(t.Result);
+				        foreach (UDIM_Sector udim in t.Result) _allKnownUdims_HS.Add(udim);
+			        } finally {
+				        // Always decrement — faulted ContinueWith used to hang ManageTaskExecution forever.
+				        Interlocked.Decrement(ref _runningTaskCount);
+			        }
+		        }, TaskScheduler.FromCurrentSynchronizationContext());
+	        } catch (Exception ex) {
+		        UnityEngine.Debug.LogWarning("[UDIMs_Helper] Could not schedule UDIM task: " + ex.Message);
+		        Interlocked.Decrement(ref _runningTaskCount);
+	        }
 	    }
 
 	    List<UDIM_Sector> CountUDIMsForMesh(List<Vector2> uvs){

@@ -40,7 +40,9 @@ public sealed class StickyBusyGateHonestyContractTests {
 		string src = File.ReadAllText(path);
 		int i = src.IndexOf("void LaunchTask(", System.StringComparison.Ordinal);
 		Assert.That(i, Is.GreaterThanOrEqualTo(0));
-		string body = src.Substring(i, System.Math.Min(1200, src.Length - i));
+		int next = src.IndexOf("List<UDIM_Sector> CountUDIMsForMesh", i, System.StringComparison.Ordinal);
+		Assert.That(next, Is.GreaterThan(i));
+		string body = src.Substring(i, next - i);
 		Assert.That(body, Does.Contain("mesh3d._sharedMesh == null"));
 		Assert.That(body, Does.Contain("finally"));
 		Assert.That(body, Does.Contain("Interlocked.Decrement"));
