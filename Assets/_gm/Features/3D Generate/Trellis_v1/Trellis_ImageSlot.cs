@@ -153,7 +153,7 @@ namespace spz {
 	        }
 
 	        if (_showCloseButton){
-	            _closeButton.onClick.AddListener( OnCloseButton );
+	            if (_closeButton != null) _closeButton.onClick.AddListener( OnCloseButton );
 	        }else{
 	            if(_closeButton!=null){ _closeButton.gameObject.SetActive(false); }
 	        }
