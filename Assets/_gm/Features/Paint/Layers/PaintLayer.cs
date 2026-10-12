@@ -59,11 +59,16 @@ namespace spz {
 			{
 				if (Content.width == resolution.x && Content.height == resolution.y && Content.UdimsCount == udims.Count)
 					return false;
+				var nextContent = new RenderUdims(udims, resolution, format, filter, Color.clear, depthBits: 0);
+				var nextData = new RenderUdims(udims, resolution, format, filter, Color.clear, depthBits: 0);
 				Content.Dispose();
 				Data?.Dispose();
-				Data = null;
 				NoColorMask?.Dispose();
+				Content = nextContent;
+				Data = nextData;
 				NoColorMask = null;
+				HasReceivedSceneInject = false;
+				return true;
 			}
 			Content = new RenderUdims(udims, resolution, format, filter, Color.clear, depthBits: 0);
 			Data = new RenderUdims(udims, resolution, format, filter, Color.clear, depthBits: 0);
@@ -80,9 +85,10 @@ namespace spz {
 			    && NoColorMask.height == Content.height
 			    && NoColorMask.UdimsCount == Content.UdimsCount)
 				return;
-			NoColorMask?.Dispose();
-			NoColorMask = new RenderUdims(Content.udims_sectors, Content.widthHeight,
+			var next = new RenderUdims(Content.udims_sectors, Content.widthHeight,
 				Content.graphicsFormat, Content.filterMode, Color.clear, depthBits: 0);
+			NoColorMask?.Dispose();
+			NoColorMask = next;
 		}
 
 		// --- Save/load helpers (Content = live paint buffer; Data = mirror for serialization) ---
@@ -92,8 +98,9 @@ namespace spz {
 			if (Content == null) return;
 			if (Data == null || Data.width != Content.width || Data.height != Content.height || Data.UdimsCount != Content.UdimsCount)
 			{
+				var next = new RenderUdims(Content.udims_sectors, Content.widthHeight, Content.graphicsFormat, Content.filterMode, Color.clear, 0);
 				Data?.Dispose();
-				Data = new RenderUdims(Content.udims_sectors, Content.widthHeight, Content.graphicsFormat, Content.filterMode, Color.clear, 0);
+				Data = next;
 			}
 			Graphics.CopyTexture(Content.texArray, Data.texArray);
 		}

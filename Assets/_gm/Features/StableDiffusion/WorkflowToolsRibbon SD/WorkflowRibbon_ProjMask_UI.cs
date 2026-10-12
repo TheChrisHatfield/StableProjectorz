@@ -61,8 +61,11 @@ namespace spz {
 	    void OnValueChanged(bool isOn){
 	        if(_isDoingCallback){ return; }//avoid recursion
 	        _isDoingCallback = true;
-	        onValueChanged?.Invoke(isOn);
-	        _isDoingCallback = false;
+	        try {
+		        onValueChanged?.Invoke(isOn);
+	        } finally {
+		        _isDoingCallback = false;
+	        }
 	    }
 
 	    void Awake(){

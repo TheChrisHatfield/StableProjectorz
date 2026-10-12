@@ -535,9 +535,10 @@ namespace spz {
 			    || _collapseResultTemp.width != first.width || _collapseResultTemp.height != first.height
 			    || _collapseResultTemp.UdimsCount != first.UdimsCount)
 			{
-				_collapseResultTemp?.Dispose();
-				_collapseResultTemp = new RenderUdims(first.udims_sectors, first.widthHeight,
+				var next = new RenderUdims(first.udims_sectors, first.widthHeight,
 					GenData_Masks.colorBrushFormat, GenData_Masks.colorBrushFilter, Color.clear, 0);
+				_collapseResultTemp?.Dispose();
+				_collapseResultTemp = next;
 			}
 		}
 
@@ -1290,10 +1291,12 @@ namespace spz {
 		{
 			if (field != null && field.width == _resolution.x && field.height == _resolution.y && field.UdimsCount == _udimsCount)
 				return field;
-			field?.Dispose();
 			var udims = UDIMs_Helper._allKnownUdims;
 			if (udims == null || _resolution.x <= 0) return null;
-			field = new RenderUdims(udims, _resolution, GenData_Masks.colorBrushFormat, GenData_Masks.colorBrushFilter, Color.clear, 0);
+			var next = new RenderUdims(udims, _resolution, GenData_Masks.colorBrushFormat, GenData_Masks.colorBrushFilter, Color.clear, 0);
+			var previous = field;
+			field = next;
+			previous?.Dispose();
 			return field;
 		}
 
@@ -1303,8 +1306,9 @@ namespace spz {
 			if (baseLayer?.udims_sectors == null || baseLayer.udims_sectors.Count == 0) return null;
 			if (field != null && field.width == baseLayer.width && field.height == baseLayer.height && field.UdimsCount == baseLayer.UdimsCount)
 				return field;
+			var next = new RenderUdims(baseLayer.udims_sectors, baseLayer.widthHeight, GenData_Masks.colorBrushFormat, GenData_Masks.colorBrushFilter, Color.clear, 0);
 			field?.Dispose();
-			field = new RenderUdims(baseLayer.udims_sectors, baseLayer.widthHeight, GenData_Masks.colorBrushFormat, GenData_Masks.colorBrushFilter, Color.clear, 0);
+			field = next;
 			return field;
 		}
 

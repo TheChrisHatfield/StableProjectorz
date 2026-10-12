@@ -26,5 +26,10 @@ public sealed class MaskPainterStickyPaintingFlagContractTests {
 		Assert.That(src, Does.Contain("void EndStroke()"));
 		Assert.That(src, Does.Contain("if (_isPainting && !KeyMousePenInput.isLMBpressed())"));
 		Assert.That(src, Does.Contain("EndStroke()"));
+		int end = src.IndexOf("void EndStroke()", System.StringComparison.Ordinal);
+		string endBody = src.Substring(end, System.Math.Min(500, src.Length - end));
+		Assert.That(endBody, Does.Contain("finally"));
+		Assert.That(endBody.IndexOf("OnFinal_ApplyIncomingVals_intoMask", System.StringComparison.Ordinal),
+			Is.LessThan(endBody.IndexOf("_isPainting = false", System.StringComparison.Ordinal)));
 	}
 }

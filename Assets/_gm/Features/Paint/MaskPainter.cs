@@ -243,12 +243,16 @@ namespace spz {
 
 	    void EndStroke(){
 	        if (!_isPainting) return;
-	        if(_currBrushPath_R8 != null){ 
-	            //To finalize the brush stroke, apply the brush stroke to the mask:
-	            OnFinal_ApplyIncomingVals_intoMask(_prevBrushPath_R8, _currBrushPath_R8);
+	        try {
+		        if(_currBrushPath_R8 != null){ 
+			        //To finalize the brush stroke, apply the brush stroke to the mask:
+			        OnFinal_ApplyIncomingVals_intoMask(_prevBrushPath_R8, _currBrushPath_R8);
+		        }
+	        } finally {
+		        // A throw while committing the stroke must not leave the brush stuck down.
+		        _isPainting = false;
+		        _isFirstFrameOfStroke = true;
 	        }
-	        _isPainting = false;
-	        _isFirstFrameOfStroke = true;//Reset when the brush stroke ends
 	    }
 
 

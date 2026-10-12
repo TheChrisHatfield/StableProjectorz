@@ -428,9 +428,10 @@ namespace spz {
 		    if (_layerStackCompositeTemp != null && _layerStackCompositeTemp.width == sameSizeAs.width &&
 		        _layerStackCompositeTemp.height == sameSizeAs.height && _layerStackCompositeTemp.UdimsCount == sameSizeAs.UdimsCount)
 			    return;
-		    _layerStackCompositeTemp?.Dispose();
-		    _layerStackCompositeTemp = new RenderUdims( sameSizeAs.udims_sectors, sameSizeAs.widthHeight,
+		    var next = new RenderUdims( sameSizeAs.udims_sectors, sameSizeAs.widthHeight,
 			    GenData_Masks.colorBrushFormat, GenData_Masks.colorBrushFilter, Color.clear, 0 );
+		    _layerStackCompositeTemp?.Dispose();
+		    _layerStackCompositeTemp = next;
 	    }
 
 	    void EnsureSmudgeUnderActiveTemp(RenderUdims sameSizeAs)
@@ -439,9 +440,10 @@ namespace spz {
 		    if (_smudgeUnderActiveTemp != null && _smudgeUnderActiveTemp.width == sameSizeAs.width &&
 		        _smudgeUnderActiveTemp.height == sameSizeAs.height && _smudgeUnderActiveTemp.UdimsCount == sameSizeAs.UdimsCount)
 			    return;
-		    _smudgeUnderActiveTemp?.Dispose();
-		    _smudgeUnderActiveTemp = new RenderUdims(sameSizeAs.udims_sectors, sameSizeAs.widthHeight,
+		    var next = new RenderUdims(sameSizeAs.udims_sectors, sameSizeAs.widthHeight,
 			    GenData_Masks.colorBrushFormat, GenData_Masks.colorBrushFilter, Color.clear, 0);
+		    _smudgeUnderActiveTemp?.Dispose();
+		    _smudgeUnderActiveTemp = next;
 	    }
 
 	    static bool SmudgeSameUdimsShape(RenderUdims a, RenderUdims b)
@@ -833,9 +835,10 @@ namespace spz {
 			    || _ObjectUV_brushedColorRGBA.width != source.width || _ObjectUV_brushedColorRGBA.height != source.height
 			    || _ObjectUV_brushedColorRGBA.UdimsCount != source.UdimsCount;
 		    if (!need) return;
-		    _ObjectUV_brushedColorRGBA?.Dispose();
-		    _ObjectUV_brushedColorRGBA = new RenderUdims(source.udims_sectors, source.widthHeight,
+		    var next = new RenderUdims(source.udims_sectors, source.widthHeight,
 			    GenData_Masks.colorBrushFormat, GenData_Masks.masksFilter, Color.clear, 0);
+		    _ObjectUV_brushedColorRGBA?.Dispose();
+		    _ObjectUV_brushedColorRGBA = next;
 	    }
 
 	    /// <summary>Collapse into scene buffer. Fully synchronous — no coroutine.
