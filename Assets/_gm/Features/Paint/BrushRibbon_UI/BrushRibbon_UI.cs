@@ -417,21 +417,23 @@ namespace spz {
 	    }
 
 	    public void Save( StableProjectorz_SL spz){
+	        if (spz == null) return;
 	        var trSL = new BrushRibbon_UI_SL();
-	        _hardness.Save(trSL);
-	        _colors.Save(trSL);
-	        _size.Save(trSL);
-	        _opacity.Save(trSL);
+	        _hardness?.Save(trSL);
+	        _colors?.Save(trSL);
+	        _size?.Save(trSL);
+	        _opacity?.Save(trSL);
 	        spz.brush_MGR = trSL;
 	    }
 
 	    public void Load(StableProjectorz_SL spz){
+	        if (spz == null) return;
 	        BrushRibbon_UI_SL trSL = spz.brush_MGR;
 	        if (trSL == null) return;
-	        _hardness.Load(trSL);
-	        _colors.Load(trSL);
-	        _size.Load(trSL);
-	        _opacity.Load(trSL);
+	        _hardness?.Load(trSL);
+	        _colors?.Load(trSL);
+	        _size?.Load(trSL);
+	        _opacity?.Load(trSL);
 	    }
 	}
 }//end namespace

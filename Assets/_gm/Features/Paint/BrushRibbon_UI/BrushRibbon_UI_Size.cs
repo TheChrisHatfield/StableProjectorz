@@ -302,7 +302,9 @@ namespace spz {
 	    }
 
 	    public void Save(BrushRibbon_UI_SL trSL){
-	        trSL.maskBrush_size01 = _maskBrushSize_slider.value;
+	        if (trSL == null) return;
+	        if (_maskBrushSize_slider != null)
+	            trSL.maskBrush_size01 = _maskBrushSize_slider.value;
 	        trSL.maskBrush_spacing01 = _brushSpacing01;
 	        trSL.maskBrush_angleDeg = _brushAngleDeg;
 	        trSL.maskBrush_roundness01 = _brushRoundness01;
@@ -329,9 +331,11 @@ namespace spz {
 	    const float DefaultBrushSize01 = 32f / 100f;
 
 	    public void Load(BrushRibbon_UI_SL trSL){
+	        if (trSL == null) return;
 	        float s = trSL.maskBrush_size01;
 	        if (s <= 0f || s > 1f) s = DefaultBrushSize01;
-	        _maskBrushSize_slider.SetSliderValue(s, invokeCallback: true);
+	        if (_maskBrushSize_slider != null)
+	            _maskBrushSize_slider.SetSliderValue(s, invokeCallback: true);
 	        float sp = trSL.maskBrush_spacing01;
 	        if (sp < 0f || sp > 1f) sp = 0f;
 	        _brushSpacing01 = sp;
