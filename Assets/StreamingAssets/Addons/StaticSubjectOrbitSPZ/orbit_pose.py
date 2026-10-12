@@ -374,6 +374,60 @@ def orbit_yaw_pitch(token: str, front_heading_deg: float) -> Tuple[float, float]
     return module_yaw_pitch(token, front_heading_deg)
 
 
+def yaw_pitch_of_offset(offset: Vec3) -> Tuple[float, float]:
+    """Inverse of direction_on_sphere. Yaw 0 is world +Z."""
+    d = _norm(offset)
+    if _dot(d, d) < 1e-8:
+        return 0.0, 0.0
+    pitch = math.degrees(math.asin(max(-1.0, min(1.0, d[1]))))
+    yaw = math.degrees(math.atan2(d[0], d[2])) % 360.0
+    return yaw, pitch
+
+
+def prior_from_camera(
+    position: Sequence[float],
+    rotation: Sequence[float],
+    fov: float,
+    bounds_center: Sequence[float],
+) -> dict:
+    """The framed station camera becomes the orbit prior.
+
+    Aim is the bounds center projected onto the view ray when that center sits
+    in front of the lens, so a head close-up stays a close-up. Distance and
+    pitch are copied onto every other preset angle.
+    """
+    pos = (float(position[0]), float(position[1]), float(position[2]))
+    rot = (float(rotation[0]), float(rotation[1]), float(rotation[2]), float(rotation[3]))
+    forward = _norm(rotate_vector(rot, (0.0, 0.0, 1.0)))
+    center = (float(bounds_center[0]), float(bounds_center[1]), float(bounds_center[2]))
+    to_center = (center[0] - pos[0], center[1] - pos[1], center[2] - pos[2])
+    along = _dot(to_center, forward)
+    if along > 0.05:
+        aim = (pos[0] + forward[0] * along, pos[1] + forward[1] * along, pos[2] + forward[2] * along)
+        dist = along
+    else:
+        aim = center
+        dist = math.sqrt(_dot(to_center, to_center))
+    dist = max(0.25, float(dist))
+    offset = (pos[0] - aim[0], pos[1] - aim[1], pos[2] - aim[2])
+    yaw, pitch = yaw_pitch_of_offset(offset)
+    return {
+        "aim": aim,
+        "distance": dist,
+        "fov": clamp_fov(fov),
+        "yaw": yaw,
+        "pitch": pitch,
+    }
+
+
+def angle_from_prior(module: str, prior_yaw: float, prior_pitch: float) -> Tuple[float, float]:
+    """Preset yaw around the framed camera. Equatorial shots keep its pitch."""
+    yaw, pitch = orbit_yaw_pitch(module, prior_yaw)
+    if abs(pitch) < 89.0:
+        pitch = max(-85.0, min(85.0, pitch + float(prior_pitch)))
+    return yaw, pitch
+
+
 def build_povs(
     modules: Sequence[str],
     origin: Sequence[float],
@@ -401,6 +455,55 @@ def build_povs(
         if i < count:
             yaw, pitch = orbit_yaw_pitch(modules[i], front_heading_deg)
             pos, rot = pose_for_module(origin, yaw, pitch, dist)
+            cx, cy = perspective_center(i, count)
+            povs.append({
+                "index": i,
+                "was_enabled": True,
+                "position": {"x": pos[0], "y": pos[1], "z": pos[2]},
+                "rotation": {"x": rot[0], "y": rot[1], "z": rot[2], "w": rot[3]},
+                "fov": fov_v,
+                "perspective_center": {"x": cx, "y": cy},
+            })
+        else:
+            entry = disabled[i] if i < len(disabled) else None
+            prev = entry if isinstance(entry, dict) else {}
+            pos = prev.get("position") or {"x": 0.0, "y": 0.0, "z": 0.0}
+            rot = prev.get("rotation") or {"x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0}
+            povs.append({
+                "index": i,
+                "was_enabled": False,
+                "position": pos,
+                "rotation": rot,
+                "fov": fov_v,
+                "perspective_center": {"x": 0.5, "y": 0.5},
+            })
+    return povs
+
+
+def build_povs_from_prior(
+    modules: Sequence[str],
+    prior: dict,
+    aspect: float,
+    installed_slots: int = MAX_SLOTS,
+    disabled_poses: Iterable[dict] | None = None,
+) -> List[dict]:
+    """Same preset angles, placed on the framed camera's distance and aim."""
+    count = len(modules)
+    if count < 1 or count > MAX_SLOTS:
+        raise ValueError("module count must be 1..6")
+    slots = max(count, min(MAX_SLOTS, int(installed_slots)))
+    _ = aspect
+    aim = prior["aim"]
+    dist = max(0.25, float(prior["distance"]))
+    fov_v = clamp_fov(float(prior["fov"]))
+    yaw0 = float(prior["yaw"])
+    pitch0 = float(prior["pitch"])
+    disabled = list(disabled_poses or [])
+    povs = []
+    for i in range(slots):
+        if i < count:
+            yaw, pitch = angle_from_prior(modules[i], yaw0, pitch0)
+            pos, rot = pose_for_module(aim, yaw, pitch, dist)
             cx, cy = perspective_center(i, count)
             povs.append({
                 "index": i,

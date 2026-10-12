@@ -38,6 +38,7 @@ HELP = (
     "• Local connection · clear skybox · no background\n"
     "• Re-fit after FOV, orbit, pan, or image size\n"
     "• Cardinal, Orbit, and Trio follow the mesh shape\n"
+    "• Custom keeps a zoom you framed and fans it into the current preset\n"
     "• Look around orbits the model and leaves the preset cameras still\n"
     "• Tap a lit number to edit that shot, then Look around to leave it\n"
     "• Blend after Generate is on unless you turn it off"
@@ -49,6 +50,7 @@ _modules: List[str] = pose.default_modules()
 _locked = 0
 _shot_edit = False
 _layout = "orbit"
+_custom_prior = None
 
 _DIAL_ON = "#2F6F4E"
 _DIAL_LOCKED = "#3C7DFF"
@@ -326,13 +328,15 @@ def use_orbit() -> None:
 
 def reset_modules() -> None:
     """Turn off the orbit cameras and leave the normal single station camera."""
-    global _layout, _modules, _locked, _shot_edit
+    global _layout, _modules, _locked, _shot_edit, _custom_prior
     before_layout = _layout
     before = list(_modules)
     locked_before = _locked
+    prior_before = _custom_prior
     _layout = ""
     _modules = ["front"]
     _locked = 0
+    _custom_prior = None
     _refresh_module_line()
     try:
         ok = bool(_api().view_cameras.exit_to_station())
@@ -348,6 +352,7 @@ def reset_modules() -> None:
     _layout = before_layout
     _modules = before
     _locked = locked_before
+    _custom_prior = prior_before
     _refresh_module_line()
     _sync_dial()
     _set("status", "could not reset cameras")
@@ -427,22 +432,34 @@ def apply_orbit() -> bool:
             _locked = 0
             _refresh_module_line()
     try:
-        povs = pose.build_povs(
-            _modules,
-            origin=(bounds["center"]["x"], bounds["center"]["y"], bounds["center"]["z"]),
-            size=(bounds["size"]["x"], bounds["size"]["y"], bounds["size"]["z"]),
-            fov=_read_fov(),
-            front_heading_deg=_read_heading(),
-            aspect=_aspect_from(snap),
-            installed_slots=installed,
-            disabled_poses=snap.get("povs") or [],
-        )
+        if _custom_prior:
+            povs = pose.build_povs_from_prior(
+                _modules,
+                _custom_prior,
+                aspect=_aspect_from(snap),
+                installed_slots=installed,
+                disabled_poses=snap.get("povs") or [],
+            )
+        else:
+            povs = pose.build_povs(
+                _modules,
+                origin=(bounds["center"]["x"], bounds["center"]["y"], bounds["center"]["z"]),
+                size=(bounds["size"]["x"], bounds["size"]["y"], bounds["size"]["z"]),
+                fov=_read_fov(),
+                front_heading_deg=_read_heading(),
+                aspect=_aspect_from(snap),
+                installed_slots=installed,
+                disabled_poses=snap.get("povs") or [],
+            )
         ok = _api().view_cameras.snap_povs(povs)
     except Exception:
         ok = False
     refresh_origin()
     if ok:
-        msg = f"Wrote {len(_modules)} modules ({shape}). Press Generate Art."
+        if _custom_prior:
+            msg = f"Custom {_layout or 'view'}: {len(_modules)} angles keep this zoom. Press Generate Art."
+        else:
+            msg = f"Wrote {len(_modules)} modules ({shape}). Press Generate Art."
         _set("status", msg)
         _show(msg, duration=4.0)
         _shot_edit = False
@@ -455,6 +472,65 @@ def apply_orbit() -> bool:
     _show("Could not snap the view cameras")
     _sync_dial()
     return False
+
+
+def _live_pose(snap: dict):
+    if not isinstance(snap, dict):
+        return None
+    live = snap.get("live")
+    if isinstance(live, dict) and live.get("position") and live.get("rotation"):
+        return live
+    povs = snap.get("povs") or []
+    try:
+        ix = int(snap.get("current_index") or 0)
+    except (TypeError, ValueError):
+        ix = 0
+    for entry in povs:
+        if isinstance(entry, dict) and int(entry.get("index", -1)) == ix:
+            return entry
+    return povs[0] if povs and isinstance(povs[0], dict) else None
+
+
+def use_custom() -> None:
+    """Frame the station camera, then fan that zoom into the current preset."""
+    global _custom_prior
+    bounds = _read_bounds()
+    if not bounds:
+        _set("origin", "select a mesh")
+        _set("status", "select a mesh")
+        _show("Select a mesh first")
+        return
+    try:
+        snap = _api().view_cameras.get_povs() or {}
+    except Exception:
+        snap = {}
+    live = _live_pose(snap)
+    if not live:
+        _set("status", "could not read the camera")
+        _show("Could not read the camera")
+        return
+    pos = live.get("position") or {}
+    rot = live.get("rotation") or {}
+    try:
+        fov = float(live.get("fov") or _read_fov())
+    except (TypeError, ValueError):
+        fov = _read_fov()
+    center = bounds["center"]
+    prior = pose.prior_from_camera(
+        (pos.get("x", 0.0), pos.get("y", 0.0), pos.get("z", 0.0)),
+        (rot.get("x", 0.0), rot.get("y", 0.0), rot.get("z", 0.0), rot.get("w", 1.0)),
+        fov,
+        (center["x"], center["y"], center["z"]),
+    )
+    previous = _custom_prior
+    fov_before = _panel_value("fov", None)
+    _custom_prior = prior
+    _set("fov", round(prior["fov"], 1))
+    if apply_orbit():
+        return
+    _custom_prior = previous
+    if fov_before is not None:
+        _set("fov", fov_before)
 
 
 def refit_orbit() -> None:
@@ -498,6 +574,11 @@ def register() -> None:
     preset_host.add_button("Cardinal", "use_cardinal")
     preset_host.add_button("Orbit", "use_orbit")
     preset_host.add_button("Trio", "use_trio")
+    preset_host.add_button(
+        "Custom",
+        "use_custom",
+        tooltip="Frame a close-up on the station camera, then fan that zoom into Cardinal, Orbit, or Trio",
+    )
     preset_host.add_button("Re-fit", "refit_orbit")
     preset_host.add_button("Reset", "reset_modules", tooltip="Turn off the extra cameras and return to one station camera")
     if preset_fold:

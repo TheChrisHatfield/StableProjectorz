@@ -291,12 +291,25 @@ namespace spz {
 			var cam0 = mgr.GetViewCamera(0);
 			if (cam0 != null && cam0.contentCam != null && IsValidFloat(cam0.contentCam.cameraAspect) && cam0.contentCam.cameraAspect > 1e-4f)
 				contentAspect = cam0.contentCam.cameraAspect;
+			// The preset hold hides the camera the user is framing. Custom view needs that live pose.
+			var liveCam = mgr.GetViewCamera(mgr.CurrentViewCameraIndex);
+			JObject live = null;
+			if (liveCam != null) {
+				float liveFov = liveCam.fovMgr != null ? liveCam.fovMgr._trueCameraFov : 60f;
+				live = new JObject {
+					["index"] = mgr.CurrentViewCameraIndex,
+					["position"] = Vec3Json(liveCam.transform.position),
+					["rotation"] = QuatJson(liveCam.transform.rotation),
+					["fov"] = liveFov,
+				};
+			}
 			return new JObject {
 				["count"] = infos.Count,
 				["max_count"] = UserCameras_MGR.MAX_NUM_VIEW_CAMERAS,
 				["num_enabled"] = infos.Count(p => p.wasEnabled),
 				["current_index"] = mgr.CurrentViewCameraIndex,
 				["content_aspect"] = contentAspect,
+				["live"] = live,
 				["povs"] = arr,
 			};
 		}

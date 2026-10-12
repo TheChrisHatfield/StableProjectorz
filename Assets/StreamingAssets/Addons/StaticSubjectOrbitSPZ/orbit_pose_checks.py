@@ -136,6 +136,34 @@ class OrbitPoseChecks(unittest.TestCase):
         self.assertEqual(povs[1]["position"], {"x": 0.0, "y": 0.0, "z": 0.0})
         self.assertFalse(povs[1]["was_enabled"])
 
+    def test_custom_front_matches_the_framed_camera(self):
+        aim = (0.0, 1.2, 0.0)
+        dist = 0.45
+        yaw, pitch = 25.0, 18.0
+        pos, rot = pose.pose_for_module(aim, yaw, pitch, dist)
+        prior = pose.prior_from_camera(pos, rot, 28.0, aim)
+        self.assertAlmostEqual(prior["distance"], dist, places=4)
+        self.assertAlmostEqual(prior["yaw"], yaw, places=3)
+        self.assertAlmostEqual(prior["pitch"], pitch, places=3)
+        povs = pose.build_povs_from_prior(
+            pose.preset_cardinal(),
+            prior,
+            aspect=1.0,
+            installed_slots=6,
+        )
+        front = povs[0]
+        self.assertAlmostEqual(front["position"]["x"], pos[0], places=4)
+        self.assertAlmostEqual(front["position"]["y"], pos[1], places=4)
+        self.assertAlmostEqual(front["position"]["z"], pos[2], places=4)
+        self.assertAlmostEqual(front["fov"], 28.0, places=4)
+        right = povs[1]
+        rx = right["position"]["x"] - aim[0]
+        ry = right["position"]["y"] - aim[1]
+        rz = right["position"]["z"] - aim[2]
+        self.assertAlmostEqual(math.sqrt(rx * rx + ry * ry + rz * rz), dist, places=4)
+        body_fit = pose.orbit_distance((2.0, 4.0, 1.0), 28.0, 4, 1.0, angles=[(0.0, 0.0)])
+        self.assertLess(dist, body_fit)
+
     def test_apply_does_not_call_restore_or_generate(self):
         init_path = os.path.join(os.path.dirname(__file__), "__init__.py")
         with open(init_path, encoding="utf-8") as f:
