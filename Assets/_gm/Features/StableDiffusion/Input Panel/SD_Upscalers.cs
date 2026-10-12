@@ -210,7 +210,8 @@ namespace spz {
 	        for (int i = 0; i < listOfUpscalers.upscalers.Length; i++) {
 	            var upscaler = listOfUpscalers.upscalers[i];
 	            if (upscaler == null) continue;
-	            newNames.Add(upscaler.name ?? "");
+	            if (string.IsNullOrEmpty(upscaler.name)) continue;
+	            newNames.Add(upscaler.name);
 	        }
 	        if (!newNames.Exists(name => name != null && name.ToLower() == "none")) { newNames.Insert(0, "None"); }
 
