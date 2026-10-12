@@ -109,7 +109,8 @@ namespace spz {
 	            onReadyMessage = entry.onReadyMessage,
 	        };
 	        row.Init(this, arg);
-	        _moreToCome_text.SetAsLastSibling();
+	        if (_moreToCome_text != null)
+	            _moreToCome_text.SetAsLastSibling();
 	    }
 
 	    public void Show(){
