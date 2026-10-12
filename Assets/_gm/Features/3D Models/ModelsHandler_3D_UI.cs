@@ -188,7 +188,7 @@ namespace spz {
 	        if (_import_button != null) _import_button.onClick.AddListener( OnImportModel_button );
 	        if (_import_andKeepIcons_button != null) _import_andKeepIcons_button.onClick.AddListener( OnImportModel_andKeepIcons_button );
 
-	        _selectAll_button.onClick.AddListener( OnSelectAll_button );
+	        if (_selectAll_button != null) _selectAll_button.onClick.AddListener( OnSelectAll_button );
 	        _deleteAllNonSelected_button.onClick.AddListener( OnDeleteAllNonSelected_button );
 
 	        _loadModel_button.GetComponent<MouseHoverSensor_UI>().onSurfaceEnter += (cursor)=>OnImportButtonHover(isStoppedHover:false);
