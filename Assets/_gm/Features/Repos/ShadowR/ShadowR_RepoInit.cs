@@ -285,6 +285,7 @@ namespace spz {
 
 
 	    protected virtual void UpdateProgress(float progress){
+	        if (_progressTransform == null || _progressTransform.childCount == 0) return;
 	        _progressTransform.GetChild(0).localScale = new Vector3(Mathf.Clamp01(progress), 1, 1);
 	    }
 	}
