@@ -108,7 +108,8 @@ namespace spz {
 
 
 	    void Update(){
-	        _frameImage_moveMe.gameObject.SetActive(false);
+	        if (_frameImage_moveMe != null)
+		        _frameImage_moveMe.gameObject.SetActive(false);
 
 	        if (!_keepCapturingSnippets.isLocked() || isDoing_somethingElse()){
 	            _isDragging = false;
