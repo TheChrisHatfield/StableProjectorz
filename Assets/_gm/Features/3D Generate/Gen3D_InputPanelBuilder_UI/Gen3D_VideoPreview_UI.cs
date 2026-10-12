@@ -231,7 +231,7 @@ namespace spz {
 	        if (_gauss_toggle != null) _gauss_toggle.onValueChanged.AddListener( isOn => OnVideoTypeToggle(_gauss_toggle, isOn) );
 	        if (_mesh_toggle != null) _mesh_toggle.onValueChanged.AddListener( isOn => OnVideoTypeToggle(_mesh_toggle, isOn) );
 	        if (_radiance_toggle != null) _radiance_toggle.onValueChanged.AddListener( isOn => OnVideoTypeToggle(_radiance_toggle, isOn) );
-	        _gauss_toggle.isOn = true;
+	        if (_gauss_toggle != null) _gauss_toggle.isOn = true;
 	        SpzUiThemeOps.ThemeChanged += ApplyThemeTokens;
 	        ApplyThemeTokens();
 	    }
@@ -240,7 +240,7 @@ namespace spz {
 	        if (_video_OK_button != null) _video_OK_button.onClick.AddListener( OnVideo_Liked );
 	        if (_video_NO_button != null) _video_NO_button.onClick.AddListener( OnVideo_Disliked );
 	        if (_video_retry_button != null) _video_retry_button.onClick.AddListener( OnVideoRetry );
-	        _videoPreview_go.gameObject.SetActive(false);
+	        if (_videoPreview_go != null) _videoPreview_go.gameObject.SetActive(false);
 	    }
 
 	       protected virtual void OnEnable(){

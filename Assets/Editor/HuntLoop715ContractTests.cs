@@ -11,5 +11,6 @@ public sealed class HuntLoop715ContractTests {
 		string src = Read("Assets", "_gm", "Features", "3D Generate", "Gen3D_InputPanelBuilder_UI", "Gen3D_VideoPreview_UI.cs");
 		Assert.That(src, Does.Contain(@"if (_video_retry_button != null)"));
 		Assert.That(src, Does.Contain(@"_video_retry_button.onClick.AddListener( OnVideoRetry );"));
+		Assert.That(src, Does.Contain(@"if (_videoPreview_go != null) _videoPreview_go.gameObject.SetActive(false);"));
 	}
 }
