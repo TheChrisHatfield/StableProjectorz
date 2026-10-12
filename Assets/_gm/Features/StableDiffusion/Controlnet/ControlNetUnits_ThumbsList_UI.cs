@@ -130,6 +130,7 @@ namespace spz {
 	        _clickedThumb = clickedThumb;
 	        //copy the data from the actual true ControlnetUnit into the preview panel.
 	        _unit_previewPanel.CopyFromAnother( _clickedThumb._myUnit );
+	        if (_unit_previewPanel_canvGrp == null) return;
 
 	        _unit_previewPanel_canvGrp.alpha = 1.0f;
 	        _unit_previewPanel_canvGrp.interactable = true;
