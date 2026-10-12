@@ -44,8 +44,8 @@ namespace spz {
 	    const string kRibbonTabStripScrollbarName = "RibbonTabStripScrollbar";
 	    /// <summary>Visual thickness of the overflow track. Overlays the existing ribbon; it must not add height to the right panel.</summary>
 	    public const float kRibbonTabStripScrollbarHitH = 12f;
-	    /// <summary>Inset so the thumb sits inside the track instead of filling the full seam.</summary>
-	    const float kRibbonTabStripScrollbarHandlePad = 1f;
+	    /// <summary>Inset so a rim of the darker track stays visible around the thumb.</summary>
+	    public const float kRibbonTabStripScrollbarHandlePad = 2f;
 	    /// <summary>Extra handle hit padding (left/right) so a crowded strip stays grabbable without lying about Scrollbar.size.</summary>
 	    public const float kRibbonTabStripScrollbarHandleRaycastPadX = 32f;
 	    /// <summary>
@@ -55,8 +55,10 @@ namespace spz {
 	    public const float kRibbonTabStripScrollbarHandleRaycastPadBottom = 0f;
 	    /// <summary>Do not grow the hit upward. An upward pad steals clicks from the tab captions.</summary>
 	    public const float kRibbonTabStripScrollbarHandleRaycastPadTop = 0f;
-	    public const float kRibbonTabStripScrollbarTrackAlpha = 0.45f;
-	    public const float kRibbonTabStripScrollbarHandleAlpha = 0.72f;
+	    /// <summary>Dark groove. Same white as the thumb made the bar look like a blank strip.</summary>
+	    public const float kRibbonTabStripScrollbarTrackAlpha = 0.55f;
+	    /// <summary>Thumb stays slightly see-through, and clearly lighter than the track.</summary>
+	    public const float kRibbonTabStripScrollbarHandleAlpha = 0.88f;
 	    /// <summary>Fixed layout width for the soft vertical bar before each add-on strip tab (uGUI layout units).</summary>
 	    const float kRibbonAddonDividerLayoutWidth = 6f;
 
@@ -399,7 +401,7 @@ namespace spz {
 		    if (track.sprite == null)
 			    track.sprite = UiRuntimeSprites.SolidRect;
 		    track.type = Image.Type.Simple;
-		    track.color = new Color(1f, 1f, 1f, kRibbonTabStripScrollbarTrackAlpha);
+		    track.color = new Color(0.12f, 0.12f, 0.12f, kRibbonTabStripScrollbarTrackAlpha);
 		    track.raycastTarget = true;
 		    track.maskable = false;
 		    track.raycastPadding = RibbonTabStripScrollbarTrackRaycastPadding();
@@ -2931,9 +2933,20 @@ namespace spz {
 				_sb = GetComponent<Scrollbar>();
 			if (_sb == null || _sb.targetGraphic == null) return;
 			_sb.targetGraphic.raycastPadding = CommandRibbon_UI.RibbonTabStripScrollbarHandleRaycastPadding();
+			var handleImg = _sb.targetGraphic as Image;
+			if (handleImg != null)
+				handleImg.color = new Color(1f, 1f, 1f, CommandRibbon_UI.kRibbonTabStripScrollbarHandleAlpha);
 			var track = _sb.GetComponent<Image>();
-			if (track != null && track != _sb.targetGraphic)
+			if (track != null && track != _sb.targetGraphic) {
 				track.raycastPadding = CommandRibbon_UI.RibbonTabStripScrollbarTrackRaycastPadding();
+				track.color = new Color(0.12f, 0.12f, 0.12f, CommandRibbon_UI.kRibbonTabStripScrollbarTrackAlpha);
+			}
+			var sliding = _sb.transform.Find("Sliding Area") as RectTransform;
+			if (sliding != null) {
+				float pad = CommandRibbon_UI.kRibbonTabStripScrollbarHandlePad;
+				sliding.offsetMin = new Vector2(pad, pad);
+				sliding.offsetMax = new Vector2(-pad, -pad);
+			}
 		}
 	}
 }//end namespace

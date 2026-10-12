@@ -102,8 +102,10 @@ public sealed class RibbonTabStripOverflowScrollTests {
 			var trackImg = bar.GetComponent<Image>();
 			Assert.That(trackImg.maskable, Is.False, "RectMask2D must not clip the seam track");
 			Assert.That(trackImg.raycastTarget, Is.True, "the seam track is the drag target");
-			Assert.That(trackImg.color.a, Is.InRange(0.28f, 0.6f),
+			Assert.That(trackImg.color.a, Is.InRange(0.4f, 0.7f),
 				"track stays slightly transparent, still visible in its own band");
+			Assert.That(trackImg.color.r, Is.LessThan(0.35f),
+				"the track is a dark groove so the bar reads as a slider");
 			Assert.That(trackImg.raycastPadding.w, Is.EqualTo(0f),
 				"track hit must not climb into the tab captions");
 			Assert.That(trackImg.raycastPadding.y, Is.EqualTo(0f),
@@ -113,10 +115,14 @@ public sealed class RibbonTabStripOverflowScrollTests {
 			Assert.That(bar.GetComponent<RibbonTabStripOverflowGrip>(), Is.Not.Null);
 			var sliding = bar.Find("Sliding Area") as RectTransform;
 			Assert.That(sliding, Is.Not.Null);
+			Assert.That(sliding.offsetMin.y, Is.EqualTo(CommandRibbon_UI.kRibbonTabStripScrollbarHandlePad).Within(0.01f),
+				"a rim of the dark track stays visible around the thumb");
 			var handleImg = sliding.Find("Handle")?.GetComponent<Image>();
 			Assert.That(handleImg, Is.Not.Null);
-			Assert.That(handleImg.color.a, Is.InRange(0.55f, 0.9f),
+			Assert.That(handleImg.color.a, Is.InRange(0.75f, 0.95f),
 				"thumb stays slightly transparent and still easy to see");
+			Assert.That(handleImg.color.r, Is.GreaterThan(trackImg.color.r + 0.4f),
+				"the thumb must be lighter than the track or the bar does not look like a slider");
 			Assert.That(handleImg.raycastPadding.x, Is.GreaterThanOrEqualTo(24f),
 				"crowded strips keep a wide handle hit without changing Scrollbar.size");
 			Assert.That(handleImg.raycastPadding.w, Is.EqualTo(0f),
