@@ -37,17 +37,25 @@ namespace spz {
 	        FileBrowser.SetFilters(true, new FileBrowser.Filter("Images", "png", "jpg", "jpeg", "tga"));
 	        FileBrowser.SetDefaultFilter("png");
 
-	        FileBrowser.ShowLoadDialog( (paths) => {
-	            // Success
-	            OnImportCustomImage_FileConfirmed(paths);
-	        }, 
-	        () => {
-	            // Canceled
-	            isImporting = false; 
-	            _onComplete = null; 
-	            _onFail = null; 
-	        },
-	        FileBrowser.PickMode.Files, allow_multipleFiles, null, null, headerMsg, "Import");
+	        try {
+		        FileBrowser.ShowLoadDialog( (paths) => {
+			        // Success
+			        OnImportCustomImage_FileConfirmed(paths);
+		        }, 
+		        () => {
+			        // Canceled
+			        isImporting = false; 
+			        _onComplete = null; 
+			        _onFail = null; 
+		        },
+		        FileBrowser.PickMode.Files, allow_multipleFiles, null, null, headerMsg, "Import");
+	        } catch (Exception ex) {
+		        isImporting = false;
+		        _onComplete = null;
+		        _onFail = null;
+		        Debug.LogWarning("[Images_ImportHelper] Import dialog failed: " + ex.Message);
+		        onFail?.Invoke(kind, "Import dialog failed: " + ex.Message);
+	        }
 	    }
 
 
@@ -55,6 +63,10 @@ namespace spz {
 	                                      Action<GenerationData_Kind,Dictionary<Texture2D,UDIM_Sector>> onComplete_texturesWithoutOwner,  
 	                                      Action<GenerationData_Kind,string> onFail = null ){
 	        if(isImporting){ onFail?.Invoke(kind,"can't drag and drop images, already importing"); return; }
+	        if (files == null) {
+		        onFail?.Invoke(kind, "no files");
+		        return;
+	        }
 	        isImporting = true;
 	        _kind = kind;
 	        _onComplete = onComplete_texturesWithoutOwner;
