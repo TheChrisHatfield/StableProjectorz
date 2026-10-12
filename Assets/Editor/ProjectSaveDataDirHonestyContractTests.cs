@@ -35,4 +35,21 @@ public sealed class ProjectSaveDataDirHonestyContractTests {
 		Assert.That(lastPath, Is.GreaterThan(fail),
 			"last path must only update after successful JSON (after the fail early-out)");
 	}
+
+	[Test]
+	public void FinalComposite_RestoresResolutionWhenTheCoroutineStops() {
+		string path = Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Save Load Import Export", "ProjectSaveLoad_Helper.cs");
+		string src = File.ReadAllText(path);
+		int i = src.IndexOf("IEnumerator Save_FinalCompositeTexture_crtn", System.StringComparison.Ordinal);
+		Assert.That(i, Is.GreaterThanOrEqualTo(0));
+		string body = src.Substring(i, System.Math.Min(1400, src.Length - i));
+		int will = body.IndexOf("_onWillMake_FinalCompositeImg?.Invoke()", System.StringComparison.Ordinal);
+		int fin = body.IndexOf("finally", System.StringComparison.Ordinal);
+		int made = body.IndexOf("_onMade_FinalCompositeImg?.Invoke()", System.StringComparison.Ordinal);
+		Assert.That(will, Is.GreaterThan(0));
+		Assert.That(fin, Is.GreaterThan(will));
+		Assert.That(made, Is.GreaterThan(fin));
+		Assert.That(body, Does.Contain("if (boosted)"));
+	}
 }

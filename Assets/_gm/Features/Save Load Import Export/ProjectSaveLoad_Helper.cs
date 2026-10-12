@@ -238,8 +238,10 @@ namespace spz {
 
 	    IEnumerator Save_FinalCompositeTexture_crtn( Action saveFinalTex ){
 	        _finalCompositeActive = true;
+	        bool boosted = false;
 	        try {
 		        _onWillMake_FinalCompositeImg?.Invoke();
+		        boosted = true;
 
 		            yield return null;//allows any temporary resolution adjustments to occur and be noticed by cameras.
 		            yield return null;
@@ -251,9 +253,15 @@ namespace spz {
 	        } finally {
 		        _finalComposite_crtn = null;
 		        _finalCompositeActive = false;
+		        // Stopping this coroutine (a second save replaces it) never reaches code after the iterator.
+		        // Without OnMade, the 4k boost stays and the next save memorizes that boosted size as the original.
+		        if (boosted) {
+			        try { _onMade_FinalCompositeImg?.Invoke(); }
+			        catch (Exception ex) {
+				        UnityEngine.Debug.LogWarning("[ProjectSaveLoad_Helper] Final composite resolution restore failed: " + ex.Message);
+			        }
+		        }
 	        }
-
-	        _onMade_FinalCompositeImg?.Invoke();
 	    }
     
     
