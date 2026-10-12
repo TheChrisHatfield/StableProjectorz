@@ -34,13 +34,17 @@ namespace spz {
 
 
 	    public void CopyFromAnother(ControlNetUnit_ThreshSliders other){
-	        if(_sliderA.value != other._sliderA.value){ _sliderA.SetSliderValue(_sliderA.value, true); }
-	        if(_sliderB.value != other._sliderB.value){ _sliderB.SetSliderValue(_sliderB.value, true); }
+	        if (other == null) return;
+	        if (_sliderA != null && other._sliderA != null && _sliderA.value != other._sliderA.value)
+	            _sliderA.SetSliderValue(other._sliderA.value, true);
+	        if (_sliderB != null && other._sliderB != null && _sliderB.value != other._sliderB.value)
+	            _sliderB.SetSliderValue(other._sliderB.value, true);
 	        sliderA_currName = other.sliderA_currName;
 	        sliderB_currName = other.sliderB_currName;
 	    }
 
 	    public void OnUnitAltered(){
+	        if (_myUnit == null || _sliderA_sectionGO == null || _sliderB_sectionGO == null) return;
 	        string preprocessor = _myUnit.currPreprocessorName().ToLower();
 	        string model = _myUnit.currModelName().ToLower();
 

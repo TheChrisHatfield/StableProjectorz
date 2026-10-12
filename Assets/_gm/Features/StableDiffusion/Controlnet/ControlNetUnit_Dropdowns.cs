@@ -29,16 +29,16 @@ namespace spz {
 	    string _prefferedModel_viaLoad = "";
 
 	    public void CopyFromAnother(ControlNetUnit_Dropdowns dropdowns){
-	        _preprocessor_dropdown.options = dropdowns._preprocessor_dropdown.options;
-	        _preprocessor_dropdown.value   = dropdowns._preprocessor_dropdown.value;
+	        if (dropdowns == null) return;
+	        CopyDropdown(_preprocessor_dropdown, dropdowns._preprocessor_dropdown);
+	        CopyDropdown(_model_dropdown, dropdowns._model_dropdown);
+	        CopyDropdown(_controlType_dropdown, dropdowns._controlType_dropdown);
+	    }
 
-	        _model_dropdown.options = dropdowns._model_dropdown.options;
-	        _model_dropdown.value = dropdowns._model_dropdown.value;
-
-	        if (_controlType_dropdown != null){
-	            _controlType_dropdown.options = dropdowns._controlType_dropdown.options;
-	            _controlType_dropdown.value = dropdowns._controlType_dropdown.value;
-	        }
+	    static void CopyDropdown(TMPro.TMP_Dropdown dst, TMPro.TMP_Dropdown src) {
+	        if (dst == null || src == null) return;
+	        dst.options = src.options;
+	        dst.value = src.value;
 	    }
 
 	    static bool TryDropdownOptionText(TMP_Dropdown dropdown, out string text){

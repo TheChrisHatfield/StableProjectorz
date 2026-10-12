@@ -76,26 +76,27 @@ namespace spz {
 
 
 	    public void CopyFromAnother(ControlNetUnit_ImagesDisplay other){
+	        if (other == null) return;
 	        EnsureCryptomatteSendToggle();
 	        if (other != null) other.EnsureCryptomatteSendToggle();
 
 	        OnWhatToSendToggle(true, other._whatImageToSend, allowOpenFileNow:false);
-	        _imgToSend_none_toggle.SetIsOnWithoutNotify(other._imgToSend_none_toggle.isOn);
-	        _imgToSend_depth_toggle.SetIsOnWithoutNotify(other._imgToSend_depth_toggle.isOn);
-	        _imgToSend_normals_toggle.SetIsOnWithoutNotify(other._imgToSend_normals_toggle.isOn);
-	        _imgToSend_vertexColors_toggle.SetIsOnWithoutNotify(other._imgToSend_vertexColors_toggle.isOn);
-	        _imgToSend_contentCam_toggle.SetIsOnWithoutNotify(other._imgToSend_contentCam_toggle.isOn);
-	        _imgToSend_customFile_toggle.SetIsOnWithoutNotify(other._imgToSend_customFile_toggle.isOn);
+	        CopyToggleSilent(_imgToSend_none_toggle, other._imgToSend_none_toggle);
+	        CopyToggleSilent(_imgToSend_depth_toggle, other._imgToSend_depth_toggle);
+	        CopyToggleSilent(_imgToSend_normals_toggle, other._imgToSend_normals_toggle);
+	        CopyToggleSilent(_imgToSend_vertexColors_toggle, other._imgToSend_vertexColors_toggle);
+	        CopyToggleSilent(_imgToSend_contentCam_toggle, other._imgToSend_contentCam_toggle);
+	        CopyToggleSilent(_imgToSend_customFile_toggle, other._imgToSend_customFile_toggle);
 	        EnsureCryptomatteSendToggle();
 	        if (_imgToSend_cryptomatte_toggle != null && other._imgToSend_cryptomatte_toggle != null)
 	            _imgToSend_cryptomatte_toggle.SetIsOnWithoutNotify(other._imgToSend_cryptomatte_toggle.isOn);
 
 	        OnCustomImage_HowResize(true, _customImg_howResize);
-	        _customImg_scale_toggle.SetIsOnWithoutNotify(other._customImg_scale_toggle.isOn);
-	        _customImg_innerFit_toggle.SetIsOnWithoutNotify(other._customImg_innerFit_toggle.isOn);
-	        _customImg_envelope_toggle.SetIsOnWithoutNotify(other._customImg_envelope_toggle.isOn);
+	        CopyToggleSilent(_customImg_scale_toggle, other._customImg_scale_toggle);
+	        CopyToggleSilent(_customImg_innerFit_toggle, other._customImg_innerFit_toggle);
+	        CopyToggleSilent(_customImg_envelope_toggle, other._customImg_envelope_toggle);
 
-	        _threshSliders.CopyFromAnother(other._threshSliders);
+	        _threshSliders?.CopyFromAnother(other._threshSliders);
 
 	        //forget the old custom image (don't dispose it in case someone else uses and points to it)
 	        _myCustomImg_from_sysFile?.RmvOwner(this);
@@ -103,6 +104,11 @@ namespace spz {
 	        //reference the custom image, if it exists:
 	        _myCustomImg_from_sysFile = other._myCustomImg_from_sysFile;
 	        _myCustomImg_from_sysFile?.AddOwner(this);
+	    }
+
+	    static void CopyToggleSilent(UnityEngine.UI.Toggle dst, UnityEngine.UI.Toggle src) {
+	        if (dst == null || src == null) return;
+	        dst.SetIsOnWithoutNotify(src.isOn);
 	    }
 
 

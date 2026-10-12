@@ -115,10 +115,16 @@ namespace spz {
 	    }
 
 	    public void CopyFromAnother(ControlnetPreprocessor_UI other){
-	        _preprocessorRes_05.isOn = other._preprocessorRes_05.isOn;
-	        _preprocessorRes_1.isOn  = other._preprocessorRes_1.isOn;
-	        _preprocessorRes_15.isOn = other._preprocessorRes_15.isOn;
-	        _preprocessorRes_2.isOn  = other._preprocessorRes_2.isOn;
+	        if (other == null) return;
+	        CopyResToggle(_preprocessorRes_05, other._preprocessorRes_05);
+	        CopyResToggle(_preprocessorRes_1, other._preprocessorRes_1);
+	        CopyResToggle(_preprocessorRes_15, other._preprocessorRes_15);
+	        CopyResToggle(_preprocessorRes_2, other._preprocessorRes_2);
+	    }
+
+	    static void CopyResToggle(UnityEngine.UI.Toggle dst, UnityEngine.UI.Toggle src) {
+	        if (dst == null || src == null) return;
+	        dst.isOn = src.isOn;
 	    }
 
 	    /// <summary>True when <paramref name="toggle"/> is a preprocessor resolution radio (.5 / 1 / 1.5 / 2).</summary>

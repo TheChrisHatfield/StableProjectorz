@@ -279,13 +279,16 @@ namespace spz {
 	    // (next to the text prompts, inside input panel).
 	    // Allows us to be affected when the user adjusts sliders inside thumbnail/its preview panel.
 	    public void CopyFromAnother( ControlNetUnit_UI other ){
+	        if (other == null) return;
 	        //DO NOT copy _isForPreviewOnly. Usually we invoke this methond between a preview and a non-preview.
-	        _lowVRAM_toggle.isOn = other._lowVRAM_toggle.isOn;
-	        _dropdowns.CopyFromAnother(other._dropdowns);
-	        _preprocessor.CopyFromAnother(other._preprocessor);
-	        _imgsDisplay.CopyFromAnother(other._imgsDisplay); 
+	        if (_lowVRAM_toggle != null && other._lowVRAM_toggle != null)
+	            _lowVRAM_toggle.isOn = other._lowVRAM_toggle.isOn;
+	        _dropdowns?.CopyFromAnother(other._dropdowns);
+	        _preprocessor?.CopyFromAnother(other._preprocessor);
+	        _imgsDisplay?.CopyFromAnother(other._imgsDisplay);
 
 	        void setSlider_ifDifferent(CircleSlider_Snapping_UI slider, CircleSlider_Snapping_UI otherSlider){
+	            if (slider == null || otherSlider == null) return;
 	            if(slider.value == otherSlider.value){ return; }//to avoid duplicate callbacks
 	            slider.SetSliderValue(otherSlider.value, invokeCallback:true);
 	        }
@@ -293,11 +296,14 @@ namespace spz {
 	        setSlider_ifDifferent(_startingControl_step, other._startingControl_step);
 	        setSlider_ifDifferent(_endingControl_step,  other._endingControl_step);
 
-	        _balanced_toggle.isOn = other._balanced_toggle.isOn;
-	        _promptImportant_toggle.isOn = other._promptImportant_toggle.isOn;
-	        _ctrlNetImportant_toggle.isOn = other._ctrlNetImportant_toggle.isOn;
+	        if (_balanced_toggle != null && other._balanced_toggle != null)
+	            _balanced_toggle.isOn = other._balanced_toggle.isOn;
+	        if (_promptImportant_toggle != null && other._promptImportant_toggle != null)
+	            _promptImportant_toggle.isOn = other._promptImportant_toggle.isOn;
+	        if (_ctrlNetImportant_toggle != null && other._ctrlNetImportant_toggle != null)
+	            _ctrlNetImportant_toggle.isOn = other._ctrlNetImportant_toggle.isOn;
 
-	        _threshSliders.CopyFromAnother(other._threshSliders);
+	        _threshSliders?.CopyFromAnother(other._threshSliders);
 	        _controlMode = other._controlMode;
 	    }
 
