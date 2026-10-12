@@ -126,6 +126,7 @@ namespace spz {
 
     
 	    void OnClickThumb_ShowPanel( ControlNetUnit_Thumb_UI clickedThumb ){
+	        if (clickedThumb == null || clickedThumb._myUnit == null || _unit_previewPanel == null) return;
 	        _clickedThumb = clickedThumb;
 	        //copy the data from the actual true ControlnetUnit into the preview panel.
 	        _unit_previewPanel.CopyFromAnother( _clickedThumb._myUnit );
