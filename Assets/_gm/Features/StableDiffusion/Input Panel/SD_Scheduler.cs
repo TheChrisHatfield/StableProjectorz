@@ -204,7 +204,13 @@ namespace spz {
 	    void Populate_DropdownSchedulers(){
 	        if (SdDisconnectPlaceholder.ShouldHoldCatalogs()) return;
 	        if (_schedulers_dropdown == null || _listOfSchedulers == null || _listOfSchedulers.schedulers == null) return;
-	        var newOptions = Array.ConvertAll(_listOfSchedulers.schedulers, scheduler => new TMP_Dropdown.OptionData(scheduler.name)).ToList();
+	        var schedulers = _listOfSchedulers.schedulers;
+	        var newOptions = new List<TMP_Dropdown.OptionData>(schedulers.Length);
+	        for (int i = 0; i < schedulers.Length; i++) {
+	            var scheduler = schedulers[i];
+	            if (scheduler == null) continue;
+	            newOptions.Add(new TMP_Dropdown.OptionData(scheduler.name ?? ""));
+	        }
 	        bool different = newOptions.Count != _schedulers_dropdown.options.Count;
 
 	        for(int i = 0; i < newOptions.Count && !different; ++i){
@@ -218,7 +224,7 @@ namespace spz {
 	            using (SdAdaptiveModelStack.SuppressUserAdjust()){
 	            _schedulers_dropdown.ClearOptions();
 	            _schedulers_dropdown.AddOptions(newOptions);
-	            int newIx = Array.FindIndex(_listOfSchedulers.schedulers, scheduler => scheduler.name == previousSelection);
+	            int newIx = newOptions.FindIndex(opt => opt.text == previousSelection);
 	            if(newIx >= 0){ _schedulers_dropdown.value = newIx; }
 	            }
 	        }
