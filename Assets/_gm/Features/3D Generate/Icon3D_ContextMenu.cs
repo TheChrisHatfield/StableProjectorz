@@ -36,10 +36,10 @@ namespace spz {
 
 	    void OnGenerateButton(){
 	        if (Time.time > _confirmByTime){
-	            _text.text = "ok?";
+	            if (_text != null) _text.text = "ok?";
 	            _confirmByTime = Time.time + 1.0f;
 	        }else{
-	            _text.text = "GEN";
+	            if (_text != null) _text.text = "GEN";
 	             onGenerateButton?.Invoke();
 	        }
 	    } 
