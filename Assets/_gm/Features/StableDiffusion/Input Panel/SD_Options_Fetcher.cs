@@ -357,10 +357,10 @@ namespace spz {
 
 	    public static bool UsesEulerFlowRecipe(string checkpointName){
 	        return CheckpointLooksFlux1(checkpointName)
+	            || CheckpointLooksInstantXControlNetHost(checkpointName)
 	            || CheckpointNeedsKleinModules(checkpointName)
-	            || CheckpointLooksKrea2(checkpointName)
-	            || CheckpointLooksFlux2Dev(checkpointName)
-	            || CheckpointLooksAnima(checkpointName);
+	            || CheckpointLooksForgeDitWithoutInstantXCn(checkpointName)
+	            || CheckpointLooksZImage(checkpointName);
 	    }
 
 	    static bool SamplerIsFluxFlow(string sampler){
@@ -410,6 +410,33 @@ namespace spz {
 	        if (!CheckpointLooksKrea2(checkpointName)) return false;
 	        bool changed = false;
 	        int clampedSteps = Mathf.Clamp(steps, 1, 8);
+	        if (clampedSteps != steps){
+	            steps = clampedSteps;
+	            changed = true;
+	        }
+	        if (Mathf.Abs(cfgScale - 1f) > 0.01f){
+	            cfgScale = 1f;
+	            changed = true;
+	        }
+	        return changed;
+	    }
+
+	    /// <summary>
+	    /// Distilled Qwen / Z-Image / Wan / Ernie / PiD. Leftover Flux 20 / 3.5 or Anima 20 / 4
+	    /// is sent as-is unless clamped, same speckle path as Krea turbo.
+	    /// </summary>
+	    public static bool TryClampTurboDitForgeSampling(string checkpointName, ref int steps, ref float cfgScale){
+	        if (string.IsNullOrEmpty(checkpointName)) return false;
+	        if (CheckpointLooksKrea2(checkpointName) || CheckpointNeedsKleinModules(checkpointName))
+	            return false;
+	        int maxSteps;
+	        if (CheckpointLooksQwenImage(checkpointName)) maxSteps = 8;
+	        else if (CheckpointLooksZImage(checkpointName)) maxSteps = 9;
+	        else if (CheckpointLooksWan(checkpointName) || CheckpointLooksPiD(checkpointName)) maxSteps = 4;
+	        else if (CheckpointLooksErnieImage(checkpointName)) maxSteps = 8;
+	        else return false;
+	        bool changed = false;
+	        int clampedSteps = Mathf.Clamp(steps, 1, maxSteps);
 	        if (clampedSteps != steps){
 	            steps = clampedSteps;
 	            changed = true;

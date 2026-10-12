@@ -152,7 +152,9 @@ namespace spz {
 	        bool anima = !flux1 && !flux2 && SD_OptionsPacket.TryClampAnimaForgeSampling(ckpt, ref steps, ref cfg);
 	        bool krea = !flux1 && !flux2 && !anima && SD_OptionsPacket.TryClampKrea2ForgeSampling(ckpt, ref steps, ref cfg);
 	        bool klein = !flux1 && !flux2 && !anima && !krea && SD_OptionsPacket.TryClampKleinForgeSampling(ckpt, ref steps, ref cfg);
-	        if (!flux1 && !flux2 && !anima && !krea && !klein && !flow) return;
+	        bool turboDit = !flux1 && !flux2 && !anima && !krea && !klein
+	            && SD_OptionsPacket.TryClampTurboDitForgeSampling(ckpt, ref steps, ref cfg);
+	        if (!flux1 && !flux2 && !anima && !krea && !klein && !turboDit && !flow) return;
 	        payload.steps = steps;
 	        payload.cfg_scale = cfg;
 	        ApplyClampedSamplingToUi(steps, cfg);
@@ -162,27 +164,31 @@ namespace spz {
 	            ApplyFlux1FlowSamplerToUi(sampler, scheduler);
 	        }
 	        Viewport_StatusText.instance?.ShowStatusText(
-	            flux1 || flux2 || anima || krea || klein
-	                ? ClampedSamplingMessage(cfg, steps, flux1, flux2, krea, klein)
+	            flux1 || flux2 || anima || krea || klein || turboDit
+	                ? ClampedSamplingMessage(cfg, steps, flux1, flux2, krea, klein, turboDit)
 	                : FlowFamilySamplerMessage(ckpt),
 	            false, 5f, false);
 	    }
 
 	    static string FlowFamilySamplerMessage(string checkpointName){
 	        string family = "FLUX.1";
-	        if (SD_OptionsPacket.CheckpointLooksKrea2(checkpointName)) family = "Krea-2";
+	        if (SD_OptionsPacket.CheckpointLooksKrea2(checkpointName)
+	            || SD_OptionsPacket.CheckpointLooksQwenImage(checkpointName)) family = "Qwen";
 	        else if (SD_OptionsPacket.CheckpointNeedsKleinModules(checkpointName)) family = "Klein";
 	        else if (SD_OptionsPacket.CheckpointLooksAnima(checkpointName)) family = "Anima";
 	        else if (SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName)) family = "FLUX.2";
+	        else if (SD_OptionsPacket.CheckpointLooksZImage(checkpointName)) family = "Z-Image";
+	        else if (SD_OptionsPacket.CheckpointLooksWan(checkpointName)) family = "Wan";
 	        return family + " sampling sent as Euler / Simple. DPM++ 2M is an SDXL sampler and locks the depth image.";
 	    }
 
 	    static string ClampedSamplingMessage(float cfg, int steps,
-	        bool flux1, bool flux2, bool krea, bool klein){
+	        bool flux1, bool flux2, bool krea, bool klein, bool turboDit){
 	        string family = flux1 ? "FLUX.1"
 	            : flux2 ? "FLUX.2"
 	            : krea ? "Krea-2"
 	            : klein ? "Klein"
+	            : turboDit ? "DiT turbo"
 	            : "Anima";
 	        return family + $" sampling sent as CFG {cfg:0.#} / {steps} steps (UI leftover sliders ignored).";
 	    }
@@ -216,7 +222,9 @@ namespace spz {
 	        bool anima = !flux1 && !flux2 && SD_OptionsPacket.TryClampAnimaForgeSampling(ckpt, ref steps, ref cfg);
 	        bool krea = !flux1 && !flux2 && !anima && SD_OptionsPacket.TryClampKrea2ForgeSampling(ckpt, ref steps, ref cfg);
 	        bool klein = !flux1 && !flux2 && !anima && !krea && SD_OptionsPacket.TryClampKleinForgeSampling(ckpt, ref steps, ref cfg);
-	        if (!flux1 && !flux2 && !anima && !krea && !klein && !flow) return;
+	        bool turboDit = !flux1 && !flux2 && !anima && !krea && !klein
+	            && SD_OptionsPacket.TryClampTurboDitForgeSampling(ckpt, ref steps, ref cfg);
+	        if (!flux1 && !flux2 && !anima && !krea && !klein && !turboDit && !flow) return;
 	        payload.steps = steps;
 	        payload.cfg_scale = cfg;
 	        ApplyClampedSamplingToUi(steps, cfg);
@@ -226,8 +234,8 @@ namespace spz {
 	            ApplyFlux1FlowSamplerToUi(sampler, scheduler);
 	        }
 	        Viewport_StatusText.instance?.ShowStatusText(
-	            flux1 || flux2 || anima || krea || klein
-	                ? ClampedSamplingMessage(cfg, steps, flux1, flux2, krea, klein)
+	            flux1 || flux2 || anima || krea || klein || turboDit
+	                ? ClampedSamplingMessage(cfg, steps, flux1, flux2, krea, klein, turboDit)
 	                : FlowFamilySamplerMessage(ckpt),
 	            false, 5f, false);
 	    }

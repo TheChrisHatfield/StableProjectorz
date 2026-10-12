@@ -172,6 +172,17 @@ namespace spz {
 	            return new SdStackRecipe("Euler", "Simple", 4, 1f, "flux2_klein");
 	        if (SD_OptionsPacket.CheckpointLooksKrea2(checkpointName))
 	            return new SdStackRecipe("Euler", "Simple", 8, 1f, "qwen_image");
+	        if (SD_OptionsPacket.CheckpointLooksQwenImage(checkpointName))
+	            return new SdStackRecipe("Euler", "Simple", 8, 1f, "qwen_image");
+	        if (SD_OptionsPacket.CheckpointLooksZImage(checkpointName))
+	            return new SdStackRecipe("Euler", "Simple", 9, 1f, "ae");
+	        if (SD_OptionsPacket.CheckpointLooksWan(checkpointName)
+	            || SD_OptionsPacket.CheckpointLooksPiD(checkpointName))
+	            return new SdStackRecipe("Euler", "Simple", 4, 1f, "");
+	        if (SD_OptionsPacket.CheckpointLooksErnieImage(checkpointName))
+	            return new SdStackRecipe("Euler", "Simple", 8, 1f, "");
+	        if (SD_OptionsPacket.CheckpointLooksLumina2(checkpointName))
+	            return new SdStackRecipe("Euler", "Simple", 32, 4f, "");
 	        if (SD_OptionsPacket.CheckpointLooksFlux2Dev(checkpointName))
 	            return new SdStackRecipe("Euler", "Simple", 20, 3.5f, "");
 	        // Flux.1-dev / Kontext: distilled guidance is already ~3.5. Panel CFG 3.5 on top

@@ -64,6 +64,12 @@ public sealed class SdAdaptiveModelStackTests {
 		Assert.That(kontext.Cfg, Is.EqualTo(1f));
 		var flux2 = SdAdaptiveModelStack.Recommend("FLUX.2-dev.safetensors");
 		Assert.That(flux2.Cfg, Is.EqualTo(3.5f));
+		var qwen = SdAdaptiveModelStack.Recommend("qwen-image-fp8.safetensors");
+		Assert.That(qwen.Steps, Is.EqualTo(8));
+		Assert.That(qwen.Cfg, Is.EqualTo(1f));
+		var zImage = SdAdaptiveModelStack.Recommend("z-image-turbo.safetensors");
+		Assert.That(zImage.Steps, Is.EqualTo(9));
+		Assert.That(zImage.Cfg, Is.EqualTo(1f));
 	}
 
 	[Test]

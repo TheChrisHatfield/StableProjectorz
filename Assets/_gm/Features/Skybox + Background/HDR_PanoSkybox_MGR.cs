@@ -415,7 +415,9 @@ namespace spz {
 	        bool anima = !flux1 && !flux2 && SD_OptionsPacket.TryClampAnimaForgeSampling(ckpt, ref steps, ref cfg);
 	        bool krea = !flux1 && !flux2 && !anima && SD_OptionsPacket.TryClampKrea2ForgeSampling(ckpt, ref steps, ref cfg);
 	        bool klein = !flux1 && !flux2 && !anima && !krea && SD_OptionsPacket.TryClampKleinForgeSampling(ckpt, ref steps, ref cfg);
-	        if (flux1 || flux2 || anima || krea || klein || flow){
+	        bool turboDit = !flux1 && !flux2 && !anima && !krea && !klein
+	            && SD_OptionsPacket.TryClampTurboDitForgeSampling(ckpt, ref steps, ref cfg);
+	        if (flux1 || flux2 || anima || krea || klein || turboDit || flow){
 	            payload.steps = steps;
 	            payload.cfg_scale = cfg;
 	            if (flow){
