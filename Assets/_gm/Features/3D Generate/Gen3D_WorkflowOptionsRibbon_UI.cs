@@ -231,7 +231,7 @@ namespace spz {
 	        if (_showAlphaOnly_toggle != null)
 	            if (_showAlphaOnly_toggle != null) _showAlphaOnly_toggle.onValueChanged.RemoveListener(OnOptionToggleChromeChanged);
 	        if (_makeScreenshots_toggle != null)
-	            _makeScreenshots_toggle.onValueChanged.RemoveListener(OnOptionToggleChromeChanged);
+	            if (_makeScreenshots_toggle != null) _makeScreenshots_toggle.onValueChanged.RemoveListener(OnOptionToggleChromeChanged);
 	        Screenshot_MGR._Act_OnScreenshot -= OnSomeScreenshotTaken;
 	        DestroyImmediate(_rgba_to_a_mat);
 	        if (instance == this)
