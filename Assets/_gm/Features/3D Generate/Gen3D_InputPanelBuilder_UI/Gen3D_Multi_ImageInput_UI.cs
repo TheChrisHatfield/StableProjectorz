@@ -144,7 +144,8 @@ namespace spz {
 	    }
 
 	    protected override void Start(){
-	        base.Start(); 
+	        base.Start();
+	        if (_grid == null) return;
 	        _dummySlot = _grid.transform.GetComponentInChildren<Trellis_ImageSlot>();
 	    }
 	}
