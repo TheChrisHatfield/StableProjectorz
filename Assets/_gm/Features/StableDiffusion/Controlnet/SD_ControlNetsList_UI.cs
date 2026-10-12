@@ -740,8 +740,12 @@ namespace spz {
 	        for(int i=0; i<_controlNet_units.Count; ++i){
 	            if (_controlNet_units[i] == null) continue;
 	            var unit_sl = new ControlNetUnit_SL();
-	            _controlNet_units[i].Save(i, unit_sl, spz.filepath_dataDir);
-	            spz.controlNetUnits_panel.ctrl_units.Add(unit_sl);
+	            try {
+	                _controlNet_units[i].Save(i, unit_sl, spz.filepath_dataDir);
+	                spz.controlNetUnits_panel.ctrl_units.Add(unit_sl);
+	            } catch (Exception ex) {
+	                Debug.LogWarning("[ControlNets] Save unit " + i + " failed: " + ex.Message);
+	            }
 	        }
 	    }
 
