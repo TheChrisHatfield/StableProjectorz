@@ -188,28 +188,38 @@ namespace spz {
 	    protected virtual void Awake(){
 	        MouseWorkbench_Prompt.Act_onTextTyped += OnViewportContextPromptChanged;
 
-	        _positive_input.onValueChanged.AddListener((txt) => OnTextChanged(txt, true));
-	        _positive_input.onValidateInput += OnValidateNewText;
+	        if (_positive_input != null){
+	            _positive_input.onValueChanged.AddListener((txt) => OnTextChanged(txt, true));
+	            _positive_input.onValidateInput += OnValidateNewText;
+	        }
 
 	        if (_negative_input != null){ 
 	            _negative_input.onValueChanged.AddListener((txt) => OnTextChanged(txt, false));
 	            _negative_input.onValidateInput += OnValidateNewText;
 	        }
 
-	        for (int i=0; i<_positive_presetToggles.Count; ++i) {
-	            int i_cpy = i;
-	            _positive_presetToggles[i_cpy].onValueChanged.AddListener( (isOn)=>OnPresetToggle(i_cpy,isOn,true) );
-	            _positive_prompts.Add("");
+	        if (_positive_presetToggles != null){
+	            for (int i=0; i<_positive_presetToggles.Count; ++i) {
+	                _positive_prompts.Add("");
+	                if (_positive_presetToggles[i] == null) continue;
+	                int i_cpy = i;
+	                _positive_presetToggles[i_cpy].onValueChanged.AddListener( (isOn)=>OnPresetToggle(i_cpy,isOn,true) );
+	            }
 	        }
-	        for(int i=0; i<_negative_presetToggles.Count; ++i){
-	            if(_negative_input==null){ break; }
-	            int i_cpy = i;
-	            _negative_presetToggles[i_cpy].onValueChanged.AddListener( (isOn)=>OnPresetToggle(i_cpy,isOn,false) );
-	            _negative_prompts.Add("");
+	        if (_negative_presetToggles != null){
+	            for(int i=0; i<_negative_presetToggles.Count; ++i){
+	                _negative_prompts.Add("");
+	                if(_negative_input==null){ continue; }
+	                if (_negative_presetToggles[i] == null) continue;
+	                int i_cpy = i;
+	                _negative_presetToggles[i_cpy].onValueChanged.AddListener( (isOn)=>OnPresetToggle(i_cpy,isOn,false) );
+	            }
 	        }
 
-	        _recentPositiveToggle_ix = _positive_presetToggles.FindIndex(t=>t.isOn);
-	        _recentNegativeToggle_ix = _negative_presetToggles.FindIndex(t=>t.isOn);
+	        _recentPositiveToggle_ix = _positive_presetToggles != null
+	            ? _positive_presetToggles.FindIndex(t=>t != null && t.isOn) : -1;
+	        _recentNegativeToggle_ix = _negative_presetToggles != null
+	            ? _negative_presetToggles.FindIndex(t=>t != null && t.isOn) : -1;
 	    }
 
 	    void Start(){
@@ -224,7 +234,8 @@ namespace spz {
 	    }
 
 	    void OnChanged_textSize(int textSize){
-	        _positive_input.pointSize = textSize;
+	        if (_positive_input != null)
+	            _positive_input.pointSize = textSize;
 	        if(_negative_input != null){ 
 	            _negative_input.pointSize = textSize;
 	        }
