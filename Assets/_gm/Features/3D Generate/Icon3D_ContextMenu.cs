@@ -24,6 +24,7 @@ namespace spz {
     
 
 	    public void Toggle(bool isOn){
+	        if (_contextMenu_go == null) return;
 	        _contextMenu_go.SetActive(isOn);
 	        if (isOn)
 	            ApplyThemeTokens();
