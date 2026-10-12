@@ -17,7 +17,7 @@ namespace spz {
     
 	    [SerializeField] Toggle _toggle;
 	    [SerializeField] Animation _anim;
-	    public bool isOn => _toggle.isOn;
+	    public bool isOn => _toggle != null && _toggle.isOn;
 
 	    public Action<bool> onValueChanged;
 
@@ -35,12 +35,14 @@ namespace spz {
 
 
 	    public void EnableToggle(bool playAttentionAnim=false){
+	        if (_toggle == null) return;
 	        _toggle.isOn = true;
-	        if(playAttentionAnim){ _anim.Play(); }
+	        if(playAttentionAnim && _anim != null){ _anim.Play(); }
 	        ShowHint_maybe();
 	    }
 
 	    public void SetOffWithoutNotify(){
+	        if (_toggle == null) return;
 	        _toggle.SetIsOnWithoutNotify(false);
 	    }
 
@@ -64,6 +66,7 @@ namespace spz {
 	    }
 
 	    void Awake(){
+	        if (_toggle == null) return;
 	        _toggle.onValueChanged.AddListener( OnValueChanged );
 	    }
 	}
