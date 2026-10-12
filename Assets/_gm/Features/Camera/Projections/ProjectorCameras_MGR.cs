@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -117,8 +118,14 @@ namespace spz {
 	    }
 
 	    public void OnAfterLoadedAll(){
-	        foreach(var pcam in _projCameras){
-	            pcam.Init_AfterLoadedAll();
+	        for (int i = 0; i < _projCameras.Count; i++) {
+	            var pcam = _projCameras[i];
+	            if (pcam == null) continue;
+	            try {
+	                pcam.Init_AfterLoadedAll();
+	            } catch (Exception ex) {
+	                Debug.LogWarning("[ProjectorCameras] Init_AfterLoadedAll failed: " + ex.Message);
+	            }
 	        }
 	    }
 
