@@ -15,5 +15,14 @@ public sealed class HuntLoop109ContractTests {
 		int dominant = src.IndexOf("SampleDominantMeshIdNearViewport01");
 		Assert.That(dominant, Is.GreaterThanOrEqualTo(0));
 		Assert.That(src.IndexOf("if (id_tex == null || id_tex.width < 1 || id_tex.height < 1) { return 0; }", dominant), Is.GreaterThan(dominant));
+		int sample = src.IndexOf("public static ushort SampleMeshIdAtViewport01_static");
+		int sampleEnd = src.IndexOf("bool AreTexturesFlipped_Y", sample);
+		Assert.That(sample, Is.GreaterThan(0));
+		Assert.That(sampleEnd, Is.GreaterThan(sample));
+		string sampleBody = src.Substring(sample, sampleEnd - sample);
+		Assert.That(sampleBody, Does.Contain("finally"));
+		Assert.That(sampleBody, Does.Contain("RenderTexture.active = originalActive"));
+		string hover = src.Substring(0, dominant);
+		Assert.That(hover, Does.Contain("RenderTexture.active = prevC"));
 	}
 }

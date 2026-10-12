@@ -95,12 +95,16 @@ namespace spz {
 		    // ROLLBACK NOTE: remove this block to restore the prior "always NxN weighted vote" behavior.
 		    Texture2D centerTex = new Texture2D(1, 1, TextureFormat.RG16, false);
 		    RenderTexture prevC = RenderTexture.active;
-		    RenderTexture.active = id_tex;
-		    centerTex.ReadPixels(new Rect(cx, cy, 1, 1), 0, 0);
-		    centerTex.Apply();
-		    RenderTexture.active = prevC;
-		    ushort centerId = SD_3D_Mesh_UniqueIDMaker.DecodeID_fromColor(centerTex.GetPixel(0, 0));
-		    Destroy(centerTex);
+		    ushort centerId;
+		    try {
+			    RenderTexture.active = id_tex;
+			    centerTex.ReadPixels(new Rect(cx, cy, 1, 1), 0, 0);
+			    centerTex.Apply();
+			    centerId = SD_3D_Mesh_UniqueIDMaker.DecodeID_fromColor(centerTex.GetPixel(0, 0));
+		    } finally {
+			    RenderTexture.active = prevC;
+			    if (centerTex != null) Destroy(centerTex);
+		    }
 		    if (centerId != 0) {
 			    var mc = ModelsHandler_3D.instance.getMesh_byUniqueID(centerId);
 			    if (mc != null && mc._isSelected) {
@@ -150,26 +154,29 @@ namespace spz {
 
 		    Texture2D tex = new Texture2D(w, h, TextureFormat.RG16, false);
 		    RenderTexture prev = RenderTexture.active;
-		    RenderTexture.active = id_tex;
-		    tex.ReadPixels(new Rect(x0, y0, w, h), 0, 0);
-		    tex.Apply();
-		    RenderTexture.active = prev;
-
 		    ushort bestId = 0;
-		    float bestSqr = float.MaxValue;
-		    for (int yy = 0; yy < h; ++yy) {
-			    for (int xx = 0; xx < w; ++xx) {
-				    ushort id = SD_3D_Mesh_UniqueIDMaker.DecodeID_fromColor(tex.GetPixel(xx, yy));
-				    if (id == 0) { continue; }
-				    float dx = (x0 + xx) - cx;
-				    float dy = (y0 + yy) - cy;
-				    float sqr = dx * dx + dy * dy;
-				    if (sqr >= bestSqr) { continue; }
-				    bestSqr = sqr;
-				    bestId = id;
+		    try {
+			    RenderTexture.active = id_tex;
+			    tex.ReadPixels(new Rect(x0, y0, w, h), 0, 0);
+			    tex.Apply();
+
+			    float bestSqr = float.MaxValue;
+			    for (int yy = 0; yy < h; ++yy) {
+				    for (int xx = 0; xx < w; ++xx) {
+					    ushort id = SD_3D_Mesh_UniqueIDMaker.DecodeID_fromColor(tex.GetPixel(xx, yy));
+					    if (id == 0) { continue; }
+					    float dx = (x0 + xx) - cx;
+					    float dy = (y0 + yy) - cy;
+					    float sqr = dx * dx + dy * dy;
+					    if (sqr >= bestSqr) { continue; }
+					    bestSqr = sqr;
+					    bestId = id;
+				    }
 			    }
+		    } finally {
+			    RenderTexture.active = prev;
+			    if (tex != null) Destroy(tex);
 		    }
-		    Destroy(tex);
 		    return bestId;
     }
 
@@ -516,18 +523,20 @@ namespace spz {
 
 	        // Y flip off for Unity 6000 mesh-ID RT; match <see cref="AreTexturesFlipped_Y"/>.
 	        // UV at the far edge (or past it) would start the 1px read outside the target.
+	        // A failed ReadPixels used to leave this ID target as RenderTexture.active and leak the 1x1.
 	        RenderTexture originalActive = RenderTexture.active;
-	        RenderTexture.active = id_tex;
-	        float px = Mathf.Clamp(uv.x * id_tex.width, 0f, id_tex.width - 1f);
-	        float py = Mathf.Clamp(uv.y * id_tex.height, 0f, id_tex.height - 1f);
-	        Rect pixelRect = new Rect(px, py, 1, 1);
-	        tex.ReadPixels(pixelRect, 0, 0);
-	        tex.Apply();
-	        RenderTexture.active = originalActive;
-
-	        Color col = tex.GetPixel(0, 0);
-	        ushort meshId = SD_3D_Mesh_UniqueIDMaker.DecodeID_fromColor(col);
-	        Destroy(tex);
+	        ushort meshId;
+	        try {
+		        RenderTexture.active = id_tex;
+		        float px = Mathf.Clamp(uv.x * id_tex.width, 0f, id_tex.width - 1f);
+		        float py = Mathf.Clamp(uv.y * id_tex.height, 0f, id_tex.height - 1f);
+		        tex.ReadPixels(new Rect(px, py, 1, 1), 0, 0);
+		        tex.Apply();
+		        meshId = SD_3D_Mesh_UniqueIDMaker.DecodeID_fromColor(tex.GetPixel(0, 0));
+	        } finally {
+		        RenderTexture.active = originalActive;
+		        if (tex != null) Destroy(tex);
+	        }
 	        return meshId;
 	    }
 
