@@ -137,7 +137,7 @@ namespace spz {
 	    void Awake(){
 	        if(instance != null){ DestroyImmediate(this); return; }
 	        instance = this;
-	        _close_button.onClick.AddListener( ()=>Hide() );
+	        if (_close_button != null) _close_button.onClick.AddListener( ()=>Hide() );
 	        _close_surface.onClick.AddListener( ()=>Hide() );
 	        _discord_button.onClick.AddListener( OnJoinDiscordButton );
 	    }
