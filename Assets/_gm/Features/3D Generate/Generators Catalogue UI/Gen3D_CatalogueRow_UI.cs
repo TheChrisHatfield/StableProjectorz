@@ -263,7 +263,7 @@ namespace spz {
 
 	    void Awake() {
 	        if (_download_button != null) _download_button.onClick.AddListener(OnButton_Download);
-	        _moreInfo_button.onClick.AddListener(OnButton_MoreInfo);
+	        if (_moreInfo_button != null) _moreInfo_button.onClick.AddListener(OnButton_MoreInfo);
 	        _showInExplorer_button.onClick.AddListener(OnButton_ShowInExplorer);
 	        _progressBar.SetActive(false);
 	    }
