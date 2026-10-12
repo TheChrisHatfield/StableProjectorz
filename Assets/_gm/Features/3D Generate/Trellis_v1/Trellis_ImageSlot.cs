@@ -148,7 +148,7 @@ namespace spz {
 	        if (_mirrorButton != null){ _mirrorButton.gameObject.SetActive(false); }
 	        if (_save_image_button != null){ _save_image_button.gameObject.SetActive(false); }
 	        if(_showMirrorButton){
-	            _mirrorButton.onClick.AddListener( OnMirrorButton );
+	            if (_mirrorButton != null) _mirrorButton.onClick.AddListener( OnMirrorButton );
 	            _save_image_button.onClick.AddListener(OnSaveImageButton);
 	        }
 
