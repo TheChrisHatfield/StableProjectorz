@@ -151,7 +151,12 @@ namespace spz {
 
 	    public void OnRefreshInfo_Complete( out bool isNeedDownloadMandatoryModel_ ){
 	        bool pickDepth_ifWasNone = false;
-	        UpdateDropdown( _preprocessor_dropdown,  SD_ControlNetsList_UI.instance._preprocessors_list.module_list,
+	        var listUi = SD_ControlNetsList_UI.instance;
+	        string[] preprocessorChoices = listUi != null && listUi._preprocessors_list != null
+	            ? listUi._preprocessors_list.module_list : null;
+	        string[] modelChoices = listUi != null && listUi._models != null
+	            ? listUi._models.model_list : null;
+	        UpdateDropdown( _preprocessor_dropdown,  preprocessorChoices,
 	                        pickDepth_ifWasNone,  ref _prefferedPreProcessor_viaLoad );
 
 	        // First populate only: prefer a family-matching depth CN when the list was empty.
@@ -161,7 +166,7 @@ namespace spz {
 	        // 'None' model is allowed with preprocessor 'reference_only' (Apr 2024).
 	        pickDepth_ifWasNone &= currPreprocessorName().ToLower().Contains("ref")==false;
 
-	        UpdateDropdown( _model_dropdown,  SD_ControlNetsList_UI.instance._models.model_list,
+	        UpdateDropdown( _model_dropdown,  modelChoices,
 	                        pickDepth_ifWasNone,  ref _prefferedModel_viaLoad);
 
 	        //When StableProjectorz was launched for the first time, there are no models at all.
@@ -205,7 +210,11 @@ namespace spz {
         
 	        //ensure 'none' option exists. Users might need it (for "ReferenceOnly"), and some webui don't return it explicitly.
 	        //NOTICE: A1111 uses lowercase 'none' ('None' isn't working).
-	        var newOptions = choices.Select(c=>new TMP_Dropdown.OptionData(c ?? "")).ToList();
+	        var newOptions = new List<TMP_Dropdown.OptionData>(choices.Length);
+	        for (int i = 0; i < choices.Length; i++) {
+	            if (string.IsNullOrEmpty(choices[i])) continue;
+	            newOptions.Add(new TMP_Dropdown.OptionData(choices[i]));
+	        }
 	        if(!newOptions.Exists(opt => opt.text != null && opt.text.ToLower()=="none")){ newOptions.Insert(0, new TMP_Dropdown.OptionData("None")); }
 
 	        dropdown.ClearOptions();
@@ -482,12 +491,12 @@ namespace spz {
 
 	    static int FindIndex_matchingBaseName(List<TMP_Dropdown.OptionData> options, string wanted){
 	        if (options == null || string.IsNullOrEmpty(wanted)) return -1;
-	        int exact = options.FindIndex(opt => opt.text == wanted);
+	        int exact = options.FindIndex(opt => opt != null && opt.text == wanted);
 	        if (exact >= 0) return exact;
 	        string baseWanted = ControlNetModelBaseName(wanted);
 	        if (string.IsNullOrEmpty(baseWanted)) return -1;
 	        return options.FindIndex(opt =>
-	            string.Equals(ControlNetModelBaseName(opt.text), baseWanted, StringComparison.OrdinalIgnoreCase));
+	            opt != null && string.Equals(ControlNetModelBaseName(opt.text), baseWanted, StringComparison.OrdinalIgnoreCase));
 	    }
 
 
@@ -543,7 +552,8 @@ namespace spz {
 
 	    void OnPreprocessorDropdown_ValChanged(int optionIx){
 	        Adjust_others_if_me_referenceOnly();
-	        _threshSliders.OnUnitAltered();
+	        if (_threshSliders != null)
+	            _threshSliders.OnUnitAltered();
 	    }//end()
 
 
@@ -556,6 +566,7 @@ namespace spz {
 	        if(wasForReference == isForReference){ return; }//remains the same.
 
 	        bool recoverOriginalVals = !isForReference;
+	        if (SD_ControlNetsList_UI.instance == null) return;
 	        if(recoverOriginalVals && SD_ControlNetsList_UI.instance.Num_Active_Reference_CTRLUnit()>0){//NOTICE >0
 	            return;//there are other controlnets that have reference.
 	        }
@@ -612,7 +623,8 @@ namespace spz {
 	    }
 
 	    void Load_Dropdown_ifCan(TMP_Dropdown dropdown, string wantedVal, ref string preferredVal_viaLoad_){
-	         int ixInDropdown = dropdown.options.FindIndex( opt => opt.text== wantedVal);
+	        if (dropdown == null || dropdown.options == null) return;
+	         int ixInDropdown = dropdown.options.FindIndex( opt => opt != null && opt.text== wantedVal);
 
 	        if(ixInDropdown >= 0){
 	            dropdown.value = ixInDropdown;
