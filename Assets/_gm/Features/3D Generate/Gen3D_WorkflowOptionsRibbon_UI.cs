@@ -30,9 +30,9 @@ namespace spz {
 	    Material _rgba_to_a_mat;
 	    GenData2D _currentlyProcessed_genData = null;
 
-	    public bool _brush_isPositive =>_direction.isPositive; //positive negative
-	    public bool _is_can_adjust_BG => _makeScreenshots_toggle.isOn==false;
-	    public bool _is_can_take_screenshots => _makeScreenshots_toggle.isOn;
+	    public bool _brush_isPositive => _direction != null && _direction.isPositive; //positive negative
+	    public bool _is_can_adjust_BG => _makeScreenshots_toggle == null || _makeScreenshots_toggle.isOn==false;
+	    public bool _is_can_take_screenshots => _makeScreenshots_toggle != null && _makeScreenshots_toggle.isOn;
 	    public bool _isShowAlphaOnly_toggle => _showAlphaOnly_toggle.isOn;
 
 	    public Action<bool> Act_AllowTakeScreenshots { get; set; } = null;
@@ -53,9 +53,13 @@ namespace spz {
 	        }
 	        _currentlyProcessed_genData = genData;
 
+	        float bgMax = _rembg_backgroundThresh != null ? _rembg_backgroundThresh.max : 1f;
+	        float fgMax = _rembg_foregroundThresh != null ? _rembg_foregroundThresh.max : 1f;
+	        float bgVal = _rembg_backgroundThresh != null ? _rembg_backgroundThresh.value : 0f;
+	        float fgVal = _rembg_foregroundThresh != null ? _rembg_foregroundThresh.value : 0f;
 	        var rembg_arg = new Rembg_PythonRunner.Rembg_arg{
-	            backgroundThresh_0_255 =  Mathf.RoundToInt(255 * _rembg_backgroundThresh.value/(float)_rembg_backgroundThresh.max),
-	            foregroundThresh_0_255 =  Mathf.RoundToInt(255 * _rembg_foregroundThresh.value/(float)_rembg_foregroundThresh.max),
+	            backgroundThresh_0_255 =  Mathf.RoundToInt(255 * bgVal / Mathf.Max(0.0001f, bgMax)),
+	            foregroundThresh_0_255 =  Mathf.RoundToInt(255 * fgVal / Mathf.Max(0.0001f, fgMax)),
 	            input =  new List<Texture2D>{ bgIcon.texture0().tex2D },
 	            destroyInputTextures_whenDone = false,
 	            onReady = OnBackgroundRemoved,
@@ -77,6 +81,10 @@ namespace spz {
 
 	        // extract the alpha channel from the returned textures (only one should have been returned).
 	        // Use this alpha channel as the new mask of the BG image:
+	        if (_rgba_to_a_mat == null || texs[0] == null) {
+	            texs.ForEach(t => { if (t != null) DestroyImmediate(t); });
+	            return;
+	        }
 	        _rgba_to_a_mat.SetTexture("_MainTex", texs[0]);
 	        RenderTexture dest_mask = maskArr[0].texArray;
 	        TextureTools_SPZ.Blit( null, dest_mask, _rgba_to_a_mat);
@@ -86,8 +94,10 @@ namespace spz {
 
 
 	    void OnMakeScreenshotsToggle(bool isOn){
-	        if(isOn){ _direction.Hide(); }
-	        else{ _direction.Show(); }
+	        if (_direction != null) {
+	            if(isOn){ _direction.Hide(); }
+	            else{ _direction.Show(); }
+	        }
 	        Act_AllowTakeScreenshots?.Invoke(isOn);
 	        if(isOn){ 
 	            Viewport_StatusText.instance?.ShowStatusText("Left-Drag will make Screenshots", false, 2, false);
@@ -124,13 +134,14 @@ namespace spz {
 
 
 	    void Refresh_SliderTexts(){
-	        int value     = Mathf.RoundToInt(_rembg_backgroundThresh.value);
-	        string valStr = value < 100? value.ToString() : $"<size=90%>{value}</size>";
-	        _rembg_backgroundTxt.text = valStr;
+	        WriteThreshLabel(_rembg_backgroundThresh, _rembg_backgroundTxt);
+	        WriteThreshLabel(_rembg_foregroundThresh, _rembg_foregroundTxt);
+	    }
 
-	        value  = Mathf.RoundToInt(_rembg_foregroundThresh.value);
-	        valStr = value < 100? value.ToString() : $"<size=90%>{value}</size>";
-	        _rembg_foregroundTxt.text = valStr;
+	    static void WriteThreshLabel(CircleSlider_Snapping_UI slider, TMP_Text label) {
+	        if (slider == null || label == null) return;
+	        int value = Mathf.RoundToInt(slider.value);
+	        label.text = value < 100 ? value.ToString() : $"<size=90%>{value}</size>";
 	    }
     
 
@@ -155,8 +166,10 @@ namespace spz {
 	    }
 
 
-	    void OnSomeScreenshotTaken(bool isBecauseMouseDragged)
-	        => _takeScreenshots_toggleAnim.Play(); //little bouncing animation, so that user can remember that they are still painting.
+	    void OnSomeScreenshotTaken(bool isBecauseMouseDragged) {
+	        if (_takeScreenshots_toggleAnim != null)
+	            _takeScreenshots_toggleAnim.Play(); //little bouncing animation, so that user can remember that they are still painting.
+	    }
 
 
 	    void Update(){
@@ -167,15 +180,18 @@ namespace spz {
 	    }
 
 	    public void Save(StableProjectorz_SL spz){
+	        if (spz == null) return;
 	        spz.gen3D_WorkflowOptionsRibbon = new Gen3D_WorkflowOptionsRibbon_SL();
-	        spz.gen3D_WorkflowOptionsRibbon.rembg_backgroundThresh = _rembg_backgroundThresh.value;
-	        spz.gen3D_WorkflowOptionsRibbon.rembg_foregroundThresh = _rembg_foregroundThresh.value;
+	        if (_rembg_backgroundThresh != null)
+	            spz.gen3D_WorkflowOptionsRibbon.rembg_backgroundThresh = _rembg_backgroundThresh.value;
+	        if (_rembg_foregroundThresh != null)
+	            spz.gen3D_WorkflowOptionsRibbon.rembg_foregroundThresh = _rembg_foregroundThresh.value;
 	    }
 
 	    public void Load(StableProjectorz_SL spz){
-	        if (spz.gen3D_WorkflowOptionsRibbon == null) return;
-	        _rembg_backgroundThresh.SetSliderValue(spz.gen3D_WorkflowOptionsRibbon.rembg_backgroundThresh, true);
-	        _rembg_foregroundThresh.SetSliderValue(spz.gen3D_WorkflowOptionsRibbon.rembg_foregroundThresh, true);
+	        if (spz == null || spz.gen3D_WorkflowOptionsRibbon == null) return;
+	        _rembg_backgroundThresh?.SetSliderValue(spz.gen3D_WorkflowOptionsRibbon.rembg_backgroundThresh, true);
+	        _rembg_foregroundThresh?.SetSliderValue(spz.gen3D_WorkflowOptionsRibbon.rembg_foregroundThresh, true);
 	    }
 
 	    void Awake(){
@@ -188,7 +204,8 @@ namespace spz {
 	        if (_makeScreenshots_toggle != null) _makeScreenshots_toggle.isOn = true;
 	        if (_makeScreenshots_toggle != null) _makeScreenshots_toggle.isOn = false;
         
-	        _rgba_to_a_mat = new Material(_rgba_to_a_shader);
+	        if (_rgba_to_a_shader != null)
+	            _rgba_to_a_mat = new Material(_rgba_to_a_shader);
 
 	        WireOptionToggleChromeRefresh(_showAlphaOnly_toggle);
 	        WireOptionToggleChromeRefresh(_makeScreenshots_toggle);
