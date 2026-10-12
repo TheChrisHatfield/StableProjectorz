@@ -44,27 +44,34 @@ namespace spz {
 	            ApplyThemeTokens();
 	    }
 
-	    public AmbientOcclusionInfo aoInfo
-	        => new AmbientOcclusionInfo{ visibility= _slider_visibility.value,
-	                                     darkCoeff = _slider_darks.value,
-	                                     midtonesCoeff = _slider_midtones.value,
-	                                     highlightsCoeff = _slider_highlights.value,
-	                                     pivot = _slider_pivot.value, };
+	    static float SliderOrZero(SliderUI_Snapping slider) => slider != null ? slider.value : 0f;
 
-	    public void ForceChange_slider_visibility(float val)=> _slider_visibility.SetSliderValue(val,true);
-	    public void ForceChange_slider_half(float val) => _slider_pivot.SetSliderValue(val,true);
-	    public void ForceChange_slider_dark(float val) => _slider_darks.SetSliderValue(val,true);
-	    public void ForceChange_slider_mid(float val)  => _slider_midtones.SetSliderValue(val,true);
-	    public void ForceChange_slider_high(float val) => _slider_highlights.SetSliderValue(val,true);
-	    public void ForceClick_SaveButton() => _save_button.onClick.Invoke();
-	    public void ForceClick_LoadButton() => _load_button.onClick.Invoke();
+	    static void SetSlider(SliderUI_Snapping slider, float value, bool doCallback) {
+	        if (slider != null)
+	            slider.SetSliderValue(value, doCallback);
+	    }
+
+	    public AmbientOcclusionInfo aoInfo
+	        => new AmbientOcclusionInfo{ visibility= SliderOrZero(_slider_visibility),
+	                                     darkCoeff = SliderOrZero(_slider_darks),
+	                                     midtonesCoeff = SliderOrZero(_slider_midtones),
+	                                     highlightsCoeff = SliderOrZero(_slider_highlights),
+	                                     pivot = SliderOrZero(_slider_pivot), };
+
+	    public void ForceChange_slider_visibility(float val)=> SetSlider(_slider_visibility, val, true);
+	    public void ForceChange_slider_half(float val) => SetSlider(_slider_pivot, val, true);
+	    public void ForceChange_slider_dark(float val) => SetSlider(_slider_darks, val, true);
+	    public void ForceChange_slider_mid(float val)  => SetSlider(_slider_midtones, val, true);
+	    public void ForceChange_slider_high(float val) => SetSlider(_slider_highlights, val, true);
+	    public void ForceClick_SaveButton() => _save_button?.onClick.Invoke();
+	    public void ForceClick_LoadButton() => _load_button?.onClick.Invoke();
 
 	    public void Set_AOInfo( AmbientOcclusionInfo inf ){
-	        _slider_visibility.SetSliderValue(inf.visibility,true);
-	        _slider_darks.SetSliderValue(inf.darkCoeff,true);
-	        _slider_midtones.SetSliderValue(inf.midtonesCoeff,true);
-	        _slider_highlights.SetSliderValue(inf.highlightsCoeff,true);
-	        _slider_pivot.SetSliderValue(inf.pivot,true);
+	        SetSlider(_slider_visibility, inf.visibility, true);
+	        SetSlider(_slider_darks, inf.darkCoeff, true);
+	        SetSlider(_slider_midtones, inf.midtonesCoeff, true);
+	        SetSlider(_slider_highlights, inf.highlightsCoeff, true);
+	        SetSlider(_slider_pivot, inf.pivot, true);
 	    }
 
 	    void Awake(){

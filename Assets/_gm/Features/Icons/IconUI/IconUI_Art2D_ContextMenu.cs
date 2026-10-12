@@ -123,47 +123,54 @@ namespace spz {
 	        SetDepthObstructorsActive(!isDepthOn);
 	    }
 
+	    static float SliderOrZero(CircleSlider_Snapping_UI slider) => slider != null ? slider.value : 0f;
+
+	    static void SetSlider(CircleSlider_Snapping_UI slider, float value, bool doCallback) {
+	        if (slider != null)
+	            slider.SetSliderValue(value, doCallback);
+	    }
+
 	    public ProjBlendingParams projBlends
-	        => new ProjBlendingParams { totalVisibility_01 = _slider_visibility.value,
-	                                    edgeBlurStride_01 = _slider_projCam_BlurStride.value,
-	                                    edgeBlurPow_01 = _slider_projCam_BlurPow.value };
+	        => new ProjBlendingParams { totalVisibility_01 = SliderOrZero(_slider_visibility),
+	                                    edgeBlurStride_01 = SliderOrZero(_slider_projCam_BlurStride),
+	                                    edgeBlurPow_01 = SliderOrZero(_slider_projCam_BlurPow) };
 
 	    public BackgroundBlendParams bgBlends
-	        => new BackgroundBlendParams { blur_01=_slider_BG_blurStrength.value, };
+	        => new BackgroundBlendParams { blur_01 = SliderOrZero(_slider_BG_blurStrength), };
 
 	    public HueSatValueContrast hsvc
-	        => new HueSatValueContrast{ hueShift = _slider_hueOffset.value,
-	                                    saturation = _slider_saturation.value, 
-	                                    value    = _slider_value.value, 
-	                                    contrast = _slider_contrast.value };
+	        => new HueSatValueContrast{ hueShift = SliderOrZero(_slider_hueOffset),
+	                                    saturation = SliderOrZero(_slider_saturation),
+	                                    value    = SliderOrZero(_slider_value),
+	                                    contrast = SliderOrZero(_slider_contrast) };
 
 	    public void Set_ProjBlends( ProjBlendingParams val, bool doCallback=true ){
-	        _slider_visibility.SetSliderValue(val.totalVisibility_01, doCallback);
-	        _slider_projCam_BlurStride.SetSliderValue(val.edgeBlurStride_01, doCallback);
-	        _slider_projCam_BlurPow.SetSliderValue(val.edgeBlurPow_01, doCallback);
+	        SetSlider(_slider_visibility, val.totalVisibility_01, doCallback);
+	        SetSlider(_slider_projCam_BlurStride, val.edgeBlurStride_01, doCallback);
+	        SetSlider(_slider_projCam_BlurPow, val.edgeBlurPow_01, doCallback);
 	    }
 
 	    public void Set_BgBlends( BackgroundBlendParams val, bool doCallback=true ){
-	        _slider_BG_blurStrength.SetSliderValue(val.blur_01, doCallback);
+	        SetSlider(_slider_BG_blurStrength, val.blur_01, doCallback);
 	    }
 
 	    public void Set_HSVC( HueSatValueContrast val, bool doCallback=true ){
-	        _slider_hueOffset.SetSliderValue(val.hueShift, doCallback);
-	        _slider_saturation.SetSliderValue(val.saturation, doCallback);
-	        _slider_value.SetSliderValue(val.value, doCallback);
-	        _slider_contrast.SetSliderValue(val.contrast, doCallback);
+	        SetSlider(_slider_hueOffset, val.hueShift, doCallback);
+	        SetSlider(_slider_saturation, val.saturation, doCallback);
+	        SetSlider(_slider_value, val.value, doCallback);
+	        SetSlider(_slider_contrast, val.contrast, doCallback);
 	    }
 
 
-	    public void ForceChange_slider_hueOffset(float val) =>_slider_hueOffset.SetSliderValue(val,true);
-	    public void ForceChange_slider_saturation(float val)=>_slider_saturation.SetSliderValue(val,true);
-	    public void ForceChange_slider_value(float val)  =>   _slider_value.SetSliderValue(val,true);
-	    public void ForceChange_slider_contrast(float val) => _slider_contrast.SetSliderValue(val,true);
-	    public void ForceClick_SeedButton() =>_copySeed_button.onClick.Invoke();
-	    public void ForceClick_LoadButton() =>_load_button.onClick.Invoke();
-	    public void ForceClick_SaveButton() =>_save_button.onClick.Invoke();
-	    public void ForceClick_CloneButton() => _button_clone.onClick.Invoke();
-	    public void ForceClick_RestoreCamButton() => _button_restoreCamera.onClick.Invoke();
+	    public void ForceChange_slider_hueOffset(float val) => SetSlider(_slider_hueOffset, val, true);
+	    public void ForceChange_slider_saturation(float val)=> SetSlider(_slider_saturation, val, true);
+	    public void ForceChange_slider_value(float val)  =>   SetSlider(_slider_value, val, true);
+	    public void ForceChange_slider_contrast(float val) => SetSlider(_slider_contrast, val, true);
+	    public void ForceClick_SeedButton() => _copySeed_button?.onClick.Invoke();
+	    public void ForceClick_LoadButton() => _load_button?.onClick.Invoke();
+	    public void ForceClick_SaveButton() => _save_button?.onClick.Invoke();
+	    public void ForceClick_CloneButton() => _button_clone?.onClick.Invoke();
+	    public void ForceClick_RestoreCamButton() => _button_restoreCamera?.onClick.Invoke();
 
 
 	    void OnRestoreCameraButton(){
@@ -357,15 +364,16 @@ namespace spz {
 
 	        bool isBG   =  _myIcon._genData.kind == GenerationData_Kind.SD_Backgrounds;
 	        bool isProj =  _myIcon._genData.kind == GenerationData_Kind.SD_ProjTextures;
-	        _slider_BG_blurStrength.gameObject.SetActive(isBG);
-	        _slider_visibility.gameObject.SetActive(isProj);
+	        if (_slider_BG_blurStrength != null) _slider_BG_blurStrength.gameObject.SetActive(isBG);
+	        if (_slider_visibility != null) _slider_visibility.gameObject.SetActive(isProj);
 	        if (_button_moveToLayer != null) _button_moveToLayer.gameObject.SetActive(PaintLayerStack_MGR.instance != null);
 	        if (_button_importToLayer != null) _button_importToLayer.gameObject.SetActive(PaintLayerStack_MGR.instance != null);
-	        _slider_projCam_BlurStride.gameObject.SetActive(isProj);
-	        _slider_projCam_BlurPow.gameObject.SetActive(isProj);
+	        if (_slider_projCam_BlurStride != null) _slider_projCam_BlurStride.gameObject.SetActive(isProj);
+	        if (_slider_projCam_BlurPow != null) _slider_projCam_BlurPow.gameObject.SetActive(isProj);
 	        //_slider_multiProj_BlendStr.gameObject.SetActive(isProj); //not used right now
 
-	        _slider_visibility.onValueChanged.AddListener( v=>Objects_Renderer_MGR.instance.ReRenderAll_soon() );
+	        if (_slider_visibility != null)
+	            _slider_visibility.onValueChanged.AddListener( v=>Objects_Renderer_MGR.instance?.ReRenderAll_soon() );
 
 	        SubscribeActions(_slider_projCam_BlurStride, v=>Act_OnProjBlendsSliders?.Invoke());
 	        SubscribeActions(_slider_projCam_BlurPow,    v=>Act_OnProjBlendsSliders?.Invoke());
@@ -381,8 +389,9 @@ namespace spz {
     
 
 	    void SubscribeActions( CircleSlider_Snapping_UI slider,  UnityAction<float> subscribeThis ){
+	        if (slider == null || subscribeThis == null) return;
 	        slider.onValueChanged.AddListener( (f)=>subscribeThis(f) );
-	        slider.onValueChanged.AddListener( v=>Objects_Renderer_MGR.instance.ReRenderAll_soon() );
+	        slider.onValueChanged.AddListener( v=>Objects_Renderer_MGR.instance?.ReRenderAll_soon() );
 	    }
 
 	}
