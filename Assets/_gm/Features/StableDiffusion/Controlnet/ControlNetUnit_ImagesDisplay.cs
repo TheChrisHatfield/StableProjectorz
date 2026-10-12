@@ -266,24 +266,37 @@ namespace spz {
     
 	    void Init_GraphicContextMenu(){
 	        EnsureCryptomatteSendToggle();
-	        _imgToSend_none_toggle.onValueChanged.AddListener( (isOn)=>OnWhatToSendToggle(isOn, WhatImageToSend_CTRLNET.None) );
-	        _imgToSend_depth_toggle.onValueChanged.AddListener( (isOn)=>OnWhatToSendToggle(isOn, WhatImageToSend_CTRLNET.Depth) );
-	        _imgToSend_normals_toggle.onValueChanged.AddListener( (isOn)=>OnWhatToSendToggle(isOn, WhatImageToSend_CTRLNET.Normals) );
-	        _imgToSend_vertexColors_toggle.onValueChanged.AddListener( (isOn)=>OnWhatToSendToggle(isOn, WhatImageToSend_CTRLNET.VertexColors) );
-	        _imgToSend_contentCam_toggle.onValueChanged.AddListener( (isOn)=>OnWhatToSendToggle(isOn, WhatImageToSend_CTRLNET.ContentCam) );
-	        _imgToSend_customFile_toggle.onValueChanged.AddListener( (isOn)=>OnWhatToSendToggle(isOn, WhatImageToSend_CTRLNET.CustomFile) );
-	        if (_imgToSend_cryptomatte_toggle != null)
-	            _imgToSend_cryptomatte_toggle.onValueChanged.AddListener( (isOn)=>OnWhatToSendToggle(isOn, WhatImageToSend_CTRLNET.Cryptomatte) );
+	        BindWhatToSend(_imgToSend_none_toggle, WhatImageToSend_CTRLNET.None);
+	        BindWhatToSend(_imgToSend_depth_toggle, WhatImageToSend_CTRLNET.Depth);
+	        BindWhatToSend(_imgToSend_normals_toggle, WhatImageToSend_CTRLNET.Normals);
+	        BindWhatToSend(_imgToSend_vertexColors_toggle, WhatImageToSend_CTRLNET.VertexColors);
+	        BindWhatToSend(_imgToSend_contentCam_toggle, WhatImageToSend_CTRLNET.ContentCam);
+	        BindWhatToSend(_imgToSend_customFile_toggle, WhatImageToSend_CTRLNET.CustomFile);
+	        BindWhatToSend(_imgToSend_cryptomatte_toggle, WhatImageToSend_CTRLNET.Cryptomatte);
 
-	        _customImg_scale_toggle.onValueChanged.AddListener( (isOn)=>OnCustomImage_HowResize(isOn, HowToResizeImg_CTRLNET.Stretch) );
-	        _customImg_innerFit_toggle.onValueChanged.AddListener( (isOn)=>OnCustomImage_HowResize(isOn, HowToResizeImg_CTRLNET.ScaleToFit_InnerFit) );
-	        _customImg_envelope_toggle.onValueChanged.AddListener( (isOn)=>OnCustomImage_HowResize(isOn, HowToResizeImg_CTRLNET.Envelope_OutterFit) );
+	        BindHowResize(_customImg_scale_toggle, HowToResizeImg_CTRLNET.Stretch);
+	        BindHowResize(_customImg_innerFit_toggle, HowToResizeImg_CTRLNET.ScaleToFit_InnerFit);
+	        BindHowResize(_customImg_envelope_toggle, HowToResizeImg_CTRLNET.Envelope_OutterFit);
 
-	        _contextMenu_gameObj.SetActive(true);//enables ToggleGroups while we flick one of their toggles.
-	            if(_sendToggles_neverAltered){ _imgToSend_depth_toggle.isOn = true; }
+	        if (_contextMenu_gameObj != null)
+	            _contextMenu_gameObj.SetActive(true);//enables ToggleGroups while we flick one of their toggles.
+	        if(_sendToggles_neverAltered && _imgToSend_depth_toggle != null){ _imgToSend_depth_toggle.isOn = true; }
+	        if (_customImg_innerFit_toggle != null)
 	            _customImg_innerFit_toggle.isOn = true;
-	        _contextMenu_gameObj.SetActive(false);
-	        _contextMenu_resize_ifCustom_go.SetActive(false);
+	        if (_contextMenu_gameObj != null)
+	            _contextMenu_gameObj.SetActive(false);
+	        if (_contextMenu_resize_ifCustom_go != null)
+	            _contextMenu_resize_ifCustom_go.SetActive(false);
+	    }
+
+	    void BindWhatToSend(Toggle toggle, WhatImageToSend_CTRLNET what){
+	        if (toggle == null) return;
+	        toggle.onValueChanged.AddListener((isOn)=>OnWhatToSendToggle(isOn, what));
+	    }
+
+	    void BindHowResize(Toggle toggle, HowToResizeImg_CTRLNET how){
+	        if (toggle == null) return;
+	        toggle.onValueChanged.AddListener((isOn)=>OnCustomImage_HowResize(isOn, how));
 	    }
 
 	    /// <summary>
