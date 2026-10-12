@@ -90,8 +90,11 @@ namespace spz {
 	    public List<string> ListSamplerNames(){
 	        var list = new List<string>();
 	        if (_samplers_dropdown == null) return list;
-	        for (int i = 0; i < _samplers_dropdown.options.Count; i++)
-	            list.Add(_samplers_dropdown.options[i].text);
+	        for (int i = 0; i < _samplers_dropdown.options.Count; i++) {
+	            var opt = _samplers_dropdown.options[i];
+	            if (opt == null || string.IsNullOrEmpty(opt.text)) continue;
+	            list.Add(opt.text);
+	        }
 	        return list;
 	    }
 
@@ -110,8 +113,10 @@ namespace spz {
 	        }
 	        string want = name.Trim();
 	        var labels = new List<string>(_samplers_dropdown.options.Count);
-	        for (int i = 0; i < _samplers_dropdown.options.Count; i++)
-	            labels.Add(_samplers_dropdown.options[i].text);
+	        for (int i = 0; i < _samplers_dropdown.options.Count; i++) {
+	            var opt = _samplers_dropdown.options[i];
+	            labels.Add(opt != null ? opt.text : null);
+	        }
 	        int ix = SdAdaptiveModelStack.FindExactCatalogName(labels, want);
 	        if (ix < 0 && !exactOnly){
 	            ix = labels.FindIndex(opt =>
@@ -242,7 +247,8 @@ namespace spz {
 	        for (int i = 0; i < samplers.Length; i++) {
 	            var sampler = samplers[i];
 	            if (sampler == null) continue;
-	            newOptions.Add(new TMP_Dropdown.OptionData(sampler.name ?? ""));
+	            if (string.IsNullOrEmpty(sampler.name)) continue;
+	            newOptions.Add(new TMP_Dropdown.OptionData(sampler.name));
 	        }
 	        bool different =  newOptions.Count != _samplers_dropdown.options.Count;
 
