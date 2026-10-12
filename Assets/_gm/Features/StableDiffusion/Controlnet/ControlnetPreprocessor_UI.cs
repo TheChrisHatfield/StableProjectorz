@@ -28,40 +28,53 @@ namespace spz {
 	        var panel = SD_InputPanel_UI.instance;
 	        Vector2 widthHeight = panel != null ? panel.widthHeight() : new Vector2(512, 512);
 	        int maxDim = Mathf.RoundToInt(  Mathf.Max(widthHeight.x, widthHeight.y)  );
-	        if(_preprocessorRes_05.isOn){ return Mathf.RoundToInt(maxDim*0.5f); }
-	        if(_preprocessorRes_1.isOn){  return Mathf.RoundToInt(maxDim*1); }
-	        if(_preprocessorRes_15.isOn){ return Mathf.RoundToInt(maxDim*1.5f); }
-	        if(_preprocessorRes_2.isOn){  return Mathf.RoundToInt(maxDim*2); }
+	        if(_preprocessorRes_05 != null && _preprocessorRes_05.isOn){ return Mathf.RoundToInt(maxDim*0.5f); }
+	        if(_preprocessorRes_1 != null && _preprocessorRes_1.isOn){  return Mathf.RoundToInt(maxDim*1); }
+	        if(_preprocessorRes_15 != null && _preprocessorRes_15.isOn){ return Mathf.RoundToInt(maxDim*1.5f); }
+	        if(_preprocessorRes_2 != null && _preprocessorRes_2.isOn){  return Mathf.RoundToInt(maxDim*2); }
 	        return 512;
 	    }
 
 
 	    void OnPreprocessorResHover(bool isStoppedHover){ 
 	        if(!isStoppedHover){ 
-	            _preprocessorRes_slideOut.Toggle_if_Different(true); 
+	            if (_preprocessorRes_slideOut != null)
+	                _preprocessorRes_slideOut.Toggle_if_Different(true); 
 	            return; 
 	        }
 	    }
 
 	    void OnPreprocessorToggle(Toggle tog, bool isOn){
-	        if(!isOn){ return; }
-	        string txt = tog.GetComponentInChildren<TextMeshProUGUI>().text;
-	        _preprocessorRes_hoverMe.GetComponentInChildren<TextMeshProUGUI>().text =  "res <size=80%>x</size>" + txt;
+	        if(!isOn || tog == null){ return; }
+	        var srcTmp = tog.GetComponentInChildren<TextMeshProUGUI>();
+	        string txt = srcTmp != null ? srcTmp.text : "";
+	        if (_preprocessorRes_hoverMe != null){
+	            var hoverTmp = _preprocessorRes_hoverMe.GetComponentInChildren<TextMeshProUGUI>();
+	            if (hoverTmp != null)
+	                hoverTmp.text =  "res <size=80%>x</size>" + txt;
+	        }
 	        if (_unit != null)
 	            _unit.RefreshBoundChromeSelection();
 	    }
 
 
 	    void Awake(){
-	        _preprocessorRes_hoverMe.onSurfaceEnter += (cursor)=>OnPreprocessorResHover(isStoppedHover:false);
-	        _preprocessorRes_hoverMe.onSurfaceExit  += (cursor)=>OnPreprocessorResHover(isStoppedHover:true);
-	        _preprocessorRes_05.onValueChanged.AddListener( (isOn)=>OnPreprocessorToggle(_preprocessorRes_05,isOn)  );
-	        _preprocessorRes_1.onValueChanged.AddListener(  (isOn)=>OnPreprocessorToggle(_preprocessorRes_1, isOn)  );
-	        _preprocessorRes_15.onValueChanged.AddListener( (isOn)=>OnPreprocessorToggle(_preprocessorRes_15,isOn)  );
-	        _preprocessorRes_2.onValueChanged.AddListener(  (isOn)=>OnPreprocessorToggle(_preprocessorRes_2, isOn)  );
-	        if(_wasCreatedViaLoad==false){//checks if wasn't spawned by a project-save file.
+	        if (_preprocessorRes_hoverMe != null){
+	            _preprocessorRes_hoverMe.onSurfaceEnter += (cursor)=>OnPreprocessorResHover(isStoppedHover:false);
+	            _preprocessorRes_hoverMe.onSurfaceExit  += (cursor)=>OnPreprocessorResHover(isStoppedHover:true);
+	        }
+	        BindResToggle(_preprocessorRes_05);
+	        BindResToggle(_preprocessorRes_1);
+	        BindResToggle(_preprocessorRes_15);
+	        BindResToggle(_preprocessorRes_2);
+	        if(_wasCreatedViaLoad==false && _preprocessorRes_1 != null){//checks if wasn't spawned by a project-save file.
 	            _preprocessorRes_1.isOn = true;
 	        }
+	    }
+
+	    void BindResToggle(Toggle toggle){
+	        if (toggle == null) return;
+	        toggle.onValueChanged.AddListener((isOn)=>OnPreprocessorToggle(toggle, isOn));
 	    }
 
 
