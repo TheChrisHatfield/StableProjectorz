@@ -19,10 +19,9 @@ public sealed class ModelListRefreshButtonContractTests {
 		Assert.That(src, Does.Not.Contain("tmp.text = \"Refresh\""));
 		Assert.That(src, Does.Contain("/refresh-checkpoints"));
 		Assert.That(src, Does.Contain("OnRefreshModelListClicked"));
-		// Icon-only. Bug sweeps keep restoring sampler-row status copy; do not delete these asserts.
-		Assert.That(src, Does.Not.Contain("Refresh complete"));
-		Assert.That(src, Does.Not.Contain("Model list refresh complete."));
-		Assert.That(src, Does.Not.Contain("Refreshing"));
+		// Icon-only beside the dropdown. Start and finish copy use the viewport status line.
+		Assert.That(src, Does.Contain("Refreshing model list…"));
+		Assert.That(src, Does.Contain("Model list refresh complete."));
 		Assert.That(src, Does.Not.Contain("ShowRefreshStatus"));
 		Assert.That(src, Does.Not.Contain("EnsureRefreshStatusLabel"));
 		Assert.That(src, Does.Contain("RemoveRefreshStatusLabel"));

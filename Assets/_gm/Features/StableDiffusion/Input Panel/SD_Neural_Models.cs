@@ -269,6 +269,7 @@ namespace spz {
 	            AnnounceRefreshResult(false);
 	            return;
 	        }
+	        Viewport_StatusText.instance?.ShowStatusText("Refreshing model list…", false, 30f, false);
 	        RequestImmediateModelsFetch();
 	    }
 
@@ -276,12 +277,16 @@ namespace spz {
 	        if (!_announceRefreshResult) return;
 	        _announceRefreshResult = false;
 	        RemoveRefreshStatusLabel();
-	        if (applied) return;
-	        var hub = StableDiffusion_Hub.instance;
-	        bool generating = hub != null && hub._generating;
-	        string status = generating
-	            ? "Can't refresh the model list while generating."
-	            : "Model list refresh failed.";
+	        string status;
+	        if (applied)
+	            status = "Model list refresh complete.";
+	        else {
+	            var hub = StableDiffusion_Hub.instance;
+	            bool generating = hub != null && hub._generating;
+	            status = generating
+	                ? "Can't refresh the model list while generating."
+	                : "Model list refresh failed.";
+	        }
 	        Viewport_StatusText.instance?.ShowStatusText(status, false, 4f, false);
 	    }
 
@@ -342,7 +347,7 @@ namespace spz {
 
 	    /// <summary>
 	    /// Model refresh is the arrow button only. Do not recreate a status label beside it:
-	    /// that copy sits on the sampler row. Failure copy stays on the viewport status line.
+	    /// that copy sits on the sampler row. Start, success, and failure copy stay on the viewport status line.
 	    /// Guard: ModelListRefreshButtonContractTests.
 	    /// </summary>
 	    void RemoveRefreshStatusLabel(){
