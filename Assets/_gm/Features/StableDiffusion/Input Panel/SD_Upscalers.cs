@@ -206,8 +206,13 @@ namespace spz {
 	    // Logic change: Renamed from Populate_Dropdown
 	    void Populate_List_And_InformUI(SDUpscalerList listOfUpscalers)
 	    {
-	        var newNames = Array.ConvertAll(listOfUpscalers.upscalers, upscaler => upscaler.name).ToList();
-	        if (!newNames.Exists(name => name.ToLower() == "none")) { newNames.Insert(0, "None"); }
+	        var newNames = new List<string>(listOfUpscalers.upscalers.Length);
+	        for (int i = 0; i < listOfUpscalers.upscalers.Length; i++) {
+	            var upscaler = listOfUpscalers.upscalers[i];
+	            if (upscaler == null) continue;
+	            newNames.Add(upscaler.name ?? "");
+	        }
+	        if (!newNames.Exists(name => name != null && name.ToLower() == "none")) { newNames.Insert(0, "None"); }
 
 	        bool different = newNames.Count != _availableUpscalers.Count;
 	        if (!different)
