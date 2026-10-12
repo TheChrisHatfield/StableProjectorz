@@ -28,7 +28,7 @@ namespace spz {
 
 	    void Awake(){
 	        EventsBinder.Bind_Clickable_to_event(nameof(ClickSelectMeshes_Toggle_UI), this);
-	        _selectMode_toggle.onValueChanged.AddListener(OnToggled);
+	        if (_selectMode_toggle != null) _selectMode_toggle.onValueChanged.AddListener(OnToggled);
 	        SpzUiThemeOps.ThemeChanged += ApplyThemeTokens;
 	    }
 
