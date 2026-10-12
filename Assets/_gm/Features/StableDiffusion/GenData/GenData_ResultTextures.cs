@@ -485,7 +485,7 @@ namespace spz {
 	                Guid cloneGuid = clone._orderedGuids[i];
 	                if(_textures2D.TryGetValue(myGuid, out Texture2D myTex2D) == false){ continue; }
 	                var cloneTex2D = TextureTools_SPZ.Clone_Tex2D(myTex2D);
-	                clone._textures2D.Add( cloneGuid, cloneTex2D );
+	                clone._textures2D[cloneGuid] = cloneTex2D;
 	            }
 	        }
 
@@ -499,7 +499,7 @@ namespace spz {
 	                Guid myGuid    = _orderedGuids[i];
 	                Guid cloneGuid = clone._orderedGuids[i];
 	                if (!_udims.TryGetValue(myGuid, out UDIM_Sector sector)) continue;
-	                clone._udims.Add( cloneGuid,  new UDIM_Sector(sector.ToInt()) );
+	                clone._udims[cloneGuid] = new UDIM_Sector(sector.ToInt());
 	            }
 	        }
 	        return clone;
@@ -509,6 +509,7 @@ namespace spz {
 	    public void Assign_TextureArray_Direct( RenderTexture textureArray_takeOwnership, 
 	                                            IReadOnlyList<Guid> textureSlicesGuids,
 	                                            IReadOnlyDictionary<Guid,UDIM_Sector> udimsDict=null ){
+	        if (textureArray_takeOwnership == null || textureSlicesGuids == null) return;
 
 	        Debug.Assert( textureArray_takeOwnership.dimension==TextureDimension.Tex2DArray, 
 	                      $"{nameof(GenData_ResultTextures)}.{nameof(Assign_TextureArray_Direct)} expected a textureArray." );
@@ -535,6 +536,8 @@ namespace spz {
 	    public void AssignTextures_Direct( bool clearAllExisting,
 	                                       IReadOnlyDictionary<Guid,Texture2D> images_notOwnedByAnyone,
 	                                       IReadOnlyDictionary<Guid,UDIM_Sector> udimsDict=null ){
+	        if (images_notOwnedByAnyone == null) return;
+	        _orderedGuids ??= new List<Guid>();
 	        if(udimsDict!=null){
 	            bool keysMatch = images_notOwnedByAnyone.Keys.OrderBy(k => k).SequenceEqual(udimsDict.Keys.OrderBy(k => k));
 	            string msg = $"The keys in {nameof(images_notOwnedByAnyone)} and {nameof(udimsDict)} must be identical.";
@@ -558,7 +561,7 @@ namespace spz {
 
 	        if (udimsDict != null) { 
 	            _udims ??= new Dictionary<Guid, UDIM_Sector>( udimsDict.Count );
-	            foreach(var kvp in udimsDict){ _udims.Add(kvp.Key, kvp.Value); }
+	            foreach(var kvp in udimsDict){ _udims[kvp.Key] = kvp.Value; }
 	        }//else keep udims as is.
 
 	        //don't destroy textures, they were accepted already.
@@ -567,7 +570,7 @@ namespace spz {
     
 	    //subTextures don't have owner. We'll accept or destroy them here.
 	    public void UpdateTextures_in_order(int from_ix, Texture2D[] subTextures, TexturePreference texPref){
-	        if (subTextures == null || subTextures.Length == 0 || subTextures[0] == null) return;
+	        if (_orderedGuids == null || subTextures == null || subTextures.Length == 0 || subTextures[0] == null) return;
 	        switch (texPref){
 	            case TexturePreference.Tex2D:{
 	                _textures2D ??= new Dictionary<Guid, Texture2D>();
