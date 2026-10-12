@@ -20,7 +20,7 @@ namespace spz {
 	    float _confirmByTime;
 
 	    public Action onGenerateButton;
-	    public bool isShowing => _contextMenu_go.activeSelf;
+	    public bool isShowing => _contextMenu_go != null && _contextMenu_go.activeSelf;
     
 
 	    public void Toggle(bool isOn){
