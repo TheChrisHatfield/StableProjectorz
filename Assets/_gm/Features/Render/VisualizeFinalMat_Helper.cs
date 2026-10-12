@@ -19,15 +19,19 @@ namespace spz {
 	    float _selectMode_wireOpacity01 = 0;
 
 	    public void EquipMaterial_on_ALL(Material matBelongsToSomeone){
-	        //notice, meshes includes the 'selected' ones too.
+	        if (ModelsHandler_3D.instance == null) return;
 	        IReadOnlyList<SD_3D_Mesh> meshes = ModelsHandler_3D.instance.meshes;
+	        if (meshes == null) return;
 	        for(int i=0; i<meshes.Count; ++i){
+	            if (meshes[i] == null) continue;
 	            meshes[i].EquipMaterial(matBelongsToSomeone);
 	        }
 	    }
         
 	    public void EquipMaterial_on_Specific( IReadOnlyList<SD_3D_Mesh> onTheseMeshes,  Material mat ){
-	        foreach(var m in onTheseMeshes){ 
+	        if (onTheseMeshes == null) return;
+	        foreach(var m in onTheseMeshes){
+	            if (m == null) continue;
 	            m.EquipMaterial(mat);
 	        }
 	    }
@@ -96,19 +100,23 @@ namespace spz {
 	        Material mat =  wireOnSelected? _finalMat_wireframe : _finalMat;
 
 	        if (nonSelected_asWire){
-	            for(int i=0; i<nonSel.Count; ++i){  
+	            for(int i=0; i<nonSel.Count; ++i){
+	                if (nonSel[i] == null) continue;
 	                nonSel[i].ToggleRender(true);
 	                nonSel[i].EquipMaterial(_finalMat_wireframe_transpar);
 	            }
-	            for(int i=0; i<sel.Count; ++i){  
+	            for(int i=0; i<sel.Count; ++i){
+	                if (sel[i] == null) continue;
 	                sel[i].ToggleRender(true);
 	                sel[i].EquipMaterial(mat);
 	            }
 	        }else{
-	            for(int i=0; i<nonSel.Count; ++i){  
+	            for(int i=0; i<nonSel.Count; ++i){
+	                if (nonSel[i] == null) continue;
 	                nonSel[i].ToggleRender(false);
 	            }
 	            for(int i=0; i<sel.Count; ++i){
+	                if (sel[i] == null) continue;
 	                sel[i].ToggleRender(true);
 	                sel[i].EquipMaterial(mat);
 	            }

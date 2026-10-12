@@ -179,7 +179,7 @@ namespace spz {
 			    return true;
 		    }
 		    // Several characters selected but pointer not on a surface / id miss: frame the focused mesh, not the union blob.
-		    var sel = o3d.selectedMeshes;
+		    var sel = selectedMeshes;
 		    if (sel != null && sel.Count > 1) {
 			    var focus = GetManipulationTargetMesh();
 			    if (focus != null) {
@@ -195,7 +195,7 @@ namespace spz {
 
 	    /// <summary>Prefer this over <c>selectedMeshes[0]</c> when you need a single transform target and multiple submeshes may be selected.</summary>
 	    public SD_3D_Mesh GetManipulationTargetMesh() {
-		    var sel = o3d.selectedMeshes;
+		    var sel = selectedMeshes;
 		    if (sel == null || sel.Count == 0) {
 			    return null;
 		    }
@@ -205,7 +205,10 @@ namespace spz {
 		    if (_manipulationFocusMesh != null && sel.Contains(_manipulationFocusMesh)) {
 			    return _manipulationFocusMesh;
 		    }
-		    return sel[0];
+		    for (int i = 0; i < sel.Count; i++) {
+			    if (sel[i] != null) return sel[i];
+		    }
+		    return null;
 	    }
 
 	    /// <summary>Sets the mesh that receives one-at-a-time transform when several are selected; no-op if <paramref name="m"/> is not in the current selection.</summary>

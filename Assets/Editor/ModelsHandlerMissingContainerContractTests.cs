@@ -12,5 +12,15 @@ public sealed class ModelsHandlerMissingContainerContractTests {
 		Assert.That(src, Does.Contain("o3d != null ? o3d.GetTotalBounds_ofSelectedMeshes() : new Bounds()"));
 		Assert.That(src, Does.Contain("if (o3d == null || o3d.meshID_to_mesh == null){ return null; }"));
 		Assert.That(src, Does.Contain("if (list == null || list.Count == 0)"));
+		int nav = src.IndexOf("public bool TryGetNavigationReferenceWorldPoint(", System.StringComparison.Ordinal);
+		int manip = src.IndexOf("public SD_3D_Mesh GetManipulationTargetMesh()", System.StringComparison.Ordinal);
+		Assert.That(nav, Is.GreaterThan(0));
+		Assert.That(manip, Is.GreaterThan(nav));
+		string between = src.Substring(nav, manip - nav);
+		Assert.That(between, Does.Contain("var sel = selectedMeshes;"));
+		Assert.That(between, Does.Not.Contain("o3d.selectedMeshes"));
+		string target = src.Substring(manip, System.Math.Min(700, src.Length - manip));
+		Assert.That(target, Does.Contain("var sel = selectedMeshes;"));
+		Assert.That(target, Does.Contain("if (sel[i] != null) return sel[i];"));
 	}
 }
