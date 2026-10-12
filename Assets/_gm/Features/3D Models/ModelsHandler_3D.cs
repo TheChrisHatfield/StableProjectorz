@@ -485,6 +485,8 @@ namespace spz {
 
 
 	    public byte[] Get_3dModel_asBytes(out string mesh_extension_){
+	        mesh_extension_ = null;
+	        if (_importHelper == null) return null;
 	        if (_importHelper._modelBytesCache != null){
 	            mesh_extension_ = Path.GetExtension( _importHelper._modelBytesCache_filename );
 	            return _importHelper._modelBytesCache.ToArray();//to make a copy
@@ -495,8 +497,11 @@ namespace spz {
 	            // This temp write must not pollute _path_recentlyExported — GO export stamp
 	            // verification prefers that path and would look beside door_temp.fbx.
 	            string keepRecentlyExported = _importHelper._path_recentlyExported;
-	            _importHelper.SaveDefaultDoor_toFile(path);
-	            _importHelper.RestoreRecentlyExportedPath(keepRecentlyExported);
+	            try {
+		            _importHelper.SaveDefaultDoor_toFile(path);
+	            } finally {
+		            _importHelper.RestoreRecentlyExportedPath(keepRecentlyExported);
+	            }
 	            mesh_extension_ = "fbx";
 	            if( !File.Exists( path ) ){
 		            UnityEngine.Debug.LogWarning("[ModelsHandler_3D] Get_3dModel_asBytes: FBX was not written: " + path);

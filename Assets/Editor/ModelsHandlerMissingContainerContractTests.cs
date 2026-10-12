@@ -23,4 +23,18 @@ public sealed class ModelsHandlerMissingContainerContractTests {
 		Assert.That(target, Does.Contain("var sel = selectedMeshes;"));
 		Assert.That(target, Does.Contain("if (sel[i] != null) return sel[i];"));
 	}
+
+	[Test]
+	public void TempDoorBytes_RestoreTheRecentExportPathIfTheWriteThrows() {
+		string src = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "3D Models", "ModelsHandler_3D.cs"));
+		int i = src.IndexOf("public byte[] Get_3dModel_asBytes", System.StringComparison.Ordinal);
+		Assert.That(i, Is.GreaterThanOrEqualTo(0));
+		string body = src.Substring(i, System.Math.Min(1200, src.Length - i));
+		int save = body.IndexOf("SaveDefaultDoor_toFile(path)", System.StringComparison.Ordinal);
+		int fin = body.IndexOf("finally", System.StringComparison.Ordinal);
+		Assert.That(save, Is.GreaterThan(0));
+		Assert.That(fin, Is.GreaterThan(save));
+		Assert.That(body.Substring(fin), Does.Contain("RestoreRecentlyExportedPath(keepRecentlyExported)"));
+	}
 }
