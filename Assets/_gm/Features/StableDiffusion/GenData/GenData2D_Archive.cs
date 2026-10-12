@@ -106,7 +106,12 @@ namespace spz {
 
 	    public void OnAfter_AllLoaded(StableProjectorz_SL spz){
 	        foreach(var kvp in _internalGUID_to_genData){
-	            kvp.Value.OnAfter_AllLoaded(spz);
+	            if (kvp.Value == null) continue;
+	            try {
+	                kvp.Value.OnAfter_AllLoaded(spz);
+	            } catch (Exception ex) {
+	                Debug.LogWarning("[GenData2D_Archive] OnAfter_AllLoaded failed: " + ex.Message);
+	            }
 	        }
 	    }
     
@@ -597,6 +602,7 @@ namespace spz {
 	    }
 
 	    public void OnAfter_AllLoaded( StableProjectorz_SL spz ){
+	        if (_genSL == null) return;
 	        _projCamera = ProjectorCameras_MGR.instance != null
 	            ? ProjectorCameras_MGR.instance.ix_toProjCam( _genSL._projCamera_ix )
 	            : null;

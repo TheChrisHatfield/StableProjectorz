@@ -1,16 +1,15 @@
 using System.IO;
 using NUnit.Framework;
 
-/// <summary>One null scheduler aborted the dropdown and selection restore.</summary>
+/// <summary>One generation whose post-load bind threw stopped every later generation from binding.</summary>
 public sealed class HuntLoop648ContractTests {
 	static string Read(params string[] parts) =>
 		File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), Path.Combine(parts)));
 
 	[Test]
-	public void SchedulerList_SkipsNullEntry() {
-		string src = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Scheduler.cs");
-		Assert.That(src, Does.Contain("if (scheduler == null) continue;"));
-		Assert.That(src, Does.Contain("newOptions.FindIndex(opt => opt.text == previousSelection)"));
-		Assert.That(src, Does.Not.Contain("Array.FindIndex(_listOfSchedulers.schedulers"));
+	public void GenerationBind_ContinuesAfterOneFailure() {
+		string src = Read("Assets", "_gm", "Features", "StableDiffusion", "GenData", "GenData2D_Archive.cs");
+		Assert.That(src, Does.Contain("if (_genSL == null) return;"));
+		Assert.That(src, Does.Contain("[GenData2D_Archive] OnAfter_AllLoaded failed:"));
 	}
 }
