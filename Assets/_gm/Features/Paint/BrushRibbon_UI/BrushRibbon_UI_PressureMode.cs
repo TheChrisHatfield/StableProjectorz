@@ -67,11 +67,17 @@ namespace spz {
 
 
 	    void Awake(){
-	        _hardness.onHovered += OnHardnessHovered;
-	        _size_toggle.onValueChanged.AddListener( isOn=>OnToggle(_size_toggle, isOn) );
-	        _opacity_toggle.onValueChanged.AddListener( isOn=>OnToggle(_opacity_toggle, isOn) );
-	        _both_toggle.onValueChanged.AddListener( isOn=>OnToggle(_both_toggle, isOn) );
-	        _none_toggle.onValueChanged.AddListener( isOn=>OnToggle(_none_toggle,isOn) );
+	        if (_hardness != null)
+	            _hardness.onHovered += OnHardnessHovered;
+	        WirePressureToggle(_size_toggle);
+	        WirePressureToggle(_opacity_toggle);
+	        WirePressureToggle(_both_toggle);
+	        WirePressureToggle(_none_toggle);
+	    }
+
+	    void WirePressureToggle(Toggle toggle) {
+	        if (toggle == null) return;
+	        toggle.onValueChanged.AddListener(isOn => OnToggle(toggle, isOn));
 	    }
 
 	    void Start(){

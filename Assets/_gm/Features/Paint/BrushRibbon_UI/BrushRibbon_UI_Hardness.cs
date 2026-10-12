@@ -121,7 +121,8 @@ namespace spz {
 	    }
 
 	    void Awake(){
-	        _hardnessButton.onClick.AddListener( OnHardnessButton );
+	        if (_hardnessButton != null)
+	            _hardnessButton.onClick.AddListener( OnHardnessButton );
 
 	        if (_brushAlphasMGR == null) _brushAlphasMGR = BrushAlphas_MGR.instance;
 	        if (_brushAlphasMGR == null) _brushAlphasMGR = FindObjectOfType<BrushAlphas_MGR>(true);

@@ -142,7 +142,8 @@ namespace spz {
 
 
 	    void Awake(){ 
-	        _brushColorButton.onClick.AddListener( OnBrushColorButton );
+	        if (_brushColorButton != null)
+	            _brushColorButton.onClick.AddListener( OnBrushColorButton );
 
 	        BrushRibbon_UI_BucketFill._Act_onClicked += OnBucketFill;
 	        BrushRibbon_UI_EyeDropperTool._onResult += OnEyeDropperTool_Sampled;
