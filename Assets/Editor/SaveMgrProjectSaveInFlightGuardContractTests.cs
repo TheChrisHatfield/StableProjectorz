@@ -44,4 +44,23 @@ public sealed class SaveMgrProjectSaveInFlightGuardContractTests {
 		Assert.That(body.IndexOf("if( _isSaving || IsProjectSaveDialogOrWriteInFlight()", System.StringComparison.Ordinal),
 			Is.LessThan(body.IndexOf("_isSaving = true", System.StringComparison.Ordinal)));
 	}
+
+	[Test]
+	public void DialogSaveAndLoad_ClearBusyFlagsIfTheDialogThrows() {
+		string path = Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Save Load Import Export", "Save_MGR.cs");
+		string src = File.ReadAllText(path);
+		int export = src.IndexOf("public bool Export3D_with_textures()", System.StringComparison.Ordinal);
+		int exportTo = src.IndexOf("public bool Export3D_with_textures_ToPath", System.StringComparison.Ordinal);
+		Assert.That(export, Is.GreaterThanOrEqualTo(0));
+		Assert.That(exportTo, Is.GreaterThan(export));
+		string exportBody = src.Substring(export, exportTo - export);
+		Assert.That(exportBody, Does.Contain("catch( Exception ex )"));
+		Assert.That(exportBody, Does.Contain("_isSaving = false"));
+		int load = src.IndexOf("public void DoLoadProject(string filepath)", System.StringComparison.Ordinal);
+		int next = src.IndexOf("IEnumerator CoClearLoadingWhenImportIdle()", System.StringComparison.Ordinal);
+		string loadBody = src.Substring(load, next - load);
+		Assert.That(loadBody, Does.Contain("_isLoading = false"));
+		Assert.That(loadBody, Does.Contain("catch (Exception ex)"));
+	}
 }

@@ -212,10 +212,15 @@ namespace spz {
 	                }
 	            }
 	        };
-	        if (!string.IsNullOrEmpty(filepath))
-		        _saveLoad_helper.LoadProjectFromPath(filepath, onLoaded);
-	        else
-		        _saveLoad_helper.LoadProject(onLoaded);
+	        try {
+		        if (!string.IsNullOrEmpty(filepath))
+			        _saveLoad_helper.LoadProjectFromPath(filepath, onLoaded);
+		        else
+			        _saveLoad_helper.LoadProject(onLoaded);
+	        } catch (Exception ex) {
+		        _isLoading = false;
+		        UnityEngine.Debug.LogWarning("[Save_MGR] Load project threw before the dialog finished: " + ex.Message);
+	        }
 	    }
 
 	    IEnumerator CoClearLoadingWhenImportIdle(){
@@ -266,34 +271,40 @@ namespace spz {
 	        ModelsHandler_3D.instance?.ClearRecentlyExportedPath();
 	        _isSaving = true;
 
-	        ModelsHandler_3D.instance.ExportModel(
-		        afterMeshWritten: path => {
-			        if( string.IsNullOrEmpty( path ) || !File.Exists( path ) ){
-				        _isSaving = false;
-				        if( Viewport_StatusText.instance!=null ){
-					        Viewport_StatusText.instance?.ShowStatusText( "Export: mesh file not written.", false, 5f, false );
+	        try {
+		        ModelsHandler_3D.instance.ExportModel(
+			        afterMeshWritten: path => {
+				        if( string.IsNullOrEmpty( path ) || !File.Exists( path ) ){
+					        _isSaving = false;
+					        if( Viewport_StatusText.instance!=null ){
+						        Viewport_StatusText.instance?.ShowStatusText( "Export: mesh file not written.", false, 5f, false );
+					        }
+					        return;
 				        }
-				        return;
-			        }
-			        // remove .obj or fbx — images use default .png beside the mesh:
-			        string path_exported3D = Path.ChangeExtension( path, null );
-			        if( !_saveLoad_helper.Save_FinalCompositeTexture( OnReady1 ) ){
+				        // remove .obj or fbx — images use default .png beside the mesh:
+				        string path_exported3D = Path.ChangeExtension( path, null );
+				        if( !_saveLoad_helper.Save_FinalCompositeTexture( OnReady1 ) ){
+					        _isSaving = false;
+					        Viewport_StatusText.instance?.ShowStatusText(
+						        "Export: busy composing textures — try again.", false, 5f, false );
+					        return;
+				        }
+				        void OnReady1() => StartCoroutine( WaitForRenderAll_crtn( skipAO_blit: true, OnReady2 ) );
+				        // The mesh at this path was just overwritten; its maps must be too, or a repeat
+				        // export leaves the fresh mesh sitting beside the previous run's textures.
+				        void OnReady2() => Save_Mesh_Textures( onHaveAlbedo:null, path_exported3D, isDilate: true,
+					        forbid_albedoDelete:false, onComplete:OnComplete, overwriteExisting:true );
+				        void OnComplete( bool _ ) => _isSaving = false;
+			        },
+			        onCancelledOrFailed: () => {
 				        _isSaving = false;
-				        Viewport_StatusText.instance?.ShowStatusText(
-					        "Export: busy composing textures — try again.", false, 5f, false );
-				        return;
 			        }
-			        void OnReady1() => StartCoroutine( WaitForRenderAll_crtn( skipAO_blit: true, OnReady2 ) );
-			        // The mesh at this path was just overwritten; its maps must be too, or a repeat
-			        // export leaves the fresh mesh sitting beside the previous run's textures.
-			        void OnReady2() => Save_Mesh_Textures( onHaveAlbedo:null, path_exported3D, isDilate: true,
-				        forbid_albedoDelete:false, onComplete:OnComplete, overwriteExisting:true );
-			        void OnComplete( bool _ ) => _isSaving = false;
-		        },
-		        onCancelledOrFailed: () => {
-			        _isSaving = false;
-		        }
-	        );
+		        );
+	        } catch( Exception ex ) {
+		        _isSaving = false;
+		        UnityEngine.Debug.LogWarning( "[Save_MGR] Export3D_with_textures: dialog export threw: " + ex.Message );
+		        return false;
+	        }
 	        return true;
 	    }
 
@@ -484,8 +495,14 @@ namespace spz {
 		        return;
 	        }
 	        _isSaving = true;
-	        string defaultName = "Tex_StableProjectorz";
-	        GetBasePathForTextures(defaultName, OnReady);
+	        try {
+		        string defaultName = "Tex_StableProjectorz";
+		        GetBasePathForTextures(defaultName, OnReady);
+	        } catch (Exception ex) {
+		        _isSaving = false;
+		        UnityEngine.Debug.LogWarning("[Save_MGR] Save2DArt dialog threw: " + ex.Message);
+		        return;
+	        }
         
 	        void OnReady(string file){
 	            try {
@@ -505,10 +522,15 @@ namespace spz {
 	        }
 	        LastTextureDialogExportSucceeded = false;
 	        _isSaving = true;
-	        string defaultName = "Tex_StableProjectorz";
-	        GetBasePathForTextures(defaultName, onComplete:(path) => OnSaveViewTextures_PathChosen(path, () => {
+	        try {
+		        string defaultName = "Tex_StableProjectorz";
+		        GetBasePathForTextures(defaultName, onComplete:(path) => OnSaveViewTextures_PathChosen(path, () => {
+			        _isSaving = false;
+		        }));
+	        } catch (Exception ex) {
 		        _isSaving = false;
-	        }));
+		        UnityEngine.Debug.LogWarning("[Save_MGR] SaveViewTextures dialog threw: " + ex.Message);
+	        }
 	    }
 
 
@@ -521,10 +543,15 @@ namespace spz {
 	        }
 	        LastTextureDialogExportSucceeded = false;
 	        _isSaving = true;
-	        string defaultName = "Tex_StableProjectorz";
-	        GetBasePathForTextures( defaultName, onComplete:(path)=>OnSaveProjTextures_PathChosen(path,isDilate, () => {
+	        try {
+		        string defaultName = "Tex_StableProjectorz";
+		        GetBasePathForTextures( defaultName, onComplete:(path)=>OnSaveProjTextures_PathChosen(path,isDilate, () => {
+			        _isSaving = false;
+		        }));
+	        } catch (Exception ex) {
 		        _isSaving = false;
-	        }));
+		        UnityEngine.Debug.LogWarning("[Save_MGR] SaveProjectionTextures dialog threw: " + ex.Message);
+	        }
 	    }
 
 	    /// <summary>

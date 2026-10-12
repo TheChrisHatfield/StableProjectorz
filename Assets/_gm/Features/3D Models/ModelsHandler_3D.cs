@@ -424,6 +424,10 @@ namespace spz {
 
 
 	    public void ExportModel(System.Action<string> afterMeshWritten=null, System.Action onCancelledOrFailed=null){
+	        if (_importHelper == null) {
+		        onCancelledOrFailed?.Invoke();
+		        return;
+	        }
 	        // Always re-export the live scene for interactive export so in-SPZ transforms/edits
 	        // are not replaced by stale cached import bytes (headless .fbx path already does this).
 	        if( o3d != null && o3d.currModelRootGO != null ){
