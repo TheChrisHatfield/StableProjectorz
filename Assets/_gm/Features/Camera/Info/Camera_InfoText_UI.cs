@@ -32,11 +32,12 @@ namespace spz {
 	        if (mh == null) return;
 	        Vector3 pos = mh.currModel_InverseTransformPoint(myContentCam.transform.position );
 	        Vector3 rot = myContentCam.transform.eulerAngles;
-	        float fov = myContentCam.myCamera.fieldOfView;
 
 	        _cam_infoText_pos.text =  $"<b>pos</b> ({pos.x.ToString("0.000")},  {pos.y.ToString("0.000")},  {pos.z.ToString("0.000")})";
-	        _cam_infoText_rot.text =  $"<b>rot</b> ({rot.x.ToString("0.000")},  {rot.y.ToString("0.000")},  {rot.z.ToString("0.000")})";
-	        _cam_infoText_fov.text =  $"<b>fov</b> ({fov.ToString("0.00")})";
+	        if (_cam_infoText_rot != null)
+	            _cam_infoText_rot.text =  $"<b>rot</b> ({rot.x.ToString("0.000")},  {rot.y.ToString("0.000")},  {rot.z.ToString("0.000")})";
+	        if (_cam_infoText_fov != null && myContentCam.myCamera != null)
+	            _cam_infoText_fov.text =  $"<b>fov</b> ({myContentCam.myCamera.fieldOfView.ToString("0.00")})";
 	    }
 	}
 }//end namespace
