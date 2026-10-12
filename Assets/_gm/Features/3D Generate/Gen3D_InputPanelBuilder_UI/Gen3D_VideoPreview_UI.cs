@@ -239,7 +239,7 @@ namespace spz {
 	    protected virtual void Start(){
 	        if (_video_OK_button != null) _video_OK_button.onClick.AddListener( OnVideo_Liked );
 	        if (_video_NO_button != null) _video_NO_button.onClick.AddListener( OnVideo_Disliked );
-	        _video_retry_button.onClick.AddListener( OnVideoRetry );
+	        if (_video_retry_button != null) _video_retry_button.onClick.AddListener( OnVideoRetry );
 	        _videoPreview_go.gameObject.SetActive(false);
 	    }
 
