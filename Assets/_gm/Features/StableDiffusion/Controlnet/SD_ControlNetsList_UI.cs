@@ -727,7 +727,11 @@ namespace spz {
 	        for(int i=0; i<_controlNet_units.Count; ++i){
 	            ControlNetUnit_UI unit = _controlNet_units[i];
 	            if (unit == null) continue;
-	            act_unitAndIndex( unit, i);
+	            try {
+	                act_unitAndIndex( unit, i);
+	            } catch (Exception ex) {
+	                Debug.LogWarning("[ControlNets] Unit " + i + " callback failed: " + ex.Message);
+	            }
 	        }
 	    }
 

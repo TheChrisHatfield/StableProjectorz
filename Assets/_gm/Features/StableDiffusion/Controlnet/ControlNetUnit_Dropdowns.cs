@@ -582,10 +582,12 @@ namespace spz {
 	        SD_ControlNetsList_UI.instance?.DoForEvery_CtrlUnit( Adjust_StartingStep );
 
 	        void Adjust_StartingStep( ControlNetUnit_UI u,  int u_ix ){
-	            if(u == _myUnit){ return; }
+	            if(u == _myUnit || u.dropdowns == null){ return; }
 	            if(!u.isForDepth() && !u.isForNormals()){ return; }
+	            var step = u.dropdowns._startingControl_step;
+	            if (step == null) return;
 
-	            float val =  u.dropdowns._startingControl_step.value;
+	            float val =  step.value;
 	            if(!recoverOriginalVals && val == 0.0f){ 
 	                val =  0.28f;
 	                didAdjustVals = true;
@@ -594,7 +596,7 @@ namespace spz {
 	                val =  0.0f;
 	                didAdjustVals = true;
 	            }
-	            u.dropdowns._startingControl_step.SetSliderValue( val, invokeCallback:false );
+	            step.SetSliderValue( val, invokeCallback:false );
 	        }//end act()
 
 	        if(!didAdjustVals){  return; }
@@ -607,8 +609,12 @@ namespace spz {
 	    }
 
 
-	    void OnSomeUnit_StartDownloadModel(ControlNetUnit_DownloadHelper who) => _model_dropdown.gameObject.SetActive(false);//keep dropdown hidden
-	    void OnSomeUnit_StopDownloadModel(ControlNetUnit_DownloadHelper who, bool didDownload) => _model_dropdown.gameObject.SetActive(true);
+	    void OnSomeUnit_StartDownloadModel(ControlNetUnit_DownloadHelper who) {
+	        if (_model_dropdown != null) _model_dropdown.gameObject.SetActive(false);//keep dropdown hidden
+	    }
+	    void OnSomeUnit_StopDownloadModel(ControlNetUnit_DownloadHelper who, bool didDownload) {
+	        if (_model_dropdown != null) _model_dropdown.gameObject.SetActive(true);
+	    }
 
 
 	    public void Save( ControlNetUnit_SL unit_sl ){

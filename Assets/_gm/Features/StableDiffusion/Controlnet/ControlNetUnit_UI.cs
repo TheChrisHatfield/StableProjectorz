@@ -209,7 +209,7 @@ namespace spz {
 	        }
 	    }
 
-	    public bool isForInpaint() => _dropdowns.HasString("inpaint");//does this unit help to reproduce image in masked areas.
+	    public bool isForInpaint() => _dropdowns != null && _dropdowns.HasString("inpaint");//does this unit help to reproduce image in masked areas.
 	    
 	    /// <summary>
 	    /// Get control weight (for add-on API)
@@ -227,11 +227,13 @@ namespace spz {
 	        }
 	    }
 	    public bool isForDepth() => !IsCryptomatteWhatToSend()
-	        && (_dropdowns.HasString("depth") || _imgsDisplay._whatImageToSend ==WhatImageToSend_CTRLNET.Depth);
-	    public bool isForNormals() => _dropdowns.HasString("norm")|| _imgsDisplay._whatImageToSend==WhatImageToSend_CTRLNET.Normals;
-	    public bool isForColors() => _dropdowns.HasString("vert");
-	    public string currModelName() =>_dropdowns.currModelName();
-	    public bool is_currModel_none => _dropdowns.is_currModel_none;
+	        && ((_dropdowns != null && _dropdowns.HasString("depth"))
+	            || (_imgsDisplay != null && _imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.Depth));
+	    public bool isForNormals() => (_dropdowns != null && _dropdowns.HasString("norm"))
+	        || (_imgsDisplay != null && _imgsDisplay._whatImageToSend == WhatImageToSend_CTRLNET.Normals);
+	    public bool isForColors() => _dropdowns != null && _dropdowns.HasString("vert");
+	    public string currModelName() => _dropdowns != null ? _dropdowns.currModelName() : "None";
+	    public bool is_currModel_none => _dropdowns != null && _dropdowns.is_currModel_none;
 
 
 	    // For example to also show this texture in some preview-thumbnail elsewhere.
