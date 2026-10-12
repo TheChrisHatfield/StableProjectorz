@@ -185,8 +185,8 @@ namespace spz {
 	        if (_rembg_button != null) _rembg_button.onClick.AddListener( OnButton_RemBG );
 	        //Begin the toggle as false, but true->false, to trigger the callback:
 	        if (_makeScreenshots_toggle != null) _makeScreenshots_toggle.onValueChanged.AddListener( OnMakeScreenshotsToggle );
-	        _makeScreenshots_toggle.isOn = true;
-	        _makeScreenshots_toggle.isOn = false;
+	        if (_makeScreenshots_toggle != null) _makeScreenshots_toggle.isOn = true;
+	        if (_makeScreenshots_toggle != null) _makeScreenshots_toggle.isOn = false;
         
 	        _rgba_to_a_mat = new Material(_rgba_to_a_shader);
 
