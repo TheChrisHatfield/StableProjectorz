@@ -103,7 +103,8 @@ namespace spz {
 	    }
 
 	    void Start(){
-	        _vaeDropdown.onValueChanged.AddListener( OnDropdown_EntryPicked );
+	        if (_vaeDropdown != null)
+	            _vaeDropdown.onValueChanged.AddListener( OnDropdown_EntryPicked );
 	        // Boot order: Coroutines_MGR may not exist yet — retry until ready (same class as ConnectionPanel).
 	        StartCoroutine( EnsureFetchLoopStarted_crtn() );
 	        SD_Options_Fetcher.Act_onOptionsRetrieved += OnOptionsReceived;
@@ -351,7 +352,8 @@ namespace spz {
 	        for (int i = 0; i < list_of_VAE.vae_models.Length; i++) {
 	            var model = list_of_VAE.vae_models[i];
 	            if (model == null) continue;
-	            newOptions.Add(new TMP_Dropdown.OptionData(model.model_name ?? ""));
+	            if (string.IsNullOrEmpty(model.model_name)) continue;
+	            newOptions.Add(new TMP_Dropdown.OptionData(model.model_name));
 	        }
 	         if(!newOptions.Exists(opt => opt.text != null && opt.text.ToLower() == "none")){  newOptions.Insert(0, new TMP_Dropdown.OptionData("None")); }
 	         if(!newOptions.Exists(opt => opt.text == "Automatic")){  newOptions.Insert(1, new TMP_Dropdown.OptionData("Automatic")); }
@@ -440,8 +442,11 @@ namespace spz {
 	    public List<string> ListVAENames(){
 	        var list = new List<string>();
 	        if (_vaeDropdown == null) return list;
-	        for (int i = 0; i < _vaeDropdown.options.Count; i++)
-	            list.Add(_vaeDropdown.options[i].text);
+	        for (int i = 0; i < _vaeDropdown.options.Count; i++) {
+	            var opt = _vaeDropdown.options[i];
+	            if (opt == null || string.IsNullOrEmpty(opt.text)) continue;
+	            list.Add(opt.text);
+	        }
 	        return list;
 	    }
 
