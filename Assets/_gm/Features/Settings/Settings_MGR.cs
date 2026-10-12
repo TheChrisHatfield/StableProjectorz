@@ -178,6 +178,13 @@ namespace spz {
 	        PlayerPrefs.SetInt("_avoid_NSFW_generations", _avoid_NSFW_generations ? 1 : 0); PlayerPrefs.Save();
 	        var toggle = EventsBinder.FindComponent<Toggle>("Settings:set_avoid_NSFW_generations");
 	        if (toggle != null) toggle.SetIsOnWithoutNotify(isAvoid);
+	        // Same status line as other settings. Startup tryLoad stays quiet.
+	        // This flag only changes the next negative prompt — no WebUI restart or catalog hold.
+	        if (_settingsInSessionApplyEnabled && Viewport_StatusText.instance != null) {
+	            Viewport_StatusText.instance?.ShowStatusText(isAvoid
+	                ? "Avoid NSFW is on. The next generation adds those terms to the negative prompt."
+	                : "Avoid NSFW is off. The next generation will not add those terms.", false, 3f, false);
+	        }
 	    }
 	    void tryLoad_avoid_NSFW_generations()
 	        => set_avoid_NSFW_generations(PlayerPrefs.GetInt("_avoid_NSFW_generations", 1) == 1);

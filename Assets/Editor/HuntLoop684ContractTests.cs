@@ -14,9 +14,13 @@ public sealed class HuntLoop684ContractTests {
 		Assert.That(start, Is.GreaterThanOrEqualTo(0));
 		Assert.That(end, Is.GreaterThan(start));
 		string setter = settings.Substring(start, end - start);
+		Assert.That(setter, Does.Contain("_settingsInSessionApplyEnabled"));
+		Assert.That(setter, Does.Contain("ShowStatusText"));
+		Assert.That(setter, Does.Contain("false, 3f, false"));
 		Assert.That(setter, Does.Not.Contain("LaunchWebUI"));
 		Assert.That(setter, Does.Not.Contain("HoldSdCatalogs"));
 		Assert.That(setter, Does.Not.Contain("NotifyWebUiLaunchStarted"));
+		Assert.That(setter, Does.Not.Contain("ShowStickyMsg"));
 
 		string payload = Read("Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "SD_Generate_PayloadMaker.cs");
 		Assert.That(payload, Does.Contain("get_avoid_NSFW_generations()"));
