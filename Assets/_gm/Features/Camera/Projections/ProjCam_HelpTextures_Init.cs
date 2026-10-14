@@ -241,21 +241,22 @@ namespace spz {
 	        RenderTextureDescriptor descriptor = h.alignIxs_rgba8.descriptorRT;
 	        descriptor.graphicsFormat = GraphicsFormat.R8_UNorm;
 	        dArg.separate_UVchunks_R8_WillAlter = RenderTexture.GetTemporary(descriptor);
-	        dArg.separate_UVchunks_R8_WillAlter.filterMode =  FilterMode.Point;
+	        try {
+		        dArg.separate_UVchunks_R8_WillAlter.filterMode =  FilterMode.Point;
+		        //NOTICE: blitting Ixs (4 channel) into R8 (single channel texture).
+		        // Not blitting dots because had seams with them, unlike by blitting ixs.
+		        // Also, ixs are packed into [0,1], and a '-1' index is represented by 0, very convenient for this usecase.
+		        // (because 0 represents empty space).
+		        TextureTools_SPZ.Blit( h.alignIxs_rgba8.texArray,  dArg.separate_UVchunks_R8_WillAlter );//clear by indexes (first channel)
+		        dArg.this_and_intoHere = h.alignDots_rgba8.texArray; //dilate dots
+		        TextureDilation_MGR.instance?.Dillate(dArg);
 
-	        //NOTICE: blitting Ixs (4 channel) into R8 (single channel texture).
-	        // Not blitting dots because had seams with them, unlike by blitting ixs.
-	        // Also, ixs are packed into [0,1], and a '-1' index is represented by 0, very convenient for this usecase.
-	        // (because 0 represents empty space).
-	        TextureTools_SPZ.Blit( h.alignIxs_rgba8.texArray,  dArg.separate_UVchunks_R8_WillAlter );//clear by indexes (first channel)
-	        dArg.this_and_intoHere = h.alignDots_rgba8.texArray; //dilate dots
-	        TextureDilation_MGR.instance?.Dillate(dArg);
-
-	        TextureTools_SPZ.Blit( h.alignIxs_rgba8.texArray,  dArg.separate_UVchunks_R8_WillAlter );//clear by indexes again.
-	        dArg.this_and_intoHere = h.alignIxs_rgba8.texArray; //dilate ixs
-	        TextureDilation_MGR.instance?.Dillate(dArg);
-
-	        TextureTools_SPZ.Dispose_RT(ref dArg.separate_UVchunks_R8_WillAlter, true);
+		        TextureTools_SPZ.Blit( h.alignIxs_rgba8.texArray,  dArg.separate_UVchunks_R8_WillAlter );//clear by indexes again.
+		        dArg.this_and_intoHere = h.alignIxs_rgba8.texArray; //dilate ixs
+		        TextureDilation_MGR.instance?.Dillate(dArg);
+	        } finally {
+		        TextureTools_SPZ.Dispose_RT(ref dArg.separate_UVchunks_R8_WillAlter, true);
+	        }
 	    }
 
 
