@@ -52,10 +52,25 @@ namespace spz.EditorTests {
 			Assert.That(SpzGoHosts.IsBridgeReady(SpzGoHosts.PainterId), Is.False,
 				"installing ZBrush must not light Painter");
 
-			// A manually deleted plugin drops back to not-ready rather than a logo that would fail.
+			// Deleting the entry script but leaving the folder must drop readiness. Directory.Exists
+			// alone kept the logo lit after the user removed the bridge.
+			File.Delete(Path.Combine(pluginDir, "spz_zbrush_bridge.py"));
+			Assert.That(SpzGoHosts.IsBridgeReady(SpzGoHosts.ZBrushId), Is.False,
+				"an empty install folder is not a bridge");
+
+			File.WriteAllText(Path.Combine(pluginDir, "spz_zbrush_bridge.py"), "# stub");
+			Assert.That(SpzGoHosts.IsBridgeReady(SpzGoHosts.ZBrushId), Is.True);
+
 			Directory.Delete(pluginDir, true);
 			Assert.That(SpzGoHosts.IsBridgeReady(SpzGoHosts.ZBrushId), Is.False,
 				"marker without the plugin file is not ready");
+		}
+
+		[Test]
+		public void EmptyMarkerPath_IsNotInstalled() {
+			File.WriteAllText(Path.Combine(_tmpRoot, SpzGoHosts.ZBrushId + ".installed"), "   ");
+			Assert.That(SpzGoBridgeInstall.IsInstalled(SpzGoHosts.ZBrushId), Is.False,
+				"a marker with no path must not light the logo");
 		}
 
 		[Test]
