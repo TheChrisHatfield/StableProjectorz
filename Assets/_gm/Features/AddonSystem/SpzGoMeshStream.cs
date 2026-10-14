@@ -271,6 +271,7 @@ namespace spz {
 					IAsyncResult pending = client.BeginConnect(host, port, null, null);
 					try {
 						if (!pending.AsyncWaitHandle.WaitOne(1500)) {
+							try { client.Close(); } catch { }
 							error = "Blender mesh listener did not accept connection";
 							return false;
 						}

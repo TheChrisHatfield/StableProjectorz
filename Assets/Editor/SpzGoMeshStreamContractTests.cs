@@ -222,6 +222,19 @@ namespace spz.EditorTests {
 		}
 
 		[Test]
+		public void ConnectTimeout_ClosesTheClientBeforeReturning() {
+			string src = File.ReadAllText(Path.GetFullPath(
+				"Assets/_gm/Features/AddonSystem/SpzGoMeshStream.cs"));
+			int wait = src.IndexOf("AsyncWaitHandle.WaitOne", StringComparison.Ordinal);
+			Assert.That(wait, Is.GreaterThanOrEqualTo(0));
+			string window = src.Substring(wait, Math.Min(400, src.Length - wait));
+			int close = window.IndexOf("client.Close()", StringComparison.Ordinal);
+			int ret = window.IndexOf("return false", StringComparison.Ordinal);
+			Assert.That(close, Is.GreaterThanOrEqualTo(0), "a timed-out connect must close the socket");
+			Assert.That(ret, Is.GreaterThan(close));
+		}
+
+		[Test]
 		public void TruncateUtf8_DoesNotSplitACodePoint() {
 			byte[] euro = Encoding.UTF8.GetBytes("a\u20ACb");
 			Assert.That(Encoding.UTF8.GetString(SpzGoMeshStream.TruncateUtf8(euro, 3)), Is.EqualTo("a"));
