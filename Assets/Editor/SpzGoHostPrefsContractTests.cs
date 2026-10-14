@@ -233,6 +233,11 @@ namespace spz.EditorTests {
 				"C:", "tmp", "StableProjectorzGO_exchange", "typo", "from_spz.fbx");
 			Assert.That(SpzGoHostPrefs.TryResolveHostIdFromExchangePath(unknownFolder), Is.Null,
 				"an unknown exchange folder must not be treated as Blender");
+
+			string dottedFolder = System.IO.Path.Combine(
+				"C:", "tmp", "StableProjectorzGO_exchange", "v1.0", "from_spz.fbx");
+			Assert.That(SpzGoHostPrefs.TryResolveHostIdFromExchangePath(dottedFolder), Is.Null,
+				"a folder whose name contains a dot is not the flat Blender file");
 			Assert.That(SpzGoHostPrefs.TryApplyExportBasisForPath(unknownFolder, null), Is.False);
 			Assert.That(ExportAxisSettings.Snapshot().Order, Is.EqualTo(ExportAxisSettings.AxisOrder.YZX),
 				"refusing an unknown folder must leave the shared basis alone");

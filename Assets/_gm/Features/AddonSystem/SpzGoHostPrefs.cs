@@ -139,8 +139,11 @@ namespace spz {
 				var host = SpzGoHosts.Get(next);
 				if (host != null)
 					return host.Id;
-				// Flat legacy Blender layout: exchange/from_spz.fbx (next segment is the file name).
-				// An unknown folder (a typo, or a future host) must not inherit Blender's axis basis.
+				// Flat legacy Blender layout: exchange/from_spz.fbx (the next segment is the file).
+				// A further segment means `next` is a folder. A dotted folder (v1.0, backup.old)
+				// used to match the file test and inherit Blender's axis basis.
+				if (i + 2 < parts.Length)
+					return null;
 				if (next.IndexOf('.') >= 0)
 					return SpzGoHosts.BlenderId;
 				return null;
