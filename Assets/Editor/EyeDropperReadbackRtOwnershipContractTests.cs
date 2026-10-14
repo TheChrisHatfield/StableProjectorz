@@ -44,6 +44,12 @@ public sealed class EyeDropperReadbackRtOwnershipContractTests {
 		int guard = body.IndexOf("if(!readbackOwnsRT)", StringComparison.Ordinal);
 		Assert.That(guard, Is.GreaterThan(0).And.LessThan(release),
 			"the guard must precede the release, not follow it");
+		Assert.That(body, Does.Contain("catch (Exception ex)"),
+			"a throw after locking clicks must be caught so the sampler loop stays alive");
+		int sample = body.IndexOf("StartAsyncGPUReadback(", StringComparison.Ordinal);
+		int reset = body.IndexOf("catch (Exception ex)", StringComparison.Ordinal);
+		Assert.That(reset, Is.GreaterThan(sample));
+		Assert.That(body.Substring(reset), Does.Contain("ResetEyeDropperState();"));
 	}
 
 	[Test]

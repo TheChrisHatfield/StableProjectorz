@@ -50,20 +50,29 @@ namespace spz {
 	    IEnumerator PickColor_crtn(){
 	        while (true){ 
 	            if(isCan_preview_eyeDropper() || isCan_SampleNow()){ 
+	                RenderTexture tempScreenRT = null;
+	                bool readbackOwnsRT = false;
 	                GlobalClickBlocker.Lock(who_is_requesting:this);
 	                yield return new WaitForEndOfFrame();
+	                if (Screen.width < 1 || Screen.height < 1)
+		                continue;
+	                try {
+		                tempScreenRT = RenderTexture.GetTemporary(Screen.width, Screen.height, 0);
+		                _textureFetchHelper.PrepareAndCompositeMagnifiedImage(tempScreenRT, KeyMousePenInput.cursorScreenPos());
 
-	                RenderTexture tempScreenRT = RenderTexture.GetTemporary(Screen.width, Screen.height, 0);
-	                _textureFetchHelper.PrepareAndCompositeMagnifiedImage(tempScreenRT, KeyMousePenInput.cursorScreenPos());
-
-	                bool readbackOwnsRT = false;
-	                if(isCan_SampleNow() && !KeyMousePenInput.isLMBpressed()){
-	                    // The readback resolves some frames later. Releasing now would let the next
-	                    // iteration's GetTemporary hand out this same RT and overwrite the pixel we sampled.
-	                    _textureFetchHelper.StartAsyncGPUReadback(tempScreenRT, KeyMousePenInput.cursorScreenPos(), OnCompleteReadback);
-	                    readbackOwnsRT = true;
+		                if(isCan_SampleNow() && !KeyMousePenInput.isLMBpressed()){
+			                // The readback resolves some frames later. Releasing now would let the next
+			                // iteration's GetTemporary hand out this same RT and overwrite the pixel we sampled.
+			                _textureFetchHelper.StartAsyncGPUReadback(tempScreenRT, KeyMousePenInput.cursorScreenPos(), OnCompleteReadback);
+			                readbackOwnsRT = true;
+		                }
+	                } catch (Exception ex) {
+		                UnityEngine.Debug.LogWarning("[EyeDropper] Sample failed: " + ex.Message);
+		                ResetEyeDropperState();
+	                } finally {
+		                if (tempScreenRT != null)
+			                if(!readbackOwnsRT){ RenderTexture.ReleaseTemporary(tempScreenRT); }
 	                }
-	                if(!readbackOwnsRT){ RenderTexture.ReleaseTemporary(tempScreenRT); }
 	            }
 	            else {
 	                GlobalClickBlocker.Unlock_if_can(who_is_requesting: this);
