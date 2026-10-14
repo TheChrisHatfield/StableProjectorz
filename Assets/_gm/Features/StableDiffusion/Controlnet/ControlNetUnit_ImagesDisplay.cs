@@ -138,10 +138,12 @@ namespace spz {
 	            return copy;
 	        }
 	        var rt = RenderTexture.GetTemporary(src.width, src.height, 0, RenderTextureFormat.ARGB32);
-	        Graphics.Blit(src, rt);
-	        Texture2D fromRt = TextureTools_SPZ.RenderTextureToTexture2D(rt);
-	        RenderTexture.ReleaseTemporary(rt);
-	        return fromRt;
+	        try {
+		        Graphics.Blit(src, rt);
+		        return TextureTools_SPZ.RenderTextureToTexture2D(rt);
+	        } finally {
+		        RenderTexture.ReleaseTemporary(rt);
+	        }
 	    }
 
 	    /// <summary>
@@ -159,10 +161,12 @@ namespace spz {
 	            return copy;
 	        }
 	        var rt = RenderTexture.GetTemporary(src.width, src.height, 0, RenderTextureFormat.ARGB32);
-	        Graphics.Blit(src, rt);
-	        Texture2D fromRt = TextureTools_SPZ.RenderTextureToTexture2D(rt);
-	        RenderTexture.ReleaseTemporary(rt);
-	        return fromRt;
+	        try {
+		        Graphics.Blit(src, rt);
+		        return TextureTools_SPZ.RenderTextureToTexture2D(rt);
+	        } finally {
+		        RenderTexture.ReleaseTemporary(rt);
+	        }
 	    }
 
 	    /// <summary>

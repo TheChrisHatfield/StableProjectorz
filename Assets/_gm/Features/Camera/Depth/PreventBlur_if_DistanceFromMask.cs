@@ -108,33 +108,38 @@ namespace spz {
 	        _preventMaskBlur_byMaskDepth_sh.SetInt("_MaskDepth_Width", _screenDepthMaskDownsampled.width);
 	        _preventMaskBlur_byMaskDepth_sh.SetInt("_MaskDepth_Height", _screenDepthMaskDownsampled.height);
 
-	        if(!hasEdgesTex){//we must provide a texture (can't be null). So if null, use black a texture with no edges:
-	            screenMask_edges = RenderTexture.GetTemporary(32,32, depthBuffer:0, GraphicsFormat.R8_UNorm);
-	            TextureTools_SPZ.ClearRenderTexture(screenMask_edges, Color.black);
-	        }
-	        _preventMaskBlur_byMaskDepth_sh.SetTexture(kernelHandle, "_MaskEdges", screenMask_edges);
-	        _preventMaskBlur_byMaskDepth_sh.SetInt("_MaskEdges_Width", screenMask_edges.width);
-	        _preventMaskBlur_byMaskDepth_sh.SetInt("_MaskEdges_Height", screenMask_edges.height);
+	        bool madeEdges = false;
+	        try {
+		        if(!hasEdgesTex){//we must provide a texture (can't be null). So if null, use black a texture with no edges:
+			        screenMask_edges = RenderTexture.GetTemporary(32,32, depthBuffer:0, GraphicsFormat.R8_UNorm);
+			        madeEdges = true;
+			        TextureTools_SPZ.ClearRenderTexture(screenMask_edges, Color.black);
+		        }
+		        _preventMaskBlur_byMaskDepth_sh.SetTexture(kernelHandle, "_MaskEdges", screenMask_edges);
+		        _preventMaskBlur_byMaskDepth_sh.SetInt("_MaskEdges_Width", screenMask_edges.width);
+		        _preventMaskBlur_byMaskDepth_sh.SetInt("_MaskEdges_Height", screenMask_edges.height);
         
-	        Vector4 inv_downDown_size =  new Vector4( 1.0f/_screenDepthMaskDownsampled.width,  1.0f/_screenDepthMaskDownsampled.height, 0, 0);
-	        _preventMaskBlur_byMaskDepth_sh.SetVector("_MaskDepthDownsampled_invWH", inv_downDown_size);
+		        Vector4 inv_downDown_size =  new Vector4( 1.0f/_screenDepthMaskDownsampled.width,  1.0f/_screenDepthMaskDownsampled.height, 0, 0);
+		        _preventMaskBlur_byMaskDepth_sh.SetVector("_MaskDepthDownsampled_invWH", inv_downDown_size);
 
-	        var viewCam = UserCameras_MGR.instance != null ? UserCameras_MGR.instance._curr_viewCamera : null;
-	        float far = viewCam != null && viewCam.myCamera != null ? viewCam.myCamera.farClipPlane : 0f;
-	        float invFarPlane = far > 0.0001f ? 1.0f / far : 0f;
-	        _preventMaskBlur_byMaskDepth_sh.SetFloat("_zThreshUnits", 0.15f);//blur won't leak between surfaces offsetted by this much.
-	                                                             //It's ok, because all imported meshes are scale-normalized into 3x3 units box.
-	        _preventMaskBlur_byMaskDepth_sh.SetFloat( "_inv_CameraFarClipPlane", invFarPlane);
+		        var viewCam = UserCameras_MGR.instance != null ? UserCameras_MGR.instance._curr_viewCamera : null;
+		        float far = viewCam != null && viewCam.myCamera != null ? viewCam.myCamera.farClipPlane : 0f;
+		        float invFarPlane = far > 0.0001f ? 1.0f / far : 0f;
+		        _preventMaskBlur_byMaskDepth_sh.SetFloat("_zThreshUnits", 0.15f);//blur won't leak between surfaces offsetted by this much.
+		                                                             //It's ok, because all imported meshes are scale-normalized into 3x3 units box.
+		        _preventMaskBlur_byMaskDepth_sh.SetFloat( "_inv_CameraFarClipPlane", invFarPlane);
 
-	        //dispatch for the texels of the screen MASK, not the texels of a downsampled image!
-	        Vector3Int numGroups = ComputeShaders_MGR.calcNumGroups(screenMask_original.width, 
-	                                                                screenMask_original.height);
-	        _preventMaskBlur_byMaskDepth_sh.Dispatch(kernelHandle, numGroups.x, numGroups.y, numGroups.z);
+		        //dispatch for the texels of the screen MASK, not the texels of a downsampled image!
+		        Vector3Int numGroups = ComputeShaders_MGR.calcNumGroups(screenMask_original.width, 
+		                                                                screenMask_original.height);
+		        _preventMaskBlur_byMaskDepth_sh.Dispatch(kernelHandle, numGroups.x, numGroups.y, numGroups.z);
 
-	        if(!hasEdgesTex){ RenderTexture.ReleaseTemporary(screenMask_edges);  }
-
-	        if(featherEdges){ 
-	            FeatherBlurredMask(screenMask_original, screenMask_blurred);
+		        if(featherEdges){ 
+			        FeatherBlurredMask(screenMask_original, screenMask_blurred);
+		        }
+	        } finally {
+		        if (madeEdges)
+			        RenderTexture.ReleaseTemporary(screenMask_edges);
 	        }
 	    }
 
@@ -142,21 +147,23 @@ namespace spz {
 	    // We will feather the edges inwards (won't blur where texels are already zero)
 	    void FeatherBlurredMask( RenderTexture screenMask_original,//without dilation without blur etc.
 	                             RenderTexture screenMask_blurred ){
-	        RenderTexture screenMask_blurred_cpy =RenderTexture.GetTemporary(screenMask_blurred.descriptor);
-	        TextureTools_SPZ.Blit(screenMask_blurred, screenMask_blurred_cpy);
+	        RenderTexture screenMask_blurred_cpy = RenderTexture.GetTemporary(screenMask_blurred.descriptor);
+	        try {
+		        TextureTools_SPZ.Blit(screenMask_blurred, screenMask_blurred_cpy);
 
-	        int kernelHandle  = _preventMaskBlur_byMaskDepth_sh.FindKernel(_blurBordersKernel_name);
-	        _preventMaskBlur_byMaskDepth_sh.SetTexture(kernelHandle, "_ScreenMask_original", screenMask_original);
-	        _preventMaskBlur_byMaskDepth_sh.SetTexture(kernelHandle, "_ScreenMask_blurred", screenMask_blurred);
-	        _preventMaskBlur_byMaskDepth_sh.SetTexture(kernelHandle, "_ScreenMask_blurred_cpy", screenMask_blurred_cpy);
+		        int kernelHandle  = _preventMaskBlur_byMaskDepth_sh.FindKernel(_blurBordersKernel_name);
+		        _preventMaskBlur_byMaskDepth_sh.SetTexture(kernelHandle, "_ScreenMask_original", screenMask_original);
+		        _preventMaskBlur_byMaskDepth_sh.SetTexture(kernelHandle, "_ScreenMask_blurred", screenMask_blurred);
+		        _preventMaskBlur_byMaskDepth_sh.SetTexture(kernelHandle, "_ScreenMask_blurred_cpy", screenMask_blurred_cpy);
 
-	        _preventMaskBlur_byMaskDepth_sh.SetInt("_ScreenMask_Width", screenMask_original.width);
-	        _preventMaskBlur_byMaskDepth_sh.SetInt("_ScreenMask_Height", screenMask_original.height);
+		        _preventMaskBlur_byMaskDepth_sh.SetInt("_ScreenMask_Width", screenMask_original.width);
+		        _preventMaskBlur_byMaskDepth_sh.SetInt("_ScreenMask_Height", screenMask_original.height);
 
-	        Vector3Int numGroups = ComputeShaders_MGR.calcNumGroups(screenMask_blurred.width, screenMask_blurred.height);
-	        _preventMaskBlur_byMaskDepth_sh.Dispatch(kernelHandle, numGroups.x, numGroups.y, numGroups.z);
-
-	        RenderTexture.ReleaseTemporary(screenMask_blurred_cpy);
+		        Vector3Int numGroups = ComputeShaders_MGR.calcNumGroups(screenMask_blurred.width, screenMask_blurred.height);
+		        _preventMaskBlur_byMaskDepth_sh.Dispatch(kernelHandle, numGroups.x, numGroups.y, numGroups.z);
+	        } finally {
+		        RenderTexture.ReleaseTemporary(screenMask_blurred_cpy);
+	        }
 	    }
 	}
 }//end namespace
