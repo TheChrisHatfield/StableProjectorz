@@ -862,20 +862,29 @@ namespace spz {
 	            albedoCallbackDelivered = true;
 
 	            // Stage 3 — encode + write to disk off the main thread, per texture, budgeted.
+	            var albedoWritten = new int[1];
 	            if (isFileExport){
 	                string pathAlbedo = overwriteExisting ? ComposeTexturePath(save_to_basePath, "")
 	                                                     : MakeUniquePath(save_to_basePath, "");
 	                string pathAO = overwriteExisting ? ComposeTexturePath(save_to_basePath, "_AO")
 	                                                  : MakeUniquePath(save_to_basePath, "_AO");
-	                yield return StartCoroutine( EncodeAndSaveTextures_crtn(albedo, pathAlbedo, 0.55f, 0.80f) );
+	                yield return StartCoroutine( EncodeAndSaveTextures_crtn(albedo, pathAlbedo, 0.55f, 0.80f, true, albedoWritten) );
 	                yield return StartCoroutine( EncodeAndSaveTextures_crtn(ao, pathAO, 0.80f, 1.0f) );
-	                Viewport_StatusText.instance?.ShowStatusText("Saved to "+ pathAlbedo.Replace("\\", "\\\\"),
-	                                                             false, 10, progressVisibility:false);
+	                if (albedoWritten[0] > 0)
+	                    Viewport_StatusText.instance?.ShowStatusText("Saved to "+ pathAlbedo.Replace("\\", "\\\\"),
+	                                                                 false, 10, progressVisibility:false);
 	            }
 
 	            if (albedo_destroyWhenDone && albedo != null){ foreach (var kvp in albedo){ if (kvp.Key != null) Texture.DestroyImmediate(kvp.Key); } }
 	            if (ao_destroyWhenDone && ao != null){        foreach (var kvp in ao){ if (kvp.Key != null) Texture.DestroyImmediate(kvp.Key); } }
-	            completedTextureStage = true;
+	            // In-memory callers (MergeIcons) have no file to check. A file export that encoded
+	            // nothing, or only refreshed no bytes, must not count: the ready stamp would tell the
+	            // DCC the maps are there.
+	            bool albedoLanded = albedo != null && albedo.Count > 0 && albedoWritten[0] > 0;
+	            if (!isFileExport || albedoLanded)
+	                completedTextureStage = true;
+	            else
+	                UnityEngine.Debug.LogWarning("[Save_MGR] texture export wrote no albedo map.");
 	        } finally {
 	            // MergeIcons and similar callers only pass onHaveAlbedo — without this they hang busy forever.
 	            if (!albedoCallbackDelivered) onHaveAlbedo?.Invoke(null);
@@ -912,11 +921,18 @@ namespace spz {
 
 
 	    IEnumerator EncodeAndSaveTextures_crtn( Dictionary<Texture2D,UDIM_Sector> textures, string path,
-	                                            float p0, float p1, bool skipUdimSuffix_if_1_texture = true ){
+	                                            float p0, float p1, bool skipUdimSuffix_if_1_texture = true,
+	                                            int[] writtenFresh = null ){
+	        if (writtenFresh != null && writtenFresh.Length > 0)
+	            writtenFresh[0] = 0;
 	        if (textures == null || textures.Count == 0){
 	            Viewport_StatusText.instance?.ReportProgress(p1);
 	            yield break;
 	        }
+	        // Captured before any write. A leftover map from the previous export still exists when
+	        // this encode fails; only a file touched during this pass counts as written.
+	        var startedUtc = DateTime.UtcNow;
+	        var attempted = new List<string>();
 	        SplitTexturePath(path, out string pathBeforeExten, out string exten);
 
 	        bool canUseIx    = textures.Count > 1;
@@ -932,11 +948,14 @@ namespace spz {
 	            if (val.isNonDefault && canUseUdims){ suffix = "_" + val.ToString(); }
 	            else if (canUseIx){ suffix = " " + ix; }
 	            string fp = pathBeforeExten + suffix + exten;
+	            attempted.Add(fp);
 
 	            try {
 	                var job = TextureTools_SPZ.CaptureEncodeJob(tex, fp);
 	                if (job != null){
 	                    pending.Add(new _EncodeInFlight{ task = Task.Run(() => TextureTools_SPZ.RunEncodeJobToDisk(job)), tex = tex, fp = job.filePath });
+	                    if (!string.Equals(job.filePath, fp, StringComparison.OrdinalIgnoreCase))
+	                        attempted.Add(job.filePath);
 	                } else {
 	                    TextureTools_SPZ.EncodeAndSaveTexture(tex, fp); // sync fallback (unsupported format / unreadable tex)
 	                }
@@ -967,6 +986,17 @@ namespace spz {
 	                }
 	            }
 	        }
+	        int fresh = 0;
+	        for (int w = 0; w < attempted.Count; w++){
+	            try {
+	                string fp = attempted[w];
+	                if (!string.IsNullOrEmpty(fp) && File.Exists(fp)
+	                    && File.GetLastWriteTimeUtc(fp) >= startedUtc)
+	                    fresh++;
+	            } catch (Exception) { }
+	        }
+	        if (writtenFresh != null && writtenFresh.Length > 0)
+	            writtenFresh[0] = fresh;
 	        Viewport_StatusText.instance?.ReportProgress(p1);
 	    }
 

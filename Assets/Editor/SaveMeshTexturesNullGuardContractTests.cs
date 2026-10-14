@@ -47,6 +47,10 @@ public sealed class SaveMeshTexturesNullGuardContractTests {
 		int fin = body.IndexOf("} finally {", StringComparison.Ordinal);
 		Assert.That(done, Is.GreaterThan(0).And.LessThan(fin),
 			"the flag must be set at the end of the try body, so an early yield break reports false");
+		Assert.That(body, Does.Contain("albedoWritten"),
+			"a file export must not report success when no albedo file from this pass landed");
+		Assert.That(body.IndexOf("albedoLanded", StringComparison.Ordinal), Is.LessThan(done),
+			"the ready flag has to follow the albedo-landed check");
 	}
 
 	[Test]
