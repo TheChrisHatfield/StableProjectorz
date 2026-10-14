@@ -215,6 +215,18 @@ namespace spz.EditorTests {
 			Assert.That(SpzGoHostPrefs.TryResolveHostIdFromExchangePath(flatBlender),
 				Is.EqualTo(SpzGoHosts.BlenderId));
 
+			string unknownFolder = System.IO.Path.Combine(
+				"C:", "tmp", "StableProjectorzGO_exchange", "typo", "from_spz.fbx");
+			Assert.That(SpzGoHostPrefs.TryResolveHostIdFromExchangePath(unknownFolder), Is.Null,
+				"an unknown exchange folder must not be treated as Blender");
+			Assert.That(SpzGoHostPrefs.TryApplyExportBasisForPath(unknownFolder, null), Is.False);
+			Assert.That(ExportAxisSettings.Snapshot().Order, Is.EqualTo(ExportAxisSettings.AxisOrder.YZX),
+				"refusing an unknown folder must leave the shared basis alone");
+
+			string exchangeDirOnly = System.IO.Path.Combine("C:", "tmp", "StableProjectorzGO_exchange");
+			Assert.That(SpzGoHostPrefs.TryResolveHostIdFromExchangePath(exchangeDirOnly), Is.Null,
+				"the exchange root alone does not name a host");
+
 			SpzGoHostPrefs.SetAxisOrderIndex(SpzGoHosts.PainterId, (int)ExportAxisSettings.AxisOrder.ZYX);
 			Assert.That(SpzGoHostPrefs.TryApplyExportBasisForPath(@"D:\elsewhere\custom.fbx", SpzGoHosts.PainterId),
 				Is.True);

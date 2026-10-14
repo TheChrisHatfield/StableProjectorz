@@ -134,13 +134,16 @@ namespace spz {
 				if (!string.Equals(parts[i], exchangeFolder, StringComparison.OrdinalIgnoreCase))
 					continue;
 				if (i + 1 >= parts.Length)
-					return SpzGoHosts.BlenderId;
+					return null;
 				string next = parts[i + 1];
 				var host = SpzGoHosts.Get(next);
 				if (host != null)
 					return host.Id;
 				// Flat legacy Blender layout: exchange/from_spz.fbx (next segment is the file name).
-				return SpzGoHosts.BlenderId;
+				// An unknown folder (a typo, or a future host) must not inherit Blender's axis basis.
+				if (next.IndexOf('.') >= 0)
+					return SpzGoHosts.BlenderId;
+				return null;
 			}
 			return null;
 		}
