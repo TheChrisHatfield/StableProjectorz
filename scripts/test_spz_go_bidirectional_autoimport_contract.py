@@ -37,7 +37,7 @@ class SpzGoBidirectionalAutoimportContractTests(unittest.TestCase):
 		self.assertIn(".spz_go_ready", src)
 		self.assertIn("scale_undid_fit=1", src)
 		# Stamp only after texture OnComplete, not immediately after mesh write.
-		idx_complete = src.find("void OnComplete()")
+		idx_complete = src.find("void OnComplete( bool texturesWritten )")
 		idx_stamp = src.find("TryWriteSpzGoExchangeReadyStamp( meshPathForStamp )")
 		self.assertGreater(idx_complete, 0)
 		self.assertGreater(idx_stamp, idx_complete)
