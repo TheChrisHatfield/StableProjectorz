@@ -87,18 +87,9 @@ def main(argv=None) -> int:
 		print("SPZ_GO_INSTALL_SKIP: already up-to-date " + ".".join(str(x) for x in ship_ver))
 		return 0
 
-	try:
-		if os.path.isdir(dest):
-			shutil.rmtree(dest)
-		os.makedirs(dest, exist_ok=True)
-		for name in SHIP_FILES:
-			s = os.path.join(src, name)
-			if not os.path.isfile(s):
-				print("SPZ_GO_INSTALL_FAIL: missing ship file " + name)
-				return 1
-			shutil.copy2(s, os.path.join(dest, name))
-	except OSError as e:
-		print("SPZ_GO_INSTALL_FAIL: copy failed: " + str(e))
+	err = stage_bridge_install(src, dest)
+	if err:
+		print("SPZ_GO_INSTALL_FAIL: " + err)
 		return 1
 
 	if not _enable(MODULE_NAME):
@@ -108,6 +99,30 @@ def main(argv=None) -> int:
 	ver_s = ".".join(str(x) for x in ship_ver) if ship_ver else "?"
 	print("SPZ_GO_INSTALL_OK: installed " + MODULE_NAME + " " + ver_s + " -> " + dest)
 	return 0
+
+
+def stage_bridge_install(src: str, dest: str) -> str:
+	"""Copy the bridge into dest. Empty string means success.
+
+	The live install is removed only after every ship file has been copied aside, so a missing
+	file or a mid-copy error does not delete the add-on the user already had.
+	"""
+	for name in SHIP_FILES:
+		if not os.path.isfile(os.path.join(src, name)):
+			return "missing ship file " + name
+	staging = dest + ".spz_new"
+	try:
+		if os.path.isdir(staging):
+			shutil.rmtree(staging)
+		os.makedirs(staging, exist_ok=True)
+		for name in SHIP_FILES:
+			shutil.copy2(os.path.join(src, name), os.path.join(staging, name))
+		if os.path.isdir(dest):
+			shutil.rmtree(dest)
+		os.rename(staging, dest)
+	except OSError as e:
+		return "copy failed: " + str(e)
+	return ""
 
 
 def _enable(module: str) -> bool:

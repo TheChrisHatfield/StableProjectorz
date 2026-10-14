@@ -79,6 +79,30 @@ class SpzGoBlenderInstallContractTests(unittest.TestCase):
 		self.assertIn("up-to-date but could not enable", script)
 		# SKIP path must check enable result (not ignore _enable return).
 		self.assertIn("if not _enable(MODULE_NAME):", script)
+		self.assertIn("def stage_bridge_install", script)
+
+	def test_stage_install_does_not_delete_the_live_addon_when_a_ship_file_is_missing(self):
+		spec = importlib.util.spec_from_file_location(
+			"spz_install_into_blender", BRIDGE / "install_into_blender.py")
+		mod = importlib.util.module_from_spec(spec)
+		spec.loader.exec_module(mod)
+		with tempfile.TemporaryDirectory() as td:
+			root = Path(td)
+			src = root / "src"
+			dest = root / "dest"
+			src.mkdir()
+			dest.mkdir()
+			(src / "__init__.py").write_text("new", encoding="utf-8")
+			(dest / "__init__.py").write_text("old", encoding="utf-8")
+			err = mod.stage_bridge_install(str(src), str(dest))
+			self.assertIn("missing ship file", err)
+			self.assertEqual((dest / "__init__.py").read_text(encoding="utf-8"), "old")
+			for name in mod.SHIP_FILES:
+				(src / name).write_text(name, encoding="utf-8")
+			err = mod.stage_bridge_install(str(src), str(dest))
+			self.assertEqual(err, "")
+			self.assertEqual((dest / "__init__.py").read_text(encoding="utf-8"), "__init__.py")
+			self.assertFalse((root / "dest.spz_new").exists())
 
 
 if __name__ == "__main__":
