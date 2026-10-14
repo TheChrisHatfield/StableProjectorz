@@ -95,6 +95,11 @@ public sealed class ImportAndCaptureCleanupContractTests {
 		Assert.That(body, Does.Contain("_inFlightCaptureRTs.Add(portionRT);"));
 		Assert.That(body, Does.Contain("ReleaseCaptureRT(screenRT);"));
 		Assert.That(body, Does.Contain("ReleaseCaptureRT(portionRT);"));
+		int grab = body.IndexOf("Grab_Portion(screenRT, portionRT", StringComparison.Ordinal);
+		int fin = body.IndexOf("finally", grab, StringComparison.Ordinal);
+		Assert.That(grab, Is.GreaterThan(0));
+		Assert.That(fin, Is.GreaterThan(grab));
+		Assert.That(body.IndexOf("ReleaseCaptureRT(screenRT);", fin, StringComparison.Ordinal), Is.GreaterThan(fin));
 		Assert.That(body, Does.Not.Contain("DestroyImmediate(screenRT);"),
 			"the success path must also untrack, otherwise the list keeps destroyed entries");
 	}

@@ -24,5 +24,7 @@ public sealed class HuntLoop107ContractTests {
 		Assert.That(frame, Is.GreaterThan(update));
 		string body = src.Substring(update, frame - update);
 		Assert.That(body, Does.Contain("if (_frameImage_moveMe != null)"));
+		Assert.That(body, Does.Contain("size_px.x<16 && size_px.y<16"));
+		Assert.That(body, Does.Not.Contain("size_px.x<16  &&  size_px.x<16"));
 	}
 }

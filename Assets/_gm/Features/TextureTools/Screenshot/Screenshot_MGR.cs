@@ -138,7 +138,7 @@ namespace spz {
 	            Vector2Int size_px  = min_px - max_px;
 	                       size_px.x = Mathf.Abs(size_px.x);
 	                       size_px.y = Mathf.Abs(size_px.y);
-	            if(size_px.x<16  &&  size_px.x<16){ return; }//likely a click, don't take a screenshot.
+	            if(size_px.x<16 && size_px.y<16){ return; }//likely a click, don't take a screenshot.
 	            StartCoroutine( MakeScreenshot_crtn(min_px, max_px, size_px, _Act_OnTakeScreenshotTexture, isBecause_mouseDragged:true) );
 	        }
 	    }
@@ -250,10 +250,8 @@ namespace spz {
 	            _forbidFrameImage = false;
 	        }
 
-	        Grab_Portion(screenRT, portionRT, min_px, max_px, size_px);
-
-	        // (8) Readback async
 	        bool isDone = false;
+	        bool delivered = false;
 	        Action<Texture2D> onTex2D_fetched = (Texture2D tex2D) => {
 	            if (tex2D == null || tex2D.width < 1 || tex2D.height < 1) {
 	                if (tex2D != null) DestroyImmediate(tex2D);
@@ -279,20 +277,38 @@ namespace spz {
 	            }
 	            // Last
 	            if (delegates[delegates.Length - 1] is Action<Vector2, Vector2, Texture2D> lastCb){
+	                isDone = true;
 	                lastCb.Invoke(min_px, max_px, tex2D);
+	                delivered = true;
 	            }else{
 	                DestroyImmediate(tex2D);
+	                isDone = true;
 	            }
-	            isDone = true;
 
 	            _Act_OnScreenshot?.Invoke(isBecause_mouseDragged);
 	        };
 
-	        TextureTools_SPZ.RenderTexture_to_Texture2D_Async(portionRT, onTex2D_fetched);
-	        while(!isDone){ yield return null; }
+	        try {
+		        Grab_Portion(screenRT, portionRT, min_px, max_px, size_px);
+		        if (_screenshotRegion_mat != null) {
+			        TextureTools_SPZ.RenderTexture_to_Texture2D_Async(portionRT, onTex2D_fetched);
+			        while(!isDone){ yield return null; }
+		        }
+	        } catch (Exception ex) {
+		        UnityEngine.Debug.LogWarning("[Screenshot_MGR] Capture failed: " + ex.Message);
+	        } finally {
+		        if (!delivered)
+			        NotifyScriptedCaptureFailed(onScreenshotRdy, isBecause_mouseDragged, min_px, max_px);
+		        ReleaseCaptureRT(screenRT);
+		        ReleaseCaptureRT(portionRT);
+	        }
+	    }
 
-	        ReleaseCaptureRT(screenRT);
-	        ReleaseCaptureRT(portionRT);
+	    void NotifyScriptedCaptureFailed(Action<Vector2, Vector2, Texture2D> onScreenshotRdy, bool isBecause_mouseDragged, Vector2Int min_px, Vector2Int max_px) {
+	        if (isBecause_mouseDragged) return;
+	        if (!ReferenceEquals(_pendingScriptCaptureCb, onScreenshotRdy)) return;
+	        _pendingScriptCaptureCb = null;
+	        onScreenshotRdy?.Invoke(min_px, max_px, null);
 	    }
 
 	    void ReleaseCaptureRT(RenderTexture rt){
@@ -313,6 +329,7 @@ namespace spz {
 	    // Applies the mask where the background should remain transparent.
 	    void Grab_Portion( RenderTexture screenRT,  RenderTexture portionRT, 
 	                       Vector2Int min_px,  Vector2Int max_px,  Vector2Int size_px ){
+	        if (_screenshotRegion_mat == null || screenRT == null || portionRT == null) return;
 	        // Convert region to 0..1 offset
 	        Vector2 min01  =  new Vector2(min_px.x/(float)Screen.width,  min_px.y/(float)Screen.height);
 	        Vector2 sizeUV =  new Vector2(size_px.x/(float)Screen.width,  size_px.y/(float)Screen.height);
@@ -321,7 +338,8 @@ namespace spz {
 	        ));
 
 	        // Set up the background mask
-	        bool clearBG =  !ArtBG_IconsUI_List.instance.hasBackground( considerGradientColors:true );
+	        var artBg = ArtBG_IconsUI_List.instance;
+	        bool clearBG = artBg == null || !artBg.hasBackground( considerGradientColors:true );
 	        if(clearBG){
 	            // Background is clear and its mask doesn't exist. 
 	            // We will use the 2D texture of the viewport-camera instead.
@@ -335,23 +353,28 @@ namespace spz {
 	        else{
 	            // We will use the background-mask (which is a TextureArray with just 1 slice).
 	            // will work with its Red channel, not Alpha.
-	            Texture bgMask2D = Background_Painter.instance.current_BG_MaskRenderUdim()?.texArray;
+	            var painter = Background_Painter.instance;
+	            Texture bgMask2D = painter != null ? painter.current_BG_MaskRenderUdim()?.texArray : null;
 	            TextureTools_SPZ.SetKeyword_Material(_screenshotRegion_mat, "USING_TEXTURE_ARRAY", true);
 	            // we also want the actual background texture, because its alpha will
 	            // also be used, together with the mask.
-	            Texture bgTexture = ArtBG_IconsUI_List.instance._mainSelectedIcon?.texture0().tex2D;
+	            var icon = artBg._mainSelectedIcon;
+	            var slot = icon != null ? icon.texture0() : null;
+	            Texture bgTexture = slot != null ? slot.tex2D : null;
 	            _screenshotRegion_mat.SetTexture("_bgTex", bgTexture);
 	            _screenshotRegion_mat.SetFloat("_hasBgTex", bgTexture != null ? 1 : 0);
 	            _screenshotRegion_mat.SetTexture("_bgMaskTex", bgMask2D);
 	            _screenshotRegion_mat.SetFloat("_isForceMaskAlpha1", bgMask2D==null?1:0);
 	        }
 
-	        RenderTexture viewTex2D = UserCameras_MGR.instance.camTextures._viewCam_RT_ref;
+	        var cams = UserCameras_MGR.instance;
+	        RenderTexture viewTex2D = cams != null && cams.camTextures != null ? cams.camTextures._viewCam_RT_ref : null;
 	        _screenshotRegion_mat.SetTexture("_viewportTex", viewTex2D);
 
 	        // Compute how the background is shown in screen coords, then store as UV offset+scale
-	        Vector4 bgScreenTransform = ComputeBackgroundScreenRect01( Background_Painter.instance.getBackgroundRect() );
-	        Vector4 viewScreenTransform = ComputeBackgroundScreenRect01( MainViewport_UI.instance.mainViewportRect );
+	        var bgPainter = Background_Painter.instance;
+	        Vector4 bgScreenTransform = ComputeBackgroundScreenRect01( bgPainter != null ? bgPainter.getBackgroundRect() : null );
+	        Vector4 viewScreenTransform = ComputeBackgroundScreenRect01( MainViewport_UI.instance != null ? MainViewport_UI.instance.mainViewportRect : null );
 
 	        _screenshotRegion_mat.SetVector("_BG_ScreenRect01", bgScreenTransform);
 	        _screenshotRegion_mat.SetVector("_View_ScreenRect01", viewScreenTransform);
