@@ -72,6 +72,38 @@ def find_zbrush_user_scripts() -> str:
     return loose[0] if loose else ""
 
 
+def copy_ship_files(src: str, dest: str) -> str:
+    """Copy SHIP_FILES into dest. Empty string means success.
+
+    Every source is checked before a live file is replaced, and the new bytes land in a side
+    file first, so a missing ship file cannot overwrite a bridge the user already has.
+    """
+    for name in SHIP_FILES:
+        if not os.path.isfile(os.path.join(src, name)):
+            return "missing ship file " + name
+    staged = []
+    try:
+        os.makedirs(dest, exist_ok=True)
+        for name in SHIP_FILES:
+            tmp = os.path.join(dest, name + ".spz_new")
+            shutil.copy2(os.path.join(src, name), tmp)
+            staged.append(tmp)
+        for name in SHIP_FILES:
+            tmp = os.path.join(dest, name + ".spz_new")
+            os.replace(tmp, os.path.join(dest, name))
+            staged.remove(tmp)
+    except OSError as e:
+        return "copy failed: " + str(e)
+    finally:
+        for tmp in list(staged):
+            try:
+                if os.path.isfile(tmp):
+                    os.remove(tmp)
+            except OSError:
+                pass
+    return ""
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Install SPZ GO ZBrush bridge")
     ap.add_argument("--src", required=True, help="Path to shipped ZBrushBridge folder")
@@ -88,16 +120,9 @@ def main(argv=None) -> int:
         print("SPZ_GO_INSTALL_FAIL: could not resolve a ZBrush user scripts folder — pass --dest")
         return 1
     dest = os.path.join(dest_root, DEST_SUBDIR)
-    try:
-        os.makedirs(dest, exist_ok=True)
-        for name in SHIP_FILES:
-            s = os.path.join(src, name)
-            if not os.path.isfile(s):
-                print("SPZ_GO_INSTALL_FAIL: missing ship file " + name)
-                return 1
-            shutil.copy2(s, os.path.join(dest, name))
-    except OSError as e:
-        print("SPZ_GO_INSTALL_FAIL: copy failed: " + str(e))
+    err = copy_ship_files(src, dest)
+    if err:
+        print("SPZ_GO_INSTALL_FAIL: " + err)
         return 1
 
     print("SPZ_GO_INSTALL_OK: " + dest)

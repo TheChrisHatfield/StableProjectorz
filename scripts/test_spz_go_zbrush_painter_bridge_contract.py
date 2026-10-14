@@ -9,6 +9,7 @@ import importlib.util
 import os
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -217,6 +218,37 @@ class ZBrushPainterBridgeContractTests(unittest.TestCase):
             self.assertNotIn('"Program Files"', src)  # no literal used as a path segment
             self.assertIn("SPZ_GO_INSTALL_OK", src)
             self.assertIn("SPZ_GO_INSTALL_FAIL", src)
+
+    def test_install_keeps_previous_files_when_a_ship_file_is_missing(self):
+        zb = _load(EXT / "ZBrush_SpzBridge" / "install_into_zbrush.py", "zb_install_partial")
+        pn = _load(EXT / "Painter_SpzBridge" / "install_into_painter.py", "pn_install_partial")
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            zsrc = root / "zsrc"
+            zsrc.mkdir()
+            (zsrc / "spz_zbrush_bridge.py").write_text("new-bridge", encoding="utf-8")
+            live = root / "zscripts" / "SpzGoBridge"
+            live.mkdir(parents=True)
+            (live / "spz_zbrush_bridge.py").write_text("old-bridge", encoding="utf-8")
+            (live / "spz_http.py").write_text("old-http", encoding="utf-8")
+            (live / "user_note.txt").write_text("keep", encoding="utf-8")
+            self.assertEqual(zb.main(["--src", str(zsrc), "--dest", str(root / "zscripts")]), 1)
+            self.assertEqual((live / "spz_zbrush_bridge.py").read_text(encoding="utf-8"), "old-bridge")
+            self.assertEqual((live / "spz_http.py").read_text(encoding="utf-8"), "old-http")
+            self.assertEqual((live / "user_note.txt").read_text(encoding="utf-8"), "keep")
+
+            psrc = root / "psrc"
+            psrc.mkdir()
+            (psrc / "spz_painter_plugin.py").write_text("new-painter", encoding="utf-8")
+            pdest = root / "plugins"
+            pdest.mkdir()
+            (pdest / "spz_painter_plugin.py").write_text("old-painter", encoding="utf-8")
+            (pdest / "spz_http.py").write_text("old-http", encoding="utf-8")
+            (pdest / "other_plugin.py").write_text("other", encoding="utf-8")
+            self.assertEqual(pn.main(["--src", str(psrc), "--dest", str(pdest)]), 1)
+            self.assertEqual((pdest / "spz_painter_plugin.py").read_text(encoding="utf-8"), "old-painter")
+            self.assertEqual((pdest / "other_plugin.py").read_text(encoding="utf-8"), "other")
+            self.assertFalse((pdest / "spz_painter_plugin.py.spz_new").exists())
 
     def test_zbrush_resolver_targets_confirmed_public_zbrushdata(self):
         # Spike result: ZBrush 2026 user data lives under Public Documents (ZBrushData2026), not the
