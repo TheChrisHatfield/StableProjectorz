@@ -1567,6 +1567,15 @@ def register():
 
 
 def unregister():
+    global _go_timer_state
+    # The SPZ-export import waiter is registered on demand and was left running after disable,
+    # so a reload could import an FBX from the previous session.
+    if bpy.app.timers.is_registered(_go_import_timer):
+        try:
+            bpy.app.timers.unregister(_go_import_timer)
+        except Exception as e:
+            print("SPZ GO: unregister import timer:", e)
+    _go_timer_state = None
     if bpy.app.timers.is_registered(_mesh_stream_drain_timer):
         try:
             bpy.app.timers.unregister(_mesh_stream_drain_timer)
