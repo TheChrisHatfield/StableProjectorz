@@ -497,6 +497,7 @@ def _push_selection_to_spz(context) -> Tuple[bool, str]:
 
 _go_timer_state = None
 _watch_last_ready_fp = None
+_pull_wait_log_at = 0.0
 _watch_cached_exchange_dir = ""
 _watch_cached_exchange_at = 0.0
 # True until we have observed the current exchange stamp once (avoid importing leftovers on enable).
@@ -874,6 +875,18 @@ def _consume_spz_pull_request(exdir: str) -> bool:
     req = os.path.join(exdir, EXCHANGE_PULL_REQUEST)
     if not os.path.isfile(req):
         return False
+    if not spz_http.pull_request_targets_host(req, "blender"):
+        return False
+    # Import means "send the current selection". An empty selection used to export the whole
+    # scene. Leave the marker so the next timer tick can push once a mesh is selected.
+    global _pull_wait_log_at
+    selected = getattr(bpy.context, "selected_objects", None) or []
+    if not any(getattr(obj, "type", None) == "MESH" for obj in selected):
+        now = time.time()
+        if now - _pull_wait_log_at > 5.0:
+            _pull_wait_log_at = now
+            print("SPZ GO: pull request waiting - no mesh selected")
+        return False
     try:
         os.remove(req)
     except OSError as e:
@@ -884,7 +897,7 @@ def _consume_spz_pull_request(exdir: str) -> bool:
     except Exception as e:  # never let a push error kill the persistent timer
         print("SPZ GO: pull request push failed:", e)
         return False
-    print("SPZ GO: pull request →", "OK" if ok else "FAILED", "-", msg)
+    print("SPZ GO: pull request ->", "OK" if ok else "FAILED", "-", msg)
     return ok
 
 

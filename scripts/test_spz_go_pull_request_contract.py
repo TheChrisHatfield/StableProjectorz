@@ -38,6 +38,17 @@ class SpzGoPullRequestContractTests(unittest.TestCase):
 		self.assertGreater(idx_timer, 0)
 		self.assertGreater(idx_consume_call, idx_timer)
 
+	def test_pull_waits_for_a_selected_mesh_and_ignores_other_hosts(self):
+		src = SHIP.read_text(encoding="utf-8")
+		body_start = src.find("def _consume_spz_pull_request")
+		body_end = src.find("def _clear_stale_pull_request")
+		body = src[body_start:body_end]
+		self.assertIn("pull_request_targets_host", body)
+		idx_wait = body.find("no mesh selected")
+		idx_remove = body.find("os.remove(req)")
+		self.assertGreater(idx_wait, 0)
+		self.assertLess(idx_wait, idx_remove, "must not delete the marker before a mesh is selected")
+
 	def test_pull_request_deletes_marker_before_push(self):
 		"""Delete-then-push so a repeat Import press writes a fresh marker and retries."""
 		src = SHIP.read_text(encoding="utf-8")

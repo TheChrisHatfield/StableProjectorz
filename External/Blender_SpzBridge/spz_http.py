@@ -90,6 +90,22 @@ def exchange_dir_within_data_dir(data_dir: str, exchange_subdir: str):
     return exdir
 
 
+def pull_request_targets_host(req_path: str, host_id: str) -> bool:
+    """True when the marker names this host, or has no host field (legacy markers)."""
+    try:
+        with open(req_path, "r", encoding="utf-8") as handle:
+            raw = handle.read()
+        data = json.loads(raw) if raw.strip() else {}
+    except (OSError, json.JSONDecodeError, UnicodeError):
+        return True
+    if not isinstance(data, dict):
+        return True
+    host = data.get("host")
+    if host is None or not str(host).strip():
+        return True
+    return str(host).strip().lower() == str(host_id or "").strip().lower()
+
+
 def get_project_info(base_url: str) -> dict:
     return request_json(base_url, "GET", "/api/v1/project/info")
 
