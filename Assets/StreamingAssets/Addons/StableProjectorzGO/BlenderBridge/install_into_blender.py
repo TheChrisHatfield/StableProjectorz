@@ -111,15 +111,30 @@ def stage_bridge_install(src: str, dest: str) -> str:
 		if not os.path.isfile(os.path.join(src, name)):
 			return "missing ship file " + name
 	staging = dest + ".spz_new"
+	backup = dest + ".spz_old"
 	try:
 		if os.path.isdir(staging):
 			shutil.rmtree(staging)
 		os.makedirs(staging, exist_ok=True)
 		for name in SHIP_FILES:
 			shutil.copy2(os.path.join(src, name), os.path.join(staging, name))
+		# Move the live add-on aside instead of deleting it. If the new folder cannot
+		# take its place, the previous one is put back.
+		if os.path.isdir(backup):
+			shutil.rmtree(backup)
 		if os.path.isdir(dest):
-			shutil.rmtree(dest)
-		os.rename(staging, dest)
+			os.rename(dest, backup)
+		try:
+			os.rename(staging, dest)
+		except OSError:
+			if os.path.isdir(backup) and not os.path.isdir(dest):
+				os.rename(backup, dest)
+			raise
+		if os.path.isdir(backup):
+			try:
+				shutil.rmtree(backup)
+			except OSError:
+				pass
 	except OSError as e:
 		return "copy failed: " + str(e)
 	return ""

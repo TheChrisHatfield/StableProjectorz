@@ -104,6 +104,23 @@ class SpzGoBlenderInstallContractTests(unittest.TestCase):
 			self.assertEqual((dest / "__init__.py").read_text(encoding="utf-8"), "__init__.py")
 			self.assertFalse((root / "dest.spz_new").exists())
 
+			real_rename = mod.os.rename
+
+			def rename_fails_taking_the_new_folder(src_path, dst_path):
+				if str(src_path).endswith(".spz_new"):
+					raise OSError("dest busy")
+				return real_rename(src_path, dst_path)
+
+			(dest / "__init__.py").write_text("live", encoding="utf-8")
+			mod.os.rename = rename_fails_taking_the_new_folder
+			try:
+				err = mod.stage_bridge_install(str(src), str(dest))
+			finally:
+				mod.os.rename = real_rename
+			self.assertIn("copy failed", err)
+			self.assertEqual((dest / "__init__.py").read_text(encoding="utf-8"), "live")
+			self.assertFalse((root / "dest.spz_old").exists())
+
 
 if __name__ == "__main__":
 	unittest.main()
