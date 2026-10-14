@@ -97,6 +97,30 @@ class ZBrushPainterBridgeContractTests(unittest.TestCase):
         ok, _ = p._painter_export_textures_and_mesh("X")
         self.assertFalse(ok)
 
+    def test_zbrush_pull_keeps_marker_until_export_succeeds(self):
+        import tempfile
+        z = _load(EXT / "ZBrush_SpzBridge" / "spz_zbrush_bridge.py", "spz_zbrush_bridge_pull")
+        with tempfile.TemporaryDirectory() as td:
+            req = os.path.join(td, PULL_MARKER)
+            with open(req, "w", encoding="utf-8") as f:
+                f.write('{"host":"zbrush"}')
+            z.resolve_exchange_dir = lambda url=None: (td, "")
+            z.spz_export = lambda: (False, "no tool")
+            ok, _msg = z.spz_poll_pull_request()
+            self.assertFalse(ok)
+            self.assertTrue(os.path.isfile(req), "failed ZBrush export must leave the marker")
+            z.spz_export = lambda: (True, "ok")
+            ok, _msg = z.spz_poll_pull_request()
+            self.assertTrue(ok)
+            self.assertFalse(os.path.isfile(req), "successful ZBrush export must clear the marker")
+            with open(req, "w", encoding="utf-8") as f:
+                f.write('{"host":"painter"}')
+            z.spz_export = lambda: (_ for _ in ()).throw(AssertionError("foreign host"))
+            ok, msg = z.spz_poll_pull_request()
+            self.assertFalse(ok)
+            self.assertIn("different host", msg)
+            self.assertTrue(os.path.isfile(req))
+
     def test_painter_pull_keeps_marker_when_export_fails(self):
         # Delete-before-push burned every SPZ Import on the first watcher tick while Painter export
         # still fails closed (spike). Keep the marker on failure; only clear it after a successful push.

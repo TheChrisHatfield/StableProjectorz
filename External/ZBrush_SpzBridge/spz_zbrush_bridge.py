@@ -172,10 +172,11 @@ def spz_import() -> Tuple[bool, str]:
 
 
 def spz_poll_pull_request() -> Tuple[bool, str]:
-    """If SPZ pressed Import for ZBrush, consume the marker and push the active Tool once.
+    """If SPZ pressed Import for ZBrush, push the active Tool and clear the marker on success.
 
-    Bind this to a ZScript button / hotkey the user taps after pressing Import in SPZ. Delete-then-push
-    matches the Blender bridge so a repeat request writes a fresh marker.
+    Bind this to a ZScript button / hotkey the user taps after pressing Import in SPZ. The marker
+    stays when export fails so Answer SPZ can be pressed again without another Import click in SPZ.
+    A marker whose host is not ZBrush is left alone.
     """
     exdir, err = resolve_exchange_dir()
     if exdir is None:
@@ -183,11 +184,16 @@ def spz_poll_pull_request() -> Tuple[bool, str]:
     req = pull_request_path(exdir)
     if not os.path.isfile(req):
         return False, "No pending SPZ import request for ZBrush."
+    if not spz_http.pull_request_targets_host(req, HOST_ID):
+        return False, "Pull request is for a different host."
+    ok, msg = spz_export()
+    if not ok:
+        return False, msg
     try:
         os.remove(req)
     except OSError as e:
-        return False, f"Could not consume pull request: {e}"
-    return spz_export()
+        return True, f"{msg} (could not clear request: {e})"
+    return True, msg
 
 
 # --- Palette registration (runs when ZBrush loads this file via ZScript → Load) ---------------
