@@ -141,6 +141,15 @@ class ZBrushPainterBridgeContractTests(unittest.TestCase):
                 f.write('{"host":"painter","retry":1}')
             self.assertTrue(p._consume_pull_request(td))
             self.assertFalse(os.path.isfile(req), "successful push must clear the marker")
+            with open(req, "w", encoding="utf-8") as f:
+                f.write('{"host":"zbrush"}')
+            p.spz_export = lambda: (_ for _ in ()).throw(AssertionError("foreign host"))
+            self.assertFalse(p._consume_pull_request(td))
+            self.assertTrue(os.path.isfile(req), "a marker for another host must stay")
+            src = (EXT / "Painter_SpzBridge" / "spz_painter_plugin.py").read_text(encoding="utf-8")
+            start = src.split("def start_plugin", 1)[1].split("def close_plugin", 1)[0]
+            self.assertLess(start.find("close_plugin()"), start.find("_timer = QtCore.QTimer"),
+                            "reload must stop the previous watcher before starting another")
 
     def test_export_http_passes_host_id_for_axis_basis(self):
         # Without host_id, Unity reused whichever host last applied the shared ExportAxisSettings.

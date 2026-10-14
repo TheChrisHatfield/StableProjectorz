@@ -214,7 +214,7 @@ def spz_export() -> Tuple[bool, str]:
     except spz_http.SpzHttpError as e:
         return False, str(e)
     if isinstance(r, dict) and r.get("success") is True:
-        return True, f"Export → SPZ: {out}"
+        return True, f"Export -> SPZ: {out}"
     return False, f"File written; SPZ import failed: {r!r}"
 
 
@@ -229,13 +229,15 @@ def _consume_pull_request(exdir: str) -> bool:
     req = pull_request_path(exdir)
     if not os.path.isfile(req):
         return False
+    if not spz_http.pull_request_targets_host(req, HOST_ID):
+        return False
     fp = _fingerprint(req)
     if fp is not None and fp == _last_failed_pull_fp:
         return False
     ok, msg = spz_export()
     if not ok:
         _last_failed_pull_fp = fp
-        print("SPZ GO (Painter): pull request → FAILED -", msg, "(marker kept for retry)")
+        print("SPZ GO (Painter): pull request -> FAILED -", msg, "(marker kept for retry)")
         return False
     try:
         os.remove(req)
@@ -243,16 +245,43 @@ def _consume_pull_request(exdir: str) -> bool:
         print("SPZ GO (Painter): push OK but could not clear pull request:", e)
         # Still treat as success — SPZ already has the mesh; a leftover marker would only re-push.
     _last_failed_pull_fp = None
-    print("SPZ GO (Painter): pull request → OK -", msg)
+    print("SPZ GO (Painter): pull request -> OK -", msg)
     return True
+
+
+_resolve_log_at = 0.0
+_stale_pull_cleared = False
+
+
+def _clear_stale_pull_once(exdir: str) -> None:
+    """Drop a leftover request from a previous session, once per plugin start.
+
+    Matches the Blender bridge: a marker that was already on disk when the watcher starts
+    must not export the moment Painter opens. A request written after start still runs.
+    """
+    global _stale_pull_cleared
+    if _stale_pull_cleared or not exdir:
+        return
+    _stale_pull_cleared = True
+    req = pull_request_path(exdir)
+    try:
+        if os.path.isfile(req):
+            os.remove(req)
+    except OSError:
+        pass
 
 
 def _watch_tick() -> None:
     """Poll the exchange folder once: answer a pull request, then auto-import a fresh SPZ export."""
-    global _last_ready_fp, _seeded
+    global _last_ready_fp, _seeded, _resolve_log_at
     exdir, err = resolve_exchange_dir()
     if exdir is None:
+        now = time.time()
+        if now - _resolve_log_at > 15.0:
+            _resolve_log_at = now
+            print("SPZ GO (Painter): exchange not resolved -", err or "unknown")
         return
+    _clear_stale_pull_once(exdir)
     _consume_pull_request(exdir)
     stamp = spz_ready_stamp(exdir)
     fp = _fingerprint(stamp)
@@ -273,15 +302,18 @@ def _watch_tick() -> None:
 
 def start_plugin() -> None:
     """Substance Painter plugin entry point — start the background watcher."""
-    global _timer, _seeded
+    global _timer, _seeded, _stale_pull_cleared
+    # A reload used to leave the previous QTimer running, so one Import was answered twice.
+    close_plugin()
     _seeded = False
+    _stale_pull_cleared = False
     try:
         from PySide6 import QtCore  # type: ignore
     except Exception:
         try:
             from PySide2 import QtCore  # type: ignore
         except Exception:
-            print("SPZ GO (Painter): Qt unavailable — watcher not started (call spz_import/spz_export manually).")
+            print("SPZ GO (Painter): Qt unavailable - watcher not started (call spz_import/spz_export manually).")
             return
     _timer = QtCore.QTimer()
     _timer.setInterval(POLL_INTERVAL_MS)
