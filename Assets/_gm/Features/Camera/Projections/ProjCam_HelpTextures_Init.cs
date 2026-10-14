@@ -69,8 +69,9 @@ namespace spz {
 	                : null;
 	            visMat.SetTexture("_ScreenMaskTexture", screenMask);
 
+	            var nextHelps = new HelperTextures(genData, sizeSource.widthHeight.x, sizeSource.widthHeight.y);
 	            _helps?.Dispose();
-	            _helps = new HelperTextures(genData, sizeSource.widthHeight.x, sizeSource.widthHeight.y);
+	            _helps = nextHelps;
 
 	            PrepareDepth(genData, blendParams);
 

@@ -559,8 +559,9 @@ namespace spz {
 		    Guid g = gen.total_GUID;
 		    if (_artIconUvColorWrapper != null && _artIconUvColorWrapper.texArray == tr.texArray && _artIconUvColorWrapperGenGuid == g)
 			    return _artIconUvColorWrapper;
+		    var next = new RenderUdims(tr.texArray, udims.ToList(), texturesBelongToMe: false);
 		    _artIconUvColorWrapper?.Dispose();
-		    _artIconUvColorWrapper = new RenderUdims(tr.texArray, udims.ToList(), texturesBelongToMe: false);
+		    _artIconUvColorWrapper = next;
 		    _artIconUvColorWrapperGenGuid = g;
 		    return _artIconUvColorWrapper;
 	    }

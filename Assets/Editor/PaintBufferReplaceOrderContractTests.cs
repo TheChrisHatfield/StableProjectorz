@@ -31,4 +31,20 @@ public sealed class PaintBufferReplaceOrderContractTests {
 			Is.LessThan(body.IndexOf("finally", System.StringComparison.Ordinal)));
 		Assert.That(body, Does.Contain("_isDoingCallback = false"));
 	}
+
+	[Test]
+	public void ProjectionHelpersAndArtWrapper_ExistBeforeThePreviousBufferIsReleased() {
+		string proj = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Camera", "Projections", "ProjCam_HelpTextures_Init.cs"));
+		int alloc = proj.IndexOf("var nextHelps = new HelperTextures", System.StringComparison.Ordinal);
+		int drop = proj.IndexOf("_helps?.Dispose()", System.StringComparison.Ordinal);
+		Assert.That(alloc, Is.GreaterThan(0));
+		Assert.That(drop, Is.GreaterThan(alloc));
+		string paint = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Paint", "Inpaint", "Inpaint_MaskPainter.cs"));
+		int wrap = paint.IndexOf("var next = new RenderUdims(tr.texArray", System.StringComparison.Ordinal);
+		int wrapDrop = paint.IndexOf("_artIconUvColorWrapper?.Dispose()", wrap, System.StringComparison.Ordinal);
+		Assert.That(wrap, Is.GreaterThan(0));
+		Assert.That(wrapDrop, Is.GreaterThan(wrap));
+	}
 }
