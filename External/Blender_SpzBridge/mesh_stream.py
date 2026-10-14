@@ -42,6 +42,10 @@ class MeshArrays:
 class Transfer:
     meshes: list[MeshArrays]
     codec: int
+    attempts: int = 0
+
+
+MAX_MATERIALIZE_ATTEMPTS = 2
 
 
 _pending: queue.Queue[Transfer] = queue.Queue(maxsize=4)
@@ -234,7 +238,7 @@ def ensure_listener(port: int = DEFAULT_PORT) -> bool:
 
 
 def stop_listener() -> None:
-    global _listener_thread, _listener_socket
+    global _listener_thread, _listener_socket, _last_error
     _stop.set()
     sock = _listener_socket
     if sock is not None:
@@ -247,11 +251,16 @@ def stop_listener() -> None:
         thread.join(timeout=1.5)
     _listener_thread = None
     _listener_socket = None
+    dropped = 0
     while True:
         try:
             _pending.get_nowait()
+            dropped += 1
         except queue.Empty:
             break
+    if dropped:
+        _last_error = f"stopped with {dropped} unmaterialized mesh transfer(s)"
+        print("SPZ GO mesh stream:", _last_error)
 
 
 def listener_port() -> int:
@@ -355,6 +364,16 @@ def materialize_next(context=None) -> Optional[list]:
         for mesh in created_meshes:
             if mesh.users == 0:
                 bpy.data.meshes.remove(mesh)
+        # The TCP handler already ACK'd this packet. Dropping it here loses the mesh.
+        # One retry covers a transient bpy failure; a second failure must surface so the
+        # drain timer clears the texture handoff instead of looping forever.
+        transfer.attempts += 1
+        if transfer.attempts < MAX_MATERIALIZE_ATTEMPTS:
+            try:
+                _pending.put_nowait(transfer)
+                return None
+            except queue.Full:
+                pass
         raise
 
     # Commit replacement only after every new mesh was built and linked successfully. Mark before
