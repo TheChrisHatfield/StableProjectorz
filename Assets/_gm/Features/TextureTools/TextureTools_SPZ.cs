@@ -405,12 +405,14 @@ namespace spz {
 	        var desc = texR8.descriptor;
 	        desc.graphicsFormat = GraphicsFormat.R8G8B8A8_UNorm;// destination has four channels.
 	        RenderTexture tempRT = RenderTexture.GetTemporary(desc);
-	        mat.SetFloat("_ForceAlpha1", forceAlpha1?1:0);
-	        mat.SetFloat("_ForceFullWhite", forceFullWhite?1:0);
-	        Graphics.Blit(texR8, tempRT, mat);
-	        Texture2D tex = TextureTools_SPZ.RenderTextureToTexture2D(tempRT);//black and white representation of depth.
-	        RenderTexture.ReleaseTemporary(tempRT);
-	        return tex;
+	        try {
+		        mat.SetFloat("_ForceAlpha1", forceAlpha1?1:0);
+		        mat.SetFloat("_ForceFullWhite", forceFullWhite?1:0);
+		        Graphics.Blit(texR8, tempRT, mat);
+		        return TextureTools_SPZ.RenderTextureToTexture2D(tempRT);//black and white representation of depth.
+	        } finally {
+		        RenderTexture.ReleaseTemporary(tempRT);
+	        }
 	    }
 
 
@@ -808,19 +810,24 @@ namespace spz {
 	        }
 	        bool noSource = src==null;
 	        bool isArray  = dest.dimension == TextureDimension.Tex2DArray;
-        
+	        RenderTexture standIn = null;
 	        if(noSource && isArray){
 	            var descriptor = dest.descriptor;
 	            descriptor.width = 2;
 	            descriptor.height= 2;
-	            src = RenderTexture.GetTemporary(descriptor);
+	            standIn = RenderTexture.GetTemporary(descriptor);
+	            src = standIn;
 	        }
-	        mat.SetTexture("_SrcTex", src);
-	        Graphics.Blit(src, dest, mat);
+	        try {
+		        mat.SetTexture("_SrcTex", src);
+		        Graphics.Blit(src, dest, mat);
+	        } finally {
+		        if (standIn != null)
+			        RenderTexture.ReleaseTemporary(standIn);
+	        }
 	        //NOTICE: For texture arrays, do (src,dest,mat).
 	        //        For texture arrays DON'T DO (null,dest,mat)
 	        //        otherwise arrays will ignore all slices except 0.
-	        if(noSource && isArray){  RenderTexture.ReleaseTemporary(src as RenderTexture); }
 	    }
 
 
