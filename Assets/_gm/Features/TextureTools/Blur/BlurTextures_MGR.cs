@@ -66,31 +66,33 @@ namespace spz {
 	        CheckAsserts(a);
 
 	        bool madeMyOwnHelper = CreateHelperMaybe(a);
-	        TextureTools_SPZ.Blit(a.blurThis_then_outputHere, dest:a.helperTex);
+	        try {
+		        TextureTools_SPZ.Blit(a.blurThis_then_outputHere, dest:a.helperTex);
 
-	        Material mat =  a.is_for_uv_chunks? _blur_mat_insideUvChunksCopy : _blur_matCopy;
+		        Material mat =  a.is_for_uv_chunks? _blur_mat_insideUvChunksCopy : _blur_matCopy;
 
-	        bool isArray =  a.blurThis_then_outputHere.dimension == TextureDimension.Tex2DArray;
-	        RenderUdims.SetNumUdims(isArray, a.blurThis_then_outputHere.volumeDepth, mat);
+		        bool isArray =  a.blurThis_then_outputHere.dimension == TextureDimension.Tex2DArray;
+		        RenderUdims.SetNumUdims(isArray, a.blurThis_then_outputHere.volumeDepth, mat);
 
-	        mat.SetTexture("_SrcTex", a.helperTex);
+		        mat.SetTexture("_SrcTex", a.helperTex);
 
-	        Vector4 step =  new Vector4(1.0f/a.helperTex.width, 1.0f/a.helperTex.height, 0, 0);
-	        mat.SetVector("_Tex_invSize", step*a.stepLength);
-	        mat.SetFloat("_FarSteps_amplification01", a.farSteps_amplification01);
+		        Vector4 step =  new Vector4(1.0f/a.helperTex.width, 1.0f/a.helperTex.height, 0, 0);
+		        mat.SetVector("_Tex_invSize", step*a.stepLength);
+		        mat.SetFloat("_FarSteps_amplification01", a.farSteps_amplification01);
 
-	        mat.SetFloat("_SkipSample_if_zero_RGB", a.ignoreSamples_thatHave_0rgb?1:0);
-	        mat.SetFloat("_SkipSample_if_differenceGrtr", a.skipSample_if_differenceGrtr);
+		        mat.SetFloat("_SkipSample_if_zero_RGB", a.ignoreSamples_thatHave_0rgb?1:0);
+		        mat.SetFloat("_SkipSample_if_differenceGrtr", a.skipSample_if_differenceGrtr);
 
 
-	        a.blurBoxHalfSize_1_to_12 = Mathf.Clamp(a.blurBoxHalfSize_1_to_12, 0, 12);
-	        Blur_Change_numIters( a.blurBoxHalfSize_1_to_12,  mat );
+		        a.blurBoxHalfSize_1_to_12 = Mathf.Clamp(a.blurBoxHalfSize_1_to_12, 0, 12);
+		        Blur_Change_numIters( a.blurBoxHalfSize_1_to_12,  mat );
         
-	        enableAlphaKeyword(mat, a.blurByChannel);
+		        enableAlphaKeyword(mat, a.blurByChannel);
 
-	        TextureTools_SPZ.Blit(a.helperTex, dest:a.blurThis_then_outputHere, mat);
-
-	        if (madeMyOwnHelper){  RenderTexture.ReleaseTemporary(a.helperTex); }
+		        TextureTools_SPZ.Blit(a.helperTex, dest:a.blurThis_then_outputHere, mat);
+	        } finally {
+		        if (madeMyOwnHelper && a.helperTex != null){ RenderTexture.ReleaseTemporary(a.helperTex); }
+	        }
 	    }
 
 
@@ -122,21 +124,22 @@ namespace spz {
 
 	    //iterations affect how blurry the image is, but are exponentially more expensive.
 	    void Blur_Change_numIters(int blurBoxHalfSize_1_to_12, Material mat){
-	        //turn off previously set keyword (only 1 should be active)
-	        for(int i=0; i<11; ++i){  mat.DisableKeyword($"BLUR_HALF_SIZE_{i}");  }
-	        //enable the new keyword:
-	        mat.EnableKeyword($"BLUR_HALF_SIZE_{blurBoxHalfSize_1_to_12}");
+	        // Keywords 0..11 are the shader variants. 12 is the no-keyword branch (box half-size 12).
+	        // Leaving 11 enabled made a later widest blur stay on the previous radius.
+	        for(int i=0; i<=11; ++i){  mat.DisableKeyword($"BLUR_HALF_SIZE_{i}");  }
+	        if (blurBoxHalfSize_1_to_12 <= 11)
+		        mat.EnableKeyword($"BLUR_HALF_SIZE_{blurBoxHalfSize_1_to_12}");
 	    }
 
 
 	    void enableAlphaKeyword(Material mat, BlurByChannel blurByChannel){
-	        switch (blurByChannel){
-	            case BlurByChannel.R: TextureTools_SPZ.SetKeyword_Material(mat, "ALPHA_R", true); break;
-	            case BlurByChannel.G: TextureTools_SPZ.SetKeyword_Material(mat, "ALPHA_G", true); break;
-	            case BlurByChannel.B: TextureTools_SPZ.SetKeyword_Material(mat, "ALPHA_B", true); break;
-	            case BlurByChannel.A: TextureTools_SPZ.SetKeyword_Material(mat, "ALPHA_A", true); break;
-	            default: Debug.Assert(false, "uknown BlurByChannel: " + blurByChannel); break;
-	        }
+	        if (mat == null) return;
+	        // multi_compile keeps the first enabled keyword. A stuck ALPHA_R would make a later
+	        // green-channel blur (AO) keep sampling red.
+	        TextureTools_SPZ.SetKeyword_Material(mat, "ALPHA_R", blurByChannel == BlurByChannel.R);
+	        TextureTools_SPZ.SetKeyword_Material(mat, "ALPHA_G", blurByChannel == BlurByChannel.G);
+	        TextureTools_SPZ.SetKeyword_Material(mat, "ALPHA_B", blurByChannel == BlurByChannel.B);
+	        TextureTools_SPZ.SetKeyword_Material(mat, "ALPHA_A", blurByChannel == BlurByChannel.A);
 	    }
 
 
