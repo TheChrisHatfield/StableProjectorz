@@ -176,13 +176,22 @@ class OrbitPoseChecks(unittest.TestCase):
         self.assertEqual([item[0] for item in placed], pose.preset_trio())
         self.assertAlmostEqual(placed[0][1], 10.0, places=3)
         self.assertAlmostEqual(placed[0][2], 5.0, places=3)
+        self.assertAlmostEqual(placed[1][2], 5.0, places=3)
+        # Trio's representational angles: 45° either side of the framed camera,
+        # not a squeeze down to one tiled column.
+        self.assertAlmostEqual(pose._signed_delta(placed[1][1] - 10.0), 45.0, places=3)
+        self.assertAlmostEqual(pose._signed_delta(placed[2][1] - 10.0), -45.0, places=3)
         span = pose.column_span_deg(30.0, 3, 1.0)
-        cos_p = math.cos(math.radians(5.0))
-        step = span / cos_p
-        self.assertAlmostEqual(pose._signed_delta(placed[1][1] - 10.0), step, places=3)
-        self.assertAlmostEqual(pose._signed_delta(placed[2][1] - 10.0), -step, places=3)
-        self.assertGreater(step, 0.0)
-        self.assertLess(step, 45.0)
+        self.assertGreater(45.0, span)
+        cardinal = pose.adapt_modules_to_view(pose.preset_cardinal(), prior, 1.0)
+        self.assertEqual([item[0] for item in cardinal], pose.preset_cardinal())
+        for item, expect in zip(cardinal, (0.0, 90.0, 180.0, 270.0)):
+            self.assertAlmostEqual(pose._signed_delta(item[1] - 10.0), pose._signed_delta(expect), places=3)
+            self.assertAlmostEqual(item[2], 5.0, places=3)
+        orbit = pose.adapt_modules_to_view(pose.preset_orbit(), prior, 1.0)
+        self.assertEqual(len(orbit), 6)
+        for item, expect in zip(orbit, (0.0, 60.0, 120.0, 180.0, 240.0, 300.0)):
+            self.assertAlmostEqual(pose._signed_delta(item[1] - 10.0), pose._signed_delta(expect), places=3)
 
     def test_custom_drops_top_when_the_vertical_fov_already_covers_it(self):
         prior = {
@@ -198,11 +207,11 @@ class OrbitPoseChecks(unittest.TestCase):
         self.assertEqual(names[0], "top")
         self.assertAlmostEqual(placed[0][2], 0.0, places=3)
         self.assertNotIn("bottom", names)
-        span = pose.column_span_deg(120.0, len(placed), 1.0)
-        for i in range(len(placed)):
-            for j in range(i + 1, len(placed)):
-                gap = pose._axes_angle_deg((placed[i][1], placed[i][2]), (placed[j][1], placed[j][2]))
-                self.assertGreaterEqual(gap + 1e-3, span)
+        # "front" is the same heading the framed slot already took.
+        self.assertNotIn("front", names)
+        self.assertIn("right", names)
+        right = next(item for item in placed if item[0] == "right")
+        self.assertAlmostEqual(right[1], 90.0, places=3)
 
     def test_apply_does_not_call_restore_or_generate(self):
         init_path = os.path.join(os.path.dirname(__file__), "__init__.py")

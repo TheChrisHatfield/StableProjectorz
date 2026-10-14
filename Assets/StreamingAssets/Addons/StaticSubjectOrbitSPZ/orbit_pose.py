@@ -456,13 +456,13 @@ def adapt_modules_to_view(
     prior: dict,
     aspect: float,
 ) -> List[Tuple[str, float, float]]:
-    """Keep the preset's pattern. Space it by this view so the columns do not overlap.
+    """Keep the preset's own angles, turned so the first camera is the framed view.
 
-    The first module stays on the framed yaw and pitch. Every other module keeps its
-    catalog offset in 45° steps, and one step becomes the width of one tiled column
-    at the framed FOV. A camera that would still share a column is dropped, farthest
-    from the framed view first. Top and bottom are dropped when the vertical FOV
-    already covers that pitch.
+    Front / right / back, the 45° trio, and the 60° orbit stay those angles. They
+    are added to the framed yaw, and equatorial shots keep the framed pitch. A
+    camera that lands on the same view as another (the framed slot already took
+    that heading) is dropped. Top and bottom other than the framed camera are
+    dropped when the vertical FOV already covers that pitch.
     """
     if not modules:
         return []
@@ -496,7 +496,7 @@ def adapt_modules_to_view(
         kept = [(pattern[0][0], 0.0, False, 0.0)]
 
     for _ in range(MAX_SLOTS):
-        placed, drop = _place_relative_pattern(kept, prior_yaw, prior_pitch, fov, aspect)
+        placed, drop = _place_relative_pattern(kept, prior_yaw, prior_pitch)
         if placed is not None:
             return placed
         if drop is None or drop == 0 or drop >= len(kept):
@@ -509,15 +509,10 @@ def _place_relative_pattern(
     kept: Sequence[Tuple[str, float, bool, float]],
     prior_yaw: float,
     prior_pitch: float,
-    fov: float,
-    aspect: float,
 ) -> Tuple[List[Tuple[str, float, float]] | None, int | None]:
-    span = column_span_deg(fov, len(kept), aspect)
-    # Yaw degrees shrink on the sphere as pitch rises. Open the yaw step so the
-    # optical axes stay one column apart at this view's pitch.
-    cos_p = math.cos(math.radians(max(-85.0, min(85.0, prior_pitch))))
-    cos_p = max(0.2, abs(cos_p))
-    step = span / cos_p
+    # Catalog steps (45° named faces, 60° orbit). Column width is not the step:
+    # shrinking to one tile made every preset camera a front view of the face.
+    step = PATTERN_STEP_DEG
     placed: List[Tuple[str, float, float]] = []
     for module, units, polar, polar_pitch in kept:
         if polar:
@@ -526,12 +521,15 @@ def _place_relative_pattern(
             yaw = (prior_yaw + units * step) % 360.0
             pitch = max(-85.0, min(85.0, float(prior_pitch)))
         placed.append((module, yaw, pitch))
+    # Only a heading that collapsed onto another camera is removed. A real
+    # preset step (45° or 60°) stays, so the side and three-quarter views show.
+    duplicate = 12.0
     drop = None
-    worst = span
+    worst = duplicate
     for i in range(len(placed)):
         for j in range(i + 1, len(placed)):
             gap = _axes_angle_deg((placed[i][1], placed[i][2]), (placed[j][1], placed[j][2]))
-            if gap + 1e-3 < span and gap < worst:
+            if gap + 1e-3 < duplicate and gap < worst:
                 worst = gap
                 drop = j if i == 0 else i
     if drop is None:
