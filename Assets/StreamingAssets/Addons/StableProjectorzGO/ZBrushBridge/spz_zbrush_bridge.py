@@ -141,6 +141,12 @@ def _zbrush_export_active_tool(out_path: str) -> Tuple[bool, str]:
 
 def _zbrush_import_mesh(in_path: str) -> Tuple[bool, str]:
     """Import in_path into the active Tool via Tool:Import with the filename pre-set."""
+    try:
+        size = os.path.getsize(in_path) if in_path and os.path.isfile(in_path) else 0
+    except OSError:
+        size = 0
+    if size <= 32:
+        return False, f"mesh missing or empty: {in_path}"
     zbc = _zbc()
     if zbc is None:
         return False, f"ZBrush Python API unavailable — import {in_path} via Tool:Import manually."

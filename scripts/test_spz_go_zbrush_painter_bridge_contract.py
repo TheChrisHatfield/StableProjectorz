@@ -97,6 +97,12 @@ class ZBrushPainterBridgeContractTests(unittest.TestCase):
         ok, _ = p._painter_export_textures_and_mesh("X")
         self.assertFalse(ok)
 
+    def test_zbrush_import_refuses_a_missing_mesh(self):
+        z = _load(EXT / "ZBrush_SpzBridge" / "spz_zbrush_bridge.py", "spz_zbrush_bridge_import")
+        ok, msg = z._zbrush_import_mesh("")
+        self.assertFalse(ok)
+        self.assertIn("missing", msg)
+
     def test_zbrush_export_wait_rejects_an_unchanged_file(self):
         import tempfile
         import time
