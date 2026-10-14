@@ -459,6 +459,9 @@ namespace spz {
 		    }
 		    bool undidFit = o3d.TryBeginFbxExportAuthoringScale( out var restoreScale );
 		    try {
+			    // FBX export pushes the Blender host basis first. The stream snapshots ExportAxisSettings
+			    // directly, so without this it reuses whichever host last wrote the shared basis.
+			    SpzGoHostPrefs.ApplyExportBasisToShared( SpzGoHosts.BlenderId );
 			    if( !SpzGoMeshStream.TryBuildPacket(
 				    o3d.currModelRootGO, useGzip, out byte[] packet, out meshCount, out error ) ){
 				    return false;

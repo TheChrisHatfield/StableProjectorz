@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
@@ -217,6 +218,19 @@ namespace spz.EditorTests {
 				Object.DestroyImmediate(fastGo);
 				Object.DestroyImmediate(saveGo);
 			}
+		}
+
+		[Test]
+		public void StreamBuild_AppliesBlenderHostBasisBeforeSnapshot() {
+			string src = File.ReadAllText(Path.GetFullPath(
+				"Assets/_gm/Features/3D Models/ModelsHandler_3D.cs"));
+			int method = src.IndexOf("bool TryStreamCurrentModelToBlender", StringComparison.Ordinal);
+			Assert.That(method, Is.GreaterThanOrEqualTo(0));
+			string body = src.Substring(method, Math.Min(1200, src.Length - method));
+			int apply = body.IndexOf("ApplyExportBasisToShared( SpzGoHosts.BlenderId )", StringComparison.Ordinal);
+			int build = body.IndexOf("TryBuildPacket(", StringComparison.Ordinal);
+			Assert.That(apply, Is.GreaterThanOrEqualTo(0), "stream must push Blender's stored axis basis");
+			Assert.That(build, Is.GreaterThan(apply), "basis must be applied before the packet snapshots it");
 		}
 	}
 }
