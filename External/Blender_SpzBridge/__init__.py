@@ -478,7 +478,7 @@ def _push_selection_to_spz(context) -> Tuple[bool, str]:
     if not (ret and ("FINISHED" in ret)):
         return False, f"Blender FBX export did not finish: {ret!r}"
     try:
-        r = spz_http.post_import_3d_model(p.base_url, out)
+        r = spz_http.post_import_3d_model(p.base_url, out, host_id="blender")
     except spz_http.SpzHttpError as e:
         return False, str(e)
     ok = (r.get("success") is True) if isinstance(r, dict) else False
@@ -1333,7 +1333,7 @@ class SPZ_OT_request_spz_import_fbx(Operator):
             )
             return {"CANCELLED"}
         try:
-            r = spz_http.post_import_3d_model(p.base_url, fbx)
+            r = spz_http.post_import_3d_model(p.base_url, fbx, host_id="blender")
         except spz_http.SpzHttpError as e:
             self.report({"ERROR"}, str(e))
             return {"CANCELLED"}

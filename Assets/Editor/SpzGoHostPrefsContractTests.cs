@@ -249,6 +249,24 @@ namespace spz.EditorTests {
 		}
 
 		[Test]
+		public void FastPathImportFromFile_WiresHostBasisBeforeAssimp() {
+			string src = System.IO.File.ReadAllText(
+				System.IO.Path.GetFullPath("Assets/_gm/Features/AddonSystem/FastPath_API.cs"));
+			int idx = src.IndexOf("public bool Import3DModelFromFile", System.StringComparison.Ordinal);
+			Assert.That(idx, Is.GreaterThanOrEqualTo(0));
+			string body = src.Substring(idx, System.Math.Min(1400, src.Length - idx));
+			int apply = body.IndexOf("TryApplyExportBasisForPath", System.StringComparison.Ordinal);
+			int load = body.IndexOf("TryImportModelFromFile", System.StringComparison.Ordinal);
+			Assert.That(apply, Is.GreaterThanOrEqualTo(0));
+			Assert.That(load, Is.GreaterThan(apply), "basis must be set before Assimp snapshots it");
+			string http = System.IO.File.ReadAllText(
+				System.IO.Path.GetFullPath("Assets/_gm/Features/AddonSystem/Addon_HttpServer.cs"));
+			int mesh = http.IndexOf("spz.cmd.import_3d_model", System.StringComparison.Ordinal);
+			Assert.That(mesh, Is.GreaterThanOrEqualTo(0));
+			Assert.That(http.Substring(mesh, System.Math.Min(400, http.Length - mesh)), Does.Contain("host_id"));
+		}
+
+		[Test]
 		public void FastPathExportToPath_WiresHostBasisApplyBeforeSave() {
 			string src = System.IO.File.ReadAllText(
 				System.IO.Path.GetFullPath("Assets/_gm/Features/AddonSystem/FastPath_API.cs"));

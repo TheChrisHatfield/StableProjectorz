@@ -1390,7 +1390,7 @@ namespace spz {
 		/// <summary>
 		/// Load a 3D file from an absolute path (DCC / automation; same as Load model, no file dialog).
 		/// </summary>
-		public bool Import3DModelFromFile(string absolutePath) {
+		public bool Import3DModelFromFile(string absolutePath, string hostIdHint = null) {
 			if (!_isInitialized) {
 				UnityEngine.Debug.LogWarning("[FastPath_API] Import3DModelFromFile: API not initialized yet.");
 				return false;
@@ -1408,6 +1408,9 @@ namespace spz {
 				UnityEngine.Debug.LogWarning("[FastPath_API] Import3DModelFromFile: ModelsHandler_3D.instance is null.");
 				return false;
 			}
+			// Assimp snapshots the shared basis at load. A ZBrush OBJ must not come in on Blender's
+			// last orientation just because that host exported more recently.
+			SpzGoHostPrefs.TryApplyExportBasisForPath(absolutePath, hostIdHint);
 			return mh.TryImportModelFromFile(absolutePath);
 		}
 		

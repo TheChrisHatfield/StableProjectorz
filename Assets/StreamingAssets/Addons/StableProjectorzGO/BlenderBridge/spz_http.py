@@ -104,13 +104,17 @@ def post_export_view_textures(base_url: str) -> dict:
     return request_json(base_url, "POST", "/api/v1/export/view_textures", {}, timeout_s=300.0)
 
 
-def post_import_3d_model(base_url: str, filepath: str) -> dict:
+def post_import_3d_model(base_url: str, filepath: str, host_id: Optional[str] = None) -> dict:
     # Assimp + UDIM scan can exceed the default 120s; match Unity long-op budget (~300s).
+    # host_id selects that host's axis basis before Assimp snapshots the shared one.
+    body = {"filepath": str(filepath)}
+    if host_id:
+        body["host_id"] = str(host_id)
     return request_json(
         base_url,
         "POST",
         "/api/v1/meshes/import",
-        {"filepath": str(filepath)},
+        body,
         timeout_s=300.0,
     )
 

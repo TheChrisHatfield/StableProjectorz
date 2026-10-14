@@ -134,6 +134,16 @@ class ZBrushPainterBridgeContractTests(unittest.TestCase):
         self.assertIn("host_id=HOST_ID", pn)
         bl = (EXT / "Blender_SpzBridge" / "__init__.py").read_text(encoding="utf-8")
         self.assertIn('host_id="blender"', bl)
+        for sub in (
+            "ZBrush_SpzBridge/spz_http.py",
+            "Painter_SpzBridge/spz_http.py",
+            "Blender_SpzBridge/spz_http.py",
+        ):
+            src = (EXT / sub).read_text(encoding="utf-8")
+            imp = src.split("def post_import_3d_model", 1)[1].split("def post_export_3d_to_path", 1)[0]
+            self.assertIn('body["host_id"]', imp, sub + " import")
+        self.assertIn("post_import_3d_model(url, out, host_id=HOST_ID)", zb)
+        self.assertIn("post_import_3d_model(url, out, host_id=HOST_ID)", pn)
 
     def test_painter_open_closes_before_create_when_reload_missing(self):
         src = (EXT / "Painter_SpzBridge" / "spz_painter_plugin.py").read_text(encoding="utf-8")

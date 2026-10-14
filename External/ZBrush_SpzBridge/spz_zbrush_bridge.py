@@ -140,7 +140,7 @@ def spz_export() -> Tuple[bool, str]:
     if not ok:
         return False, msg
     try:
-        r = spz_http.post_import_3d_model(url, out)
+        r = spz_http.post_import_3d_model(url, out, host_id=HOST_ID)
     except spz_http.SpzHttpError as e:
         return False, str(e)
     if isinstance(r, dict) and r.get("success") is True:

@@ -2235,7 +2235,7 @@ namespace spz {
 				return false;
 			}
 			if (isImport) {
-				bool importStarted = fp.Import3DModelFromFile(path);
+				bool importStarted = fp.Import3DModelFromFile(path, hostId);
 				if (!importStarted) {
 					SpzGoStatusLine("Import failed (see log)", false);
 					return false;

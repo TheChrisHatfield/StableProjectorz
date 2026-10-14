@@ -3047,7 +3047,9 @@ namespace spz {
 					
 					case "spz.cmd.import_3d_model": {
 						string imPath = @params["filepath"]?.ToString() ?? "";
-						bool imOk = fastPath.Import3DModelFromFile(imPath);
+						string imHost = @params["host_id"]?.ToString()
+							?? @params["hostId"]?.ToString();
+						bool imOk = fastPath.Import3DModelFromFile(imPath, imHost);
 						result["success"] = imOk;
 						if (!imOk) {
 							result["error"] = "import failed (invalid path, file missing, or import busy)";

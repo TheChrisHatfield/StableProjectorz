@@ -68,9 +68,12 @@ def get_project_info(base_url: str) -> dict:
     return request_json(base_url, "GET", "/api/v1/project/info")
 
 
-def post_import_3d_model(base_url: str, filepath: str) -> dict:
+def post_import_3d_model(base_url: str, filepath: str, host_id: Optional[str] = None) -> dict:
+    body = {"filepath": str(filepath)}
+    if host_id:
+        body["host_id"] = str(host_id)
     return request_json(
-        base_url, "POST", "/api/v1/meshes/import", {"filepath": str(filepath)}, timeout_s=300.0
+        base_url, "POST", "/api/v1/meshes/import", body, timeout_s=300.0
     )
 
 

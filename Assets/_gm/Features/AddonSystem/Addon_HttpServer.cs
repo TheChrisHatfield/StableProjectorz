@@ -389,8 +389,11 @@ namespace spz {
 			// POST /api/v1/meshes/import — DCC bridge headless import (same RPC as the Python server).
 			if (id == "import") {
 				if (method == "POST" && body?["filepath"] != null) {
+					string hostId = body["host_id"]?.ToString()
+						?? body["hostId"]?.ToString();
 					var started = ExecuteJsonRpcSync("spz.cmd.import_3d_model", new JObject {
-						["filepath"] = body["filepath"]
+						["filepath"] = body["filepath"],
+						["host_id"] = hostId ?? ""
 					});
 					bool ok = started?["success"]?.ToObject<bool>() ?? false;
 					if (!ok) {
