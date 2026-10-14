@@ -26,4 +26,19 @@ public sealed class HuntLoop177ContractTests {
 		Assert.That(drag.IndexOf("if (files == null)", System.StringComparison.Ordinal),
 			Is.LessThan(drag.IndexOf("isImporting = true", System.StringComparison.Ordinal)));
 	}
+
+	[Test]
+	public void ImportDecode_ReportsFailureAndDropsTexturesIfUdimAssignThrows() {
+		string src = Read("Assets", "_gm", "Features", "Save Load Import Export", "Images_ImportHelper.cs");
+		int i = src.IndexOf("void Invoke_on_MainThread", System.StringComparison.Ordinal);
+		Assert.That(i, Is.GreaterThanOrEqualTo(0));
+		string body = src.Substring(i, System.Math.Min(1400, src.Length - i));
+		int decode = body.IndexOf("Determine_UDIMs(texturesAndFilepath)", System.StringComparison.Ordinal);
+		int fin = body.IndexOf("catch (Exception ex)", System.StringComparison.Ordinal);
+		Assert.That(decode, Is.GreaterThan(0));
+		Assert.That(fin, Is.GreaterThan(decode));
+		Assert.That(body.Substring(fin), Does.Contain("Destroy(tex)"));
+		Assert.That(body.Substring(fin), Does.Contain("fail?.Invoke"));
+		Assert.That(body.IndexOf("act?.Invoke", System.StringComparison.Ordinal), Is.GreaterThan(fin));
+	}
 }

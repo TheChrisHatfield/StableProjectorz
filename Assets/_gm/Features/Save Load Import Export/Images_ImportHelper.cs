@@ -116,10 +116,26 @@ namespace spz {
 	            _onFail = null;
 	            return; 
 	        }
-	        Dictionary<Texture2D,string> texturesAndFilepath =  Cast_as_Textures(files);
-	        if(texturesAndFilepath == null){ return; }
+	        Dictionary<Texture2D,string> texturesAndFilepath = null;
+	        Dictionary<Texture2D,UDIM_Sector> texturesAndUdims;
+	        try {
+		        texturesAndFilepath = Cast_as_Textures(files);
+		        if(texturesAndFilepath == null){ return; }
 
-	        Dictionary<Texture2D,UDIM_Sector> texturesAndUdims =  UDIMs_Helper.Determine_UDIMs(texturesAndFilepath);
+		        texturesAndUdims = UDIMs_Helper.Determine_UDIMs(texturesAndFilepath);
+	        } catch (Exception ex) {
+		        if (texturesAndFilepath != null) {
+			        foreach (var tex in texturesAndFilepath.Keys) {
+				        if (tex != null) UnityEngine.Object.Destroy(tex);
+			        }
+		        }
+		        Debug.LogError("[Images_ImportHelper] Import failed: " + ex.Message);
+		        var fail = _onFail;
+		        _onComplete = null;
+		        _onFail = null;
+		        fail?.Invoke(_kind, "Import failed: " + ex.Message);
+		        return;
+	        }
 	        var act = _onComplete;
 	        _onComplete = null;
 	        _onFail = null;
