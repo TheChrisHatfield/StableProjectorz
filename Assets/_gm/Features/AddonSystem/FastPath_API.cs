@@ -1830,19 +1830,48 @@ namespace spz {
 				return false;
 			}
 			string dest = string.IsNullOrEmpty(destSubdir) ? destDir : Path.Combine(destDir, destSubdir);
+			if (shipFiles == null || shipFiles.Length == 0) {
+				message = "no ship files";
+				return false;
+			}
+			// Prove every ship file exists before touching dest. Copying as we go used to overwrite
+			// the first plugin file and then return when a later one was missing, leaving a half update.
+			var sources = new string[shipFiles.Length];
+			for (int i = 0; i < shipFiles.Length; i++) {
+				string name = shipFiles[i];
+				if (string.IsNullOrEmpty(name)) {
+					message = "invalid ship file name";
+					return false;
+				}
+				sources[i] = Path.Combine(shipDir, name);
+				if (!File.Exists(sources[i])) {
+					message = "missing ship file " + name;
+					return false;
+				}
+			}
+			var staged = new string[shipFiles.Length];
 			try {
 				Directory.CreateDirectory(dest);
-				foreach (var name in shipFiles) {
-					string s = Path.Combine(shipDir, name);
-					if (!File.Exists(s)) {
-						message = "missing ship file " + name;
-						return false;
-					}
-					File.Copy(s, Path.Combine(dest, name), overwrite: true);
+				for (int i = 0; i < shipFiles.Length; i++) {
+					staged[i] = Path.Combine(dest, shipFiles[i] + ".spz_new");
+					File.Copy(sources[i], staged[i], overwrite: true);
+				}
+				for (int i = 0; i < shipFiles.Length; i++) {
+					string live = Path.Combine(dest, shipFiles[i]);
+					if (File.Exists(live))
+						File.Replace(staged[i], live, null);
+					else
+						File.Move(staged[i], live);
+					staged[i] = null;
 				}
 			} catch (Exception e) {
 				message = "copy failed: " + e.Message;
 				return false;
+			} finally {
+				for (int i = 0; i < staged.Length; i++) {
+					if (string.IsNullOrEmpty(staged[i])) continue;
+					try { if (File.Exists(staged[i])) File.Delete(staged[i]); } catch { }
+				}
 			}
 			// Readiness is read back from the marker, not from this return value. If the marker cannot be
 			// written the copy is useless to the UI — the logo would stay not-ready and activating it

@@ -109,6 +109,30 @@ namespace spz.EditorTests {
 		}
 
 		[Test]
+		public void CopyInstall_LeavesThePreviousBridgeWhenALaterShipFileIsMissing() {
+			string shipDir = Path.Combine(_tmpRoot, "ship_partial");
+			string destParent = Path.Combine(_tmpRoot, "dest_partial");
+			string live = Path.Combine(destParent, "SpzGoBridge");
+			Directory.CreateDirectory(shipDir);
+			Directory.CreateDirectory(live);
+			File.WriteAllText(Path.Combine(shipDir, "spz_zbrush_bridge.py"), "new-bridge");
+			File.WriteAllText(Path.Combine(live, "spz_zbrush_bridge.py"), "old-bridge");
+			File.WriteAllText(Path.Combine(live, "spz_http.py"), "old-http");
+
+			bool ok = FastPath_API.TryInstallSpzGoBridgeByCopy(
+				SpzGoHosts.ZBrushId, shipDir, destParent,
+				new[] { "spz_zbrush_bridge.py", "spz_http.py" }, "SpzGoBridge",
+				out string message);
+
+			Assert.That(ok, Is.False);
+			Assert.That(message, Does.Contain("missing ship file"));
+			Assert.That(File.ReadAllText(Path.Combine(live, "spz_zbrush_bridge.py")), Is.EqualTo("old-bridge"),
+				"a missing later ship file must not overwrite the bridge already installed");
+			Assert.That(File.ReadAllText(Path.Combine(live, "spz_http.py")), Is.EqualTo("old-http"));
+			Assert.That(File.Exists(Path.Combine(live, "spz_zbrush_bridge.py.spz_new")), Is.False);
+		}
+
+		[Test]
 		public void ZBrushDataFolder_BeatsAnUnrelatedFolderThatMerelySaysZBrush() {
 			string root = Path.Combine(_tmpRoot, "docs");
 			string real = Path.Combine(root, "ZBrushData2026");
