@@ -83,5 +83,7 @@ public sealed class SaveMeshTexturesNullGuardContractTests {
 			"if the wrapper ever regains a body, the window-based guards above must be re-pointed");
 		string wrapper = src.Substring(i, crtn - i);
 		Assert.That(wrapper, Does.Contain("StartCoroutine( Save_Mesh_Textures_crtn"));
+		Assert.That(wrapper, Does.Contain("if (routine == null)"),
+			"an inactive Save_MGR must still release the caller; StartCoroutine returns null and does not throw");
 	}
 }

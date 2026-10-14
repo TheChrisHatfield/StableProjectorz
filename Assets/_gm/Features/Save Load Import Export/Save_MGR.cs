@@ -778,7 +778,13 @@ namespace spz {
 	                            string save_to_basePath="",  bool isDilate=false,
 	                            bool forbid_albedoDelete = false,  Action<bool> onComplete=null,
 	                            bool overwriteExisting = false){
-	        StartCoroutine( Save_Mesh_Textures_crtn(onHaveAlbedo, save_to_basePath, isDilate, forbid_albedoDelete, onComplete, overwriteExisting) );
+	        // Inactive manager: StartCoroutine returns null and does not throw, so the coroutine's
+	        // finally never releases _isSaving or the caller's albedo callback.
+	        var routine = StartCoroutine( Save_Mesh_Textures_crtn(onHaveAlbedo, save_to_basePath, isDilate, forbid_albedoDelete, onComplete, overwriteExisting) );
+	        if (routine == null) {
+	            onHaveAlbedo?.Invoke(null);
+	            onComplete?.Invoke(false);
+	        }
 	    }
 
 	    IEnumerator Save_Mesh_Textures_crtn( Action<Dictionary<Texture2D,UDIM_Sector>> onHaveAlbedo,
