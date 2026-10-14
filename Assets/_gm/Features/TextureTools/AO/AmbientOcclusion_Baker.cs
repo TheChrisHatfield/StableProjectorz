@@ -316,19 +316,27 @@ namespace spz {
 	    void CompleteBake_and_Cleanup(){
 	        isGeneratingAO = false;
 	        _interruptBake_asap = false;
-	        Viewport_StatusText.instance?.ShowStatusText("", false, 0.1f, progressVisibility:false);
-
-	        Objects_Renderer_MGR.instance?.ShowFinalMat_on_ALL( finalTextureColor:_ao_accumulation_uvTex );
-
-	        _helper_uvTex.Dispose();
-	        _preview_AO_texture1.Dispose();
-	        _preview_AO_texture2.Dispose();
-	        TextureTools_SPZ.Dispose_RT(ref _depth_tempTargTexture, isTemporary:true);
-	        _helper_uvTex = null;
-	        _preview_AO_texture1 = null;
-	        _preview_AO_texture2 = null;
-	        //NOTICE: Released '_helper_uvTex' but don't destroy '_ao_accumulation_uvTex'.
-	        Resources.UnloadUnusedAssets();
+	        try {
+		        Viewport_StatusText.instance?.ShowStatusText("", false, 0.1f, progressVisibility:false);
+		        Objects_Renderer_MGR.instance?.ShowFinalMat_on_ALL( finalTextureColor:_ao_accumulation_uvTex );
+	        } catch (System.Exception ex) {
+		        Debug.LogWarning("[AO] Bake cleanup could not restore the viewport: " + ex.Message);
+	        } finally {
+		        try { _helper_uvTex?.Dispose(); }
+		        catch (System.Exception ex) { Debug.LogWarning("[AO] Helper release failed: " + ex.Message); }
+		        try { _preview_AO_texture1?.Dispose(); }
+		        catch (System.Exception ex) { Debug.LogWarning("[AO] Preview release failed: " + ex.Message); }
+		        try { _preview_AO_texture2?.Dispose(); }
+		        catch (System.Exception ex) { Debug.LogWarning("[AO] Preview release failed: " + ex.Message); }
+		        try { TextureTools_SPZ.Dispose_RT(ref _depth_tempTargTexture, isTemporary:true); }
+		        catch (System.Exception ex) { Debug.LogWarning("[AO] Depth target release failed: " + ex.Message); }
+		        _helper_uvTex = null;
+		        _preview_AO_texture1 = null;
+		        _preview_AO_texture2 = null;
+		        //NOTICE: Released '_helper_uvTex' but don't destroy '_ao_accumulation_uvTex'.
+		        try { Resources.UnloadUnusedAssets(); }
+		        catch (System.Exception ex) { Debug.LogWarning("[AO] Unused-asset unload failed: " + ex.Message); }
+	        }
 	    }
 
     
