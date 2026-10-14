@@ -97,6 +97,30 @@ def _zbrush_available() -> bool:
     return _zbc() is not None
 
 
+def _stat_sig(path: str):
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    mtime = getattr(st, "st_mtime_ns", int(st.st_mtime * 1_000_000_000))
+    return (mtime, st.st_size)
+
+
+def wait_for_exported_file(path: str, before, tries: int = 40, delay_s: float = 0.05, min_size: int = 1) -> bool:
+    """True once path is a non-empty file whose mtime or size differs from before.
+
+    Tool:Export can return before the OBJ hits disk, and a leftover file from the previous
+    push must not count as this export.
+    """
+    for i in range(max(1, tries)):
+        now = _stat_sig(path)
+        if now is not None and now[1] >= min_size and now != before:
+            return True
+        if i + 1 < tries and delay_s:
+            time.sleep(delay_s)
+    return False
+
+
 def _zbrush_export_active_tool(out_path: str) -> Tuple[bool, str]:
     """Export the active Tool/SubTool to out_path via Tool:Export with the filename pre-set."""
     zbc = _zbc()
@@ -105,11 +129,12 @@ def _zbrush_export_active_tool(out_path: str) -> Tuple[bool, str]:
     try:
         # set_next_filename presets the path for the next Save/Load action; press Tool:Export fires it
         # without a dialog. Extension (.obj) selects the OBJ exporter that SPZ (Assimp) reads back.
+        before = _stat_sig(out_path)
         zbc.set_next_filename(out_path)
         zbc.press("Tool:Export")
-        if os.path.isfile(out_path) and os.path.getsize(out_path) > 0:
+        if wait_for_exported_file(out_path, before):
             return True, out_path
-        return False, "Tool:Export produced no file (no active Tool, or export template mismatch)."
+        return False, "Tool:Export produced no new file (no active Tool, or export template mismatch)."
     except Exception as e:
         return False, f"ZBrush export failed: {e}"
 

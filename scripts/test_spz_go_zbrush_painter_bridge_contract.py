@@ -97,6 +97,23 @@ class ZBrushPainterBridgeContractTests(unittest.TestCase):
         ok, _ = p._painter_export_textures_and_mesh("X")
         self.assertFalse(ok)
 
+    def test_zbrush_export_wait_rejects_an_unchanged_file(self):
+        import tempfile
+        import time
+        z = _load(EXT / "ZBrush_SpzBridge" / "spz_zbrush_bridge.py", "spz_zbrush_bridge_wait")
+        with tempfile.TemporaryDirectory() as td:
+            path = os.path.join(td, "from_zbrush.obj")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("stale")
+            before = z._stat_sig(path)
+            self.assertFalse(z.wait_for_exported_file(path, before, tries=2, delay_s=0))
+            time.sleep(0.02)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write("fresh-mesh-bytes")
+            self.assertTrue(z.wait_for_exported_file(path, before, tries=2, delay_s=0))
+            missing = os.path.join(td, "absent.obj")
+            self.assertFalse(z.wait_for_exported_file(missing, None, tries=2, delay_s=0))
+
     def test_zbrush_pull_keeps_marker_until_export_succeeds(self):
         import tempfile
         z = _load(EXT / "ZBrush_SpzBridge" / "spz_zbrush_bridge.py", "spz_zbrush_bridge_pull")
