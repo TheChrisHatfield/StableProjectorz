@@ -36,6 +36,31 @@ namespace spz {
 			public Vector2[] Uv;
 		}
 
+		/// <summary>
+		/// Cut a UTF-8 name to <paramref name="maxBytes"/> without splitting a code point.
+		/// A mid-sequence cut becomes a replacement character in Blender and renames the mesh.
+		/// </summary>
+		public static byte[] TruncateUtf8(byte[] utf8, int maxBytes) {
+			if (utf8 == null || maxBytes < 0) return Array.Empty<byte>();
+			if (utf8.Length <= maxBytes) return utf8;
+			int end = maxBytes;
+			while (end > 0 && (utf8[end] & 0xC0) == 0x80)
+				end--;
+			if (end < utf8.Length && (utf8[end] & 0x80) != 0) {
+				int seq = (utf8[end] & 0xF8) == 0xF0 ? 4
+					: (utf8[end] & 0xF0) == 0xE0 ? 3
+					: (utf8[end] & 0xE0) == 0xC0 ? 2
+					: 1;
+				if (end + seq <= maxBytes)
+					end += seq;
+			}
+			if (end < 0) end = 0;
+			if (end > maxBytes) end = maxBytes;
+			var cut = new byte[end];
+			Buffer.BlockCopy(utf8, 0, cut, 0, end);
+			return cut;
+		}
+
 		static long CalculateMeshRawBytes(int nameBytes, int vertexCount, int indexCount, bool hasUv) {
 			return 12L
 			       + nameBytes
@@ -127,9 +152,8 @@ namespace spz {
 					long projectedRawBytes = 0;
 					foreach (var capture in captures) {
 						byte[] name = Encoding.UTF8.GetBytes(capture.Name);
-						if (name.Length > MaxNameBytes) {
-							Array.Resize(ref name, MaxNameBytes);
-						}
+						if (name.Length > MaxNameBytes)
+							name = TruncateUtf8(name, MaxNameBytes);
 						bool hasUv = capture.Uv != null && capture.Uv.Length == capture.Vertices.Length;
 						projectedRawBytes += CalculateMeshRawBytes(
 							name.Length, capture.Vertices.Length, capture.Triangles.Length, hasUv);

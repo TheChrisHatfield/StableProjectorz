@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using System.IO.Compression;
 using System.Reflection;
 using NUnit.Framework;
@@ -218,6 +219,16 @@ namespace spz.EditorTests {
 				Object.DestroyImmediate(fastGo);
 				Object.DestroyImmediate(saveGo);
 			}
+		}
+
+		[Test]
+		public void TruncateUtf8_DoesNotSplitACodePoint() {
+			byte[] euro = Encoding.UTF8.GetBytes("a\u20ACb");
+			Assert.That(Encoding.UTF8.GetString(SpzGoMeshStream.TruncateUtf8(euro, 3)), Is.EqualTo("a"));
+			Assert.That(Encoding.UTF8.GetString(SpzGoMeshStream.TruncateUtf8(euro, 4)), Is.EqualTo("a\u20AC"));
+			Assert.That(SpzGoMeshStream.TruncateUtf8(Encoding.UTF8.GetBytes("abcd"), 2),
+				Is.EqualTo(new byte[] { (byte)'a', (byte)'b' }));
+			Assert.That(SpzGoMeshStream.TruncateUtf8(euro, euro.Length), Is.EqualTo(euro));
 		}
 
 		[Test]
