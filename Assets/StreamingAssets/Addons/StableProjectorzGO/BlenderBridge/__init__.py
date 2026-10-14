@@ -235,7 +235,9 @@ def _exchange_fbx_path(context) -> Tuple[Optional[str], str]:
         return None, str(e)
     if not info.get("data_dir_available") or not info.get("data_dir"):
         return None, "No project data_dir in SPZ — save a project in StableProjectorz first."
-    exdir = os.path.join(info["data_dir"], p.exchange_subdir)
+    exdir = spz_http.exchange_dir_within_data_dir(info["data_dir"], p.exchange_subdir)
+    if not exdir:
+        return None, "Exchange folder must stay inside the project data_dir."
     fbx = str(Path(exdir) / EXCHANGE_FBX_FROM_BLENDER)
     return fbx, ""
 
@@ -248,7 +250,9 @@ def _spz_headless_out_fbx() -> Tuple[Optional[str], str]:
         return None, str(e)
     if not info.get("data_dir_available") or not info.get("data_dir"):
         return None, "No project data_dir in SPZ — save a project in StableProjectorz first."
-    exdir = os.path.join(info["data_dir"], p.exchange_subdir)
+    exdir = spz_http.exchange_dir_within_data_dir(info["data_dir"], p.exchange_subdir)
+    if not exdir:
+        return None, "Exchange folder must stay inside the project data_dir."
     base = (bpy.path.clean_name(p.spz_pull_basename) or "from_spz").strip()
     fbx = str(Path(exdir) / f"{base}.fbx")
     return fbx, ""
@@ -468,7 +472,9 @@ def _push_selection_to_spz(context) -> Tuple[bool, str]:
         return False, str(e)
     if not info.get("data_dir_available") or not info.get("data_dir"):
         return False, "No project data_dir. Save a StableProjectorz project first."
-    exdir = os.path.join(info["data_dir"], p.exchange_subdir)
+    exdir = spz_http.exchange_dir_within_data_dir(info["data_dir"], p.exchange_subdir)
+    if not exdir:
+        return False, "Exchange folder must stay inside the project data_dir."
     if not _ensure_dir(exdir):
         return False, f"Could not create: {exdir}"
     out = str(Path(exdir) / EXCHANGE_FBX_FROM_BLENDER)
@@ -844,7 +850,10 @@ def _resolve_exchange_dir_cached() -> str:
         p = prefs()
         info = spz_http.get_project_info(p.base_url)
         if info.get("data_dir_available") and info.get("data_dir"):
-            d = os.path.join(info["data_dir"], p.exchange_subdir)
+            d = spz_http.exchange_dir_within_data_dir(info["data_dir"], p.exchange_subdir)
+            if not d:
+                _watch_http_fail_until = now + _HTTP_RESOLVE_FAIL_BACKOFF_S
+                return _watch_cached_exchange_dir or ""
             _watch_cached_exchange_dir = d
             _watch_cached_exchange_at = now
             _watch_http_fail_until = 0.0
@@ -1077,7 +1086,10 @@ class SPZ_OT_blender_export_selection_fbx(Operator):
                 "Project has no data_dir. Save a StableProjectorz project first, then retry.",
             )
             return {"CANCELLED"}
-        exdir = os.path.join(info["data_dir"], p.exchange_subdir)
+        exdir = spz_http.exchange_dir_within_data_dir(info["data_dir"], p.exchange_subdir)
+        if not exdir:
+            self.report({"ERROR"}, "Exchange folder must stay inside the project data_dir.")
+            return {"CANCELLED"}
         if not _ensure_dir(exdir):
             self.report({"ERROR"}, f"Could not create: {exdir}")
             return {"CANCELLED"}
@@ -1275,7 +1287,10 @@ class SPZ_OT_export_uv_svg(Operator):
                 "Project has no data_dir. Save a StableProjectorz project first.",
             )
             return {"CANCELLED"}
-        exdir = os.path.join(info["data_dir"], p.exchange_subdir)
+        exdir = spz_http.exchange_dir_within_data_dir(info["data_dir"], p.exchange_subdir)
+        if not exdir:
+            self.report({"ERROR"}, "Exchange folder must stay inside the project data_dir.")
+            return {"CANCELLED"}
         if not _ensure_dir(exdir):
             self.report({"ERROR"}, f"Could not create: {exdir}")
             return {"CANCELLED"}

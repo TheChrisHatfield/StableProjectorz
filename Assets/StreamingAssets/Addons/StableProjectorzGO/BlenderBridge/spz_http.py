@@ -8,6 +8,7 @@ in-app StableProjectorz GO add-on (``Assets/StreamingAssets/Addons/StableProject
 """
 
 import json
+import os
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -65,6 +66,28 @@ def request_json(
         if r is not None and str(r) and str(r) not in msg:
             msg = f"{e} ({r})"
         raise SpzHttpError(msg, status=None) from e
+
+
+def exchange_dir_within_data_dir(data_dir: str, exchange_subdir: str):
+    """Join exchange_subdir onto data_dir. None when the result leaves data_dir.
+
+    A preference of ``../`` or an absolute path would otherwise read and write pull markers
+    outside the project exchange.
+    """
+    if data_dir is None or not str(data_dir).strip():
+        return None
+    root = os.path.abspath(os.path.normpath(str(data_dir)))
+    sub = "" if exchange_subdir is None else str(exchange_subdir)
+    if os.path.isabs(sub):
+        return None
+    exdir = os.path.abspath(os.path.normpath(os.path.join(root, sub)))
+    try:
+        common = os.path.commonpath([root, exdir])
+    except ValueError:
+        return None
+    if os.path.normcase(common) != os.path.normcase(root):
+        return None
+    return exdir
 
 
 def get_project_info(base_url: str) -> dict:

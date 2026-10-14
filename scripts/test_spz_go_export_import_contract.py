@@ -1,6 +1,9 @@
 """Contract: Blender Export to SPZ must not finish when Unity import fails."""
 from pathlib import Path
+import importlib.util
+import os
 import re
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +36,19 @@ class SpzGoExportImportContractTests(unittest.TestCase):
 			helper,
 			re.compile(r'if ok:.*?return True.*?return False.*?File written; SPZ import failed', re.S),
 		)
+
+
+	def test_exchange_subdir_cannot_escape_data_dir(self):
+		http_path = ROOT / "External" / "Blender_SpzBridge" / "spz_http.py"
+		spec = importlib.util.spec_from_file_location("spz_http_blender_paths", http_path)
+		mod = importlib.util.module_from_spec(spec)
+		spec.loader.exec_module(mod)
+		with tempfile.TemporaryDirectory() as td:
+			inside = mod.exchange_dir_within_data_dir(td, "StableProjectorzGO_exchange")
+			self.assertTrue(os.path.normcase(inside).startswith(os.path.normcase(os.path.abspath(td))))
+			self.assertIsNone(mod.exchange_dir_within_data_dir(td, os.path.join("..", "outside")))
+			self.assertIsNone(mod.exchange_dir_within_data_dir(td, os.path.abspath(td)))
+			self.assertIsNone(mod.exchange_dir_within_data_dir("", "exchange"))
 
 
 if __name__ == "__main__":
