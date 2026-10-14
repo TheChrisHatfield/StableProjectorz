@@ -766,7 +766,7 @@ namespace spz {
 				|| string.Equals(hostId, SpzGoHosts.BlenderId, StringComparison.OrdinalIgnoreCase);
 			if (!legacyBlender)
 				exchange = Path.Combine(exchange, hostId);
-			importPath = Path.Combine(exchange, legacyBlender ? "from_blender.fbx" : "from_" + hostId + ".fbx");
+			importPath = Path.Combine(exchange, SpzGoHosts.DefaultImportMeshFileName(hostId));
 			exportPath = Path.Combine(exchange, "from_spz.fbx");
 		}
 

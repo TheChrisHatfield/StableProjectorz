@@ -86,6 +86,22 @@ namespace spz {
 			return probe != null && probe(id);
 		}
 
+		/// <summary>
+		/// Mesh the host writes when it pushes its current model to SPZ. ZBrush's bridge exports OBJ
+		/// (Assimp reads it back); Blender and Painter stay on FBX. Settings autofill must show this
+		/// name or a manual import looks for a file the bridge never writes.
+		/// </summary>
+		public static string DefaultImportMeshFileName(string hostId) {
+			if (string.IsNullOrEmpty(hostId)
+			    || string.Equals(hostId, BlenderId, StringComparison.OrdinalIgnoreCase))
+				return "from_blender.fbx";
+			if (string.Equals(hostId, ZBrushId, StringComparison.OrdinalIgnoreCase))
+				return "from_zbrush.obj";
+			var host = Get(hostId);
+			string id = host != null ? host.Id : hostId.Trim().ToLowerInvariant();
+			return "from_" + id + ".fbx";
+		}
+
 		public static SpzGoHost Get(string id) {
 			if (string.IsNullOrEmpty(id)) return null;
 			for (int i = 0; i < _all.Length; i++) {

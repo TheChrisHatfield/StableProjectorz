@@ -54,6 +54,20 @@ namespace spz.EditorTests {
 		}
 
 		[Test]
+		public void DefaultImportMesh_ZBrushIsObj_OthersStayFbx() {
+			Assert.That(SpzGoHosts.DefaultImportMeshFileName(SpzGoHosts.BlenderId), Is.EqualTo("from_blender.fbx"));
+			Assert.That(SpzGoHosts.DefaultImportMeshFileName(SpzGoHosts.ZBrushId), Is.EqualTo("from_zbrush.obj"),
+				"ZBrush pushes from_zbrush.obj; an .fbx default makes Settings look for a file that is never written");
+			Assert.That(SpzGoHosts.DefaultImportMeshFileName(SpzGoHosts.PainterId), Is.EqualTo("from_painter.fbx"));
+			Assert.That(SpzGoHosts.DefaultImportMeshFileName(null), Is.EqualTo("from_blender.fbx"));
+			string sections = System.IO.File.ReadAllText(System.IO.Path.GetFullPath(
+				"Assets/_gm/Features/AddonSystem/AddonUI_MGR.SpzGoSections.cs"));
+			Assert.That(sections, Does.Contain("SpzGoHosts.DefaultImportMeshFileName(hostId)"),
+				"host exchange defaults must use the host's push filename");
+			Assert.That(sections, Does.Not.Contain("from_\" + hostId + \".fbx\""));
+		}
+
+		[Test]
 		public void Registry_CoversTheThreeSpecifiedHostsWithDistinctKeys() {
 			Assert.That(SpzGoHosts.Get(SpzGoHosts.BlenderId), Is.Not.Null);
 			Assert.That(SpzGoHosts.Get(SpzGoHosts.ZBrushId), Is.Not.Null);
