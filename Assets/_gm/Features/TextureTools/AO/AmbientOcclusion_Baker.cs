@@ -139,10 +139,10 @@ namespace spz {
 	        BakeOA_Preliminaries();
 	        Bounds meshesBounds = ModelsHandler_3D.instance.GetTotalBounds_ofSelectedMeshes();
 
-	        int pcnt20 = (int)(_numAO_renderIterations/0.2);
-	        int pcnt40 = (int)(_numAO_renderIterations/0.4);
-	        int pcnt60 = (int)(_numAO_renderIterations/0.6);
-	        int pcnt80 = (int)(_numAO_renderIterations/0.8);
+	        int pcnt20 = (int)(_numAO_renderIterations * 0.2f);
+	        int pcnt40 = (int)(_numAO_renderIterations * 0.4f);
+	        int pcnt60 = (int)(_numAO_renderIterations * 0.6f);
+	        int pcnt80 = (int)(_numAO_renderIterations * 0.8f);
 	        float starTime = Time.unscaledTime;
 	        float comfortPauseDur = 0.25f;//will pause for this long, to allow users with fast GPU to Interrupt generation midway.
 
