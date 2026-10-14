@@ -109,8 +109,12 @@ namespace spz {
 			        : "";
 		        Viewport_StatusText.instance?.ShowStatusText(
 			        $"Importing {readName}{sizeNote}...", false, fileBytes >= 64L * 1024L * 1024 ? 120f : 15f, true);
-		        StartCoroutine(ImportRoutine(filepath, applyExportAxisBasis, readThread,
+		        // Inactive helpers log and return null; they do not throw. Without this, the flag
+		        // stays set and every later import is refused until the editor restarts.
+		        var importRoutine = StartCoroutine(ImportRoutine(filepath, applyExportAxisBasis, readThread,
 			        () => readBytes, () => readError, readName));
+		        if (importRoutine == null)
+			        OnError("Could not start the import: the import helper is inactive");
 	        } catch (Exception e) {
 		        OnError("Could not start the import: " + e.Message);
 		        return;

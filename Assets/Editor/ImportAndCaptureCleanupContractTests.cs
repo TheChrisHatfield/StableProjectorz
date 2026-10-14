@@ -39,8 +39,10 @@ public sealed class ImportAndCaptureCleanupContractTests {
 		Assert.That(flag, Is.GreaterThan(0));
 		Assert.That(startCo, Is.GreaterThan(flag), "the flag is taken before the coroutine starts");
 		Assert.That(entry, Does.Contain("catch (Exception e)"),
-			"StartCoroutine on an inactive helper must not strand _isImportingModel");
+			"a throwing start must not strand _isImportingModel");
 		Assert.That(entry, Does.Contain("OnError(\"Could not start the import: \" + e.Message);"));
+		Assert.That(entry, Does.Contain("if (importRoutine == null)"),
+			"StartCoroutine on an inactive helper returns null and must clear _isImportingModel");
 
 		// Assimp runs inside the coroutine; a throwing start listener there must also clear the flag.
 		int routine = src.IndexOf("IEnumerator ImportRoutine(", StringComparison.Ordinal);
