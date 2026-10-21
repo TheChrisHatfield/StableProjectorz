@@ -16,6 +16,20 @@ public sealed class HuntLoop630ContractTests {
 	}
 
 	[Test]
+	public void RestoreThatCannotStart_ClearsTheBusyGateAndReturnsTheSnapshot() {
+		string src = Read("Assets", "_gm", "Features", "Paint", "Undo", "PaintUndo_MGR.cs");
+		int start = src.IndexOf("void StartDeferredRestoreCoroutine", System.StringComparison.Ordinal);
+		int end = src.IndexOf("void EnsureRestoreScratchMatches", System.StringComparison.Ordinal);
+		Assert.That(start, Is.GreaterThan(0));
+		Assert.That(end, Is.GreaterThan(start));
+		string body = src.Substring(start, end - start);
+		Assert.That(body, Does.Contain("if (_restoreCrt != null) return;"));
+		Assert.That(body, Does.Contain("_isRestoring = false;"));
+		Assert.That(body, Does.Contain("_storage.PushUndo(snap);"));
+		Assert.That(body, Does.Contain("_storage.PushRedo(snap);"));
+	}
+
+	[Test]
 	public void ScratchResize_KeepsTheOldBufferUntilTheNewOneExists() {
 		string src = Read("Assets", "_gm", "Features", "Paint", "Undo", "PaintUndo_MGR.cs");
 		int i = src.IndexOf("void EnsureRestoreScratchMatches", System.StringComparison.Ordinal);

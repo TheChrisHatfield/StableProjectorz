@@ -428,6 +428,12 @@ namespace spz {
 		void StartDeferredRestoreCoroutine(PaintUndo_SnapshotRecord snap, bool pushCurrentToRedo) {
 			_isRestoring = true;
 			_restoreCrt = StartCoroutine(UndoOrRedoCoroutine(snap, pushCurrentToRedo));
+			// Inactive undo manager: the enumerator never runs, so finally never clears the gate.
+			// The snapshot was already popped — put it back or Ctrl+Z eats it and paint stays blocked.
+			if (_restoreCrt != null) return;
+			_isRestoring = false;
+			if (pushCurrentToRedo) _storage.PushUndo(snap);
+			else _storage.PushRedo(snap);
 		}
 
 		void EnsureRestoreScratchMatches(RenderUdims target) {
