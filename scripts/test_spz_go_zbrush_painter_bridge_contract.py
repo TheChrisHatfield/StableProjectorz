@@ -100,6 +100,26 @@ class ZBrushPainterBridgeContractTests(unittest.TestCase):
         self.assertNotIn("export_tool", src)
         self.assertNotIn("IPress,Tool:Export", src)
 
+    def test_painter_first_sight_keeps_a_stamp_written_after_start(self):
+        import time
+        p = _load(EXT / "Painter_SpzBridge" / "spz_painter_plugin.py", "spz_painter_plugin_seed")
+        started = time.time()
+        with tempfile.TemporaryDirectory() as td:
+            stamp = os.path.join(td, "from_spz.spz_go_ready")
+            with open(stamp, "w", encoding="utf-8") as handle:
+                handle.write("spz_go_ready=1\n")
+            os.utime(stamp, (started - 60, started - 60))
+            self.assertTrue(p._first_sight_is_leftover(stamp, (1, 1), started))
+            os.utime(stamp, (started + 2, started + 2))
+            self.assertFalse(p._first_sight_is_leftover(stamp, (1, 1), started),
+                             "a stamp written after Painter opened is this session's export")
+            self.assertTrue(p._first_sight_is_leftover(stamp, None, started))
+        src = (EXT / "Painter_SpzBridge" / "spz_painter_plugin.py").read_text(encoding="utf-8")
+        tick = src.find("def _watch_tick")
+        body = src[tick:src.find("def start_plugin", tick)]
+        self.assertIn("_first_sight_is_leftover", body)
+        self.assertIn("_plugin_started_at = time.time()", src)
+
     def test_painter_bridge_imports_and_protocol(self):
         p = _load(EXT / "Painter_SpzBridge" / "spz_painter_plugin.py", "spz_painter_plugin")
         self.assertEqual(p.HOST_ID, "painter")

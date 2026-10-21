@@ -56,6 +56,8 @@ PACK_LABEL_MAP = {
 _timer = None
 _last_ready_fp = None
 _seeded = False
+# time.time() when the watcher armed. A stamp older than this is a leftover from before Painter opened.
+_plugin_started_at = 0.0
 # Fingerprint of a pull request we already tried and failed — leave the marker on disk so a fresh
 # Import click (new mtime) can retry, but do not re-fire every POLL_INTERVAL_MS on the same file.
 _last_failed_pull_fp = None
@@ -103,6 +105,22 @@ def _fingerprint(path: str):
         return (st.st_mtime_ns, st.st_size)
     except OSError:
         return None
+
+
+def _first_sight_is_leftover(stamp_path: str, fingerprint, started_at: float) -> bool:
+    """True when the first stamp the watcher sees should not open a Painter project.
+
+    No stamp yet is a leftover-shaped seed: the next write is a live export. A stamp that
+    was already on disk before the plugin started is a previous session. A stamp written
+    after start is the export the user just ran, and adopting it drops that handoff.
+    """
+    if fingerprint is None:
+        return True
+    try:
+        mtime = os.stat(stamp_path).st_mtime
+    except OSError:
+        return True
+    return mtime < (started_at - 1.0)
 
 
 # --- Painter ops (guarded; require a live Painter host) ---------------------------------------
@@ -286,10 +304,13 @@ def _watch_tick() -> None:
     stamp = spz_ready_stamp(exdir)
     fp = _fingerprint(stamp)
     if not _seeded:
-        # Adopt the current stamp so a leftover export at plugin start is not re-imported.
-        _last_ready_fp = fp
+        # Adopt a leftover so opening Painter does not re-import the previous session.
+        # A stamp written after start is this session's export — fall through and open it.
+        if _first_sight_is_leftover(stamp, fp, _plugin_started_at):
+            _last_ready_fp = fp
+            _seeded = True
+            return
         _seeded = True
-        return
     if fp is None or fp == _last_ready_fp:
         return
     fbx = spz_pull_fbx(exdir)
@@ -302,9 +323,10 @@ def _watch_tick() -> None:
 
 def start_plugin() -> None:
     """Substance Painter plugin entry point — start the background watcher."""
-    global _timer, _seeded, _stale_pull_cleared
+    global _timer, _seeded, _stale_pull_cleared, _plugin_started_at
     # A reload used to leave the previous QTimer running, so one Import was answered twice.
     close_plugin()
+    _plugin_started_at = time.time()
     _seeded = False
     _stale_pull_cleared = False
     try:
