@@ -313,6 +313,12 @@ class ZBrushPainterBridgeContractTests(unittest.TestCase):
         fp = FASTPATH_CS.read_text(encoding="utf-8")
         self.assertIn("TryInstallSpzGoZBrushBridge", fp)
         self.assertIn("TryCopyZBrushBridgeFiles", fp)
+        start = fp.index("public static string ReadUserEnvironmentRaw")
+        register = fp[start:fp.index("public static int ParseZBrushDataYear", start)]
+        self.assertIn("DoNotExpandEnvironmentNames", register)
+        self.assertNotIn("GetEnvironmentVariable", register)
+        self.assertIn("ExpandString", register)
+        self.assertIn("SpzGoEnvBroadcast", register)
         self.assertIn("TryRegisterZBrushPluginAutoload", fp)
         self.assertIn("ZBRUSH_PLUGIN_PATH", fp)
         self.assertIn("SpzGoAutoload", fp)

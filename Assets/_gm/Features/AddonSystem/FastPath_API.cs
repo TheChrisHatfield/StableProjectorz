@@ -1849,9 +1849,21 @@ namespace spz {
 		static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
 
 		/// <summary>
-		/// Append the autoload folder to the user <c>ZBRUSH_PLUGIN_PATH</c> so the next ZBrush
-		/// launch runs <c>spz_go_autoload.py</c>. Does not set <c>PYTHONPATH</c> and does not
-		/// register a GoZ app.
+		/// Raw HKCU value, without expanding <c>REG_EXPAND_SZ</c>. Writing the expanded text
+		/// back would freeze another plugin's <c>%USERPROFILE%</c> entry into a literal path.
+		/// </summary>
+		public static string ReadUserEnvironmentRaw(string name) {
+			if (string.IsNullOrEmpty(name)) return "";
+			using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey("Environment", writable: false)) {
+				if (key == null) return "";
+				object value = key.GetValue(name, "", Microsoft.Win32.RegistryValueOptions.DoNotExpandEnvironmentNames);
+				return value as string ?? "";
+			}
+		}
+
+		/// <summary>
+		/// Append the autoload folder to the user ZBRUSH_PLUGIN_PATH. Keeps unexpanded
+		/// entries already there, and notifies Explorer off the Install click's thread.
 		/// </summary>
 		public static bool TryRegisterZBrushPluginAutoload(string autoloadDir, out string message) {
 			message = null;
@@ -1860,18 +1872,33 @@ namespace spz {
 				return false;
 			}
 			try {
-				string existing = Environment.GetEnvironmentVariable("ZBRUSH_PLUGIN_PATH", EnvironmentVariableTarget.User) ?? "";
+				string existing = ReadUserEnvironmentRaw("ZBRUSH_PLUGIN_PATH");
 				string merged = MergeZBrushPluginPath(existing, autoloadDir);
-				Environment.SetEnvironmentVariable("ZBRUSH_PLUGIN_PATH", merged, EnvironmentVariableTarget.User);
-				try {
-					SendMessageTimeout(new IntPtr(0xffff), 0x001A, UIntPtr.Zero, "Environment", 2, 1000, out _);
-				} catch { /* a new ZBrush process still reads HKCU on a fresh logon */ }
+				using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey("Environment", writable: true)) {
+					if (key == null) {
+						message = "could not open HKCU Environment";
+						return false;
+					}
+					key.SetValue("ZBRUSH_PLUGIN_PATH", merged, Microsoft.Win32.RegistryValueKind.ExpandString);
+				}
+				// Explorer only picks up the new variable after WM_SETTINGCHANGE. Broadcast off the
+				// UI thread: HWND_BROADCAST from the Install click waits on every top-level window.
+				var broadcast = new System.Threading.Thread(BroadcastEnvironmentChange);
+				broadcast.IsBackground = true;
+				broadcast.Name = "SpzGoEnvBroadcast";
+				broadcast.Start();
 				message = merged;
 				return true;
 			} catch (Exception e) {
 				message = e.Message;
 				return false;
 			}
+		}
+
+		static void BroadcastEnvironmentChange() {
+			try {
+				SendMessageTimeout(new IntPtr(0xffff), 0x001A, UIntPtr.Zero, "Environment", 2, 1000, out _);
+			} catch { /* registry write already landed; a fresh logon still sees it */ }
 		}
 
 		/// <summary>Year from <c>ZBrushData2026</c>; 0 when the name has no trailing year.</summary>
