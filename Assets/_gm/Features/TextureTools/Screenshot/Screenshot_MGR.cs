@@ -62,7 +62,14 @@ namespace spz {
 	        // Notify the previous scripted caller before killing its coroutine (null tex = cancelled).
 	        CancelPendingScriptCapture();
 	        _pendingScriptCaptureCb = onHaveTexture_plzDeleteLater;
-	        StartCoroutine(MakeScreenshot_crtn(min_px, max_px, size_px, onHaveTexture_plzDeleteLater, isBecause_mouseDragged:false));
+	        var routine = StartCoroutine(MakeScreenshot_crtn(min_px, max_px, size_px, onHaveTexture_plzDeleteLater, isBecause_mouseDragged:false));
+	        if (routine != null) return;
+	        // The capture never runs, so the scripted caller would wait forever for a texture.
+	        _pendingScriptCaptureCb = null;
+	        try { onHaveTexture_plzDeleteLater?.Invoke(Vector2.zero, Vector2.zero, null); }
+	        catch (Exception ex) {
+		        Debug.LogWarning("[Screenshot_MGR] failed-start callback threw: " + ex.Message);
+	        }
 	    }
 
 	    void CancelPendingScriptCapture() {
@@ -288,17 +295,22 @@ namespace spz {
 	            _Act_OnScreenshot?.Invoke(isBecause_mouseDragged);
 	        };
 
+	        bool captureFailed = false;
 	        try {
 		        Grab_Portion(screenRT, portionRT, min_px, max_px, size_px);
-		        if (_screenshotRegion_mat != null) {
-			        TextureTools_SPZ.RenderTexture_to_Texture2D_Async(portionRT, onTex2D_fetched);
-			        while(!isDone){ yield return null; }
-		        }
 	        } catch (Exception ex) {
 		        UnityEngine.Debug.LogWarning("[Screenshot_MGR] Capture failed: " + ex.Message);
-	        } finally {
+		        captureFailed = true;
+	        }
+
+	        try {
+		        if (!captureFailed && _screenshotRegion_mat != null) {
+			        TextureTools_SPZ.RenderTexture_to_Texture2D_Async(portionRT, onTex2D_fetched);
+			        while (!isDone) { yield return null; }
+		        }
 		        if (!delivered)
 			        NotifyScriptedCaptureFailed(onScreenshotRdy, isBecause_mouseDragged, min_px, max_px);
+	        } finally {
 		        ReleaseCaptureRT(screenRT);
 		        ReleaseCaptureRT(portionRT);
 	        }

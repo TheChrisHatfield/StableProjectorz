@@ -31,6 +31,22 @@ public sealed class StickyBusyGateHonestyContractTests {
 		Assert.That(body, Does.Contain("finally"));
 		Assert.That(body, Does.Contain("CompleteBake_and_Cleanup()"));
 		Assert.That(body, Does.Contain("onBakeComplete?.Invoke(ok)"));
+		int bake = src.IndexOf("public void BakeAO(", System.StringComparison.Ordinal);
+		Assert.That(bake, Is.GreaterThanOrEqualTo(0));
+		string entry = src.Substring(bake, i - bake);
+		Assert.That(entry, Does.Contain("if (routine == null)"),
+			"a refused StartCoroutine must clear isGeneratingAO or every later bake is refused");
+		Assert.That(entry, Does.Contain("CompleteBake_and_Cleanup()"));
+	}
+
+	[Test]
+	public void SaveMgr_RenderWaitRefusal_ReleasesSaving_Source() {
+		string path = Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "Save Load Import Export", "Save_MGR.cs");
+		string src = File.ReadAllText(path);
+		Assert.That(src, Does.Contain("bool TryStartWaitForRenderAll(bool skipAO_blit, Action onReady)"));
+		Assert.That(src, Does.Contain("Could not start the render wait"));
+		Assert.That(src, Does.Contain("if (wait == null)"));
 	}
 
 	[Test]

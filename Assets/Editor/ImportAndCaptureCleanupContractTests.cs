@@ -114,4 +114,17 @@ public sealed class ImportAndCaptureCleanupContractTests {
 		string body = src.Substring(i, Math.Min(300, src.Length - i));
 		Assert.That(body, Does.Contain("DestroyInFlightCaptureRTs();"));
 	}
+
+	[Test]
+	public void ScriptedCapture_NotifiesCallerWhenTheCoroutineCannotStart() {
+		string src = ScreenshotMgr();
+		int i = src.IndexOf("public void ScreenshotViewport_viaScript", StringComparison.Ordinal);
+		Assert.That(i, Is.GreaterThan(0));
+		int end = src.IndexOf("void CancelPendingScriptCapture()", i, StringComparison.Ordinal);
+		Assert.That(end, Is.GreaterThan(i));
+		string body = src.Substring(i, end - i);
+		Assert.That(body, Does.Contain("if (routine != null) return;"));
+		Assert.That(body, Does.Contain("_pendingScriptCaptureCb = null;"));
+		Assert.That(body, Does.Contain("onHaveTexture_plzDeleteLater?.Invoke(Vector2.zero, Vector2.zero, null);"));
+	}
 }
