@@ -1347,6 +1347,12 @@ namespace spz {
 	            if (cell == null || cell.GetComponent<TabsGroupElem_UI>() == null) continue;
 	            ThemeStripTabCell(cell, t, recolorChrome: true, hideLabels, builtinAddonIconStrip: false);
 	        }
+	        // ThemeStripTabCell clears label min/preferred so icon locks can drop.
+	        // Without a remeasure, the next click leaves preferredWidth at -1 and the row squeezes again.
+	        if (!hideLabels)
+		        HarmonizeStripTabTypography();
+	        if (strip is RectTransform stripRt)
+		        ApplyRibbonTabStripScroll(stripRt);
 	        SnapshotStripTabSelectionChrome();
 	    }
 

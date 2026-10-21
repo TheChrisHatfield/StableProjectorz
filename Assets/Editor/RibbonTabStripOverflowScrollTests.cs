@@ -315,6 +315,20 @@ public sealed class RibbonTabStripOverflowScrollTests {
 	}
 
 	[Test]
+	public void SelectionChrome_RemeasuresLabelsAfterClearingIconLocks() {
+		string path = System.IO.Path.Combine(Application.dataPath, "_gm", "Layouts", "RightPanel", "CommandRibbon_UI.cs");
+		string src = System.IO.File.ReadAllText(path);
+		int sync = src.IndexOf("void SyncStripTabSelectionChromeIfChanged", System.StringComparison.Ordinal);
+		int next = src.IndexOf("static Image FindActivePillImage", sync, System.StringComparison.Ordinal);
+		Assert.That(sync, Is.GreaterThanOrEqualTo(0));
+		Assert.That(next, Is.GreaterThan(sync));
+		string body = src.Substring(sync, next - sync);
+		Assert.That(body, Does.Contain("HarmonizeStripTabTypography"),
+			"clearing icon locks on a tab click must remeasure label widths or the row squeezes");
+		Assert.That(body, Does.Contain("ApplyRibbonTabStripScroll"));
+	}
+
+	[Test]
 	public void CrowdedStrip_ExpandsHandleHitWithoutChangingSizeMath() {
 		var pad = CommandRibbon_UI.RibbonTabStripScrollbarHandleRaycastPadding();
 		Assert.That(pad.x, Is.EqualTo(CommandRibbon_UI.kRibbonTabStripScrollbarHandleRaycastPadX));
