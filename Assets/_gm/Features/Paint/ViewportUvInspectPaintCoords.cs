@@ -72,6 +72,18 @@ namespace spz {
 			return new Vector2(clip.x * 0.5f + 0.5f, clip.y * 0.5f + 0.5f);
 		}
 
+		/// <summary>
+		/// Local 0–1 inside a tile from <see cref="UDIMs_Helper"/>'s Ceil-then-minus-one rule.
+		/// An exact integer (UV 1 stays on tile 0) must remain 1 so the sample hits that tile's
+		/// far edge. <see cref="Mathf.Repeat"/> folds 1 back to 0 and picks the opposite texel.
+		/// </summary>
+		public static float UdimLocal01(float meshUvComponent, int tile) {
+			float local = meshUvComponent - tile;
+			if (local <= 0f) return 0f;
+			if (local >= 1f) return 1f;
+			return local;
+		}
+
 		/// <summary>Inverse of <see cref="MeshUvRawToViewport01"/> for cursor → texel under UV inspect.</summary>
 		public static bool TryViewport01ToMeshUvRaw(Vector2 viewport01, out Vector2 meshUvRaw) {
 			meshUvRaw = default;
@@ -104,8 +116,8 @@ namespace spz {
 					return false;
 				int sx = Mathf.Max(0, Mathf.CeilToInt(meshUv.x) - 1);
 				int sy = Mathf.Max(0, Mathf.CeilToInt(meshUv.y) - 1);
-				float uLoc = Mathf.Repeat(meshUv.x - sx, 1f);
-				float vLoc = Mathf.Repeat(meshUv.y - sy, 1f);
+				float uLoc = UdimLocal01(meshUv.x, sx);
+				float vLoc = UdimLocal01(meshUv.y, sy);
 				var targetSector = new UDIM_Sector(sx, sy);
 				for (int i = 0; i < accum.udims_sectors.Count; i++) {
 					var sec = accum.udims_sectors[i];
@@ -125,8 +137,8 @@ namespace spz {
 			Vector2 uv = hit.textureCoord;
 			int sxR = Mathf.Max(0, Mathf.CeilToInt(uv.x) - 1);
 			int syR = Mathf.Max(0, Mathf.CeilToInt(uv.y) - 1);
-			float uLocR = Mathf.Repeat(uv.x - sxR, 1f);
-			float vLocR = Mathf.Repeat(uv.y - syR, 1f);
+			float uLocR = UdimLocal01(uv.x, sxR);
+			float vLocR = UdimLocal01(uv.y, syR);
 			var sectorR = new UDIM_Sector(sxR, syR);
 			for (int i = 0; i < accum.udims_sectors.Count; i++) {
 				var sec = accum.udims_sectors[i];
