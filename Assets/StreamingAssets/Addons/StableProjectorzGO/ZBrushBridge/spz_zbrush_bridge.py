@@ -262,8 +262,18 @@ def _btn_answer(item_path=None) -> None:
         _report(zbc, ok, msg)
 
 
+_palette_ready = False
+
+
 def create_palette() -> bool:
-    """Register the SPZ GO subpalette + buttons. No-op (returns False) outside ZBrush."""
+    """Register the SPZ GO subpalette + buttons. No-op (returns False) outside ZBrush.
+
+    Startup autoload and a manual Python Load both enter here. A second call in the same
+    ZBrush session would stack another copy of the three buttons.
+    """
+    global _palette_ready
+    if _palette_ready:
+        return True
     zbc = _zbc()
     if zbc is None:
         return False
@@ -271,6 +281,7 @@ def create_palette() -> bool:
     zbc.add_button(f"{MENU_NAME}:Import from SPZ", "Pull the current StableProjectorz model", _btn_import)
     zbc.add_button(f"{MENU_NAME}:Export to SPZ", "Push the active Tool/SubTool to StableProjectorz", _btn_export)
     zbc.add_button(f"{MENU_NAME}:Answer SPZ request", "Run after pressing Import for ZBrush in SPZ", _btn_answer)
+    _palette_ready = True
     return True
 
 
