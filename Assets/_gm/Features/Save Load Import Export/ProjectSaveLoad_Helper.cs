@@ -94,6 +94,11 @@ namespace spz {
 		        }
 	        }
 	        _finalComposite_crtn = StartCoroutine( Save_FinalCompositeTexture_crtn(saveFinalTex) );
+	        // Inactive helper: nothing will call saveFinalTex, and a true return leaves Save_MGR._isSaving set.
+	        if (_finalComposite_crtn == null) {
+		        _finalCompositeActive = false;
+		        return false;
+	        }
 	        return true;
 	    }
 

@@ -27,6 +27,8 @@ public sealed class SpzGoFinalCompositeBusyGuardTests {
 			"Live in-flight composite must still refuse StopCoroutine during Save_MGR._isSaving.");
 		Assert.That(src, Does.Contain("return false"),
 			"Busy refuse must return false (not void early-return that orphans _isSaving).");
+		Assert.That(src, Does.Contain("if (_finalComposite_crtn == null)"),
+			"A coroutine that never starts must return false so export can clear _isSaving.");
 	}
 
 	[Test]
