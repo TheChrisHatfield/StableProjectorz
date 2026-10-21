@@ -122,6 +122,16 @@ namespace spz {
 			}
 		}
 
+		void OnDisable()
+		{
+			// Deactivating the Paint tab kills a running coroutine and leaves the handle set.
+			// ScheduleRebuildList then treats that dead handle as "already queued" and never
+			// rebuilds again. Remember the missed rebuild for OnEnable.
+			if (_rebuildListSoonCrtn == null) return;
+			_rebuildListSoonCrtn = null;
+			_rebuildListPendingWhileInactive = true;
+		}
+
 		void OnDestroy()
 		{
 			SpzUiThemeOps.ThemeChanged -= ApplyThemeTokens;
