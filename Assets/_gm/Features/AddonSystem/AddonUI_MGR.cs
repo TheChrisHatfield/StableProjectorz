@@ -2288,9 +2288,14 @@ namespace spz {
 			var host = SpzGoHosts.Get(hostId);
 			string hostName = host != null ? host.DisplayName : "the DCC";
 			bool ok = saveIdle && stampOk;
+			// ZBrush has no exchange watcher. "can auto-import" there is the same false success
+			// Import already avoids: the mesh sits until Import from SPZ is pressed in ZPlugin.
+			bool autoImport = host == null || host.AnswersPullAutomatically;
 			string status;
-			if (ok)
+			if (ok && autoImport)
 				status = $"Export OK — {hostName} can auto-import";
+			else if (ok)
+				status = $"Export OK — press Import from SPZ in {hostName}";
 			else if (saveIdle && !stampOk)
 				status = $"Export wrote mesh/textures; ready stamp missing ({hostName} auto-import may not run)";
 			else

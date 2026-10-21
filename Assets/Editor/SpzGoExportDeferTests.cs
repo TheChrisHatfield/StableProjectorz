@@ -61,6 +61,10 @@ public sealed class SpzGoExportDeferTests {
 			"Status must name the active host — not always Blender.");
 		Assert.That(src, Does.Not.Contain("Export OK — Blender can auto-import"),
 			"ZBrush/Painter exports must not claim Blender will auto-import.");
+		Assert.That(src, Does.Contain("AnswersPullAutomatically"),
+			"Export OK must not claim auto-import for a host that only answers a button");
+		Assert.That(src, Does.Contain("press Import from SPZ"),
+			"ZBrush export must name the in-DCC button that actually loads the mesh");
 		Assert.That(src, Does.Not.Contain("sm == null || !sm._isSaving"),
 			"Do not treat null Save_MGR as successful texture write.");
 	}
