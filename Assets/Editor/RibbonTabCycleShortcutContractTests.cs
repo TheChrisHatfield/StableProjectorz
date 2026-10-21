@@ -46,6 +46,31 @@ public sealed class RibbonTabCycleShortcutContractTests {
 	}
 
 	[Test]
+	public void TabsGroup_FirstCycleWithNothingSelected_LandsOnAnEndTab() {
+		var host = new GameObject("TabsHostNone");
+		try {
+			var group = host.AddComponent<TabsGroup_UI>();
+			var a = MakeTab(host.transform, "art list", selected: false);
+			var b = MakeTab(host.transform, "paint", selected: false);
+			var c = MakeTab(host.transform, "addon_demo", selected: false);
+			InjectTabs(group, a, b, c);
+
+			var next = group.TryCycleActiveTab(+1);
+			Assert.That(next, Is.SameAs(a), "Tab with no selection must open the first strip tab");
+			Assert.That(a.IsVisuallySelectedAsActiveTab(), Is.True);
+
+			a.Toggle(false);
+			b.Toggle(false);
+			c.Toggle(false);
+			var prev = group.TryCycleActiveTab(-1);
+			Assert.That(prev, Is.SameAs(c), "Shift+Tab with no selection must open the last strip tab");
+		}
+		finally {
+			Object.DestroyImmediate(host);
+		}
+	}
+
+	[Test]
 	public void CommandRibbon_SourceWiresTabShortcutAndWheelCatcher() {
 		string ribbon = Read("Assets", "_gm", "Layouts", "RightPanel", "CommandRibbon_UI.cs");
 		Assert.That(ribbon, Does.Contain("KeyCode.Tab"));

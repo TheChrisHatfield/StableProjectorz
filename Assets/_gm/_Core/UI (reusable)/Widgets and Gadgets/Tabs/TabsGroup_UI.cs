@@ -126,7 +126,12 @@ namespace spz {
 		    for (int i = 0; i < live.Count; i++) {
 			    if (live[i].IsVisuallySelectedAsActiveTab()) { cur = i; break; }
 		    }
-		    if (cur < 0) cur = 0;
+		    // Nothing highlighted yet: the first Tab press must land on a tab, not skip past index 0.
+		    if (cur < 0) {
+			    int land = delta > 0 ? 0 : live.Count - 1;
+			    live[land].Toggle(true);
+			    return live[land];
+		    }
 		    int next = cur + (delta > 0 ? 1 : -1);
 		    if (next >= live.Count) next = 0;
 		    if (next < 0) next = live.Count - 1;
