@@ -276,6 +276,8 @@ namespace spz {
 			    }
 			    SetRibbonTabStripScrollbarVisible(viewport, scroll, false);
 			    EnsureRibbonTabStripWheelCatcher(viewport);
+			    // Drop the downward overflow band so a short row sits on the authored bar again.
+			    KeepRibbonTabStripHostHeight(viewport);
 			    LayoutRebuilder.ForceRebuildLayoutImmediate(strip);
 			    return;
 		    }
@@ -284,8 +286,9 @@ namespace spz {
 			    fitter = strip.gameObject.AddComponent<ContentSizeFitter>();
 		    fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
 		    fitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
-		    // The track keeps the authored bar height. Tabs occupy the space above it
-		    // so the slider is not painted across the labels.
+		    // Tabs keep the authored bar height. The track is an extra band below them.
+		    // The host is top-anchored, so that band hangs down into the panel instead of
+		    // squeezing the labels upward.
 		    strip.anchorMin = new Vector2(0f, 0f);
 		    strip.anchorMax = new Vector2(0f, 1f);
 		    strip.offsetMin = new Vector2(0f, kRibbonTabStripScrollbarHitH);
@@ -545,8 +548,8 @@ namespace spz {
 	    }
 
 	    /// <summary>
-	    /// Sit the overflow track along the bottom of the ribbon. The tab row gives up that band
-	    /// only while the strip is actually scrolling; otherwise the band collapses.
+	    /// Sit the overflow track along the bottom of the ribbon. The host grows down by that
+	    /// band while scrolling, so the tab labels keep their authored height.
 	    /// </summary>
 	    public static void PlaceRibbonTabStripScrollbarUnderTabs(RectTransform sbRt) {
 		    if (sbRt == null) return;
@@ -570,15 +573,21 @@ namespace spz {
 		    strip.offsetMin = new Vector2(strip.offsetMin.x, 0f);
 	    }
 
-	    /// <summary>The tab bar height is authored. Overflow must not add the track's thickness to it.</summary>
+	    /// <summary>
+	    /// Edge-anchored tab bar (pivot at the top of the right panel). A row that fits stays at the
+	    /// authored height. Overflow adds the track below that height so the labels are not compressed.
+	    /// </summary>
 	    public static void KeepRibbonTabStripHostHeight(RectTransform viewport) {
 		    if (viewport == null) return;
 		    var pin = viewport.GetComponent<RibbonTabStripHostHeightPin>();
 		    if (pin == null || pin.authoredHeight < 1f) return;
-		    bool topAnchored = Mathf.Abs(viewport.anchorMax.y - viewport.anchorMin.y) < 0.001f;
-		    if (!topAnchored) return;
-		    if (Mathf.Abs(viewport.sizeDelta.y - pin.authoredHeight) <= 0.5f) return;
-		    viewport.sizeDelta = new Vector2(viewport.sizeDelta.x, pin.authoredHeight);
+		    bool edgeAnchored = Mathf.Abs(viewport.anchorMax.y - viewport.anchorMin.y) < 0.001f;
+		    if (!edgeAnchored) return;
+		    var scroll = viewport.GetComponent<ScrollRect>();
+		    bool overflow = scroll != null && scroll.horizontal;
+		    float target = pin.authoredHeight + (overflow ? kRibbonTabStripScrollbarHitH : 0f);
+		    if (Mathf.Abs(viewport.sizeDelta.y - target) <= 0.5f) return;
+		    viewport.sizeDelta = new Vector2(viewport.sizeDelta.x, target);
 	    }
 
 	    /// <summary>Expand the thumb's hit rect without changing Scrollbar.size (which would clip scroll range).</summary>

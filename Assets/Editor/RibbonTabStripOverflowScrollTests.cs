@@ -97,8 +97,12 @@ public sealed class RibbonTabStripOverflowScrollTests {
 			Assert.That(strip.offsetMin.y, Is.EqualTo(CommandRibbon_UI.kRibbonTabStripScrollbarHitH).Within(0.51f),
 				"tabs sit above the slider so the track is not painted across the labels");
 			Assert.That(board.sizeDelta.y, Is.EqualTo(35f).Within(0.51f),
-				"overflow must not change the authored right-panel bar height");
-			Assert.That(scroll.viewport.sizeDelta.y, Is.EqualTo(35f).Within(0.51f));
+				"overflow must not resize the right-panel column, only the tab bar");
+			float grown = 35f + CommandRibbon_UI.kRibbonTabStripScrollbarHitH;
+			Assert.That(scroll.viewport.sizeDelta.y, Is.EqualTo(grown).Within(0.51f),
+				"the track hangs below the authored tab height instead of squeezing the labels up");
+			Assert.That(strip.rect.height, Is.EqualTo(35f).Within(1f),
+				"tab labels keep the authored bar height when the track is added underneath");
 			Assert.That(bar.GetComponent<LayoutElement>().ignoreLayout, Is.True);
 			var trackImg = bar.GetComponent<Image>();
 			Assert.That(trackImg.maskable, Is.False, "RectMask2D must not clip the seam track");
