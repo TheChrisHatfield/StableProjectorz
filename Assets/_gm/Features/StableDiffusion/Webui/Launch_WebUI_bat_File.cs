@@ -208,6 +208,11 @@ namespace spz {
 	        }
 	        _isWaitingForWebUiReady = false;
 	        _waitForWebUiReady_crtn = StartCoroutine(WaitForWebUiReadyCoroutine());
+	        if (_waitForWebUiReady_crtn == null) {
+	            // Inactive launcher: the wait never runs, so the loading sticky and held catalogs stay up.
+	            ClearSdLoadingNotification("Stable Diffusion wait could not start.", false);
+	            ReleaseSdCatalogs();
+	        }
 	    }
 
 	    void ShowSdLoadingNotification() {
