@@ -258,6 +258,11 @@ public sealed class RibbonTabStripOverflowScrollTests {
 			var bar = scroll.viewport.Find("RibbonTabStripScrollbar");
 			Assert.That(bar, Is.Not.Null);
 			Assert.That(bar.gameObject.activeSelf, Is.True);
+			// The frame after create rebuilds layout and applies scroll again. That pass must not hide the bar.
+			Canvas.ForceUpdateCanvases();
+			InvokeScroll(strip);
+			Assert.That(scroll.horizontal, Is.True, "the follow-up layout pass must keep the slider");
+			Assert.That(bar.gameObject.activeSelf, Is.True);
 		}
 		finally {
 			if (board != null)
@@ -324,6 +329,15 @@ public sealed class RibbonTabStripOverflowScrollTests {
 			Assert.That(longLe.preferredWidth, Is.EqualTo(44f).Within(0.01f),
 				"a hidden icon label must not overwrite the icon cell width");
 			Assert.That(longLe.minWidth, Is.EqualTo(40f).Within(0.01f));
+
+			var unready = AddAutoSizedLabel(canvasGo.transform, "SPZ MCP", 36f);
+			var unreadyLe = unready.transform.parent.GetComponent<LayoutElement>();
+			unready.font = null;
+			unreadyLe.preferredWidth = -1f;
+			unreadyLe.minWidth = -1f;
+			ApplyLabelWidth(unreadyLe, unready);
+			Assert.That(unreadyLe.preferredWidth, Is.EqualTo(-1f).Within(0.01f),
+				"an unready font must not lock the 48px floor; that fit hides the overflow slider");
 		}
 		finally {
 			Object.DestroyImmediate(canvasGo);

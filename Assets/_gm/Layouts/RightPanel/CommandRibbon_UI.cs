@@ -102,6 +102,7 @@ namespace spz {
 		    // Icon cells hide the label (maxVisibleCharacters = 0). Measuring that locks a text
 		    // width over the 40px icon cell and the row compresses when several add-ons are on.
 		    if (tmp.maxVisibleCharacters == 0) return;
+		    if (tmp.font == null) return;
 		    // Auto-size already fitted a squeezed cell. Measuring the current fontSize then
 		    // writes that squeezed width back as min/preferred, so extra add-on tabs never
 		    // overflow into the strip scroller — they just get narrower.
@@ -116,9 +117,11 @@ namespace spz {
 		    Vector2 pref = tmp.GetPreferredValues(t, 8192f, 128f);
 		    tmp.fontSize = savedSize;
 		    tmp.enableAutoSizing = auto;
-		    float w = pref.x + horizontalPad;
-		    // A font that is not ready yet reports ~0. Keep the floor so the cell does not collapse to nothing.
-		    w = Mathf.Max(kRibbonStripTabMinWidthFloor, w);
+		    // A font that is not ready yet reports ~0. Writing the 48px floor here makes the
+		    // new row look like it fits, and the next layout pass hides the overflow slider.
+		    // Leave preferred unset so a later measure can still open the scroller.
+		    if (pref.x < 1f) return;
+		    float w = Mathf.Max(kRibbonStripTabMinWidthFloor, pref.x + horizontalPad);
 		    le.minWidth = w;
 		    // preferred must match min. A -1 preferred lets TMP report the squeezed rect,
 		    // and the layout group lerps every tab down toward that when the row is crowded.
@@ -507,8 +510,26 @@ namespace spz {
 	    /// Overflow depends on tab-row preferred width, not only the panel width. Add-on tabs can land
 	    /// after the bar width is already cached — Paint used to be the only click that rebuilt layout.
 	    /// </summary>
+	    /// <summary>
+	    /// A visible label with no preferred width has not been measured yet (tab just created, font not ready).
+	    /// Treating that as a finished narrow cell is what hid the overflow slider after create.
+	    /// </summary>
+	    static bool StripHasUnmeasuredVisibleLabel(Transform strip) {
+		    if (strip == null) return false;
+		    foreach (var elem in strip.GetComponentsInChildren<TabsGroupElem_UI>(true)) {
+			    if (elem == null || elem.transform.parent != strip) continue;
+			    var tmp = elem.GetComponentInChildren<TextMeshProUGUI>(true);
+			    if (tmp == null || tmp.maxVisibleCharacters == 0 || string.IsNullOrEmpty(tmp.text)) continue;
+			    var le = elem.GetComponent<LayoutElement>();
+			    if (le == null || le.preferredWidth < 0f) return true;
+		    }
+		    return false;
+	    }
+
 	    void MaybeApplyRibbonTabStripScrollForOverflow(RectTransform strip) {
 		    if (strip == null) return;
+		    if (StripHasUnmeasuredVisibleLabel(strip))
+			    HarmonizeStripTabTypography();
 		    float viewW = RibbonStripWidthForReflow(strip);
 		    if (viewW < 8f) {
 			    _lastRibbonStripWidth = -1f;
@@ -2627,6 +2648,9 @@ namespace spz {
 		        if (scrollRect != null && scrollRect.viewport != null)
 			        LayoutRebuilder.ForceRebuildLayoutImmediate(scrollRect.viewport);
 		        // Measure overflow after the viewport has a real width — applying first hid the slider until Paint.
+		        // Remeasure labels the create frame could not size, or this pass hides the slider the create just showed.
+		        if (StripHasUnmeasuredVisibleLabel(tabStrip))
+			        HarmonizeStripTabTypography();
 		        if (stripRect != null)
 			        ApplyRibbonTabStripScroll(stripRect);
 		        // Position after the viewport rebuild. A canvas-wide update flashes the ribbon and clears this.
