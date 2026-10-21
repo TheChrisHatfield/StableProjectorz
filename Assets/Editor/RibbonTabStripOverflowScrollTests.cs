@@ -145,6 +145,51 @@ public sealed class RibbonTabStripOverflowScrollTests {
 	}
 
 	[Test]
+	public void OverflowTrack_MovesThePanelBodyDownSoTheSliderIsNotCovered() {
+		RectTransform strip = null;
+		var board = BuildBoard(200f, out strip);
+		try {
+			var bodyGo = new GameObject("ArtBody", typeof(RectTransform));
+			bodyGo.transform.SetParent(board, false);
+			var body = bodyGo.GetComponent<RectTransform>();
+			body.anchorMin = Vector2.zero;
+			body.anchorMax = Vector2.one;
+			body.pivot = new Vector2(0.5f, 0.5f);
+			body.offsetMin = Vector2.zero;
+			body.offsetMax = new Vector2(0f, -35f);
+
+			for (int i = 0; i < 4; i++)
+				AddCell(strip, "Tab" + i, 80f);
+			Canvas.ForceUpdateCanvases();
+			InvokeScroll(strip);
+
+			float dropped = -35f - CommandRibbon_UI.kRibbonTabStripScrollbarHitH;
+			Assert.That(body.offsetMax.y, Is.EqualTo(dropped).Within(0.51f),
+				"the body under the bar must drop so it does not paint over the overflow track");
+			Assert.That(body.offsetMin.y, Is.EqualTo(0f).Within(0.51f),
+				"only the top moves; the bottom of the panel stays put");
+			Assert.That(body.GetComponent<RibbonBodyOverflowInsetPin>(), Is.Not.Null);
+			var scroll = strip.GetComponentInParent<ScrollRect>();
+			Assert.That(scroll.horizontal, Is.True);
+			Assert.That(scroll.viewport.GetSiblingIndex(), Is.EqualTo(board.childCount - 1),
+				"the bar draws after the bodies so the track stays on top");
+
+			for (int i = strip.childCount - 1; i >= 0; i--)
+				Object.DestroyImmediate(strip.GetChild(i).gameObject);
+			AddCell(strip, "TabA", 40f);
+			Canvas.ForceUpdateCanvases();
+			InvokeScroll(strip);
+			Assert.That(strip.GetComponentInParent<ScrollRect>().horizontal, Is.False);
+			Assert.That(body.offsetMax.y, Is.EqualTo(-35f).Within(0.51f),
+				"a row that fits again restores the authored body top");
+		}
+		finally {
+			if (board != null)
+				Object.DestroyImmediate(board.transform.root.gameObject);
+		}
+	}
+
+	[Test]
 	public void ReflowWidth_UsesTheVisibleBarNotTheSlidingRow() {
 		RectTransform strip = null;
 		var board = BuildBoard(200f, out strip);

@@ -42,7 +42,10 @@ namespace spz {
 	    /// <summary>Runtime clip host so extra add-on tabs scroll inside the right-panel bar instead of drawing past it.</summary>
 	    const string kRibbonTabStripViewportName = "RibbonTabStripViewport";
 	    const string kRibbonTabStripScrollbarName = "RibbonTabStripScrollbar";
-	    /// <summary>Visual thickness of the overflow track. Overlays the existing ribbon; it must not add height to the right panel.</summary>
+	    /// <summary>
+	    /// Visual thickness of the overflow track. The top-anchored bar grows down by this much,
+	    /// and the panel bodies under it move down by the same amount so the track is not covered.
+	    /// </summary>
 	    public const float kRibbonTabStripScrollbarHitH = 12f;
 	    /// <summary>Inset so a rim of the darker track stays visible around the thumb.</summary>
 	    public const float kRibbonTabStripScrollbarHandlePad = 2f;
@@ -586,8 +589,53 @@ namespace spz {
 		    var scroll = viewport.GetComponent<ScrollRect>();
 		    bool overflow = scroll != null && scroll.horizontal;
 		    float target = pin.authoredHeight + (overflow ? kRibbonTabStripScrollbarHitH : 0f);
-		    if (Mathf.Abs(viewport.sizeDelta.y - target) <= 0.5f) return;
-		    viewport.sizeDelta = new Vector2(viewport.sizeDelta.x, target);
+		    if (Mathf.Abs(viewport.sizeDelta.y - target) > 0.5f)
+			    viewport.sizeDelta = new Vector2(viewport.sizeDelta.x, target);
+		    // Bodies sit flush under the authored bar and draw after it (Art's nested canvas
+		    // paints over anything that hangs into that rect). Without this inset the track exists
+		    // and never shows.
+		    ReservePanelTopForOverflowTrack(viewport, overflow, pin.authoredHeight);
+	    }
+
+	    /// <summary>
+	    /// Stretch bodies whose top meets the authored bar (offsetMax.y ≈ −bar height) drop by the
+	    /// track thickness while the strip scrolls, then return when the row fits again.
+	    /// </summary>
+	    static void ReservePanelTopForOverflowTrack(RectTransform viewport, bool overflow, float authoredBarHeight) {
+		    if (viewport == null || viewport.parent == null || authoredBarHeight < 1f) return;
+		    float band = overflow ? kRibbonTabStripScrollbarHitH : 0f;
+		    float authoredTop = -authoredBarHeight;
+		    Transform parent = viewport.parent;
+		    for (int i = 0; i < parent.childCount; i++) {
+			    var body = parent.GetChild(i) as RectTransform;
+			    if (body == null || body == viewport) continue;
+			    if (Mathf.Abs(body.anchorMax.y - body.anchorMin.y) < 0.5f) continue;
+			    var mark = body.GetComponent<RibbonBodyOverflowInsetPin>();
+			    if (mark == null) {
+				    float top = body.offsetMax.y;
+				    bool atAuthored = Mathf.Abs(top - authoredTop) <= 2f;
+				    bool alreadyShifted = Mathf.Abs(top - (authoredTop - kRibbonTabStripScrollbarHitH)) <= 2f;
+				    if (!atAuthored && !alreadyShifted) continue;
+				    mark = body.gameObject.AddComponent<RibbonBodyOverflowInsetPin>();
+				    mark.authoredOffsetMaxY = atAuthored ? top : authoredTop;
+			    }
+			    float target = mark.authoredOffsetMaxY - band;
+			    if (Mathf.Abs(body.offsetMax.y - target) <= 0.5f) continue;
+			    SetOffsetMaxYKeepingBottom(body, target);
+		    }
+		    if (overflow && viewport.GetSiblingIndex() != parent.childCount - 1)
+			    viewport.SetAsLastSibling();
+	    }
+
+	    static void SetOffsetMaxYKeepingBottom(RectTransform rt, float offsetMaxY) {
+		    float minY = rt.offsetMin.y;
+		    float sizeDeltaY = offsetMaxY - minY;
+		    var sd = rt.sizeDelta;
+		    sd.y = sizeDeltaY;
+		    rt.sizeDelta = sd;
+		    var ap = rt.anchoredPosition;
+		    ap.y = minY + sizeDeltaY * rt.pivot.y;
+		    rt.anchoredPosition = ap;
 	    }
 
 	    /// <summary>Expand the thumb's hit rect without changing Scrollbar.size (which would clip scroll range).</summary>
@@ -2938,6 +2986,11 @@ namespace spz {
 	/// <summary>Authored height of the tab bar, captured when the overflow viewport is created.</summary>
 	public sealed class RibbonTabStripHostHeightPin : MonoBehaviour {
 		public float authoredHeight;
+	}
+
+	/// <summary>Authored top of a panel body that sits under the tab bar, so overflow can inset and restore it.</summary>
+	public sealed class RibbonBodyOverflowInsetPin : MonoBehaviour {
+		public float authoredOffsetMaxY;
 	}
 
 	/// <summary>
