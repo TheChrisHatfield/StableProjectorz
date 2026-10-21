@@ -62,11 +62,13 @@ class SpzGoBidirectionalAutoimportContractTests(unittest.TestCase):
 		src = EXTERNAL.read_text(encoding="utf-8")
 		self.assertNotIn("_HTTP_RESOLVE_CACHE_S", src)
 		self.assertIn("if now < _watch_http_fail_until:", src)
-		switch = src.find("if exdir != _watch_bound_exchange_dir:")
-		self.assertGreater(switch, 0)
-		window = src[switch:src.find("if _watch_needs_seed:", switch)]
-		self.assertIn("ready_stamp_predates_enable(stamp, previous_at)", window)
-		self.assertIn("if fp is None:\n                    return _WATCH_IDLE_S", window)
+		self.assertIn("ready_stamp_predates_enable(stamp, switched_from)", src)
+		self.assertIn("ready_stamp_predates_enable(req, stale_before)", src)
+		self.assertLess(src.find("switched_from = None"), src.find("_consume_spz_pull_request(exdir)"))
+		self.assertLess(
+			src.find("_consume_spz_pull_request(exdir)"),
+			src.find("ready_stamp_predates_enable(stamp, switched_from)"),
+		)
 
 	def test_unity_writes_ready_stamp_after_textures(self):
 		src = SAVE_MGR.read_text(encoding="utf-8")

@@ -940,30 +940,41 @@ def _exchange_watch_timer():
     exdir = _resolve_exchange_dir_cached()
     if not exdir or not os.path.isdir(exdir):
         return _WATCH_SLOW_S
+    switched_from = None
+    if exdir != _watch_bound_exchange_dir:
+        if _watch_bound_exchange_dir:
+            switched_from = _watch_bound_exchange_at
+        _watch_bound_exchange_dir = exdir
+        _watch_bound_exchange_at = time.time()
+        # A marker already in the folder we just started polling is not a live Import click.
+        # Enable clears one at register; a later save/load has to do the same or the leftover
+        # pushes the current selection into the project the user just opened.
+        stale_before = switched_from if switched_from is not None else (
+            _watch_enabled_at if _watch_needs_seed else None
+        )
+        if stale_before is not None:
+            req = os.path.join(exdir, EXCHANGE_PULL_REQUEST)
+            if spz_http.ready_stamp_predates_enable(req, stale_before):
+                _clear_stale_pull_request(exdir)
     # SPZ Import (host → SPZ) drops a pull request here. Consume it and push the current selection.
     # Handled before the ready-stamp check so a pending request is never starved by SPZ→Blender traffic.
     if getattr(p, "respond_to_spz_pull", True):
         _consume_spz_pull_request(exdir)
-    if not auto_import:
-        return _WATCH_IDLE_S
     base = (bpy.path.clean_name(p.spz_pull_basename) or "from_spz").strip()
     stamp = os.path.join(exdir, base + ".spz_go_ready")
     fbx = os.path.join(exdir, base + ".fbx")
     fp = _file_fingerprint(stamp)
-    if exdir != _watch_bound_exchange_dir:
-        previous_at = _watch_bound_exchange_at
-        had_previous = bool(_watch_bound_exchange_dir)
-        _watch_bound_exchange_dir = exdir
-        _watch_bound_exchange_at = time.time()
-        if had_previous:
-            # data_dir changed (save / load). A stamp older than the last poll of the
-            # previous folder was already in the new project. A newer stamp is the export
-            # that just landed, and must import.
-            if fp is None or spz_http.ready_stamp_predates_enable(stamp, previous_at):
-                _watch_last_ready_fp = fp
-                _watch_needs_seed = False
-                if fp is None:
-                    return _WATCH_IDLE_S
+    if switched_from is not None:
+        # data_dir changed (save / load). A stamp older than the last poll of the
+        # previous folder was already in the new project. A newer stamp is the export
+        # that just landed, and must import.
+        if fp is None or spz_http.ready_stamp_predates_enable(stamp, switched_from):
+            _watch_last_ready_fp = fp
+            _watch_needs_seed = False
+            if fp is None:
+                return _WATCH_IDLE_S
+    if not auto_import:
+        return _WATCH_IDLE_S
     if fp is None:
         # No stamp at all — that IS a complete seed. Without this, the first stamp SPZ
         # writes after Blender starts gets adopted as "stale" and the first one-click
@@ -1568,12 +1579,15 @@ classes = (
 def _seed_watch_fingerprint():
     """Ignore an already-present ready stamp so enable doesn't re-import old exports."""
     global _watch_last_ready_fp, _watch_needs_seed
+    global _watch_bound_exchange_dir, _watch_bound_exchange_at
     try:
         p = prefs()
         exdir = _resolve_exchange_dir_cached()
         if not exdir:
             _watch_needs_seed = True
             return
+        _watch_bound_exchange_dir = exdir
+        _watch_bound_exchange_at = time.time()
         base = (bpy.path.clean_name(p.spz_pull_basename) or "from_spz").strip()
         stamp = os.path.join(exdir, base + ".spz_go_ready")
         fp = _file_fingerprint(stamp)
