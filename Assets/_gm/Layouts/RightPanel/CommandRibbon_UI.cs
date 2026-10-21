@@ -96,11 +96,30 @@ namespace spz {
 		    if (le == null || tmp == null) return;
 		    string t = tmp.text;
 		    if (string.IsNullOrEmpty(t)) return;
+		    // Icon cells hide the label (maxVisibleCharacters = 0). Measuring that locks a text
+		    // width over the 40px icon cell and the row compresses when several add-ons are on.
+		    if (tmp.maxVisibleCharacters == 0) return;
+		    // Auto-size already fitted a squeezed cell. Measuring the current fontSize then
+		    // writes that squeezed width back as min/preferred, so extra add-on tabs never
+		    // overflow into the strip scroller — they just get narrower.
+		    bool auto = tmp.enableAutoSizing;
+		    float savedSize = tmp.fontSize;
+		    float measurePt = auto && tmp.fontSizeMax > 0.5f ? tmp.fontSizeMax : savedSize;
+		    if (measurePt < 1f)
+			    measurePt = kRibbonStripTabLabelDefaultPt;
+		    tmp.enableAutoSizing = false;
+		    tmp.fontSize = measurePt;
 		    tmp.ForceMeshUpdate(true);
-		    // Wide width budget: strip labels use NoWrap; measure full single-line width.
 		    Vector2 pref = tmp.GetPreferredValues(t, 8192f, 128f);
+		    tmp.fontSize = savedSize;
+		    tmp.enableAutoSizing = auto;
 		    float w = pref.x + horizontalPad;
-		    le.minWidth = Mathf.Max(kRibbonStripTabMinWidthFloor, w);
+		    // A font that is not ready yet reports ~0. Keep the floor so the cell does not collapse to nothing.
+		    w = Mathf.Max(kRibbonStripTabMinWidthFloor, w);
+		    le.minWidth = w;
+		    // preferred must match min. A -1 preferred lets TMP report the squeezed rect,
+		    // and the layout group lerps every tab down toward that when the row is crowded.
+		    le.preferredWidth = w;
 	    }
 
 	    static void ConfigureResponsiveRibbonTabText(TextMeshProUGUI tabText, TextMeshProUGUI referenceStripLabel, float fallbackMaxPt)

@@ -1,6 +1,7 @@
 using System.Reflection;
 using NUnit.Framework;
 using spz;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -208,6 +209,104 @@ public sealed class RibbonTabStripOverflowScrollTests {
 			var bar = scroll.viewport.Find("RibbonTabStripScrollbar");
 			Assert.That(bar, Is.Not.Null);
 			Assert.That(bar.gameObject.activeSelf, Is.True);
+		}
+		finally {
+			if (board != null)
+				Object.DestroyImmediate(board.transform.root.gameObject);
+		}
+	}
+
+	static void ApplyLabelWidth(LayoutElement le, TextMeshProUGUI tmp) {
+		var method = typeof(CommandRibbon_UI).GetMethod(
+			"ApplyStripTabMinWidthForLabel", BindingFlags.NonPublic | BindingFlags.Static);
+		Assert.That(method, Is.Not.Null);
+		method.Invoke(null, new object[] { le, tmp, 28f });
+	}
+
+	static TextMeshProUGUI AddAutoSizedLabel(Transform parent, string text, float rectWidth) {
+		var cell = new GameObject("Tab:" + text, typeof(RectTransform), typeof(LayoutElement));
+		cell.transform.SetParent(parent, false);
+		var rt = cell.GetComponent<RectTransform>();
+		rt.sizeDelta = new Vector2(rectWidth, 28f);
+		var textGo = new GameObject("Label", typeof(RectTransform));
+		textGo.transform.SetParent(cell.transform, false);
+		var textRt = textGo.GetComponent<RectTransform>();
+		textRt.anchorMin = Vector2.zero;
+		textRt.anchorMax = Vector2.one;
+		textRt.offsetMin = Vector2.zero;
+		textRt.offsetMax = Vector2.zero;
+		var tmp = textGo.AddComponent<TextMeshProUGUI>();
+		tmp.font = TMP_Settings.defaultFontAsset;
+		tmp.text = text;
+		tmp.enableAutoSizing = true;
+		tmp.fontSizeMin = 7f;
+		tmp.fontSizeMax = 18f;
+		tmp.fontSize = 8f;
+		tmp.textWrappingMode = TextWrappingModes.NoWrap;
+		tmp.overflowMode = TextOverflowModes.Ellipsis;
+		tmp.ForceMeshUpdate(true);
+		return tmp;
+	}
+
+	[Test]
+	public void CrowdedLabels_MeasureAtFullSizeInsteadOfTheSqueezedFont() {
+		var canvasGo = new GameObject("MeasureCanvas", typeof(RectTransform), typeof(Canvas));
+		canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+		try {
+			Assert.That(TMP_Settings.defaultFontAsset, Is.Not.Null);
+			var longLabel = AddAutoSizedLabel(canvasGo.transform, "SPZ MCP", 36f);
+			var shortLabel = AddAutoSizedLabel(canvasGo.transform, "ART", 36f);
+			var longLe = longLabel.transform.parent.GetComponent<LayoutElement>();
+			var shortLe = shortLabel.transform.parent.GetComponent<LayoutElement>();
+			ApplyLabelWidth(longLe, longLabel);
+			ApplyLabelWidth(shortLe, shortLabel);
+
+			Assert.That(longLabel.enableAutoSizing, Is.True, "measure must restore auto-size");
+			Assert.That(longLe.preferredWidth, Is.EqualTo(longLe.minWidth).Within(0.01f));
+			Assert.That(longLe.preferredWidth, Is.GreaterThan(80f),
+				"a long add-on title must keep its full-size width, not the 36px squeezed cell");
+			Assert.That(longLe.preferredWidth, Is.GreaterThan(shortLe.preferredWidth),
+				"longer titles need a wider cell than short built-in tabs");
+
+			longLe.preferredWidth = 44f;
+			longLe.minWidth = 40f;
+			longLabel.maxVisibleCharacters = 0;
+			ApplyLabelWidth(longLe, longLabel);
+			Assert.That(longLe.preferredWidth, Is.EqualTo(44f).Within(0.01f),
+				"a hidden icon label must not overwrite the icon cell width");
+			Assert.That(longLe.minWidth, Is.EqualTo(40f).Within(0.01f));
+		}
+		finally {
+			Object.DestroyImmediate(canvasGo);
+		}
+	}
+
+	[Test]
+	public void CrowdedLabels_DoNotShrinkBelowFullWidthWhenTheBarIsNarrow() {
+		RectTransform strip = null;
+		var board = BuildBoard(160f, out strip);
+		try {
+			Assert.That(TMP_Settings.defaultFontAsset, Is.Not.Null);
+			var titles = new[] { "SPZ MCP", "ART (BG)", "Paint", "mesh" };
+			var widths = new float[titles.Length];
+			for (int i = 0; i < titles.Length; i++) {
+				var tmp = AddAutoSizedLabel(strip, titles[i], 36f);
+				var le = tmp.transform.parent.GetComponent<LayoutElement>();
+				le.flexibleWidth = 1f;
+				ApplyLabelWidth(le, tmp);
+				widths[i] = le.preferredWidth;
+			}
+			Canvas.ForceUpdateCanvases();
+			InvokeScroll(strip);
+			Canvas.ForceUpdateCanvases();
+
+			var scroll = strip.GetComponentInParent<ScrollRect>();
+			Assert.That(scroll.horizontal, Is.True, "full-size tabs wider than the bar must scroll");
+			for (int i = 0; i < strip.childCount; i++) {
+				var child = strip.GetChild(i) as RectTransform;
+				Assert.That(child.rect.width, Is.GreaterThanOrEqualTo(widths[i] - 1f),
+					titles[i] + " must not be compressed to share the bar");
+			}
 		}
 		finally {
 			if (board != null)
