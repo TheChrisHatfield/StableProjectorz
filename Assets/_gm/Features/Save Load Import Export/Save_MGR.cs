@@ -57,7 +57,11 @@ namespace spz {
 		        return;
 	        }
 
-	        void OnReady1() => StartCoroutine( WaitForRenderAll_crtn(skipAO_blit:true, OnReady2) );
+	        void OnReady1() {
+		        if (TryStartWaitForRenderAll(skipAO_blit: true, OnReady2)) return;
+		        _isSaving = false;
+		        onHaveAlbedo?.Invoke(null);
+	        }
      
 	        void OnReady2(){//save + ensure albedo won't be deleted, - we'll keep using it in new generation:
 	            Save_Mesh_Textures(OnHaveAlbedo, "", isDilate: false, forbid_albedoDelete: true,
@@ -206,7 +210,10 @@ namespace spz {
 	                // so socket/RPC does not report success while the model is still loading.
 	                var mh = ModelsHandler_3D.instance;
 	                if (mh != null && mh._isImportingModel) {
-		                StartCoroutine(CoClearLoadingWhenImportIdle());
+		                var wait = StartCoroutine(CoClearLoadingWhenImportIdle());
+		                // Inactive manager: the waiter never runs, and a stuck _isLoading refuses every later load.
+		                if (wait == null)
+			                _isLoading = false;
 	                } else {
 		                _isLoading = false;
 	                }
@@ -289,7 +296,12 @@ namespace spz {
 						        "Export: busy composing textures — try again.", false, 5f, false );
 					        return;
 				        }
-				        void OnReady1() => StartCoroutine( WaitForRenderAll_crtn( skipAO_blit: true, OnReady2 ) );
+				        void OnReady1() {
+					        if (TryStartWaitForRenderAll(skipAO_blit: true, OnReady2)) return;
+					        _isSaving = false;
+					        Viewport_StatusText.instance?.ShowStatusText(
+						        "Export: could not start the texture pass.", false, 5f, false);
+				        }
 				        // The mesh at this path was just overwritten; its maps must be too, or a repeat
 				        // export leaves the fresh mesh sitting beside the previous run's textures.
 				        void OnReady2() => Save_Mesh_Textures( onHaveAlbedo:null, path_exported3D, isDilate: true,
@@ -364,7 +376,13 @@ namespace spz {
 			    }
 			    return false;
 		    }
-		    void OnReady1() => StartCoroutine( WaitForRenderAll_crtn( skipAO_blit:true, OnReady2 ) );
+		    void OnReady1() {
+			    if (TryStartWaitForRenderAll(skipAO_blit: true, OnReady2)) return;
+			    _isSaving = false;
+			    TryDeleteSpzGoExchangeReadyStamp(meshPathForStamp);
+			    Viewport_StatusText.instance?.ShowStatusText(
+				    "Export: could not start the texture pass.", false, 5f, false);
+		    }
 		    // Exchange export: the FBX is rewritten in place every run, so the maps must land on the
 		    // same names too. Uniquing them is what made repeat exports stack files in the exchange
 		    // folder and let Blender re-apply a texture from an earlier export.
@@ -610,7 +628,10 @@ namespace spz {
 		        return;
 	        }
         
-	        StartCoroutine( WaitForRenderAll_crtn(skipAO_blit:false, onReady) );
+	        if (!TryStartWaitForRenderAll(skipAO_blit: false, onReady)) {
+		        LastTextureDialogExportSucceeded = false;
+		        onComplete?.Invoke();
+	        }
 
 	        void onReady(){
 	            bool ok = false;
@@ -634,7 +655,10 @@ namespace spz {
 		        return;
 	        }
         
-	        StartCoroutine( WaitForRenderAll_crtn(skipAO_blit:true, onReady) );
+	        if (!TryStartWaitForRenderAll(skipAO_blit: true, onReady)) {
+		        LastTextureDialogExportSucceeded = false;
+		        onComplete?.Invoke();
+	        }
         
 	        void onReady() => Save_Mesh_Textures(null, basePath, isDilate, forbid_albedoDelete:false,
 		        onComplete: ok => {
@@ -705,6 +729,17 @@ namespace spz {
 
 
 	    //ask all user-cameras (and projections) to re-render. Wait few frames until all is complete.
+	    /// <summary>
+	    /// Inactive <see cref="Save_MGR"/> makes <see cref="MonoBehaviour.StartCoroutine"/> return null
+	    /// without throwing. Callers that already set <c>_isSaving</c> must release it when this is false.
+	    /// </summary>
+	    bool TryStartWaitForRenderAll(bool skipAO_blit, Action onReady) {
+		    var routine = StartCoroutine(WaitForRenderAll_crtn(skipAO_blit, onReady));
+		    if (routine != null) return true;
+		    UnityEngine.Debug.LogWarning("[Save_MGR] Could not start the render wait: Save_MGR is inactive.");
+		    return false;
+	    }
+
 	    IEnumerator WaitForRenderAll_crtn(bool skipAO_blit, Action onReady){
 	        try {
 	            UserCameras_Permissions.Force_KeepRenderingCameras(true);
