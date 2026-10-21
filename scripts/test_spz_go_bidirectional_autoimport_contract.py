@@ -51,12 +51,22 @@ class SpzGoBidirectionalAutoimportContractTests(unittest.TestCase):
 			self.assertFalse(mod.ready_stamp_predates_enable(stamp, enabled + 0))
 			self.assertTrue(mod.ready_stamp_predates_enable(os.path.join(tmp, "missing.spz_go_ready"), enabled))
 		src = EXTERNAL.read_text(encoding="utf-8")
-		seed = src.find("ready_stamp_predates_enable")
+		seed = src.find("ready_stamp_predates_enable(stamp, _watch_enabled_at)")
 		self.assertGreater(seed, 0)
 		body = src[seed:src.find("if _watch_last_ready_fp", seed)]
 		self.assertIn("return _WATCH_IDLE_S", body)
 		self.assertIn("_watch_needs_seed = False", body)
 		self.assertIn("_watch_enabled_at = time.time()", src)
+
+	def test_project_switch_rereads_exchange_dir_and_keeps_a_live_stamp(self):
+		src = EXTERNAL.read_text(encoding="utf-8")
+		self.assertNotIn("_HTTP_RESOLVE_CACHE_S", src)
+		self.assertIn("if now < _watch_http_fail_until:", src)
+		switch = src.find("if exdir != _watch_bound_exchange_dir:")
+		self.assertGreater(switch, 0)
+		window = src[switch:src.find("if _watch_needs_seed:", switch)]
+		self.assertIn("ready_stamp_predates_enable(stamp, previous_at)", window)
+		self.assertIn("if fp is None:\n                    return _WATCH_IDLE_S", window)
 
 	def test_unity_writes_ready_stamp_after_textures(self):
 		src = SAVE_MGR.read_text(encoding="utf-8")

@@ -522,8 +522,12 @@ _STREAM_SKIP_PENDING_TIMEOUT_S = 12.0
 _STREAM_SKIP_FBX_TIMEOUT_S = 45.0
 _WATCH_IDLE_S = 3.0
 _WATCH_SLOW_S = 8.0
-_HTTP_RESOLVE_CACHE_S = 30.0
 _HTTP_RESOLVE_FAIL_BACKOFF_S = 15.0
+# Folder the watcher last imported against, and when that binding was taken.
+# A project save changes data_dir; holding the previous folder for a success cache
+# made Export write a stamp Blender was not polling.
+_watch_bound_exchange_dir = ""
+_watch_bound_exchange_at = 0.0
 
 
 def _arm_stream_skip_pending() -> None:
@@ -842,11 +846,14 @@ def _apply_spz_export_scale_litmus(fbx_path: str) -> None:
 
 
 def _resolve_exchange_dir_cached() -> str:
-    """Best-effort exchange folder (cached) for the auto-import watcher."""
+    """Exchange folder for the auto-import watcher.
+
+    Re-read project info whenever SPZ last answered. A success cache used to keep the
+    previous data_dir for 30s after a save or load, so Export wrote into a folder this
+    watcher was not polling. Failure backoff still avoids hammering a down SPZ.
+    """
     global _watch_cached_exchange_dir, _watch_cached_exchange_at, _watch_http_fail_until
     now = time.time()
-    if _watch_cached_exchange_dir and (now - _watch_cached_exchange_at) < _HTTP_RESOLVE_CACHE_S:
-        return _watch_cached_exchange_dir
     if now < _watch_http_fail_until:
         return _watch_cached_exchange_dir or ""
     try:
@@ -918,6 +925,7 @@ def _clear_stale_pull_request(exdir: str) -> None:
 def _exchange_watch_timer():
     """Persistent timer: when SPZ writes from_spz.spz_go_ready, auto-import the FBX."""
     global _watch_last_ready_fp, _watch_needs_seed, _stream_skip_next_ready_fbx
+    global _watch_bound_exchange_dir, _watch_bound_exchange_at
     _expire_stale_stream_flags()
     if mesh_stream.has_pending() or mesh_stream.consume_pending_activity():
         _ensure_mesh_stream_drain_timer()
@@ -942,6 +950,20 @@ def _exchange_watch_timer():
     stamp = os.path.join(exdir, base + ".spz_go_ready")
     fbx = os.path.join(exdir, base + ".fbx")
     fp = _file_fingerprint(stamp)
+    if exdir != _watch_bound_exchange_dir:
+        previous_at = _watch_bound_exchange_at
+        had_previous = bool(_watch_bound_exchange_dir)
+        _watch_bound_exchange_dir = exdir
+        _watch_bound_exchange_at = time.time()
+        if had_previous:
+            # data_dir changed (save / load). A stamp older than the last poll of the
+            # previous folder was already in the new project. A newer stamp is the export
+            # that just landed, and must import.
+            if fp is None or spz_http.ready_stamp_predates_enable(stamp, previous_at):
+                _watch_last_ready_fp = fp
+                _watch_needs_seed = False
+                if fp is None:
+                    return _WATCH_IDLE_S
     if fp is None:
         # No stamp at all — that IS a complete seed. Without this, the first stamp SPZ
         # writes after Blender starts gets adopted as "stale" and the first one-click
