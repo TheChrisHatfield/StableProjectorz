@@ -1674,10 +1674,15 @@ namespace spz {
 			try {
 				string publicRoot = Environment.GetEnvironmentVariable("PUBLIC");
 				if (string.IsNullOrEmpty(publicRoot)) publicRoot = @"C:\Users\Public";
+				string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+				string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 				return PickZBrushDataDir(new[] {
 					Path.Combine(publicRoot, "Documents"),
 					Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
 					Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+					Path.Combine(roaming, "Maxon"),
+					Path.Combine(local, "Maxon"),
+					roaming,
 				});
 			} catch (Exception ex) {
 				UnityEngine.Debug.LogWarning("[FastPath_API] FindZBrushUserScriptsDir: " + ex.Message);
@@ -1686,13 +1691,100 @@ namespace spz {
 		}
 
 		/// <summary>
+		/// When ZBrush is installed but has never created its user tree, make
+		/// <c>Public\Documents\ZBrushData&lt;year&gt;</c> from the registry year. Empty when ZBrush
+		/// is not installed. Never writes the install directory or a GoZ folder.
+		/// </summary>
+		public static string EnsureZBrushUserDataDir() {
+			string found = FindZBrushUserScriptsDir();
+			if (!string.IsNullOrEmpty(found)) return found;
+			int year = DiscoverInstalledZBrushYear();
+			if (year < 2000) return "";
+			try {
+				string publicRoot = Environment.GetEnvironmentVariable("PUBLIC");
+				if (string.IsNullOrEmpty(publicRoot)) publicRoot = @"C:\Users\Public";
+				string dir = Path.Combine(publicRoot, "Documents", "ZBrushData" + year);
+				Directory.CreateDirectory(dir);
+				return dir;
+			} catch (Exception ex) {
+				UnityEngine.Debug.LogWarning("[FastPath_API] EnsureZBrushUserDataDir: " + ex.Message);
+				return "";
+			}
+		}
+
+		/// <summary>Year from a ZBrush display name or version string; 0 when none.</summary>
+		public static int ParseZBrushYearFromText(string text) {
+			if (string.IsNullOrEmpty(text)) return 0;
+			var m = System.Text.RegularExpressions.Regex.Match(text, @"20\d{2}");
+			return m.Success && int.TryParse(m.Value, out int year) ? year : 0;
+		}
+
+		/// <summary>
+		/// Highest ZBrush year recorded under the Maxon or Uninstall registry keys. 0 when ZBrush
+		/// is not installed. Read-only.
+		/// </summary>
+		public static int DiscoverInstalledZBrushYear() {
+			try {
+				int best = 0;
+				best = Math.Max(best, ReadZBrushYearFromKey(
+					Microsoft.Win32.Registry.LocalMachine, @"SOFTWARE\Maxon"));
+				best = Math.Max(best, ReadZBrushYearFromKey(
+					Microsoft.Win32.Registry.CurrentUser, @"SOFTWARE\Maxon"));
+				best = Math.Max(best, ReadZBrushYearFromUninstall(
+					Microsoft.Win32.Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"));
+				best = Math.Max(best, ReadZBrushYearFromUninstall(
+					Microsoft.Win32.Registry.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"));
+				return best;
+			} catch (Exception ex) {
+				UnityEngine.Debug.LogWarning("[FastPath_API] DiscoverInstalledZBrushYear: " + ex.Message);
+				return 0;
+			}
+		}
+
+		static int ReadZBrushYearFromKey(Microsoft.Win32.RegistryKey hive, string path) {
+			using (var key = hive.OpenSubKey(path)) {
+				if (key == null) return 0;
+				int best = 0;
+				foreach (var name in key.GetSubKeyNames()) {
+					if (name.IndexOf("zbrush", StringComparison.OrdinalIgnoreCase) < 0) continue;
+					best = Math.Max(best, ParseZBrushYearFromText(name));
+					using (var sub = key.OpenSubKey(name)) {
+						if (sub == null) continue;
+						foreach (var valueName in new[] { "Version", "DisplayVersion", "DisplayName" }) {
+							best = Math.Max(best, ParseZBrushYearFromText(sub.GetValue(valueName) as string));
+						}
+					}
+				}
+				return best;
+			}
+		}
+
+		static int ReadZBrushYearFromUninstall(Microsoft.Win32.RegistryKey hive, string path) {
+			using (var key = hive.OpenSubKey(path)) {
+				if (key == null) return 0;
+				int best = 0;
+				foreach (var name in key.GetSubKeyNames()) {
+					using (var sub = key.OpenSubKey(name)) {
+						if (sub == null) continue;
+						string display = sub.GetValue("DisplayName") as string;
+						if (string.IsNullOrEmpty(display) || display.IndexOf("zbrush", StringComparison.OrdinalIgnoreCase) < 0)
+							continue;
+						best = Math.Max(best, ParseZBrushYearFromText(display));
+						best = Math.Max(best, ParseZBrushYearFromText(sub.GetValue("DisplayVersion") as string));
+					}
+				}
+				return best;
+			}
+		}
+
+		/// <summary>
 		/// Rank ZBrush data folders found under <paramref name="roots"/>. "ZBrushData&lt;year&gt;" is the
-		/// folder ZBrush actually creates; anything that merely contains "zbrush" (a user's "ZBrush
-		/// Projects" scratch folder, a backup) is a last resort. Canonical folders rank by year
-		/// (2026 before 2025), then newest mtime; loose folders stay mtime-only.
+		/// folder ZBrush actually creates and wins first (highest year, then mtime). A Maxon
+		/// <c>ZBrush_*</c> user-asset folder is next. Anything that merely contains "zbrush" is last.
 		/// </summary>
 		public static string PickZBrushDataDir(IEnumerable<string> roots) {
 			var canonical = new List<string>();
+			var asset = new List<string>();
 			var loose = new List<string>();
 			foreach (var root in roots) {
 				if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) continue;
@@ -1700,6 +1792,8 @@ namespace spz {
 					string name = Path.GetFileName(dir);
 					if (name.StartsWith("ZBrushData", StringComparison.OrdinalIgnoreCase))
 						canonical.Add(dir);
+					else if (IsMaxonZBrushAssetDir(dir))
+						asset.Add(dir);
 					else if (name.IndexOf("zbrush", StringComparison.OrdinalIgnoreCase) >= 0)
 						loose.Add(dir);
 				}
@@ -1707,12 +1801,77 @@ namespace spz {
 			if (canonical.Count > 0) {
 				return canonical
 					.OrderByDescending(ParseZBrushDataYear)
-					.ThenByDescending(p => { try { return Directory.GetLastWriteTimeUtc(p); } catch { return DateTime.MinValue; } })
+					.ThenByDescending(ZBrushDirMtime)
 					.FirstOrDefault() ?? "";
 			}
-			return loose
-				.OrderByDescending(p => { try { return Directory.GetLastWriteTimeUtc(p); } catch { return DateTime.MinValue; } })
-				.FirstOrDefault() ?? "";
+			if (asset.Count > 0)
+				return asset.OrderByDescending(ZBrushDirMtime).FirstOrDefault() ?? "";
+			return loose.OrderByDescending(ZBrushDirMtime).FirstOrDefault() ?? "";
+		}
+
+		/// <summary>A <c>Maxon\ZBrush*</c> user-asset folder (2026.1 hash tree), not a scratch folder.</summary>
+		public static bool IsMaxonZBrushAssetDir(string dir) {
+			if (string.IsNullOrEmpty(dir)) return false;
+			string name = Path.GetFileName(dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+			if (name.IndexOf("zbrush", StringComparison.OrdinalIgnoreCase) < 0) return false;
+			string parent = Path.GetFileName(Path.GetDirectoryName(dir) ?? "");
+			return parent.Equals("Maxon", StringComparison.OrdinalIgnoreCase);
+		}
+
+		static DateTime ZBrushDirMtime(string path) {
+			try { return Directory.GetLastWriteTimeUtc(path); } catch { return DateTime.MinValue; }
+		}
+
+		public const string ZBrushAutoloadFolderName = "SpzGoAutoload";
+
+		/// <summary>
+		/// Keep every existing <c>ZBRUSH_PLUGIN_PATH</c> entry and point exactly one at
+		/// <paramref name="autoloadDir"/>. A previous SpzGoAutoload entry is replaced.
+		/// </summary>
+		public static string MergeZBrushPluginPath(string existing, string autoloadDir) {
+			var parts = new List<string>();
+			if (!string.IsNullOrEmpty(existing)) {
+				foreach (var raw in existing.Split(';')) {
+					string item = (raw ?? "").Trim().Trim('"');
+					if (item.Length == 0) continue;
+					string tail = Path.GetFileName(item.TrimEnd('\\', '/'));
+					if (string.Equals(tail, ZBrushAutoloadFolderName, StringComparison.OrdinalIgnoreCase))
+						continue;
+					parts.Add(item);
+				}
+			}
+			if (!string.IsNullOrEmpty(autoloadDir))
+				parts.Add(autoloadDir);
+			return string.Join(";", parts);
+		}
+
+		[System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true, CharSet = System.Runtime.InteropServices.CharSet.Auto)]
+		static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
+
+		/// <summary>
+		/// Append the autoload folder to the user <c>ZBRUSH_PLUGIN_PATH</c> so the next ZBrush
+		/// launch runs <c>spz_go_autoload.py</c>. Does not set <c>PYTHONPATH</c> and does not
+		/// register a GoZ app.
+		/// </summary>
+		public static bool TryRegisterZBrushPluginAutoload(string autoloadDir, out string message) {
+			message = null;
+			if (string.IsNullOrEmpty(autoloadDir)) {
+				message = "autoload folder missing";
+				return false;
+			}
+			try {
+				string existing = Environment.GetEnvironmentVariable("ZBRUSH_PLUGIN_PATH", EnvironmentVariableTarget.User) ?? "";
+				string merged = MergeZBrushPluginPath(existing, autoloadDir);
+				Environment.SetEnvironmentVariable("ZBRUSH_PLUGIN_PATH", merged, EnvironmentVariableTarget.User);
+				try {
+					SendMessageTimeout(new IntPtr(0xffff), 0x001A, UIntPtr.Zero, "Environment", 2, 1000, out _);
+				} catch { /* a new ZBrush process still reads HKCU on a fresh logon */ }
+				message = merged;
+				return true;
+			} catch (Exception e) {
+				message = e.Message;
+				return false;
+			}
 		}
 
 		/// <summary>Year from <c>ZBrushData2026</c>; 0 when the name has no trailing year.</summary>
@@ -1819,7 +1978,7 @@ namespace spz {
 		/// so the logo lights up only after a real copy the probe can later re-verify (R13).
 		/// </summary>
 		public static bool TryInstallSpzGoBridgeByCopy(string hostId, string shipDir, string destDir,
-			string[] shipFiles, string destSubdir, out string message) {
+			string[] shipFiles, string destSubdir, out string message, bool recordMarker = true) {
 			message = null;
 			if (string.IsNullOrEmpty(shipDir) || !Directory.Exists(shipDir)) {
 				message = "bridge ship folder missing under StreamingAssets";
@@ -1876,7 +2035,7 @@ namespace spz {
 			// Readiness is read back from the marker, not from this return value. If the marker cannot be
 			// written the copy is useless to the UI — the logo would stay not-ready and activating it
 			// would report "bridge not installed" right after we claimed success.
-			if (!SpzGoBridgeInstall.MarkInstalled(hostId, dest)) {
+			if (recordMarker && !SpzGoBridgeInstall.MarkInstalled(hostId, dest)) {
 				message = "files copied to " + dest + " but the install marker could not be written";
 				return false;
 			}
@@ -1884,10 +2043,61 @@ namespace spz {
 			return true;
 		}
 
-		public bool TryInstallSpzGoZBrushBridge(out string message) {
+		/// <summary>
+		/// Copy the bridge and its one-file startup hook. Every ship file is checked before either
+		/// live folder is touched, so a missing autoload cannot replace a bridge the user already has.
+		/// Does not write the install marker or the user environment variable.
+		/// </summary>
+		public static bool TryCopyZBrushBridgeFiles(string shipDir, string zbrushDataRoot, out string message) {
+			message = null;
+			if (string.IsNullOrEmpty(shipDir) || !Directory.Exists(shipDir)) {
+				message = "bridge ship folder missing under StreamingAssets";
+				return false;
+			}
+			if (string.IsNullOrEmpty(zbrushDataRoot)) {
+				message = "could not resolve a user install folder for this host";
+				return false;
+			}
+			string[] names = { "spz_zbrush_bridge.py", "spz_http.py", "spz_go_autoload.py" };
+			for (int i = 0; i < names.Length; i++) {
+				if (!File.Exists(Path.Combine(shipDir, names[i]))) {
+					message = "missing ship file " + names[i];
+					return false;
+				}
+			}
+			string pyRoot = Path.Combine(zbrushDataRoot, "ZStartup", "Python");
+			// Modules and the autoload are separate folders: ZBrush executes every .py on
+			// ZBRUSH_PLUGIN_PATH, so spz_http.py must not sit in the startup folder.
+			if (!TryInstallSpzGoBridgeByCopy(
+				SpzGoHosts.ZBrushId, shipDir, pyRoot,
+				new[] { "spz_zbrush_bridge.py", "spz_http.py" }, "SpzGo", out message, recordMarker: false))
+				return false;
 			return TryInstallSpzGoBridgeByCopy(
-				SpzGoHosts.ZBrushId, GetSpzGoZBrushBridgeShipDir(), FindZBrushUserScriptsDir(),
-				new[] { "spz_zbrush_bridge.py", "spz_http.py" }, "SpzGoBridge", out message);
+				SpzGoHosts.ZBrushId, shipDir, pyRoot,
+				new[] { "spz_go_autoload.py" }, ZBrushAutoloadFolderName, out message, recordMarker: false);
+		}
+
+		public bool TryInstallSpzGoZBrushBridge(out string message) {
+			string root = EnsureZBrushUserDataDir();
+			if (string.IsNullOrEmpty(root)) {
+				message = "could not find a ZBrush user folder — launch ZBrush once, then Install again";
+				return false;
+			}
+			if (!TryCopyZBrushBridgeFiles(GetSpzGoZBrushBridgeShipDir(), root, out message))
+				return false;
+			string pyRoot = Path.Combine(root, "ZStartup", "Python");
+			string autoDir = Path.Combine(pyRoot, ZBrushAutoloadFolderName);
+			if (!TryRegisterZBrushPluginAutoload(autoDir, out string envMsg)) {
+				message = "files copied but ZBrush startup was not registered: " + envMsg;
+				return false;
+			}
+			string moduleDir = Path.Combine(pyRoot, "SpzGo");
+			if (!SpzGoBridgeInstall.MarkInstalled(SpzGoHosts.ZBrushId, moduleDir)) {
+				message = "files copied to " + moduleDir + " but the install marker could not be written";
+				return false;
+			}
+			message = "SPZ_GO_INSTALL_OK: " + moduleDir + " — quit and reopen ZBrush; ZPlugin:SPZ GO loads on startup";
+			return true;
 		}
 
 		public bool TryInstallSpzGoPainterBridge(out string message) {

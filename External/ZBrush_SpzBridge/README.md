@@ -14,13 +14,21 @@ type stubs at `Documentation/python-api/stubs/zbrush/commands.pyi`:
 ## Install
 
 From StableProjectorz: open the **SPZ GO** panel → ZBrush section → **Settings** → **Install into
-ZBrush**. SPZ copies `spz_zbrush_bridge.py` + `spz_http.py` into
-`…\ZBrushData<year>\SpzGoBridge\` (user-writable Public Documents — never Program Files) and lights
-the ZBrush logo once installed.
+ZBrush**. That one click:
+
+1. Finds the user ZBrush tree (newest `ZBrushData<year>` under Public Documents, then a Maxon
+   `ZBrush_<hash>` asset folder, then a loose zbrush folder). It never writes Program Files or
+   `GoZApps`.
+2. Copies `spz_zbrush_bridge.py` + `spz_http.py` to `…\ZStartup\Python\SpzGo\`.
+3. Copies only `spz_go_autoload.py` to `…\ZStartup\Python\SpzGoAutoload\`.
+4. Appends that autoload folder to the **user** `ZBRUSH_PLUGIN_PATH` (other entries stay).
+
+Quit ZBrush if it is open, then start it. ZBrush runs every `*.py` on `ZBRUSH_PLUGIN_PATH` at
+startup, so **ZPlugin:SPZ GO** is already there. The logo in SPZ lights up once the files and
+marker are on disk.
 
 > ZBrush 2026 keeps user data under **Public Documents**, e.g.
-> `C:\Users\Public\Documents\ZBrushData2026`. The installer targets the newest `ZBrushData*` root, so
-> no elevation is needed.
+> `C:\Users\Public\Documents\ZBrushData2026`.
 
 Manual/reproducible install:
 
@@ -28,11 +36,13 @@ Manual/reproducible install:
 python install_into_zbrush.py --src <this folder> [--dest <ZBrushData dir>]
 ```
 
-## Load in ZBrush (one time per session)
+`--no-startup` copies files without touching `ZBRUSH_PLUGIN_PATH`. If startup registration was
+skipped, load `ZStartup\Python\SpzGo\spz_zbrush_bridge.py` once from **ZPlugin → Python Scripting →
+Load**.
 
-1. In ZBrush: **ZPlugin → ZScript/Python** (or the **ZScript** palette) → **Python Scripting → Load**.
-2. Pick the installed `spz_zbrush_bridge.py`.
-3. Running it registers a **`ZPlugin:SPZ GO`** subpalette with three buttons:
+## Buttons (after ZBrush starts)
+
+The startup hook registers a **`ZPlugin:SPZ GO`** subpalette with three buttons:
    - **Import from SPZ** — pull the current SPZ model into the active Tool.
    - **Export to SPZ** — push the active Tool/SubTool to SPZ.
    - **Answer SPZ request** — tap after pressing *Import for ZBrush* in SPZ.

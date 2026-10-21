@@ -39,7 +39,7 @@ def _load(path: Path, name: str):
 class ZBrushPainterBridgeContractTests(unittest.TestCase):
     def test_external_and_ship_copies_synced(self):
         for sub, files in (
-            ("ZBrushBridge", ("spz_zbrush_bridge.py", "spz_http.py", "install_into_zbrush.py")),
+            ("ZBrushBridge", ("spz_zbrush_bridge.py", "spz_http.py", "spz_go_autoload.py", "install_into_zbrush.py")),
             ("PainterBridge", ("spz_painter_plugin.py", "spz_http.py", "install_into_painter.py")),
         ):
             ext_dir = EXT / ("ZBrush_SpzBridge" if sub == "ZBrushBridge" else "Painter_SpzBridge")
@@ -227,12 +227,12 @@ class ZBrushPainterBridgeContractTests(unittest.TestCase):
             zsrc = root / "zsrc"
             zsrc.mkdir()
             (zsrc / "spz_zbrush_bridge.py").write_text("new-bridge", encoding="utf-8")
-            live = root / "zscripts" / "SpzGoBridge"
+            live = root / "zscripts" / "ZStartup" / "Python" / "SpzGo"
             live.mkdir(parents=True)
             (live / "spz_zbrush_bridge.py").write_text("old-bridge", encoding="utf-8")
             (live / "spz_http.py").write_text("old-http", encoding="utf-8")
             (live / "user_note.txt").write_text("keep", encoding="utf-8")
-            self.assertEqual(zb.main(["--src", str(zsrc), "--dest", str(root / "zscripts")]), 1)
+            self.assertEqual(zb.main(["--src", str(zsrc), "--dest", str(root / "zscripts"), "--no-startup"]), 1)
             self.assertEqual((live / "spz_zbrush_bridge.py").read_text(encoding="utf-8"), "old-bridge")
             self.assertEqual((live / "spz_http.py").read_text(encoding="utf-8"), "old-http")
             self.assertEqual((live / "user_note.txt").read_text(encoding="utf-8"), "keep")
@@ -249,6 +249,31 @@ class ZBrushPainterBridgeContractTests(unittest.TestCase):
             self.assertEqual((pdest / "spz_painter_plugin.py").read_text(encoding="utf-8"), "old-painter")
             self.assertEqual((pdest / "other_plugin.py").read_text(encoding="utf-8"), "other")
             self.assertFalse((pdest / "spz_painter_plugin.py.spz_new").exists())
+
+    def test_zbrush_install_puts_only_the_autoload_on_the_startup_folder(self):
+        zb = _load(EXT / "ZBrush_SpzBridge" / "install_into_zbrush.py", "zb_install_layout")
+        merged = zb.merge_plugin_path(
+            r"C:\OtherPlugins;C:\Users\Public\Documents\ZBrushData2025\ZStartup\Python\SpzGoAutoload",
+            r"C:\Users\Public\Documents\ZBrushData2026\ZStartup\Python\SpzGoAutoload",
+        )
+        self.assertIn(r"C:\OtherPlugins", merged)
+        self.assertNotIn("ZBrushData2025", merged)
+        self.assertTrue(merged.endswith(r"ZBrushData2026\ZStartup\Python\SpzGoAutoload"))
+        with tempfile.TemporaryDirectory() as td:
+            dest = Path(td) / "ZBrushData2026"
+            code = zb.main([
+                "--src", str(EXT / "ZBrush_SpzBridge"),
+                "--dest", str(dest),
+                "--no-startup",
+            ])
+            self.assertEqual(code, 0)
+            module = dest / "ZStartup" / "Python" / "SpzGo"
+            auto = dest / "ZStartup" / "Python" / "SpzGoAutoload"
+            self.assertTrue((module / "spz_zbrush_bridge.py").is_file())
+            self.assertTrue((module / "spz_http.py").is_file())
+            self.assertFalse((module / "spz_go_autoload.py").is_file())
+            py = [p.name for p in auto.glob("*.py")]
+            self.assertEqual(py, ["spz_go_autoload.py"])
 
     def test_zbrush_resolver_targets_confirmed_public_zbrushdata(self):
         # Spike result: ZBrush 2026 user data lives under Public Documents (ZBrushData2026), not the
@@ -278,12 +303,19 @@ class ZBrushPainterBridgeContractTests(unittest.TestCase):
         zb = (EXT / "ZBrush_SpzBridge" / "install_into_zbrush.py").read_text(encoding="utf-8")
         self.assertIn(r"zbrushdata(\d{4})", zb)
         self.assertIn("year", zb)
+        self.assertIn("SpzGoAutoload", zb)
+        self.assertIn("ZBRUSH_PLUGIN_PATH", zb)
+        self.assertNotIn("GoZApps", zb)
         pn = (EXT / "Painter_SpzBridge" / "install_into_painter.py").read_text(encoding="utf-8")
         self.assertIn(r"Painter\s+(\d+", pn)
 
     def test_spz_side_installers_and_readiness_wired(self):
         fp = FASTPATH_CS.read_text(encoding="utf-8")
         self.assertIn("TryInstallSpzGoZBrushBridge", fp)
+        self.assertIn("TryCopyZBrushBridgeFiles", fp)
+        self.assertIn("TryRegisterZBrushPluginAutoload", fp)
+        self.assertIn("ZBRUSH_PLUGIN_PATH", fp)
+        self.assertIn("SpzGoAutoload", fp)
         self.assertIn("TryInstallSpzGoPainterBridge", fp)
         self.assertIn("FindZBrushUserScriptsDir", fp)
         self.assertIn("FindPainterPluginsDir", fp)

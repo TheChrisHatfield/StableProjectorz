@@ -133,6 +133,28 @@ namespace spz.EditorTests {
 		}
 
 		[Test]
+		public void ZBrushCopy_LeavesTheInstalledBridgeWhenTheAutoloadShipFileIsMissing() {
+			string shipDir = Path.Combine(_tmpRoot, "zb_ship_no_autoload");
+			string dataRoot = Path.Combine(_tmpRoot, "ZBrushData2026");
+			string live = Path.Combine(dataRoot, "ZStartup", "Python", "SpzGo");
+			Directory.CreateDirectory(shipDir);
+			Directory.CreateDirectory(live);
+			File.WriteAllText(Path.Combine(shipDir, "spz_zbrush_bridge.py"), "new-bridge");
+			File.WriteAllText(Path.Combine(shipDir, "spz_http.py"), "new-http");
+			File.WriteAllText(Path.Combine(live, "spz_zbrush_bridge.py"), "old-bridge");
+			File.WriteAllText(Path.Combine(live, "spz_http.py"), "old-http");
+
+			bool ok = FastPath_API.TryCopyZBrushBridgeFiles(shipDir, dataRoot, out string message);
+
+			Assert.That(ok, Is.False);
+			Assert.That(message, Does.Contain("missing ship file spz_go_autoload.py"));
+			Assert.That(File.ReadAllText(Path.Combine(live, "spz_zbrush_bridge.py")), Is.EqualTo("old-bridge"),
+				"a missing startup script must not replace the bridge already installed");
+			Assert.That(File.ReadAllText(Path.Combine(live, "spz_http.py")), Is.EqualTo("old-http"));
+			Assert.That(Directory.Exists(Path.Combine(dataRoot, "ZStartup", "Python", "SpzGoAutoload")), Is.False);
+		}
+
+		[Test]
 		public void ZBrushDataFolder_BeatsAnUnrelatedFolderThatMerelySaysZBrush() {
 			string root = Path.Combine(_tmpRoot, "docs");
 			string real = Path.Combine(root, "ZBrushData2026");
@@ -160,6 +182,41 @@ namespace spz.EditorTests {
 			Assert.That(FastPath_API.PickZBrushDataDir(new[] { root }), Is.EqualTo(y2026),
 				"install into the newest ZBrush year, not whichever data folder was touched last");
 			Assert.That(FastPath_API.ParseZBrushDataYear(y2026), Is.EqualTo(2026));
+		}
+
+		[Test]
+		public void MaxonZBrushAssetFolder_BeatsAScratchFolder() {
+			string maxon = Path.Combine(_tmpRoot, "Roaming", "Maxon");
+			string hash = Path.Combine(maxon, "ZBrush_25_899B9208");
+			string scratchRoot = Path.Combine(_tmpRoot, "docs_scratch");
+			string scratch = Path.Combine(scratchRoot, "ZBrush Projects");
+			Directory.CreateDirectory(hash);
+			Directory.CreateDirectory(scratch);
+			Directory.SetLastWriteTimeUtc(hash, new System.DateTime(2020, 1, 1));
+			Directory.SetLastWriteTimeUtc(scratch, System.DateTime.UtcNow);
+			Assert.That(FastPath_API.PickZBrushDataDir(new[] { maxon, scratchRoot }), Is.EqualTo(hash),
+				"a Maxon ZBrush user-asset folder outranks a scratch folder that merely says zbrush");
+		}
+
+		[Test]
+		public void ZBrushDataFolder_BeatsMaxonHashFolder() {
+			string docs = Path.Combine(_tmpRoot, "public_docs");
+			string data = Path.Combine(docs, "ZBrushData2026");
+			string maxon = Path.Combine(_tmpRoot, "Maxon");
+			string hash = Path.Combine(maxon, "ZBrush_25_HASH");
+			Directory.CreateDirectory(data);
+			Directory.CreateDirectory(hash);
+			Assert.That(FastPath_API.PickZBrushDataDir(new[] { docs, maxon }), Is.EqualTo(data));
+		}
+
+		[Test]
+		public void MergeZBrushPluginPath_ReplacesOnlyOurAutoloadEntry() {
+			string merged = FastPath_API.MergeZBrushPluginPath(
+				@"C:\OtherPlugins;C:\Users\Public\Documents\ZBrushData2025\ZStartup\Python\SpzGoAutoload",
+				@"C:\Users\Public\Documents\ZBrushData2026\ZStartup\Python\SpzGoAutoload");
+			Assert.That(merged, Does.Contain(@"C:\OtherPlugins"));
+			Assert.That(merged, Does.Not.Contain("ZBrushData2025"));
+			Assert.That(merged, Does.EndWith(@"ZBrushData2026\ZStartup\Python\SpzGoAutoload"));
 		}
 
 		[Test]

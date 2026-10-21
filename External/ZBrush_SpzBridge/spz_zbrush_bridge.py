@@ -15,8 +15,10 @@ Mesh I/O uses the ZBrush 2026 Python API (`zbrush.commands`): `set_next_filename
 still imports in plain CPython (contract tests, `install_into_zbrush.py`); outside ZBrush the protocol
 and path helpers work and the mesh op reports that ZBrush is required.
 
-Loading in ZBrush: ZPlugin/ZScript → Python Scripting → Load → pick this file. Running it registers a
-"ZPlugin:SPZ GO" subpalette with Import / Export / Answer SPZ buttons.
+Loading in ZBrush: SPZ's Install button copies this module beside a one-file autoload folder and
+appends that folder to the user ZBRUSH_PLUGIN_PATH. The next ZBrush launch runs the autoload, which
+imports this module and registers "ZPlugin:SPZ GO" (Import / Export / Answer SPZ). A manual
+ZPlugin → Python Scripting → Load of this file still works if startup registration was skipped.
 """
 
 from __future__ import annotations
