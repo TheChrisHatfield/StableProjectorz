@@ -68,6 +68,21 @@ def request_json(
         raise SpzHttpError(msg, status=None) from e
 
 
+def ready_stamp_predates_enable(stamp_path: str, enabled_at: float) -> bool:
+    """True when this ready stamp was already on disk before the add-on enabled.
+
+    A missing or unreadable stamp counts as predating so a half-written export is not
+    imported as if it were new. Filesystem time is coarse, so a stamp within one second
+    of enable is treated as live — that is the export the user just asked for, not a
+    leftover from an earlier session.
+    """
+    try:
+        mtime = os.stat(stamp_path).st_mtime
+    except OSError:
+        return True
+    return mtime < (enabled_at - 1.0)
+
+
 def exchange_dir_within_data_dir(data_dir: str, exchange_subdir: str):
     """Join exchange_subdir onto data_dir. None when the result leaves data_dir.
 

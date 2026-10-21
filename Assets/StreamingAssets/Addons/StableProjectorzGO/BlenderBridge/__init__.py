@@ -502,6 +502,8 @@ _watch_cached_exchange_dir = ""
 _watch_cached_exchange_at = 0.0
 # True until we have observed the current exchange stamp once (avoid importing leftovers on enable).
 _watch_needs_seed = True
+# time.time() when this add-on enabled. A stamp older than this is a leftover; a newer one is a live export.
+_watch_enabled_at = 0.0
 # Successful stream materialization makes the next FBX a texture-completion artifact, not geometry to import.
 _stream_skip_next_ready_fbx = False
 # Set when go_import got a stream ACK; converted to _stream_skip_next_ready_fbx only after materialize succeeds.
@@ -948,11 +950,15 @@ def _exchange_watch_timer():
             _watch_last_ready_fp = None
             _watch_needs_seed = False
         return _WATCH_IDLE_S
-    # First sight of exchange (e.g. SPZ was down at register): adopt stamp, do not import stale mesh.
+    # First sight of exchange (e.g. SPZ was down at register). Adopt a stamp that was already
+    # there. A stamp written after enable is the export the user just ran — importing it is the
+    # whole point of the watcher, and adopting it made the first one-click export disappear.
     if _watch_needs_seed:
-        _watch_last_ready_fp = fp
+        if spz_http.ready_stamp_predates_enable(stamp, _watch_enabled_at):
+            _watch_last_ready_fp = fp
+            _watch_needs_seed = False
+            return _WATCH_IDLE_S
         _watch_needs_seed = False
-        return _WATCH_IDLE_S
     if _watch_last_ready_fp is not None and fp == _watch_last_ready_fp:
         return _WATCH_IDLE_S
     # New/updated stamp — import if FBX is present and non-trivial.
@@ -1560,7 +1566,8 @@ def _seed_watch_fingerprint():
 
 
 def register():
-    global _watch_needs_seed
+    global _watch_needs_seed, _watch_enabled_at
+    _watch_enabled_at = time.time()
     for c in classes:
         try:
             bpy.utils.register_class(c)

@@ -1,5 +1,9 @@
 """Contract: SPZ Export stamps .spz_go_ready; Blender auto-watches + FBX scale/axis lock both ways."""
 from pathlib import Path
+import importlib.util
+import os
+import tempfile
+import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,6 +34,29 @@ class SpzGoBidirectionalAutoimportContractTests(unittest.TestCase):
 		self.assertIn("_seed_watch_fingerprint", src)
 		self.assertIn("_apply_spz_export_scale_litmus", src)
 		self.assertIn("scale_undid_fit", src)
+
+	def test_post_enable_stamp_is_not_treated_as_leftover(self):
+		http = ROOT / "External" / "Blender_SpzBridge" / "spz_http.py"
+		spec = importlib.util.spec_from_file_location("spz_http_stamp", http)
+		mod = importlib.util.module_from_spec(spec)
+		spec.loader.exec_module(mod)
+		enabled = time.time()
+		with tempfile.TemporaryDirectory() as tmp:
+			stamp = os.path.join(tmp, "from_spz.spz_go_ready")
+			with open(stamp, "w", encoding="utf-8") as handle:
+				handle.write("spz_go_ready=1\n")
+			os.utime(stamp, (enabled - 60, enabled - 60))
+			self.assertTrue(mod.ready_stamp_predates_enable(stamp, enabled))
+			os.utime(stamp, (enabled + 2, enabled + 2))
+			self.assertFalse(mod.ready_stamp_predates_enable(stamp, enabled + 0))
+			self.assertTrue(mod.ready_stamp_predates_enable(os.path.join(tmp, "missing.spz_go_ready"), enabled))
+		src = EXTERNAL.read_text(encoding="utf-8")
+		seed = src.find("ready_stamp_predates_enable")
+		self.assertGreater(seed, 0)
+		body = src[seed:src.find("if _watch_last_ready_fp", seed)]
+		self.assertIn("return _WATCH_IDLE_S", body)
+		self.assertIn("_watch_needs_seed = False", body)
+		self.assertIn("_watch_enabled_at = time.time()", src)
 
 	def test_unity_writes_ready_stamp_after_textures(self):
 		src = SAVE_MGR.read_text(encoding="utf-8")
