@@ -114,11 +114,26 @@ class ZBrushPainterBridgeContractTests(unittest.TestCase):
             self.assertFalse(p._first_sight_is_leftover(stamp, (1, 1), started),
                              "a stamp written after Painter opened is this session's export")
             self.assertTrue(p._first_sight_is_leftover(stamp, None, started))
+            req = os.path.join(td, p.PULL_REQUEST_NAME)
+            with open(req, "w", encoding="utf-8") as handle:
+                handle.write("{}\n")
+            os.utime(req, (started - 60, started - 60))
+            p._drop_pull_if_leftover(td, started)
+            self.assertFalse(os.path.isfile(req))
+            with open(req, "w", encoding="utf-8") as handle:
+                handle.write("{}\n")
+            os.utime(req, (started + 2, started + 2))
+            p._drop_pull_if_leftover(td, started)
+            self.assertTrue(os.path.isfile(req))
         src = (EXT / "Painter_SpzBridge" / "spz_painter_plugin.py").read_text(encoding="utf-8")
         tick = src.find("def _watch_tick")
         body = src[tick:src.find("def start_plugin", tick)]
         self.assertIn("_first_sight_is_leftover", body)
         self.assertIn("_plugin_started_at = time.time()", src)
+        # A marker written after start must survive the first poll; only an older one is dropped.
+        self.assertIn("_drop_pull_if_leftover(exdir, _plugin_started_at)", src)
+        self.assertIn("_first_sight_is_leftover(stamp, fp, switched_from)", body)
+        self.assertIn("_bound_exchange_dir = \"\"", src)
 
     def test_painter_bridge_imports_and_protocol(self):
         p = _load(EXT / "Painter_SpzBridge" / "spz_painter_plugin.py", "spz_painter_plugin")

@@ -269,6 +269,20 @@ def _consume_pull_request(exdir: str) -> bool:
 
 _resolve_log_at = 0.0
 _stale_pull_cleared = False
+_bound_exchange_dir = ""
+_bound_exchange_at = 0.0
+
+
+def _drop_pull_if_leftover(exdir: str, started_at: float) -> None:
+    """Remove a pull marker that was already on disk before started_at. A newer one stays."""
+    req = pull_request_path(exdir)
+    if not _first_sight_is_leftover(req, _fingerprint(req), started_at):
+        return
+    try:
+        if os.path.isfile(req):
+            os.remove(req)
+    except OSError:
+        pass
 
 
 def _clear_stale_pull_once(exdir: str) -> None:
@@ -281,17 +295,13 @@ def _clear_stale_pull_once(exdir: str) -> None:
     if _stale_pull_cleared or not exdir:
         return
     _stale_pull_cleared = True
-    req = pull_request_path(exdir)
-    try:
-        if os.path.isfile(req):
-            os.remove(req)
-    except OSError:
-        pass
+    _drop_pull_if_leftover(exdir, _plugin_started_at)
 
 
 def _watch_tick() -> None:
     """Poll the exchange folder once: answer a pull request, then auto-import a fresh SPZ export."""
     global _last_ready_fp, _seeded, _resolve_log_at
+    global _bound_exchange_dir, _bound_exchange_at
     exdir, err = resolve_exchange_dir()
     if exdir is None:
         now = time.time()
@@ -299,11 +309,28 @@ def _watch_tick() -> None:
             _resolve_log_at = now
             print("SPZ GO (Painter): exchange not resolved -", err or "unknown")
         return
-    _clear_stale_pull_once(exdir)
+    switched_from = None
+    if exdir != _bound_exchange_dir:
+        if _bound_exchange_dir:
+            switched_from = _bound_exchange_at
+        _bound_exchange_dir = exdir
+        _bound_exchange_at = time.time()
+    if switched_from is not None:
+        # First folder is handled by _clear_stale_pull_once. A later project save points this
+        # watcher at a different exchange dir whose old marker and stamp are not a new click.
+        _drop_pull_if_leftover(exdir, switched_from)
+    else:
+        _clear_stale_pull_once(exdir)
     _consume_pull_request(exdir)
     stamp = spz_ready_stamp(exdir)
     fp = _fingerprint(stamp)
-    if not _seeded:
+    if switched_from is not None:
+        if _first_sight_is_leftover(stamp, fp, switched_from):
+            _last_ready_fp = fp
+            _seeded = True
+            return
+        _seeded = True
+    elif not _seeded:
         # Adopt a leftover so opening Painter does not re-import the previous session.
         # A stamp written after start is this session's export — fall through and open it.
         if _first_sight_is_leftover(stamp, fp, _plugin_started_at):
@@ -324,11 +351,14 @@ def _watch_tick() -> None:
 def start_plugin() -> None:
     """Substance Painter plugin entry point — start the background watcher."""
     global _timer, _seeded, _stale_pull_cleared, _plugin_started_at
+    global _bound_exchange_dir, _bound_exchange_at
     # A reload used to leave the previous QTimer running, so one Import was answered twice.
     close_plugin()
     _plugin_started_at = time.time()
     _seeded = False
     _stale_pull_cleared = False
+    _bound_exchange_dir = ""
+    _bound_exchange_at = 0.0
     try:
         from PySide6 import QtCore  # type: ignore
     except Exception:
