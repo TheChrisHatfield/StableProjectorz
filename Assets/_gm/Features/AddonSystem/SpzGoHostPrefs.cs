@@ -118,6 +118,62 @@ namespace spz {
 			return true;
 		}
 
+		/// <summary>
+		/// Blender polls <c>GET /project/info</c> <c>data_dir</c> and only auto-imports
+		/// <c>data_dir/StableProjectorzGO_exchange/from_spz.fbx</c>. A path remembered from an earlier
+		/// project (or a saved <c>_Data</c> while this session is unsaved) writes a file that watcher
+		/// never sees. Keep <paramref name="stored"/> only when it already sits inside
+		/// <paramref name="dataDir"/>; otherwise use <paramref name="fallbackUnderDataDir"/>.
+		/// </summary>
+		public static string CoerceToDataDir(string stored, string fallbackUnderDataDir, string dataDir) {
+			if (string.IsNullOrEmpty(fallbackUnderDataDir))
+				return stored ?? "";
+			if (string.IsNullOrWhiteSpace(stored))
+				return fallbackUnderDataDir;
+			if (string.IsNullOrEmpty(dataDir))
+				return stored;
+			// A path the user typed outside the project (E:\exports\hero.fbx) must still be written
+			// there. Only a remembered exchange handoff from another data_dir is invisible to Blender.
+			return IsStaleExchangePath(stored, dataDir) ? fallbackUnderDataDir : stored;
+		}
+
+		/// <summary>
+		/// True for an exchange file that does not live under the data_dir Blender is polling.
+		/// </summary>
+		public static bool IsStaleExchangePath(string stored, string dataDir) {
+			if (string.IsNullOrWhiteSpace(stored) || string.IsNullOrEmpty(dataDir))
+				return false;
+			if (IsPathUnderDirectory(stored, dataDir))
+				return false;
+			try {
+				string name = Path.GetFileName(stored.Trim().Trim('"'));
+				if (string.Equals(name, "from_spz.fbx", StringComparison.OrdinalIgnoreCase))
+					return true;
+				return stored.IndexOf("StableProjectorzGO_exchange", StringComparison.OrdinalIgnoreCase) >= 0;
+			} catch {
+				return false;
+			}
+		}
+
+		/// <summary>
+		/// True when <paramref name="path"/> is <paramref name="directory"/> or a file inside it.
+		/// A sibling whose name only shares a prefix (<c>proj</c> vs <c>proj_other</c>) does not count.
+		/// </summary>
+		public static bool IsPathUnderDirectory(string path, string directory) {
+			if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(directory))
+				return false;
+			try {
+				string fullPath = Path.GetFullPath(path.Trim().Trim('"'));
+				string fullDir = Path.GetFullPath(directory.Trim().Trim('"'))
+					.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+				if (string.Equals(fullPath, fullDir, StringComparison.OrdinalIgnoreCase))
+					return true;
+				return fullPath.StartsWith(fullDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+			} catch {
+				return false;
+			}
+		}
+
 		public static string TryResolveHostIdFromExchangePath(string meshFilePath) {
 			if (string.IsNullOrEmpty(meshFilePath)) return null;
 			string norm;

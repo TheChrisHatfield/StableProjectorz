@@ -636,10 +636,18 @@ namespace spz {
 		}
 
 		void BuildHostSettings(string addonId, string settingsId, SpzGoHost host) {
-			SpzGoDefaultExchangePaths(ResolveDataDirOrNull(), host.Id,
+			string dataDir = ResolveDataDirOrNull();
+			SpzGoDefaultExchangePaths(dataDir, host.Id,
 				out string importDefault, out string exportDefault);
-			string storedImport = SpzGoHostPrefs.GetPath(host.Id, import: true);
-			string storedExport = SpzGoHostPrefs.GetPath(host.Id, import: false);
+			// Remembered absolute paths outlive the project. Blender watches the live data_dir only.
+			string storedImport = SpzGoHostPrefs.CoerceToDataDir(
+				SpzGoHostPrefs.GetPath(host.Id, import: true), importDefault, dataDir);
+			string storedExport = SpzGoHostPrefs.CoerceToDataDir(
+				SpzGoHostPrefs.GetPath(host.Id, import: false), exportDefault, dataDir);
+			if (!string.IsNullOrEmpty(dataDir)) {
+				SpzGoHostPrefs.SetPath(host.Id, import: true, value: storedImport);
+				SpzGoHostPrefs.SetPath(host.Id, import: false, value: storedExport);
+			}
 
 			AddDropdown(addonId, settingsId, ExportAxisSettings.AxisOrderLabel,
 				new List<string>(ExportAxisSettings.AxisOrderNames), SpzGoHostPrefs.GetAxisOrderIndex(host.Id));

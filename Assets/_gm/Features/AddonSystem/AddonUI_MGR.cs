@@ -2208,17 +2208,57 @@ namespace spz {
 				SpzGoStatusLine("Set Import/Export paths in the add-on panel", false);
 				return false;
 			}
-			string path = field.text;
-			if (string.IsNullOrWhiteSpace(path)) {
-				SpzGoStatusLine(isImport ? "Import: path is empty" : "Export: path is empty", false);
+			string path = field.text ?? "";
+			path = path.Trim().Trim('"');
+			if (!string.IsNullOrWhiteSpace(path)) {
+				try {
+					path = Path.GetFullPath(path);
+				} catch (Exception e) {
+					UnityEngine.Debug.LogWarning("[AddonUI_MGR] SPZ GO path: " + e.Message);
+					SpzGoStatusLine("Invalid path", false);
+					return false;
+				}
+			}
+			var fp = FastPath_API.instance;
+			if (fp == null) {
+				SpzGoStatusLine("3D / API not ready", false);
 				return false;
 			}
-			path = path.Trim().Trim('"');
-			try {
-				path = Path.GetFullPath(path);
-			} catch (Exception e) {
-				UnityEngine.Debug.LogWarning("[AddonUI_MGR] SPZ GO path: " + e.Message);
-				SpzGoStatusLine("Invalid path", false);
+			// The DCC watcher follows live project info, not a path saved from another project.
+			string dataDir = fp.GetProjectDataDirOrSession();
+			SpzGoDefaultExchangePaths(dataDir, hostId, out string importDefault, out string exportDefault);
+			string live = isImport ? importDefault : exportDefault;
+			string coerced = SpzGoHostPrefs.CoerceToDataDir(path, live, dataDir);
+			bool retargeted = string.IsNullOrWhiteSpace(path) && !string.IsNullOrEmpty(coerced);
+			if (!retargeted) {
+				try {
+					retargeted = !string.IsNullOrEmpty(coerced)
+						&& !string.Equals(Path.GetFullPath(coerced), path, StringComparison.OrdinalIgnoreCase);
+				} catch (Exception e) {
+					UnityEngine.Debug.LogWarning("[AddonUI_MGR] SPZ GO live exchange path: " + e.Message);
+				}
+			}
+			if (retargeted) {
+				bool fieldWasBlank = string.IsNullOrWhiteSpace(path);
+				try {
+					path = Path.GetFullPath(coerced);
+				} catch (Exception e) {
+					UnityEngine.Debug.LogWarning("[AddonUI_MGR] SPZ GO live exchange path: " + e.Message);
+					SpzGoStatusLine("Invalid path", false);
+					return false;
+				}
+				field.SetTextWithoutNotify(path);
+				if (!string.IsNullOrEmpty(hostId))
+					SpzGoHostPrefs.SetPath(hostId, isImport, path);
+				UnityEngine.Debug.Log("[AddonUI_MGR] SPZ GO path was outside the live data_dir; using " + path);
+				SpzGoStatusLine(
+					fieldWasBlank
+						? (isImport ? "Import" : "Export") + ": using the current exchange folder"
+						: (isImport ? "Import" : "Export") + ": path was from another project — using the current exchange folder",
+					true);
+			}
+			if (string.IsNullOrWhiteSpace(path)) {
+				SpzGoStatusLine(isImport ? "Import: path is empty" : "Export: path is empty", false);
 				return false;
 			}
 			if (isImport) {
@@ -2231,11 +2271,6 @@ namespace spz {
 					SpzGoStatusLine("Export: set a file path (e.g. from_spz.fbx)", false);
 					return false;
 				}
-			}
-			var fp = FastPath_API.instance;
-			if (fp == null) {
-				SpzGoStatusLine("3D / API not ready", false);
-				return false;
 			}
 			if (isImport) {
 				bool importStarted = fp.Import3DModelFromFile(path, hostId);

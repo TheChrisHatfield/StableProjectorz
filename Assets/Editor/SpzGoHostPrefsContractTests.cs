@@ -153,6 +153,34 @@ namespace spz.EditorTests {
 		}
 
 		[Test]
+		public void CoerceToDataDir_DropsPathsFromAnotherProject() {
+			string live = @"C:\session\StableProjectorzGO_session";
+			string watched = live + @"\StableProjectorzGO_exchange\from_spz.fbx";
+			string stale = @"D:\DRIVE_DOWNLOADS\76_DEMO_Data\StableProjectorzGO_exchange\from_spz.fbx";
+
+			Assert.That(SpzGoHostPrefs.CoerceToDataDir(stale, watched, live), Is.EqualTo(watched),
+				"a path from another project is invisible to the DCC watcher on the live data_dir");
+			Assert.That(SpzGoHostPrefs.CoerceToDataDir(@"E:\exports\hero.fbx", watched, live),
+				Is.EqualTo(@"E:\exports\hero.fbx"),
+				"an explicit path outside the project is not an exchange leftover");
+			Assert.That(SpzGoHostPrefs.CoerceToDataDir("", watched, live), Is.EqualTo(watched));
+			Assert.That(SpzGoHostPrefs.CoerceToDataDir(null, watched, live), Is.EqualTo(watched));
+			string custom = live + @"\StableProjectorzGO_exchange\custom.fbx";
+			Assert.That(SpzGoHostPrefs.CoerceToDataDir(custom, watched, live), Is.EqualTo(custom),
+				"a path already inside the live data_dir stays");
+			string sibling = @"C:\session\StableProjectorzGO_session_other\from_spz.fbx";
+			Assert.That(SpzGoHostPrefs.IsPathUnderDirectory(sibling, live), Is.False,
+				"a directory that only shares a prefix is not the live data_dir");
+			Assert.That(SpzGoHostPrefs.CoerceToDataDir(stale, watched, null), Is.EqualTo(stale),
+				"without a live data_dir there is nothing to retarget to");
+
+			string runner = System.IO.File.ReadAllText(System.IO.Path.GetFullPath(
+				"Assets/_gm/Features/AddonSystem/AddonUI_MGR.cs"));
+			Assert.That(runner, Does.Contain("SpzGoHostPrefs.CoerceToDataDir"),
+				"headless Import/Export must retarget before writing, or a stale field still misses Blender");
+		}
+
+		[Test]
 		public void Paths_AreStoredPerHostAndDirection() {
 			SpzGoHostPrefs.SetPath(SpzGoHosts.BlenderId, import: true, value: "A");
 			SpzGoHostPrefs.SetPath(SpzGoHosts.BlenderId, import: false, value: "B");
