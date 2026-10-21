@@ -339,8 +339,12 @@ namespace spz {
 	        // Store the stripped text (without any tags) in prompts
 	        prompts[ixOfActive] = strippedText;
 
-	        // Apply noun highlighting
-	        string highlightedText = SD_Prompt_NounHighlighter.instance.HighlightNouns(strippedText, isPositive);
+	        // Load already treats a missing highlighter as plain text. A null here threw in LateUpdate
+	        // and left the "changed this frame" flags set, so every later frame threw again.
+	        SD_Prompt_NounHighlighter highlighter = SD_Prompt_NounHighlighter.instance;
+	        string highlightedText = highlighter != null
+	            ? highlighter.HighlightNouns(strippedText, isPositive)
+	            : strippedText;
 
 	        int carPos = inputField.caretPosition; // Ignoring any existing rich-text tags.
 	        int ix = 0;
