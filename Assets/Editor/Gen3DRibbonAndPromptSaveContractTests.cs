@@ -14,6 +14,8 @@ public sealed class Gen3DRibbonAndPromptSaveContractTests {
 		string prompts = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "StableDiffusion", "Input Panel", "StableDiffusion_Prompts_UI.cs"));
 		Assert.That(prompts, Does.Contain("IndexOfOnToggle(_positive_presetToggles)"));
+		Assert.That(prompts, Does.Contain("finally"));
+		Assert.That(prompts, Does.Contain("// A throw mid-load used to leave this set"));
 		Assert.That(prompts, Does.Contain("if (toggles[i] != null && toggles[i].isOn) return i;"));
 
 		string layers = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),

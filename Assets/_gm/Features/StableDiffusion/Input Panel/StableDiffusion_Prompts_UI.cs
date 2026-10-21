@@ -41,7 +41,15 @@ namespace spz {
 	    public void Load(SD_GenSettingsInput_UI fromThis){
 	        if (fromThis == null) return;
 	        _isLoading = true;
+	        try {
+	        LoadCore(fromThis);
+	        } finally {
+	            // A throw mid-load used to leave this set, and Ctrl+preset then never appends.
+	            _isLoading = false;
+	        }
+	    }
 
+	    void LoadCore(SD_GenSettingsInput_UI fromThis){
 	        // 1) Make sure we clean them here too, in case the .spz had many newlines
 	        fromThis.positivePrompt = CleanNewlines(fromThis.positivePrompt);
 	        fromThis.negativePrompt = CleanNewlines(fromThis.negativePrompt);
@@ -56,10 +64,8 @@ namespace spz {
 	            fromThis.negativePromptPresets[i] = CleanNewlines(fromThis.negativePromptPresets[i]);
 	        }
 
-	        if (_positive_input == null){
-	            _isLoading = false;
+	        if (_positive_input == null)
 	            return;
-	        }
 	        SD_Prompt_NounHighlighter highlighter = SD_Prompt_NounHighlighter.instance;
 	        _positive_input.text = highlighter != null
 	            ? highlighter.HighlightNouns(fromThis.positivePrompt, true)
@@ -83,10 +89,8 @@ namespace spz {
 	            for(int i=0; i<notEnoughNegative; ++i){ _negative_prompts.Add(""); }
 	        }
 
-	        if (_positive_presetToggles == null || _positive_presetToggles.Count == 0){
-	            _isLoading = false;
+	        if (_positive_presetToggles == null || _positive_presetToggles.Count == 0)
 	            return;
-	        }
 	        int pos_ix = Mathf.Clamp(fromThis.positivePromptPreset_ix, 0, _positive_presetToggles.Count - 1);
 	        int neg_ix = (_negative_presetToggles == null || _negative_presetToggles.Count == 0)
 	            ? 0
@@ -102,8 +106,6 @@ namespace spz {
 	        //ensure the tooltips match what's in the presets:
 	        LoadTooltips(_positive_presetToggles, _positive_prompts);
 	        if(_negative_input != null){  LoadTooltips(_negative_presetToggles, _negative_prompts); }
-
-	        _isLoading = false;
 	    }
 
 
