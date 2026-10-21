@@ -467,6 +467,12 @@ namespace spz {
 					_collapsePathObsBucket = pathBucket;
 					_collapsePathObsArm = pathArm;
 					_collapseSliceCopyCrt = StartCoroutine(CollapseVisibleLayersIntoOne_GpuScheduledCoroutine(first));
+					// Inactive stack: StartCoroutine returns null, the finally that clears the sticky never runs,
+					// and a true return tells the Paint tab the collapse started.
+					if (_collapseSliceCopyCrt == null) {
+						NotifyCollapseEnd(false);
+						return false;
+					}
 					return true;
 				}
 
