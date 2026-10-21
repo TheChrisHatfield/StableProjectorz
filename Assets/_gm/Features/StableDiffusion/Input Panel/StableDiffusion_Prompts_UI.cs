@@ -82,10 +82,12 @@ namespace spz {
 	        int notEnoughPositive = fromThis.positivePromptPresets.Count - _positive_prompts.Count;
 	        for(int i=0; i<notEnoughPositive; ++i){ _positive_prompts.Add(""); }
 
-	        if (_negative_input != null){ 
-	            int notEnoughNegative = fromThis.negativePromptPresets.Count - _negative_prompts.Count;
+	        if (_negative_input != null && _negative_prompts != null){
 	            _negative_prompts.Clear();
 	            fromThis.negativePromptPresets.ForEach( p => _negative_prompts.Add(p) );
+	            // Measure after the copy. Counting the live list first appended one blank per
+	            // already-present slot whenever the save held more presets than the UI.
+	            int notEnoughNegative = fromThis.negativePromptPresets.Count - _negative_prompts.Count;
 	            for(int i=0; i<notEnoughNegative; ++i){ _negative_prompts.Add(""); }
 	        }
 
