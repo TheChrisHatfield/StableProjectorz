@@ -124,7 +124,12 @@ namespace spz {
 	        }
 	        isGeneratingAO = true;
 	        _interruptBake_asap = false;
-	        StartCoroutine( BakeAO_crtn(args, onBakeComplete) );
+	        // Inactive baker: StartCoroutine returns null and BakeAO_crtn's finally never clears the gate.
+	        var routine = StartCoroutine( BakeAO_crtn(args, onBakeComplete) );
+	        if (routine == null) {
+		        CompleteBake_and_Cleanup();
+		        onBakeComplete?.Invoke(false);
+	        }
 	    }
 
 
