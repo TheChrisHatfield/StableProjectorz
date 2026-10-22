@@ -1858,7 +1858,7 @@ namespace spz {
 			UnityEngine.Debug.Log($"[AddonUI_MGR] SPZ GO {display} install: ok={ok} {message}");
 			if (ok) {
 				if (string.Equals(hostId, SpzGoHosts.ZBrushId, StringComparison.Ordinal))
-					SpzGoStatusLine("ZBrush bridge installed — quit ZBrush and open it again; SPZ GO is under ZPlugin", true);
+					SpzGoStatusLine("ZBrush bridge installed — quit ZBrush and open it again; SPZ GO is under Tool and ZPlugin", true);
 				else
 					SpzGoStatusLine($"{display} bridge installed — logo is now active", true);
 				SpzGoRefreshHostReadiness(panelId, hostId);

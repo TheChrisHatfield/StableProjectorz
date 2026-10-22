@@ -3,7 +3,7 @@
 SPZ GO — ZBrush side. File-exchange bridge (GoZ-style), *not* a Blender-style live mesh stream.
 
 ZBrush's scripting host has no dependable always-on background timer, so this bridge is driven by
-explicit palette buttons (registered under ZPlugin/ZScript) the user taps:
+explicit palette buttons (Tool:SPZ GO and ZPlugin:SPZ GO) the user taps:
 
   spz_import()          Pull the current StableProjectorz model into ZBrush (SPZ writes, ZBrush loads)
   spz_export()          Push the active Tool/SubTool to StableProjectorz (ZBrush writes, SPZ imports)
@@ -17,7 +17,8 @@ and path helpers work and the mesh op reports that ZBrush is required.
 
 Loading in ZBrush: SPZ's Install button copies this module beside a one-file autoload folder and
 appends that folder to the user ZBRUSH_PLUGIN_PATH. The next ZBrush launch runs the autoload, which
-imports this module and registers "ZPlugin:SPZ GO" (Import / Export / Answer SPZ). A manual
+imports this module and registers "Tool:SPZ GO" and "ZPlugin:SPZ GO" (Import / Export / Answer
+SPZ), the same two places GoZ uses, without registering as a GoZ app. A manual
 ZPlugin → Python Scripting → Load of this file still works if startup registration was skipped.
 """
 
@@ -231,7 +232,10 @@ def spz_poll_pull_request() -> Tuple[bool, str]:
 
 # --- Palette registration (runs when ZBrush loads this file via ZScript → Load) ---------------
 
-MENU_NAME = "ZPlugin:SPZ GO"
+# Same two homes GoZ uses: the Tool palette (where sculptors already look) and ZPlugin.
+# Names are SPZ GO, not GoZ, so Maxon's GoZ buttons stay untouched.
+PALETTE_ROOTS = ("Tool:SPZ GO", "ZPlugin:SPZ GO")
+MENU_NAME = PALETTE_ROOTS[1]
 
 
 def _report(zbc, ok: bool, msg: str) -> None:
@@ -262,27 +266,53 @@ def _btn_answer(item_path=None) -> None:
         _report(zbc, ok, msg)
 
 
-_palette_ready = False
+# Menus that already have a subpalette on screen. A later Load must not add their buttons again.
+_palettes_settled = set()
+
+
+def _register_palette(zbc, menu_name: str) -> str:
+    """'placed', 'rejected' (nothing created — safe to retry), or 'incomplete' (do not retry).
+
+    zbrush.commands returns False when the item was not created and does not raise. Treating
+    that as success used to lock the session, so a Tool palette ZBrush refused at startup
+    never appeared on a later Load, and a ZPlugin that did appear was registered again.
+    """
+    if zbc.add_subpalette(menu_name, 0) is False:
+        return "rejected"
+    buttons = (
+        (f"{menu_name}:Import from SPZ", "Pull the current StableProjectorz model", _btn_import),
+        (f"{menu_name}:Export to SPZ", "Push the active Tool/SubTool to StableProjectorz", _btn_export),
+        (f"{menu_name}:Answer SPZ request", "Run after pressing Import for ZBrush in SPZ", _btn_answer),
+    )
+    for path, info, fn in buttons:
+        if zbc.add_button(path, info, fn) is False:
+            return "incomplete"
+    return "placed"
 
 
 def create_palette() -> bool:
-    """Register the SPZ GO subpalette + buttons. No-op (returns False) outside ZBrush.
+    """Register SPZ GO under Tool and ZPlugin. No-op (returns False) outside ZBrush.
 
-    Startup autoload and a manual Python Load both enter here. A second call in the same
-    ZBrush session would stack another copy of the three buttons.
+    Startup autoload and a manual Python Load both enter here. A menu that already landed
+    is skipped so a second call cannot stack buttons. A menu ZBrush rejected (False, nothing
+    created) stays eligible for the next Load. One palette failing does not skip the other.
     """
-    global _palette_ready
-    if _palette_ready:
-        return True
     zbc = _zbc()
     if zbc is None:
         return False
-    zbc.add_subpalette(MENU_NAME, 0)
-    zbc.add_button(f"{MENU_NAME}:Import from SPZ", "Pull the current StableProjectorz model", _btn_import)
-    zbc.add_button(f"{MENU_NAME}:Export to SPZ", "Push the active Tool/SubTool to StableProjectorz", _btn_export)
-    zbc.add_button(f"{MENU_NAME}:Answer SPZ request", "Run after pressing Import for ZBrush in SPZ", _btn_answer)
-    _palette_ready = True
-    return True
+    if all(name in _palettes_settled for name in PALETTE_ROOTS):
+        return True
+    for menu_name in PALETTE_ROOTS:
+        if menu_name in _palettes_settled:
+            continue
+        try:
+            result = _register_palette(zbc, menu_name)
+        except Exception as exc:
+            print("SPZ GO: palette registration failed for", menu_name, exc)
+            continue
+        if result != "rejected":
+            _palettes_settled.add(menu_name)
+    return any(name in _palettes_settled for name in PALETTE_ROOTS)
 
 
 # ZBrush's run_path executes this file top-level; build the palette then. Guarded, so importing the

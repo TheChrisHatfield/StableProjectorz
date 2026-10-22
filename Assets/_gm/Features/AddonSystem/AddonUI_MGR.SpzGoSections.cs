@@ -746,9 +746,9 @@ namespace spz {
 					true);
 			} else {
 				// ZBrush has no exchange watcher: the pull sits until the user presses Answer SPZ in
-				// ZPlugin:SPZ GO. Claiming "it pushes when open" here was a false success.
+				// Tool:SPZ GO or ZPlugin:SPZ GO. Claiming "it pushes when open" here was a false success.
 				SpzGoStatusLine(
-					$"Requested from {host.DisplayName} — press Answer SPZ request in ZPlugin:SPZ GO",
+					$"Requested from {host.DisplayName} — press Answer SPZ request in Tool:SPZ GO or ZPlugin:SPZ GO",
 					true);
 			}
 		}

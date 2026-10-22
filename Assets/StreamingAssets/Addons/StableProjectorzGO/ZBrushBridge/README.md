@@ -24,7 +24,8 @@ ZBrush**. That one click:
 4. Appends that autoload folder to the **user** `ZBRUSH_PLUGIN_PATH` (other entries stay).
 
 Quit ZBrush if it is open, then start it. ZBrush runs every `*.py` on `ZBRUSH_PLUGIN_PATH` at
-startup, so **ZPlugin:SPZ GO** is already there. The logo in SPZ lights up once the files and
+startup, so **Tool:SPZ GO** and **ZPlugin:SPZ GO** are already there (the same two palettes GoZ
+uses; this does not register a GoZ app). The logo in SPZ lights up once the files and
 marker are on disk.
 
 > ZBrush 2026 keeps user data under **Public Documents**, e.g.
@@ -42,7 +43,7 @@ Load**.
 
 ## Buttons (after ZBrush starts)
 
-The startup hook registers a **`ZPlugin:SPZ GO`** subpalette with three buttons:
+The startup hook registers **`Tool:SPZ GO`** and **`ZPlugin:SPZ GO`**. Each has three buttons:
    - **Import from SPZ** — pull the current SPZ model into the active Tool.
    - **Export to SPZ** — push the active Tool/SubTool to SPZ.
    - **Answer SPZ request** — tap after pressing *Import for ZBrush* in SPZ.

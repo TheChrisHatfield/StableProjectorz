@@ -2123,7 +2123,7 @@ namespace spz {
 				message = "files copied to " + moduleDir + " but the install marker could not be written";
 				return false;
 			}
-			message = "SPZ_GO_INSTALL_OK: " + moduleDir + " — quit and reopen ZBrush; ZPlugin:SPZ GO loads on startup";
+			message = "SPZ_GO_INSTALL_OK: " + moduleDir + " — quit and reopen ZBrush; Tool:SPZ GO and ZPlugin:SPZ GO load on startup";
 			return true;
 		}
 

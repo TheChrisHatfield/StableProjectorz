@@ -3,7 +3,7 @@
 
 ZBRUSH_PLUGIN_PATH executes every ``*.py`` in a directory. This file is the only script in
 ``SpzGoAutoload``. It adds the sibling ``SpzGo`` folder to ``sys.path`` and imports the bridge,
-which registers ZPlugin:SPZ GO when ZBrush is running.
+which registers Tool:SPZ GO and ZPlugin:SPZ GO when ZBrush is running.
 
 This is not a GoZ app. Mesh handoff stays on the SPZ exchange folder.
 """

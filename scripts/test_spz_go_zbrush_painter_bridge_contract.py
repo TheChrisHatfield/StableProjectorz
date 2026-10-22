@@ -71,18 +71,111 @@ class ZBrushPainterBridgeContractTests(unittest.TestCase):
         calls = []
 
         class _Z:
-            def add_subpalette(self, *_a, **_k):
-                calls.append("sub")
+            def add_subpalette(self, path, *_a, **_k):
+                calls.append(("sub", path))
 
-            def add_button(self, *_a, **_k):
-                calls.append("btn")
+            def add_button(self, path, *_a, **_k):
+                calls.append(("btn", path))
 
-        z._palette_ready = False
+        z._palettes_settled.clear()
         z._zbc = lambda: _Z()
         self.assertTrue(z.create_palette())
         self.assertTrue(z.create_palette())
-        self.assertEqual(calls.count("sub"), 1)
-        self.assertEqual(calls.count("btn"), 3)
+        subs = [path for kind, path in calls if kind == "sub"]
+        buttons = [path for kind, path in calls if kind == "btn"]
+        self.assertEqual(subs, ["Tool:SPZ GO", "ZPlugin:SPZ GO"])
+        self.assertEqual(len(buttons), 6)
+        self.assertTrue(any(p.startswith("Tool:SPZ GO:") for p in buttons))
+        self.assertTrue(any(p.startswith("ZPlugin:SPZ GO:") for p in buttons))
+
+    def test_zbrush_palette_retries_a_rejected_menu_without_stacking_the_other(self):
+        """add_subpalette/add_button return False when ZBrush did not create the item.
+
+        A Tool refusal must stay retryable. The ZPlugin that did land must not gain a second
+        row of buttons when the user Loads the script again.
+        """
+        z = _load(EXT / "ZBrush_SpzBridge" / "spz_zbrush_bridge.py", "spz_zbrush_bridge_palette_retry")
+        calls = []
+        state = {"tool": False}
+
+        class _Z:
+            def add_subpalette(self, path, *_a, **_k):
+                calls.append(("sub", path))
+                if path.startswith("Tool"):
+                    return state["tool"]
+                return True
+
+            def add_button(self, path, *_a, **_k):
+                calls.append(("btn", path))
+                return True
+
+        z._palettes_settled.clear()
+        z._zbc = lambda: _Z()
+        self.assertTrue(z.create_palette())
+        self.assertEqual([p for k, p in calls if k == "sub"], ["Tool:SPZ GO", "ZPlugin:SPZ GO"])
+        self.assertEqual(len([p for k, p in calls if k == "btn"]), 3)
+        self.assertTrue(all(p.startswith("ZPlugin:SPZ GO:") for k, p in calls if k == "btn"))
+
+        calls.clear()
+        self.assertTrue(z.create_palette())
+        self.assertEqual(calls, [("sub", "Tool:SPZ GO")])
+
+        state["tool"] = True
+        calls.clear()
+        self.assertTrue(z.create_palette())
+        self.assertEqual([p for k, p in calls if k == "sub"], ["Tool:SPZ GO"])
+        self.assertEqual(len([p for k, p in calls if k == "btn"]), 3)
+        self.assertTrue(all(p.startswith("Tool:SPZ GO:") for k, p in calls if k == "btn"))
+
+        calls.clear()
+        self.assertTrue(z.create_palette())
+        self.assertEqual(calls, [])
+
+    def test_zbrush_palette_false_from_both_menus_stays_retryable(self):
+        z = _load(EXT / "ZBrush_SpzBridge" / "spz_zbrush_bridge.py", "spz_zbrush_bridge_palette_both_false")
+        calls = []
+
+        class _Z:
+            def add_subpalette(self, path, *_a, **_k):
+                calls.append(path)
+                return False
+
+            def add_button(self, path, *_a, **_k):
+                calls.append(("btn", path))
+                return True
+
+        z._palettes_settled.clear()
+        z._zbc = lambda: _Z()
+        self.assertFalse(z.create_palette())
+        self.assertEqual(calls, ["Tool:SPZ GO", "ZPlugin:SPZ GO"])
+        calls.clear()
+        self.assertFalse(z.create_palette())
+        self.assertEqual(calls, ["Tool:SPZ GO", "ZPlugin:SPZ GO"])
+
+    def test_zbrush_palette_incomplete_button_is_not_registered_again(self):
+        """A button that returns False may already sit under a created subpalette.
+
+        Loading again must not call add_button for that menu, or the buttons that did land stack.
+        """
+        z = _load(EXT / "ZBrush_SpzBridge" / "spz_zbrush_bridge.py", "spz_zbrush_bridge_palette_incomplete")
+        calls = []
+
+        class _Z:
+            def add_subpalette(self, path, *_a, **_k):
+                calls.append(("sub", path))
+                return True
+
+            def add_button(self, path, *_a, **_k):
+                calls.append(("btn", path))
+                return False
+
+        z._palettes_settled.clear()
+        z._zbc = lambda: _Z()
+        self.assertTrue(z.create_palette())
+        self.assertEqual(len([p for k, p in calls if k == "btn"]), 2)
+        calls.clear()
+        self.assertTrue(z.create_palette())
+        self.assertEqual(calls, [])
 
     def test_zbrush_bridge_uses_confirmed_2026_python_api(self):
         # Spike result: ZBrush 2026 ships `zbrush.commands` (stubs at
@@ -95,6 +188,8 @@ class ZBrushPainterBridgeContractTests(unittest.TestCase):
         self.assertIn('press("Tool:Import")', src)
         self.assertIn("add_subpalette", src)
         self.assertIn("add_button", src)
+        self.assertIn("Tool:SPZ GO", src)
+        self.assertIn("ZPlugin:SPZ GO", src)
         # Old guesswork must be gone.
         self.assertNotIn("run_zscript", src)
         self.assertNotIn("export_tool", src)
