@@ -177,6 +177,30 @@ class ZBrushPainterBridgeContractTests(unittest.TestCase):
         self.assertTrue(z.create_palette())
         self.assertEqual(calls, [])
 
+    def test_zbrush_palette_button_exception_does_not_stack_on_reload(self):
+        z = _load(EXT / "ZBrush_SpzBridge" / "spz_zbrush_bridge.py", "spz_zbrush_bridge_palette_throw")
+        calls = []
+
+        class _Z:
+            def add_subpalette(self, path, *_a, **_k):
+                calls.append(("sub", path))
+                return True
+
+            def add_button(self, path, *_a, **_k):
+                calls.append(("btn", path))
+                if "Export to SPZ" in path:
+                    raise RuntimeError("boom")
+                return True
+
+        z._palettes_settled.clear()
+        z._zbc = lambda: _Z()
+        self.assertTrue(z.create_palette())
+        first = list(calls)
+        self.assertEqual(len([p for k, p in first if k == "sub"]), 2)
+        calls.clear()
+        self.assertTrue(z.create_palette())
+        self.assertEqual(calls, [], "a throw after the subpalette exists must not register that menu again")
+
     def test_zbrush_bridge_uses_confirmed_2026_python_api(self):
         # Spike result: ZBrush 2026 ships `zbrush.commands` (stubs at
         # Documentation/python-api/stubs/zbrush/commands.pyi). Pin the confirmed calls so the mesh ops

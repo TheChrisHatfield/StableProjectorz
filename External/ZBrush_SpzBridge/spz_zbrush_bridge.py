@@ -284,9 +284,15 @@ def _register_palette(zbc, menu_name: str) -> str:
         (f"{menu_name}:Export to SPZ", "Push the active Tool/SubTool to StableProjectorz", _btn_export),
         (f"{menu_name}:Answer SPZ request", "Run after pressing Import for ZBrush in SPZ", _btn_answer),
     )
-    for path, info, fn in buttons:
-        if zbc.add_button(path, info, fn) is False:
-            return "incomplete"
+    try:
+        for path, info, fn in buttons:
+            if zbc.add_button(path, info, fn) is False:
+                return "incomplete"
+    except Exception as exc:
+        # The subpalette is already on screen. Leaving this menu unsettled made the next
+        # Load call add_button again and stack whatever buttons had landed before the throw.
+        print("SPZ GO: palette buttons failed for", menu_name, exc)
+        return "incomplete"
     return "placed"
 
 
