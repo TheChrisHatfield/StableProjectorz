@@ -2332,7 +2332,11 @@ namespace spz {
 			else if (ok)
 				status = $"Export OK — press Import from SPZ in {hostName}";
 			else if (saveIdle && !stampOk)
-				status = $"Export wrote mesh/textures; ready stamp missing ({hostName} auto-import may not run)";
+				// The stamp is written only after textures land. Saying "mesh/textures" here told the
+				// user the maps existed on the path where they were deliberately left off.
+				status = host != null && !host.AnswersPullAutomatically
+					? $"Export wrote the mesh; textures were not marked ready — Import from SPZ in {hostName} will not load this one"
+					: $"Export wrote the mesh; ready stamp missing ({hostName} will not auto-import)";
 			else
 				status = "Export failed (texture write timeout)";
 			SpzGoStatusLine(status, ok);

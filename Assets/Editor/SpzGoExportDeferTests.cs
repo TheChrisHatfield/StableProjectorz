@@ -65,6 +65,10 @@ public sealed class SpzGoExportDeferTests {
 			"Export OK must not claim auto-import for a host that only answers a button");
 		Assert.That(src, Does.Contain("press Import from SPZ"),
 			"ZBrush export must name the in-DCC button that actually loads the mesh");
+		Assert.That(src, Does.Not.Contain("wrote mesh/textures"),
+			"A missing ready stamp means textures were not marked ready — do not claim they were written.");
+		Assert.That(src, Does.Contain("textures were not marked ready"),
+			"ZBrush must be told Import from SPZ will not load an export that has no ready stamp.");
 		Assert.That(src, Does.Not.Contain("sm == null || !sm._isSaving"),
 			"Do not treat null Save_MGR as successful texture write.");
 	}
