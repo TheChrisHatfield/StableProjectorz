@@ -37,6 +37,8 @@ namespace spz {
 
 	    DownloadInfo _download_info;
 	    string _moreInfo_url;
+	    string _title;
+	    bool _isNonCommercial;
 
 
 	    [Serializable]
@@ -67,6 +69,8 @@ namespace spz {
 	        _descriptionText.text = arg.description;
 	        _download_info = arg.download_info;
 	        _moreInfo_url = arg.info_url;
+	        _title = arg.title;
+	        _isNonCommercial = arg.isNonCommercial;
 	        _nonCommercial_badge.SetActive(arg.isNonCommercial);
 	        _onReady_text.text = arg.onReadyMessage;
 
@@ -142,6 +146,17 @@ namespace spz {
 	                },
 	                false
 	            );
+	            var hub = DownloadManager2.EnsureExists();
+	            if(hub.ObserveOrAttach(
+	                _download_info.extract_path,
+	                _download_info.zip_name,
+	                _title,
+	                _moreInfo_url,
+	                _isNonCommercial,
+	                _download_info.mirrors)){
+	                hub.SetActiveMirror(_download_info.extract_path, currentUrl);
+	                hub.OpenDock();
+	            }
 	            while (Download_MGR.instance != null && Download_MGR.instance.IsDownloading(currentUrl)) {
 	                yield return null;
 	            }
@@ -268,8 +283,44 @@ namespace spz {
 	        _progressBar.SetActive(false);
 	    }
 
+	    public void TryAttachLandedFolderToHub(){
+	        if(_download_info == null){ return; }
+	        if(string.IsNullOrEmpty(_download_info.extract_path) || string.IsNullOrEmpty(_download_info.zip_name)){
+	            return;
+	        }
+	        if(!Directory.Exists(_download_info.extract_path)){ return; }
+	        string[] items = Directory.GetFileSystemEntries(_download_info.extract_path);
+	        if(items == null || items.Length == 0){ return; }
+	        var hub = DownloadManager2.EnsureExists();
+	        if(hub.ObserveOrAttach(
+	            _download_info.extract_path,
+	            _download_info.zip_name,
+	            _title,
+	            _moreInfo_url,
+	            _isNonCommercial,
+	            _download_info.mirrors)){
+	            var job = hub.TryGetJob(_download_info.extract_path, out var j) ? j : null;
+	            if(job != null){
+	                job.extracted = true;
+	                job.phase = "idle";
+	                string abs = hub.AbsoluteExtractForJob(job);
+	                job.family = DownloadManager2Pack.DetectFamily(DownloadManager2Paths.ResolvePackRoot(abs));
+	            }
+	        }
+	    }
+
 	    void OnDisable() {
 	        if (_onDownloadRepo_crtn != null){
+	            bool hubAttached = _download_info != null
+	                && DownloadManager2.instance != null
+	                && DownloadManager2.instance.IsHubAttached(_download_info.extract_path);
+	            if(hubAttached){
+	                if (_loadThumbnail_crtn != null) {
+	                    StopCoroutine(_loadThumbnail_crtn);
+	                    _loadThumbnail_crtn = null;
+	                }
+	                return;
+	            }
 	            //show in both, in case if the panel is closed:
 	            _wholeCataloguePanel?.statusText?.ShowStatusText($"Download Cancelled", 8);
 	            Viewport_StatusText.instance?.ShowStatusText($"Download Cancelled", false, 8, false);

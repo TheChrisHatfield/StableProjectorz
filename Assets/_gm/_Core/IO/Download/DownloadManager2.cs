@@ -1,5 +1,8 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
 using UnityEngine;
 
 namespace spz {
@@ -15,6 +18,16 @@ namespace spz {
 		public string info_url;
 		public bool nonCommercial;
 		public string[] mirrors;
+		public string activeMirrorUrl;
+		public string phase = "idle";
+		public float lastProgress;
+		public uint cmdPid;
+		public bool showCommandWindow;
+		public bool extracted;
+		public bool launchIsSpz;
+		public bool launchIsGradio;
+		public float launchUnscaledStart = -1f;
+		public DownloadManager2PackFamily family;
 	}
 
 
@@ -62,6 +75,7 @@ namespace spz {
 				info_url = info_url ?? "",
 				nonCommercial = nonCommercial,
 				mirrors = mirrors,
+				phase = "downloading",
 			};
 			return true;
 		}
@@ -92,11 +106,26 @@ namespace spz {
 		public static DownloadManager2 instance { get; private set; } = null;
 
 		readonly DownloadManager2JobTable _jobs = new DownloadManager2JobTable();
+		DownloadManager2Dock_UI _dock;
+		bool _busyRebuild;
 
 		public int DialogueCount => _jobs.Count;
 		public DownloadManager2JobTable Jobs => _jobs;
 
-		/// <summary>Create a root GameObject if the scene has no hub yet. Does not parent under Download_MGR.</summary>
+		public static string AppFolder(){
+			try {
+				var parent = Directory.GetParent(Application.dataPath);
+				return parent != null ? parent.FullName : "";
+			} catch {
+				return "";
+			}
+		}
+
+		public string AbsoluteExtractForJob(DownloadManager2Job job){
+			if(job == null){ return null; }
+			return DownloadManager2Paths.AbsoluteExtractPath(job.extract_path, AppFolder());
+		}
+
 		public static DownloadManager2 EnsureExists(){
 			if(instance != null){ return instance; }
 			var go = new GameObject("DownloadManager2");
@@ -111,13 +140,170 @@ namespace spz {
 			bool nonCommercial = false,
 			string[] mirrors = null
 		){
-			return _jobs.ObserveOrAttach(extract_path, zip_name, title, info_url, nonCommercial, mirrors);
+			bool ok = _jobs.ObserveOrAttach(extract_path, zip_name, title, info_url, nonCommercial, mirrors);
+			if(ok){ ScheduleDockRebuild(); }
+			return ok;
 		}
 
 		public bool IsHubAttached(string extract_path) => _jobs.IsHubAttached(extract_path);
 
 		public bool TryGetJob(string extract_path, out DownloadManager2Job job) =>
 			_jobs.TryGet(extract_path, out job);
+
+		public void SetActiveMirror(string extract_path, string url){
+			if(_jobs.TryGet(extract_path, out var job)){
+				job.activeMirrorUrl = url;
+				if(!string.IsNullOrEmpty(url)){ job.phase = "downloading"; }
+			}
+		}
+
+		public void ReportDownloadProgress(string extract_path, float progress){
+			if(!_jobs.TryGet(extract_path, out var job)){ return; }
+			job.lastProgress = progress;
+			if(progress < 0f){ job.phase = "failed"; }
+		}
+
+		public void OpenDock(){
+			_dock = DownloadManager2Dock_UI.Ensure();
+			_dock.Show();
+		}
+
+		public void CloseDock(){
+			if(_dock != null){ _dock.Hide(); }
+		}
+
+		public void OpenExtractInExplorer(string extract_path){
+			string abs = DownloadManager2Paths.AbsoluteExtractPath(extract_path, AppFolder());
+			if(string.IsNullOrEmpty(abs)){ return; }
+			abs = abs.Replace('\\', '/');
+			Application.OpenURL(abs);
+		}
+
+		public void CancelDownload(string extract_path){
+			if(!_jobs.TryGet(extract_path, out var job)){ return; }
+			string url = job.activeMirrorUrl;
+			if(!string.IsNullOrEmpty(url) && Download_MGR.instance != null){
+				Download_MGR.instance.CancelDownload(url);
+			}
+			job.phase = "cancelled";
+			job.activeMirrorUrl = null;
+			TryDeletePartialZip(job);
+			ScheduleDockRebuild();
+		}
+
+		public void StopLaunch(string extract_path){
+			if(!_jobs.TryGet(extract_path, out var job)){ return; }
+			if(job.cmdPid != 0){
+				DownloadManager2Launch.StopOwnedTree(job.cmdPid);
+				job.cmdPid = 0;
+			}
+			job.phase = "cancelled";
+			ScheduleDockRebuild();
+		}
+
+		public void LaunchBat(string extract_path, DownloadManager2BatOption opt){
+			if(opt == null || !opt.Enabled){ return; }
+			if(!_jobs.TryGet(extract_path, out var job)){ return; }
+			if(job.cmdPid != 0){
+				OpenDock();
+				return;
+			}
+			bool isSpz = opt.isSpz && !opt.isGradio;
+			int warnPort = isSpz ? DownloadManager2Pack.SpzPort : DownloadManager2Pack.GradioPort(job.family);
+			if(DownloadManager2Launch.IsPortListening("127.0.0.1", warnPort)){
+				job.phase = isSpz
+					? "failed: 7960 already in use"
+					: ("failed: " + warnPort + " already in use (Forge clash if 7860)");
+				ScheduleDockRebuild();
+				if(isSpz){ return; }
+			}
+			uint pid = DownloadManager2Launch.StartEntryBat(opt.resolvedPath, job.showCommandWindow);
+			if(pid == 0){
+				job.phase = "failed";
+				ScheduleDockRebuild();
+				return;
+			}
+			job.cmdPid = pid;
+			job.launchIsSpz = isSpz;
+			job.launchIsGradio = opt.isGradio;
+			job.launchUnscaledStart = Time.realtimeSinceStartup;
+			job.phase = "launching";
+			if(isSpz){
+				Connection_MGR.Set3dConnectionEndpoint("127.0.0.1", DownloadManager2Pack.SpzPort);
+			}
+			OpenDock();
+			ScheduleDockRebuild();
+		}
+
+		void TryDeletePartialZip(DownloadManager2Job job){
+			string abs = AbsoluteExtractForJob(job);
+			if(string.IsNullOrEmpty(abs) || string.IsNullOrEmpty(job.zip_name)){ return; }
+			string zipPath = Path.Combine(abs, job.zip_name);
+			try {
+				if(File.Exists(zipPath)){ File.Delete(zipPath); }
+			} catch { }
+		}
+
+		void TryExtractIfZipLanded(DownloadManager2Job job){
+			if(job == null || job.extracted){ return; }
+			string abs = AbsoluteExtractForJob(job);
+			if(string.IsNullOrEmpty(abs) || string.IsNullOrEmpty(job.zip_name)){ return; }
+			string zipPath = Path.Combine(abs, job.zip_name);
+			if(!File.Exists(zipPath)){ return; }
+			if(Download_MGR.instance != null && !string.IsNullOrEmpty(job.activeMirrorUrl)
+			   && Download_MGR.instance.IsDownloading(job.activeMirrorUrl)){
+				return;
+			}
+			job.phase = "extracting";
+			try {
+				ZipFile.ExtractToDirectory(zipPath, abs, true);
+				if(File.Exists(zipPath)){ File.Delete(zipPath); }
+				job.extracted = true;
+				job.phase = "idle";
+				string pack = DownloadManager2Paths.ResolvePackRoot(abs);
+				job.family = DownloadManager2Pack.DetectFamily(pack);
+				ScheduleDockRebuild();
+			} catch (Exception e) {
+				job.phase = "failed: " + e.Message;
+			}
+		}
+
+		void ScheduleDockRebuild(){
+			if(_dock == null || !_dock.isActiveAndEnabled){ return; }
+			if(_busyRebuild){ return; }
+			_busyRebuild = true;
+			StartCoroutine(RebuildSoon());
+		}
+
+		IEnumerator RebuildSoon(){
+			yield return null;
+			_busyRebuild = false;
+			_dock?.RebuildJobCards();
+		}
+
+		void Update(){
+			float now = Time.realtimeSinceStartup;
+			foreach(var job in _jobs.AllJobs){
+				if(job.lastProgress < 0f && job.phase != "cancelled"){ job.phase = "failed"; }
+
+				if(!string.IsNullOrEmpty(job.activeMirrorUrl) && Download_MGR.instance != null
+				   && Download_MGR.instance.IsDownloading(job.activeMirrorUrl)){
+					job.phase = "downloading";
+				} else {
+					TryExtractIfZipLanded(job);
+				}
+
+				if(job.cmdPid != 0 && job.launchIsSpz){
+					if(Connection_MGR.is_3d_connected){
+						job.phase = "ready";
+					} else {
+						float elapsed = now - job.launchUnscaledStart;
+						job.phase = elapsed > 30f ? "waiting for 3D server" : "installing";
+						if(elapsed >= 600f){ job.phase = "failed"; }
+					}
+				}
+			}
+		}
 
 		void Awake(){
 			if(instance != null && instance != this){

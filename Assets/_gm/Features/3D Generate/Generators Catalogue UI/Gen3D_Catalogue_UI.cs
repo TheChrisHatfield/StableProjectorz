@@ -113,6 +113,14 @@ namespace spz {
 	            _moreToCome_text.SetAsLastSibling();
 	    }
 
+	    public void AttachLandedRowsToHub(){
+	        if(_rows_parent == null){ return; }
+	        var rows = _rows_parent.GetComponentsInChildren<Gen3D_CatalogueRow_UI>(true);
+	        for(int i = 0; i < rows.Length; i++){
+	            rows[i].TryAttachLandedFolderToHub();
+	        }
+	    }
+
 	    public void Show(){
 	        if (_whole_panel_GO == null){ return; }
 	        _whole_panel_GO.SetActive(true);

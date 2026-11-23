@@ -10,12 +10,57 @@ namespace spz {
 	public class Gen3D_Catalogue_Open_UI : MonoBehaviour
 	{
 	    [SerializeField] Button _openCatalogue_button;
+	    [SerializeField] Button _openDownloads_button;
 	    [SerializeField] GameObject _catalogueInvitation_go;
 
 	    void Awake(){
 	        _catalogueInvitation_go.SetActive(true);
 
 	        EventsBinder.Bind_Clickable_to_event("Gen3D_Catalogue:Open", _openCatalogue_button);
+	        EnsureDownloadsButton();
+	    }
+
+	    void EnsureDownloadsButton(){
+	        if(_openDownloads_button != null){
+	            _openDownloads_button.onClick.AddListener(OnOpenDownloads);
+	            return;
+	        }
+	        if(_openCatalogue_button == null){ return; }
+	        var srcRt = _openCatalogue_button.GetComponent<RectTransform>();
+	        var go = new GameObject("Downloads_Hub", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+	        go.layer = _openCatalogue_button.gameObject.layer;
+	        go.transform.SetParent(_openCatalogue_button.transform.parent, false);
+	        var rt = go.GetComponent<RectTransform>();
+	        rt.sizeDelta = srcRt != null ? srcRt.sizeDelta : new Vector2(120f, 32f);
+	        if(srcRt != null){
+	            rt.anchorMin = srcRt.anchorMin;
+	            rt.anchorMax = srcRt.anchorMax;
+	            rt.pivot = srcRt.pivot;
+	            rt.anchoredPosition = srcRt.anchoredPosition + new Vector2(0f, -ProjectUiScale.Space(5));
+	        }
+	        go.GetComponent<Image>().color = new Color(0.93f, 0.86f, 0.74f, 1f);
+	        _openDownloads_button = go.GetComponent<Button>();
+	        var labelGo = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer));
+	        labelGo.transform.SetParent(go.transform, false);
+	        var lrt = labelGo.GetComponent<RectTransform>();
+	        lrt.anchorMin = Vector2.zero;
+	        lrt.anchorMax = Vector2.one;
+	        lrt.offsetMin = Vector2.zero;
+	        lrt.offsetMax = Vector2.zero;
+	        var tmp = labelGo.AddComponent<TMPro.TextMeshProUGUI>();
+	        if(TMPro.TMP_Settings.defaultFontAsset != null){ tmp.font = TMPro.TMP_Settings.defaultFontAsset; }
+	        tmp.text = "Downloads";
+	        tmp.alignment = TMPro.TextAlignmentOptions.Center;
+	        tmp.fontSize = 14f;
+	        tmp.color = new Color(0.18f, 0.12f, 0.16f, 1f);
+	        tmp.raycastTarget = false;
+	        _openDownloads_button.onClick.AddListener(OnOpenDownloads);
+	    }
+
+	    void OnOpenDownloads(){
+	        var hub = DownloadManager2.EnsureExists();
+	        Gen3D_Catalogue_UI.instance?.AttachLandedRowsToHub();
+	        hub.OpenDock();
 	    }
 
 	    void LateUpdate(){

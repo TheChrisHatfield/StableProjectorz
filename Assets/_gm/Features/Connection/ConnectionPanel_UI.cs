@@ -295,7 +295,8 @@ namespace spz {
 
 	    /// <summary>Point SD ping/generate at ip:port; persists PlayerPrefs like manual SERV edits.</summary>
 	    public bool SetConnectionEndpoint(string ip, int port) {
-	        if (_panelKind != ConnectionPanel_Kind.StableDiffusion)
+	        if (_panelKind != ConnectionPanel_Kind.StableDiffusion
+	            && _panelKind != ConnectionPanel_Kind.Trellis)
 	            return false;
 	        Init_Maybe();
 	        if (_ip_text == null || _port_text == null)

@@ -45,6 +45,12 @@ namespace spz {
 	        return instance._a1111_connPanel.SetConnectionEndpoint(ip, port);
 	    }
 
+	    /// <summary>Trellis / Gen3D SERV only (never the Forge 2D panel). Hub SPZ bats use port 7960.</summary>
+	    public static bool Set3dConnectionEndpoint(string ip, int port) {
+	        if (instance?._3d_connPanel == null) return false;
+	        return instance._3d_connPanel.SetConnectionEndpoint(ip, port);
+	    }
+
 	    public static string A1111_IP_AND_PORT => instance?._a1111_connPanel == null ? "" : "http://" + instance._a1111_connPanel.ip_and_port;
 	    public static string A1111_SD_API_URL  => instance?._a1111_connPanel == null ? "" : "http://" + instance._a1111_connPanel.ip_and_port + "/sdapi/v1";
 	    public static string A1111_CTRLNET_API_URL => instance?._a1111_connPanel == null ? "" : "http://" + instance._a1111_connPanel.ip_and_port + "/controlnet";

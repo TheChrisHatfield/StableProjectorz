@@ -31,7 +31,7 @@ public sealed class DownloadManager2HubContractTests {
 		Assert.That(src, Does.Not.Contain("DownloadFile("));
 		Assert.That(src, Does.Not.Contain("UnityWebRequest"));
 		Assert.That(src, Does.Contain("DestroyImmediate(this)"));
-		Assert.That(src, Does.Not.Contain("Download_MGR.instance"));
+		Assert.That(src, Does.Contain("CancelDownload"));
 	}
 
 	[Test]
