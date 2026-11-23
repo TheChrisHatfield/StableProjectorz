@@ -180,6 +180,11 @@ namespace spz {
 				MakeTmp(go.transform, "NC", "non-commercial", 12f, AuthoredBody, false);
 			}
 			MakeTmp(go.transform, "Phase", job.phase ?? "idle", 13f, AuthoredBody, false);
+			float pct = job.lastProgress;
+			string pctTxt = pct < 0f ? "failed" : (pct <= 0f && job.cmdPid != 0 ? "working…" : (Mathf.Clamp01(pct) * 100f).ToString("0") + "%");
+			MakeTmp(go.transform, "Pct", pctTxt, 13f, AuthoredBody, false);
+			string logTail = job.log.Count == 0 ? "" : string.Join("\n", job.log.GetRange(Mathf.Max(0, job.log.Count - 8), Mathf.Min(8, job.log.Count)));
+			MakeTmp(go.transform, "Log", logTail, 11f, AuthoredBody, false);
 			MakeTmp(go.transform, "Path", job.extract_path, 11f, AuthoredBody, false);
 
 			MakePill(go.transform, "Inspect", "inspect folder", () => {

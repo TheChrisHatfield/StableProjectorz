@@ -28,6 +28,13 @@ namespace spz {
 		public bool launchIsGradio;
 		public float launchUnscaledStart = -1f;
 		public DownloadManager2PackFamily family;
+		public readonly System.Collections.Generic.List<string> log = new System.Collections.Generic.List<string>();
+
+		public void AddLog(string line){
+			if(string.IsNullOrEmpty(line)){ return; }
+			log.Add(line);
+			while(log.Count > 80){ log.RemoveAt(0); }
+		}
 	}
 
 
@@ -228,6 +235,7 @@ namespace spz {
 			job.launchIsGradio = opt.isGradio;
 			job.launchUnscaledStart = Time.realtimeSinceStartup;
 			job.phase = "launching";
+			job.AddLog("cmd.exe /c " + opt.resolvedPath);
 			if(isSpz){
 				Connection_MGR.Set3dConnectionEndpoint("127.0.0.1", DownloadManager2Pack.SpzPort);
 			}
