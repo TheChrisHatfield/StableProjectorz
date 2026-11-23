@@ -173,4 +173,37 @@ public sealed class DownloadManager2PhaseContractTests {
 		Assert.That(hub, Does.Contain("NextSpzPhase"));
 		Assert.That(hub, Does.Contain("sawInstallFailContinued"));
 	}
+
+	[Test]
+	public void Contracts_Trellis2TwoButtons_OneCmd_ScrollPercent(){
+		string t2 = Path.Combine(Path.GetTempPath(), "dm2-t2-" + Path.GetRandomFileName());
+		Directory.CreateDirectory(Path.Combine(t2, "run-stableprojectorz"));
+		Directory.CreateDirectory(Path.Combine(t2, "run-browser"));
+		File.WriteAllText(Path.Combine(t2, "run-stableprojectorz", "run-stableprojectorz.bat"), "rem");
+		File.WriteAllText(Path.Combine(t2, "run-browser", "run-gradio.bat"), "rem");
+		try {
+			var fam = DownloadManager2Pack.DetectFamily(t2);
+			Assert.That(fam, Is.EqualTo(DownloadManager2PackFamily.Trellis2));
+			Assert.That(DownloadManager2Pack.BuildPrimary(t2, fam).Count, Is.EqualTo(1));
+			Assert.That(DownloadManager2Pack.BuildGradio(t2, fam).Count, Is.EqualTo(1));
+			Assert.That(DownloadManager2Pack.BuildPrimary(t2, fam).Exists(o => o.howToName.Contains("low-vram")), Is.False);
+		} finally {
+			try { Directory.Delete(t2, true); } catch { }
+		}
+		string launch = File.ReadAllText(Gm("Assets", "_gm", "_Core", "IO", "Download", "DownloadManager2Launch.cs"));
+		Assert.That(launch, Does.Contain("cmd.exe /c"));
+		Assert.That(launch, Does.Contain("<nul"));
+		Assert.That(launch, Does.Not.Contain("environment.bat"));
+		string dock = File.ReadAllText(Gm("Assets", "_gm", "_Core", "IO", "Download", "DownloadManager2Dock_UI.cs"));
+		Assert.That(dock, Does.Contain("Log"));
+		Assert.That(dock, Does.Contain("Pct"));
+		string hub = File.ReadAllText(Gm("Assets", "_gm", "_Core", "IO", "Download", "DownloadManager2.cs"));
+		Assert.That(hub, Does.Contain("StartEntryBat"));
+		int starts = 0, idx = 0;
+		while((idx = hub.IndexOf("StartEntryBat", idx, System.StringComparison.Ordinal)) >= 0){
+			starts++;
+			idx += 8;
+		}
+		Assert.That(starts, Is.EqualTo(1));
+	}
 }
