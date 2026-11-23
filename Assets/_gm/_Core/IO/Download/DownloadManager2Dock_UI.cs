@@ -212,6 +212,11 @@ namespace spz {
 			}
 			addOpts(DownloadManager2Pack.BuildPrimary(pack, family));
 			addOpts(DownloadManager2Pack.BuildGradio(pack, family));
+			var tertiary = DownloadManager2Pack.BuildTertiary(pack, family);
+			if(tertiary.Count > 0){
+				MakeTmp(go.transform, "Also", "Also in this folder", 12f, AuthoredBody, false);
+				addOpts(tertiary);
+			}
 
 			return go;
 		}
