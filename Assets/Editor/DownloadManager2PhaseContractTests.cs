@@ -223,4 +223,20 @@ public sealed class DownloadManager2PhaseContractTests {
 		Assert.That(pack, Does.Contain("Hunyuan21"));
 		Assert.That(pack, Does.Contain("Trellis2"));
 	}
+
+	[Test]
+	public void MissingGistExtras_StillObserveAndR40Family(){
+		var table = new DownloadManager2JobTable();
+		Assert.That(table.ObserveOrAttach("gen3d/x", "x.zip", "X", null), Is.True);
+		string t = Path.Combine(Path.GetTempPath(), "dm2-miss-" + Path.GetRandomFileName());
+		Directory.CreateDirectory(t);
+		File.WriteAllText(Path.Combine(t, "run-fp16.bat"), "rem");
+		try {
+			Assert.That(DownloadManager2Pack.DetectFamily(t), Is.EqualTo(DownloadManager2PackFamily.Trellis101));
+			Assert.That(DownloadManager2Pack.BuildPrimary(t, DownloadManager2PackFamily.Trellis101)
+				.Exists(o => o.howToName != null && o.howToName.Contains("med-vram")), Is.False);
+		} finally {
+			try { Directory.Delete(t, true); } catch { }
+		}
+	}
 }
