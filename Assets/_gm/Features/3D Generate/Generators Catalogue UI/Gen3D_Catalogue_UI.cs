@@ -49,6 +49,10 @@ namespace spz {
 	        public Gen3D_CatalogueRow_UI.DownloadInfo download;
 	        public bool nonCommercial;
 	        public string onReadyMessage = "Downloaded. Double-click its 'run-fp16.bat' file";
+	        /// <summary>Optional gist extras (phase 3). Missing → R4.0 filesystem pack detect. Not a global med-vram path.</summary>
+	        public string launch_dir;
+	        public List<string> bats;
+	        public int port;
 	    }
 
 

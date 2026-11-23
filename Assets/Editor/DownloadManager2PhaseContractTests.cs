@@ -206,4 +206,21 @@ public sealed class DownloadManager2PhaseContractTests {
 		}
 		Assert.That(starts, Is.EqualTo(1));
 	}
+
+	[Test]
+	public void Phase3_OptionalGistFields_DoNotReplacePackDetect(){
+		string cat = File.ReadAllText(Gm("Assets", "_gm", "Features", "3D Generate", "Generators Catalogue UI", "Gen3D_Catalogue_UI.cs"));
+		Assert.That(cat, Does.Contain("launch_dir"));
+		Assert.That(cat, Does.Contain("public List<string> bats"));
+		Assert.That(cat, Does.Contain("public int port"));
+		int spawn = cat.IndexOf("void SpawnRow", System.StringComparison.Ordinal);
+		string spawnBody = cat.Substring(spawn, cat.IndexOf("public void Show", spawn, System.StringComparison.Ordinal) - spawn);
+		Assert.That(spawnBody, Does.Not.Contain("launch_dir"));
+		Assert.That(spawnBody, Does.Not.Contain("entry.port"));
+		Assert.That(spawnBody, Does.Contain("download_info = entry.download"));
+		string pack = File.ReadAllText(Gm("Assets", "_gm", "_Core", "IO", "Download", "DownloadManager2Pack.cs"));
+		Assert.That(pack, Does.Contain("DetectFamily"));
+		Assert.That(pack, Does.Contain("Hunyuan21"));
+		Assert.That(pack, Does.Contain("Trellis2"));
+	}
 }
