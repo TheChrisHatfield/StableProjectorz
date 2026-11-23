@@ -74,13 +74,25 @@ namespace spz {
 		}
 
 		public static uint StartEntryBat(string batFullPath, bool showCommandWindow){
+			return StartEntryBat(batFullPath, showCommandWindow, out _);
+		}
+
+		/// <param name="stdoutLogPath">Session file under %TEMP% (never extract_path). Null when the console is visible.</param>
+		public static uint StartEntryBat(string batFullPath, bool showCommandWindow, out string stdoutLogPath){
+			stdoutLogPath = null;
 			if(string.IsNullOrEmpty(batFullPath) || !System.IO.File.Exists(batFullPath)){ return 0; }
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
 			string cwd = System.IO.Path.GetDirectoryName(batFullPath);
 			string safe = batFullPath.Replace("\"", "");
-			string inner = showCommandWindow
-				? ("call \"" + safe + "\"")
-				: ("call \"" + safe + "\" <nul");
+			string inner;
+			if(showCommandWindow){
+				inner = "call \"" + safe + "\"";
+			} else {
+				stdoutLogPath = System.IO.Path.Combine(
+					System.IO.Path.GetTempPath(),
+					"spz-dm2-" + Guid.NewGuid().ToString("N") + ".log");
+				inner = "call \"" + safe + "\" <nul > \"" + stdoutLogPath + "\" 2>&1";
+			}
 			string commandLine = "C:\\Windows\\System32\\cmd.exe /c " + inner;
 			uint flags = CREATE_BREAKAWAY_FROM_JOB | CREATE_NEW_PROCESS_GROUP;
 			if(showCommandWindow){ flags |= CREATE_NEW_CONSOLE; }

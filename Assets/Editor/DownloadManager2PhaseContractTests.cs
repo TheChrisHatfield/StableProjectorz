@@ -139,4 +139,38 @@ public sealed class DownloadManager2PhaseContractTests {
 		Assert.That(cat, Does.Contain("avail-generators.txt"));
 		Assert.That(cat, Does.Contain("AttachLandedRowsToHub"));
 	}
+
+	[Test]
+	public void PipInstallPyFailure_Continued_NeverReadyWithoutPing(){
+		Assert.That(DownloadManager2InstallSignals.LooksLikePipOrInstallPyFailure(
+			"ERROR: pip install torch failed"), Is.True);
+		Assert.That(DownloadManager2InstallSignals.LooksLikePipOrInstallPyFailure(
+			"Traceback (most recent call last):  File install.py"), Is.True);
+		Assert.That(DownloadManager2InstallSignals.LooksLikePipOrInstallPyFailure(
+			"Starting main_api.py"), Is.False);
+
+		Assert.That(
+			DownloadManager2InstallSignals.NextSpzPhase(true, true, false, 5f, true, false),
+			Is.EqualTo(DownloadManager2InstallSignals.PhaseReady));
+		Assert.That(
+			DownloadManager2InstallSignals.NextSpzPhase(false, true, false, 40f, true, false),
+			Is.EqualTo(DownloadManager2InstallSignals.PhaseInstallFailedContinued));
+		Assert.That(
+			DownloadManager2InstallSignals.NextSpzPhase(false, true, false, 40f, true, false),
+			Is.Not.EqualTo(DownloadManager2InstallSignals.PhaseReady));
+		Assert.That(
+			DownloadManager2InstallSignals.NextSpzPhase(false, false, false, 10f, true, false),
+			Is.EqualTo(DownloadManager2InstallSignals.PhaseInstalling));
+	}
+
+	[Test]
+	public void HiddenStdout_LivesInTemp_NotExtractPath(){
+		string launch = File.ReadAllText(Gm("Assets", "_gm", "_Core", "IO", "Download", "DownloadManager2Launch.cs"));
+		Assert.That(launch, Does.Contain("GetTempPath"));
+		Assert.That(launch, Does.Contain("2>&1"));
+		string hub = File.ReadAllText(Gm("Assets", "_gm", "_Core", "IO", "Download", "DownloadManager2.cs"));
+		Assert.That(hub, Does.Contain("is_3d_connected"));
+		Assert.That(hub, Does.Contain("NextSpzPhase"));
+		Assert.That(hub, Does.Contain("sawInstallFailContinued"));
+	}
 }

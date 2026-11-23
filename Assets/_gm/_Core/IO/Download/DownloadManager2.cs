@@ -28,6 +28,11 @@ namespace spz {
 		public bool launchIsGradio;
 		public float launchUnscaledStart = -1f;
 		public DownloadManager2PackFamily family;
+		public bool sawInstallFailContinued;
+		public bool firstLaunch = true;
+		public string stdoutLogPath;
+		public long stdoutReadOffset;
+		public float lastStdoutUnscaled = -1f;
 		public readonly System.Collections.Generic.List<string> log = new System.Collections.Generic.List<string>();
 
 		public void AddLog(string line){
@@ -204,7 +209,8 @@ namespace spz {
 				DownloadManager2Launch.StopOwnedTree(job.cmdPid);
 				job.cmdPid = 0;
 			}
-			job.phase = "cancelled";
+			TryDeleteSessionLog(job);
+			job.phase = DownloadManager2InstallSignals.PhaseCancelled;
 			ScheduleDockRebuild();
 		}
 
@@ -224,9 +230,9 @@ namespace spz {
 				ScheduleDockRebuild();
 				if(isSpz){ return; }
 			}
-			uint pid = DownloadManager2Launch.StartEntryBat(opt.resolvedPath, job.showCommandWindow);
+			uint pid = DownloadManager2Launch.StartEntryBat(opt.resolvedPath, job.showCommandWindow, out string logPath);
 			if(pid == 0){
-				job.phase = "failed";
+				job.phase = DownloadManager2InstallSignals.PhaseFailed;
 				ScheduleDockRebuild();
 				return;
 			}
@@ -234,13 +240,48 @@ namespace spz {
 			job.launchIsSpz = isSpz;
 			job.launchIsGradio = opt.isGradio;
 			job.launchUnscaledStart = Time.realtimeSinceStartup;
-			job.phase = "launching";
+			job.stdoutLogPath = logPath;
+			job.stdoutReadOffset = 0;
+			job.lastStdoutUnscaled = Time.realtimeSinceStartup;
+			job.phase = DownloadManager2InstallSignals.PhaseLaunching;
 			job.AddLog("cmd.exe /c " + opt.resolvedPath);
 			if(isSpz){
 				Connection_MGR.Set3dConnectionEndpoint("127.0.0.1", DownloadManager2Pack.SpzPort);
 			}
 			OpenDock();
 			ScheduleDockRebuild();
+		}
+
+		void DrainStdoutLog(DownloadManager2Job job, float nowUnscaled){
+			if(job == null || string.IsNullOrEmpty(job.stdoutLogPath) || !File.Exists(job.stdoutLogPath)){
+				return;
+			}
+			try {
+				using(var fs = new FileStream(job.stdoutLogPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)){
+					if(fs.Length <= job.stdoutReadOffset){ return; }
+					fs.Seek(job.stdoutReadOffset, SeekOrigin.Begin);
+					using(var reader = new StreamReader(fs, detectEncodingFromByteOrderMarks: true)){
+						string line;
+						while((line = reader.ReadLine()) != null){
+							job.AddLog(line);
+							job.lastStdoutUnscaled = nowUnscaled;
+							if(DownloadManager2InstallSignals.LooksLikePipOrInstallPyFailure(line)){
+								job.sawInstallFailContinued = true;
+							}
+						}
+						job.stdoutReadOffset = fs.Position;
+					}
+				}
+			} catch { /* log still being written */ }
+		}
+
+		void TryDeleteSessionLog(DownloadManager2Job job){
+			if(job == null || string.IsNullOrEmpty(job.stdoutLogPath)){ return; }
+			string p = job.stdoutLogPath;
+			job.stdoutLogPath = null;
+			try {
+				if(File.Exists(p)){ File.Delete(p); }
+			} catch { }
 		}
 
 		void TryDeletePartialZip(DownloadManager2Job job){
@@ -301,13 +342,26 @@ namespace spz {
 					TryExtractIfZipLanded(job);
 				}
 
-				if(job.cmdPid != 0 && job.launchIsSpz){
-					if(Connection_MGR.is_3d_connected){
-						job.phase = "ready";
-					} else {
+				if(job.cmdPid != 0){
+					DrainStdoutLog(job, now);
+					if(job.launchIsSpz){
+						bool pingOk = Connection_MGR.is_3d_connected;
 						float elapsed = now - job.launchUnscaledStart;
-						job.phase = elapsed > 30f ? "waiting for 3D server" : "installing";
-						if(elapsed >= 600f){ job.phase = "failed"; }
+						bool stall = !job.showCommandWindow
+							&& job.lastStdoutUnscaled >= 0f
+							&& (now - job.lastStdoutUnscaled) >= 600f
+							&& !DownloadManager2Launch.IsPortListening("127.0.0.1", DownloadManager2Pack.SpzPort);
+						string next = DownloadManager2InstallSignals.NextSpzPhase(
+							pingOk,
+							job.sawInstallFailContinued,
+							job.phase == DownloadManager2InstallSignals.PhaseCancelled,
+							elapsed,
+							job.firstLaunch,
+							stall);
+						if(next == DownloadManager2InstallSignals.PhaseReady && job.firstLaunch){
+							job.firstLaunch = false;
+						}
+						job.phase = next;
 					}
 				}
 			}
