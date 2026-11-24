@@ -1,5 +1,4 @@
-using System.Collections;
-using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,22 +13,40 @@ namespace spz {
 	    [SerializeField] GameObject _catalogueInvitation_go;
 
 	    void Awake(){
-	        _catalogueInvitation_go.SetActive(true);
+	        if(_catalogueInvitation_go != null){ _catalogueInvitation_go.SetActive(true); }
 
 	        EventsBinder.Bind_Clickable_to_event("Gen3D_Catalogue:Open", _openCatalogue_button);
 	        EnsureDownloadsButton();
+	        SpzUiThemeOps.ThemeChanged += ApplyDownloadsTheme;
+	        ApplyDownloadsTheme();
+	    }
+
+	    void OnEnable(){
+	        ApplyDownloadsTheme();
+	    }
+
+	    void OnDestroy(){
+	        SpzUiThemeOps.ThemeChanged -= ApplyDownloadsTheme;
+	        if(_openDownloads_button != null){
+	            SpzUiThemeOps.RestoreBoundChromeUnder(_openDownloads_button.transform);
+	        }
 	    }
 
 	    void EnsureDownloadsButton(){
 	        if(_openDownloads_button != null){
+	            _openDownloads_button.onClick.RemoveListener(OnOpenDownloads);
 	            _openDownloads_button.onClick.AddListener(OnOpenDownloads);
+	            ApplyDownloadsTheme();
 	            return;
 	        }
 	        if(_openCatalogue_button == null){ return; }
 	        var srcRt = _openCatalogue_button.GetComponent<RectTransform>();
 	        var go = new GameObject("Downloads_Hub", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
 	        go.layer = _openCatalogue_button.gameObject.layer;
-	        go.transform.SetParent(_openCatalogue_button.transform.parent, false);
+	        Transform host = _catalogueInvitation_go != null
+	            ? _catalogueInvitation_go.transform.parent
+	            : _openCatalogue_button.transform.parent;
+	        go.transform.SetParent(host, false);
 	        var rt = go.GetComponent<RectTransform>();
 	        rt.sizeDelta = srcRt != null ? srcRt.sizeDelta : new Vector2(120f, 32f);
 	        if(srcRt != null){
@@ -55,6 +72,24 @@ namespace spz {
 	        tmp.color = new Color(0.18f, 0.12f, 0.16f, 1f);
 	        tmp.raycastTarget = false;
 	        _openDownloads_button.onClick.AddListener(OnOpenDownloads);
+	        ApplyDownloadsTheme();
+	    }
+
+	    void ApplyDownloadsTheme(){
+	        if(_openDownloads_button == null){ return; }
+	        if(!SpzUiThemeOps.ShouldRecolorBoundChrome){
+	            SpzUiThemeOps.RestoreBoundChromeUnder(_openDownloads_button.transform);
+	            return;
+	        }
+	        var t = SpzUiThemeOps.Active;
+	        if(t == null){ return; }
+	        var img = _openDownloads_button.GetComponent<Image>();
+	        if(img != null){ SpzUiThemeOps.ApplyBoundChromeGraphic(img, t.controlBg); }
+	        SpzUiThemeOps.ApplyBoundChromeSelectable(_openDownloads_button, t.controlBg, t.accent);
+	        var tmp = _openDownloads_button.GetComponentInChildren<TextMeshProUGUI>(true);
+	        if(tmp != null){
+	            SpzUiThemeOps.ApplyBoundChromeCompactToolLabelTmp(tmp, t.textPrimary, tmp.fontSize);
+	        }
 	    }
 
 	    void OnOpenDownloads(){

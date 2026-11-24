@@ -61,11 +61,21 @@ namespace spz {
 
 		static bool HasFileNameContains(string dir, string token){
 			try {
-				foreach(string f in Directory.GetFiles(dir, "*.bat", SearchOption.AllDirectories)){
-					if(DownloadManager2Paths.IsInstallerTree(f)){ continue; }
-					if(f.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0){ return true; }
+				if(ScanBats(dir, token)){ return true; }
+				foreach(string sub in Directory.GetDirectories(dir, "run-*")){
+					if(DownloadManager2Paths.IsInstallerTree(sub)){ continue; }
+					if(ScanBats(sub, token)){ return true; }
 				}
 			} catch { }
+			return false;
+		}
+
+		static bool ScanBats(string dir, string token){
+			foreach(string f in Directory.GetFiles(dir, "*.bat", SearchOption.TopDirectoryOnly)){
+				if(Path.GetFileName(f).IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0){
+					return true;
+				}
+			}
 			return false;
 		}
 
@@ -173,32 +183,48 @@ namespace spz {
 				if(o.Enabled){ claimed.Add(Path.GetFullPath(o.resolvedPath)); }
 			}
 			try {
-				foreach(string f in Directory.GetFiles(packRoot, "*.bat")){
-					if(DownloadManager2Paths.IsInstallerTree(f)){ continue; }
-					string full = Path.GetFullPath(f);
-					if(claimed.Contains(full)){ continue; }
+				void consider(string f, string folderUnder){
+					if(DownloadManager2Paths.IsInstallerTree(f)){ return; }
 					string n = Path.GetFileName(f);
 					if(n.Equals("activate.bat", StringComparison.OrdinalIgnoreCase)
-					   || n.Equals("deactivate.bat", StringComparison.OrdinalIgnoreCase)){
-						continue;
+					   || n.Equals("deactivate.bat", StringComparison.OrdinalIgnoreCase)
+					   || n.IndexOf("venv", StringComparison.OrdinalIgnoreCase) >= 0){
+						return;
 					}
+					string full = Path.GetFullPath(f);
+					if(claimed.Contains(full)){ return; }
+					claimed.Add(full);
 					extra.Add(new DownloadManager2BatOption {
 						label = n,
 						howToName = n,
-						folderUnderPack = "",
+						folderUnderPack = folderUnder ?? "",
 						isSpz = false,
 						isGradio = false,
 						resolvedPath = full,
 					});
 				}
+				foreach(string f in Directory.GetFiles(packRoot, "*.bat")){
+					consider(f, "");
+				}
+				foreach(string d in Directory.GetDirectories(packRoot, "run-*")){
+					if(d.IndexOf("python", StringComparison.OrdinalIgnoreCase) >= 0){ continue; }
+					string folder = Path.GetFileName(d);
+					foreach(string f in Directory.GetFiles(d, "*.bat")){
+						consider(f, folder);
+					}
+				}
 				string toolsUpdate = Path.Combine(packRoot, "tools", "update.bat");
 				if(File.Exists(toolsUpdate)){
-					extra.Add(new DownloadManager2BatOption {
-						label = "update.bat",
-						howToName = "update.bat",
-						folderUnderPack = "tools",
-						resolvedPath = Path.GetFullPath(toolsUpdate),
-					});
+					string full = Path.GetFullPath(toolsUpdate);
+					if(!claimed.Contains(full)){
+						claimed.Add(full);
+						extra.Add(new DownloadManager2BatOption {
+							label = "update.bat",
+							howToName = "update.bat",
+							folderUnderPack = "tools",
+							resolvedPath = full,
+						});
+					}
 				}
 			} catch { }
 			return extra;

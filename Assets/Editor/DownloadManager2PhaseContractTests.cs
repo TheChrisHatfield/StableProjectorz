@@ -9,10 +9,50 @@ public sealed class DownloadManager2PhaseContractTests {
 		Path.Combine(Directory.GetCurrentDirectory(), Path.Combine(parts));
 
 	[Test]
+	public void ZipEntriesStayUnder_AllowsNormalEntry(){
+		string root = Path.Combine(Path.GetTempPath(), "dm2-zipok-" + Path.GetRandomFileName());
+		Directory.CreateDirectory(root);
+		string zip = Path.Combine(root, "p.zip");
+		string dest = Path.Combine(root, "out");
+		Directory.CreateDirectory(dest);
+		using(var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create)){
+			var e = archive.CreateEntry("pack/run-fp16.bat");
+			using(var s = e.Open()){ s.WriteByte(1); }
+		}
+		try {
+			Assert.That(DownloadManager2Paths.ZipEntriesStayUnder(zip, dest), Is.True);
+		} finally {
+			try { Directory.Delete(root, true); } catch { }
+		}
+	}
+
+	[Test]
+	public void ZipEntriesStayUnder_RejectsParentEscape(){
+		string root = Path.Combine(Path.GetTempPath(), "dm2-zip-" + Path.GetRandomFileName());
+		Directory.CreateDirectory(root);
+		string zip = Path.Combine(root, "p.zip");
+		string dest = Path.Combine(root, "out");
+		Directory.CreateDirectory(dest);
+		using(var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create)){
+			var e = archive.CreateEntry("../escape.txt");
+			using(var s = e.Open()){
+				s.WriteByte(1);
+			}
+		}
+		try {
+			Assert.That(DownloadManager2Paths.ZipEntriesStayUnder(zip, dest), Is.False);
+		} finally {
+			try { Directory.Delete(root, true); } catch { }
+		}
+	}
+
+	[Test]
 	public void AbsoluteExtractPath_JoinsAppFolderNotProcessCwd(){
 		string abs = DownloadManager2Paths.AbsoluteExtractPath("gen3d/trellis", @"F:\AppRoot");
 		Assert.That(abs.Replace('\\', '/'), Does.Contain("AppRoot"));
 		Assert.That(abs.Replace('\\', '/'), Does.Contain("gen3d/trellis").IgnoreCase);
+		Assert.That(DownloadManager2Paths.AbsoluteExtractPath("..\\outside", @"F:\AppRoot"), Is.Null);
+		Assert.That(DownloadManager2Paths.AbsoluteExtractPath("gen3d/trellis", @"F:\AppRoot"), Is.Not.Null);
 	}
 
 	[Test]
@@ -97,7 +137,24 @@ public sealed class DownloadManager2PhaseContractTests {
 		int end = src.IndexOf("void CancelActiveCatalogueDownload()");
 		string body = src.Substring(dis, end - dis);
 		Assert.That(body, Does.Contain("IsHubAttached"));
+		Assert.That(body, Does.Contain("_onDownloadRepo_crtn = null"));
 		Assert.That(body, Does.Contain("return"));
+	}
+
+	[Test]
+	public void ResolveExistingZip_PrefersAppFolderThenRelative(){
+		string app = Path.Combine(Path.GetTempPath(), "dm2-app-" + Path.GetRandomFileName());
+		string relDir = Path.Combine(app, "gen3d", "pack");
+		Directory.CreateDirectory(relDir);
+		string zip = Path.Combine(relDir, "p.zip");
+		File.WriteAllBytes(zip, new byte[]{ 1, 2, 3 });
+		try {
+			string hit = DownloadManager2Paths.ResolveExistingZip("gen3d/pack", "p.zip", app);
+			Assert.That(hit, Is.Not.Null);
+			Assert.That(File.Exists(hit), Is.True);
+		} finally {
+			try { Directory.Delete(app, true); } catch { }
+		}
 	}
 
 	[Test]
@@ -109,7 +166,10 @@ public sealed class DownloadManager2PhaseContractTests {
 		Assert.That(hubSrc, Does.Contain("CancelDownload"));
 		Assert.That(hubSrc, Does.Contain("Set3dConnectionEndpoint"));
 		Assert.That(hubSrc, Does.Contain("lastProgress < 0f"));
-		Assert.That(launchSrc, Does.Contain("cmd.exe /c"));
+		Assert.That(hubSrc, Does.Contain("IsOwnedProcessRunning"));
+		Assert.That(hubSrc, Does.Contain("FlushStdoutRemainder"));
+		Assert.That(launchSrc, Does.Contain("cmd.exe"));
+		Assert.That(launchSrc, Does.Contain(" /c "));
 		Assert.That(launchSrc, Does.Contain("<nul"));
 		Assert.That(launchSrc, Does.Not.Contain("TryKillProcessesOnPort"));
 		Assert.That(launchSrc, Does.Not.Contain("Process.Start"));
@@ -129,6 +189,7 @@ public sealed class DownloadManager2PhaseContractTests {
 		Assert.That(dock, Does.Contain("RestoreBoundChromeUnder"));
 		Assert.That(dock, Does.Contain("CanvasSortUnderAddonModal"));
 		Assert.That(dock, Does.Contain("IsModalOpen"));
+		Assert.That(dock, Does.Contain("ApplyBoundChromeCompactToolLabelTmp"));
 		Assert.That(dock, Does.Not.Contain("MainViewport_RaycastBlocker"));
 	}
 
@@ -148,6 +209,8 @@ public sealed class DownloadManager2PhaseContractTests {
 			"Traceback (most recent call last):  File install.py"), Is.True);
 		Assert.That(DownloadManager2InstallSignals.LooksLikePipOrInstallPyFailure(
 			"Starting main_api.py"), Is.False);
+		Assert.That(DownloadManager2InstallSignals.LooksLikePipOrInstallPyFailure(
+			"Could not find a version that satisfies pip"), Is.False);
 
 		Assert.That(
 			DownloadManager2InstallSignals.NextSpzPhase(true, true, false, 5f, true, false),
@@ -191,12 +254,17 @@ public sealed class DownloadManager2PhaseContractTests {
 			try { Directory.Delete(t2, true); } catch { }
 		}
 		string launch = File.ReadAllText(Gm("Assets", "_gm", "_Core", "IO", "Download", "DownloadManager2Launch.cs"));
-		Assert.That(launch, Does.Contain("cmd.exe /c"));
+		Assert.That(launch, Does.Contain("cmd.exe"));
+		Assert.That(launch, Does.Contain(" /c "));
 		Assert.That(launch, Does.Contain("<nul"));
 		Assert.That(launch, Does.Not.Contain("environment.bat"));
 		string dock = File.ReadAllText(Gm("Assets", "_gm", "_Core", "IO", "Download", "DownloadManager2Dock_UI.cs"));
 		Assert.That(dock, Does.Contain("Log"));
 		Assert.That(dock, Does.Contain("Pct"));
+		Assert.That(dock, Does.Contain("ScrollRect"));
+		Assert.That(dock, Does.Contain("if(job.extracted)"));
+		Assert.That(launch, Does.Contain("IsOwnedProcessRunning"));
+		Assert.That(launch, Does.Contain("cmd.Length + 1024"));
 		string hub = File.ReadAllText(Gm("Assets", "_gm", "_Core", "IO", "Download", "DownloadManager2.cs"));
 		Assert.That(hub, Does.Contain("StartEntryBat"));
 		int starts = 0, idx = 0;
@@ -218,10 +286,54 @@ public sealed class DownloadManager2PhaseContractTests {
 		Assert.That(spawnBody, Does.Not.Contain("launch_dir"));
 		Assert.That(spawnBody, Does.Not.Contain("entry.port"));
 		Assert.That(spawnBody, Does.Contain("download_info = entry.download"));
+		Assert.That(spawnBody, Does.Contain("extract_path"));
+		Assert.That(spawnBody, Does.Contain("zip_name"));
 		string pack = File.ReadAllText(Gm("Assets", "_gm", "_Core", "IO", "Download", "DownloadManager2Pack.cs"));
 		Assert.That(pack, Does.Contain("DetectFamily"));
 		Assert.That(pack, Does.Contain("Hunyuan21"));
 		Assert.That(pack, Does.Contain("Trellis2"));
+	}
+
+	[Test]
+	[Test]
+	public void Tertiary_IncludesNestedRunFolderBats_NotClaimedPrimary(){
+		string t = Path.Combine(Path.GetTempPath(), "dm2-tert-" + Path.GetRandomFileName());
+		Directory.CreateDirectory(Path.Combine(t, "run-stableprojectorz"));
+		Directory.CreateDirectory(Path.Combine(t, "run-tools"));
+		File.WriteAllText(Path.Combine(t, "run-stableprojectorz", "run-stableprojectorz.bat"), "rem");
+		File.WriteAllText(Path.Combine(t, "run-tools", "how-to-extra.bat"), "rem");
+		try {
+			var fam = DownloadManager2Pack.DetectFamily(t);
+			Assert.That(fam, Is.EqualTo(DownloadManager2PackFamily.Trellis2));
+			var tert = DownloadManager2Pack.BuildTertiary(t, fam);
+			Assert.That(tert.Exists(o => o.howToName != null && o.howToName.IndexOf("how-to-extra", System.StringComparison.OrdinalIgnoreCase) >= 0), Is.True);
+			Assert.That(tert.Exists(o => o.resolvedPath != null && o.resolvedPath.IndexOf("run-stableprojectorz.bat", System.StringComparison.OrdinalIgnoreCase) >= 0), Is.False);
+		} finally {
+			try { Directory.Delete(t, true); } catch { }
+		}
+	}
+
+	[Test]
+	public void DownloadsButton_NomadGated_AndRowProgressReportsHub(){
+		string open = File.ReadAllText(Gm("Assets", "_gm", "Features", "3D Generate", "Generators Catalogue UI", "Gen3D_Catalogue_Open_UI.cs"));
+		Assert.That(open, Does.Contain("ShouldRecolorBoundChrome"));
+		Assert.That(open, Does.Contain("RestoreBoundChromeUnder"));
+		Assert.That(open, Does.Contain("ApplyBoundChromeCompactToolLabelTmp"));
+		string row = File.ReadAllText(Gm("Assets", "_gm", "Features", "3D Generate", "Generators Catalogue UI", "Gen3D_CatalogueRow_UI.cs"));
+		Assert.That(row, Does.Contain("ReportDownloadProgress"));
+		Assert.That(row, Does.Contain("mirrors == null"));
+		Assert.That(row, Does.Contain("IsHubAttached(_download_info.extract_path)"));
+		Assert.That(row, Does.Contain("onlyZip"));
+		Assert.That(row, Does.Contain("ResolvedExtractDir"));
+		Assert.That(row, Does.Contain("PhaseCancelled"));
+		Assert.That(row, Does.Contain("GetFileName"));
+		Assert.That(row, Does.Contain("CurrentUrlIndex = 0"));
+		string hubLaunch = File.ReadAllText(Gm("Assets", "_gm", "_Core", "IO", "Download", "DownloadManager2.cs"));
+		Assert.That(hubLaunch, Does.Contain("bat outside pack folder"));
+		string launchSrc2 = File.ReadAllText(Gm("Assets", "_gm", "_Core", "IO", "Download", "DownloadManager2Launch.cs"));
+		Assert.That(launchSrc2, Does.Contain("EndConnect(ar)"));
+		string paths = File.ReadAllText(Gm("Assets", "_gm", "_Core", "IO", "Download", "DownloadManager2Paths.cs"));
+		Assert.That(paths, Does.Contain("StaysUnderDirectory"));
 	}
 
 	[Test]

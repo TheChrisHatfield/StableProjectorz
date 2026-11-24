@@ -65,18 +65,20 @@ namespace spz {
 	    public void Init(Gen3D_Catalogue_UI wholeCataloguePanel, CatalogueRow_initArg arg) {
 	        _wholeCataloguePanel = wholeCataloguePanel;
 
-	        _headerText.text = arg.title;
-	        _descriptionText.text = arg.description;
+	        if(_headerText != null){ _headerText.text = arg.title; }
+	        if(_descriptionText != null){ _descriptionText.text = arg.description; }
 	        _download_info = arg.download_info;
 	        _moreInfo_url = arg.info_url;
 	        _title = arg.title;
 	        _isNonCommercial = arg.isNonCommercial;
-	        _nonCommercial_badge.SetActive(arg.isNonCommercial);
-	        _onReady_text.text = arg.onReadyMessage;
+	        if(_nonCommercial_badge != null){ _nonCommercial_badge.SetActive(arg.isNonCommercial); }
+	        if(_onReady_text != null){ _onReady_text.text = arg.onReadyMessage; }
 
 	        // Start loading the thumbnail
 	        if (_loadThumbnail_crtn != null) { StopCoroutine(_loadThumbnail_crtn); }
-	        _loadThumbnail_crtn = StartCoroutine(LoadThumbnail_crtn(arg.imageUrls.ToArray()));
+	        if(arg.imageUrls != null && arg.imageUrls.Count > 0){
+	            _loadThumbnail_crtn = StartCoroutine(LoadThumbnail_crtn(arg.imageUrls.ToArray()));
+	        }
 	    }
 
 
@@ -86,27 +88,41 @@ namespace spz {
 	    }
 
 	    void OnButton_MoreInfo() {
+	        if(string.IsNullOrEmpty(_moreInfo_url)){ return; }
 	        Application.OpenURL(_moreInfo_url);
 	    }
 
 
-	    bool warn_if_directoryExists(){
-	        if (!Directory.Exists(_download_info.extract_path)) { return false; }
+	    string ResolvedExtractDir(){
+	        if(_download_info == null){ return null; }
+	        return DownloadManager2Paths.AbsoluteExtractPath(
+	            _download_info.extract_path, DownloadManager2.AppFolder());
+	    }
 
-	        string[] topLevelItems = Directory.GetFileSystemEntries(_download_info.extract_path);
+	    bool warn_if_directoryExists(){
+	        string dir = ResolvedExtractDir();
+	        if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) { return false; }
+
+	        string[] topLevelItems = Directory.GetFileSystemEntries(dir);
 	        if (topLevelItems.Length == 0) { return false; }
 
-	        string msg = $"Destination folder not empty. First, please delete the folder:\n{_download_info.extract_path}";
-	        _wholeCataloguePanel.statusText.ShowStatusText(msg, 8);
+	        string msg = $"Destination folder not empty. First, please delete the folder:\n{dir}";
+	        _wholeCataloguePanel?.statusText?.ShowStatusText(msg, 8);
 	        return true;
 	    }
 
 	    bool create_dir() {
+	        string dir = ResolvedExtractDir();
+	        if(string.IsNullOrEmpty(dir)){
+	            _wholeCataloguePanel?.statusText?.ShowStatusText("Failed to create directory: path outside app folder", 8);
+	            _progressBar.SetActive(false);
+	            return false;
+	        }
 	        try {
-	            Directory.CreateDirectory(_download_info.extract_path);
+	            Directory.CreateDirectory(dir);
 	            return true;
 	        } catch (System.Exception e) {
-	            _wholeCataloguePanel.statusText.ShowStatusText($"Failed to create directory: {e.Message}", 8);
+	            _wholeCataloguePanel?.statusText?.ShowStatusText($"Failed to create directory: {e.Message}", 8);
 	            _progressBar.SetActive(false);
 	            return false;
 	        }
@@ -115,6 +131,9 @@ namespace spz {
 	    IEnumerator OnDownload_crtn() {
 	        if(_download_info == null){ 
 	            _onDownloadRepo_crtn = null; yield break; }
+
+	        _download_info.CurrentUrlIndex = 0;
+	        _download_info.AttemptsForCurrentUrl = 0;
         
 	        if(warn_if_directoryExists()){ 
 	            _onDownloadRepo_crtn = null; yield break; }
@@ -126,9 +145,26 @@ namespace spz {
 	        _progressBar.SetActive(true);
 	        _progressBar_stretchMe.localScale = new Vector3(0.0001f, 1, 1);
 
-	        string zipPath = Path.Combine(_download_info.extract_path, _download_info.zip_name);
+	        string zipName = Path.GetFileName(_download_info.zip_name ?? "");
+	        if(string.IsNullOrEmpty(zipName) || string.IsNullOrEmpty(ResolvedExtractDir())){
+	            _wholeCataloguePanel?.statusText?.ShowStatusText("Download path is invalid", 8);
+	            _download_button.gameObject.SetActive(true);
+	            _download_button.interactable = true;
+	            _progressBar.SetActive(false);
+	            _onDownloadRepo_crtn = null;
+	            yield break;
+	        }
+	        string zipPath = Path.Combine(ResolvedExtractDir(), zipName);
 	        // Download attempt
 	        bool downloadSuccess = false;
+	        if(_download_info.mirrors == null || _download_info.mirrors.Length == 0){
+	            _wholeCataloguePanel?.statusText?.ShowStatusText("Download has no mirror URLs", 8);
+	            _download_button.gameObject.SetActive(true);
+	            _download_button.interactable = true;
+	            _progressBar.SetActive(false);
+	            _onDownloadRepo_crtn = null;
+	            yield break;
+	        }
 	        while (!downloadSuccess && _download_info.CurrentUrlIndex < _download_info.mirrors.Length) {
 	            string currentUrl = _download_info.mirrors[_download_info.CurrentUrlIndex];
 	            _activeDownloadUrl = currentUrl;
@@ -141,8 +177,11 @@ namespace spz {
 	                currentUrl,
 	                zipPath,
 	                (progress) => {
+	                    DownloadManager2.instance?.ReportDownloadProgress(_download_info.extract_path, progress);
 	                    float p = progress < 0f ? 0f : progress;
-	                    _progressBar_stretchMe.localScale = new Vector3(p * 0.8f, 1, 1);
+	                    if(_progressBar_stretchMe != null){
+	                        _progressBar_stretchMe.localScale = new Vector3(p * 0.8f, 1, 1);
+	                    }
 	                },
 	                false
 	            );
@@ -161,6 +200,12 @@ namespace spz {
 	                yield return null;
 	            }
 	            _activeDownloadUrl = null;
+	            if(DownloadManager2.instance != null
+	               && DownloadManager2.instance.TryGetJob(_download_info.extract_path, out var cancelledJob)
+	               && cancelledJob.phase == DownloadManager2InstallSignals.PhaseCancelled){
+	                downloadSuccess = false;
+	                break;
+	            }
 	            if (File.Exists(zipPath)) {
 	                downloadSuccess = true;
 	                break;
@@ -174,7 +219,7 @@ namespace spz {
 	        }//end while
 
 	        if (!downloadSuccess) {
-	            _wholeCataloguePanel.statusText.ShowStatusText($"Failed to download {_download_info.description} - Check Connection / VPN", 8);
+	            _wholeCataloguePanel?.statusText?.ShowStatusText($"Failed to download {_download_info.description} - Check Connection / VPN", 8);
 	            _download_button.gameObject.SetActive(true);
 	            _download_button.interactable = true;//allow to re-press it.
 	            _progressBar.SetActive(false);
@@ -187,8 +232,24 @@ namespace spz {
 
 
 	    void ExtractZip(string zipPath){
+	        if(_download_info != null
+	           && DownloadManager2.instance != null
+	           && DownloadManager2.instance.IsHubAttached(_download_info.extract_path)){
+	            _progressBar.SetActive(false);
+	            _download_button.gameObject.SetActive(true);
+	            _download_button.interactable = false;
+	            return;
+	        }
 	        try {
-	            ZipFile.ExtractToDirectory(zipPath, _download_info.extract_path, true);
+	            string dest = ResolvedExtractDir();
+	            if(!DownloadManager2Paths.ZipEntriesStayUnder(zipPath, dest)){
+	                _wholeCataloguePanel?.statusText?.ShowStatusText("Failed to extract: zip path escape", 8);
+	                _progressBar.SetActive(false);
+	                _download_button.gameObject.SetActive(true);
+	                _download_button.interactable = true;
+	                return;
+	            }
+	            ZipFile.ExtractToDirectory(zipPath, dest, true);
 	            if (File.Exists(zipPath)) File.Delete(zipPath);
 	            _progressBar_stretchMe.localScale = new Vector3(1, 1, 1);
 	            _progressBar.SetActive(false);
@@ -197,7 +258,7 @@ namespace spz {
 	        }
 	        catch (System.Exception e) {
 	            string msg = $"Failed to extract {_download_info.description}:\n{e.Message}";
-	            _wholeCataloguePanel.statusText.ShowStatusText(msg, 8);
+	            _wholeCataloguePanel?.statusText?.ShowStatusText(msg, 8);
 	            _progressBar.SetActive(false);
 	            _download_button.gameObject.SetActive(true);
 	            _download_button.interactable = true;//true, allow to re-press it.
@@ -230,8 +291,9 @@ namespace spz {
 	        bool isDownloading = _onDownloadRepo_crtn != null;
 	        bool hasExistingFiles = false;
 
-	        if (Directory.Exists(_download_info.extract_path)) {
-	            string[] topLevelItems = Directory.GetFileSystemEntries(_download_info.extract_path);
+	        string extractDir = ResolvedExtractDir();
+	        if (!string.IsNullOrEmpty(extractDir) && Directory.Exists(extractDir)) {
+	            string[] topLevelItems = Directory.GetFileSystemEntries(extractDir);
 	            hasExistingFiles = topLevelItems.Length > 0;
 	        }
 
@@ -288,9 +350,16 @@ namespace spz {
 	        if(string.IsNullOrEmpty(_download_info.extract_path) || string.IsNullOrEmpty(_download_info.zip_name)){
 	            return;
 	        }
-	        if(!Directory.Exists(_download_info.extract_path)){ return; }
-	        string[] items = Directory.GetFileSystemEntries(_download_info.extract_path);
+	        string landed = DownloadManager2Paths.AbsoluteExtractPath(
+	            _download_info.extract_path, DownloadManager2.AppFolder());
+	        if(string.IsNullOrEmpty(landed) || !Directory.Exists(landed)){
+	            if(!Directory.Exists(_download_info.extract_path)){ return; }
+	            landed = _download_info.extract_path;
+	        }
+	        string[] items = Directory.GetFileSystemEntries(landed);
 	        if(items == null || items.Length == 0){ return; }
+	        bool onlyZip = items.Length == 1
+	            && string.Equals(Path.GetFileName(items[0]), _download_info.zip_name, System.StringComparison.OrdinalIgnoreCase);
 	        var hub = DownloadManager2.EnsureExists();
 	        if(hub.ObserveOrAttach(
 	            _download_info.extract_path,
@@ -300,7 +369,7 @@ namespace spz {
 	            _isNonCommercial,
 	            _download_info.mirrors)){
 	            var job = hub.TryGetJob(_download_info.extract_path, out var j) ? j : null;
-	            if(job != null){
+	            if(job != null && !onlyZip){
 	                job.extracted = true;
 	                job.phase = "idle";
 	                string abs = hub.AbsoluteExtractForJob(job);
@@ -315,6 +384,9 @@ namespace spz {
 	                && DownloadManager2.instance != null
 	                && DownloadManager2.instance.IsHubAttached(_download_info.extract_path);
 	            if(hubAttached){
+	                // Unity stops this GO's coroutines on disable; clear the flag so
+	                // UpdateButtonStates does not keep treating the row as in-flight.
+	                _onDownloadRepo_crtn = null;
 	                if (_loadThumbnail_crtn != null) {
 	                    StopCoroutine(_loadThumbnail_crtn);
 	                    _loadThumbnail_crtn = null;
@@ -351,9 +423,10 @@ namespace spz {
 	            Download_MGR.instance?.CancelDownload(url);
 	        if (_download_info == null || string.IsNullOrEmpty(_download_info.extract_path))
 	            return;
-	        string zipPath = Path.Combine(_download_info.extract_path, _download_info.zip_name);
+	        string zipPath = DownloadManager2Paths.ResolveExistingZip(
+	            _download_info.extract_path, _download_info.zip_name, DownloadManager2.AppFolder());
 	        try {
-	            if (File.Exists(zipPath))
+	            if (!string.IsNullOrEmpty(zipPath) && File.Exists(zipPath))
 	                File.Delete(zipPath);
 	        } catch { /* best-effort partial cleanup */ }
 	    }

@@ -26,7 +26,6 @@ namespace spz {
 			if(s.IndexOf("ERROR", StringComparison.OrdinalIgnoreCase) >= 0){ return true; }
 			if(s.IndexOf("failed", StringComparison.OrdinalIgnoreCase) >= 0){ return true; }
 			if(s.IndexOf("Traceback", StringComparison.OrdinalIgnoreCase) >= 0){ return true; }
-			if(s.IndexOf("Could not", StringComparison.OrdinalIgnoreCase) >= 0){ return true; }
 			if(s.IndexOf("exit code", StringComparison.OrdinalIgnoreCase) >= 0){ return true; }
 			return false;
 		}

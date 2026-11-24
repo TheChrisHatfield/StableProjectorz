@@ -32,6 +32,10 @@ public sealed class DownloadManager2HubContractTests {
 		Assert.That(src, Does.Not.Contain("UnityWebRequest"));
 		Assert.That(src, Does.Contain("DestroyImmediate(this)"));
 		Assert.That(src, Does.Contain("CancelDownload"));
+		Assert.That(src, Does.Contain("HideFlags.DontSave"));
+		Assert.That(src, Does.Contain("cmdPid == 0"));
+		Assert.That(src, Does.Contain("PhaseCancelled"));
+		Assert.That(src, Does.Contain("if(job.cmdPid == 0){ return; }"));
 	}
 
 	[Test]
@@ -58,5 +62,13 @@ public sealed class DownloadManager2HubContractTests {
 		Assert.That(table.ObserveOrAttach("gen3d/a", "a.zip", "A", "https://a"), Is.True);
 		Assert.That(table.ObserveOrAttach("gen3d/b", "b.zip", "B", "https://b"), Is.True);
 		Assert.That(table.Count, Is.EqualTo(2));
+	}
+
+	[Test]
+	public void ObserveOrAttach_ZipName_UsesFileNameOnly(){
+		var table = new DownloadManager2JobTable();
+		Assert.That(table.ObserveOrAttach("gen3d/a", @"folder\pack.zip", "A", "https://a"), Is.True);
+		Assert.That(table.TryGet("gen3d/a", out var job), Is.True);
+		Assert.That(job.zip_name, Is.EqualTo("pack.zip"));
 	}
 }

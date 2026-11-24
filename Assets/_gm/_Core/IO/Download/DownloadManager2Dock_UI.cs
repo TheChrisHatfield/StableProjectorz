@@ -32,19 +32,19 @@ namespace spz {
 			if(existing != null){ return existing; }
 
 			var go = new GameObject("DownloadManager2_DockCanvas");
+			go.hideFlags = HideFlags.DontSave;
 			go.layer = 5;
 			var dock = go.AddComponent<DownloadManager2Dock_UI>();
 			dock.Build();
 			return dock;
 		}
 
-		void OnEnable(){
+		void Awake(){
 			SpzUiThemeOps.ThemeChanged += ApplyThemeTokens;
-			ApplyThemeTokens();
 		}
 
-		void OnDisable(){
-			SpzUiThemeOps.ThemeChanged -= ApplyThemeTokens;
+		void OnEnable(){
+			ApplyThemeTokens();
 		}
 
 		void OnDestroy(){
@@ -150,14 +150,39 @@ namespace spz {
 			_emptyTmp = MakeTmp(cardGo.transform, "Empty", "", 14f, AuthoredBody, false);
 			_emptyTmp.gameObject.AddComponent<LayoutElement>().minHeight = ProjectUiScale.Space(6);
 
-			var jobsGo = new GameObject("Jobs", typeof(RectTransform));
+			var jobsGo = new GameObject("Jobs", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Mask), typeof(ScrollRect));
 			jobsGo.transform.SetParent(cardGo.transform, false);
-			_jobsHost = jobsGo.transform;
 			var jobsLe = jobsGo.AddComponent<LayoutElement>();
 			jobsLe.flexibleHeight = 1f;
-			jobsGo.AddComponent<VerticalLayoutGroup>().spacing = ProjectUiScale.Space(1);
-			jobsGo.GetComponent<VerticalLayoutGroup>().childForceExpandHeight = false;
-			jobsGo.GetComponent<VerticalLayoutGroup>().childControlWidth = true;
+			jobsLe.minHeight = ProjectUiScale.Space(12);
+			var jobsImg = jobsGo.GetComponent<Image>();
+			jobsImg.color = new Color(0f, 0f, 0f, 0.02f);
+			jobsImg.raycastTarget = true;
+			jobsGo.GetComponent<Mask>().showMaskGraphic = false;
+			var content = new GameObject("JobsContent", typeof(RectTransform));
+			content.transform.SetParent(jobsGo.transform, false);
+			_jobsHost = content.transform;
+			var crt = content.GetComponent<RectTransform>();
+			crt.anchorMin = new Vector2(0f, 1f);
+			crt.anchorMax = new Vector2(1f, 1f);
+			crt.pivot = new Vector2(0.5f, 1f);
+			crt.anchoredPosition = Vector2.zero;
+			crt.sizeDelta = new Vector2(0f, 0f);
+			var jobsVlg = content.AddComponent<VerticalLayoutGroup>();
+			jobsVlg.spacing = ProjectUiScale.Space(1);
+			jobsVlg.childForceExpandHeight = false;
+			jobsVlg.childForceExpandWidth = true;
+			jobsVlg.childControlHeight = true;
+			jobsVlg.childControlWidth = true;
+			var fitter = content.AddComponent<ContentSizeFitter>();
+			fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+			fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+			var scroll = jobsGo.GetComponent<ScrollRect>();
+			scroll.content = crt;
+			scroll.viewport = jobsGo.GetComponent<RectTransform>();
+			scroll.horizontal = false;
+			scroll.vertical = true;
+			scroll.movementType = ScrollRect.MovementType.Clamped;
 		}
 
 		GameObject SpawnJobCard(DownloadManager2Job job){
@@ -170,7 +195,10 @@ namespace spz {
 			v.spacing = 4;
 			v.childForceExpandHeight = false;
 			v.childControlWidth = true;
-			go.AddComponent<LayoutElement>().preferredHeight = 160f;
+			var cardLe = go.AddComponent<LayoutElement>();
+			cardLe.minHeight = ProjectUiScale.Space(20);
+			cardLe.preferredHeight = -1f;
+			cardLe.flexibleHeight = 0f;
 
 			string title = string.IsNullOrEmpty(job.title)
 				? System.IO.Path.GetFileName(job.extract_path.TrimEnd('/'))
@@ -202,9 +230,6 @@ namespace spz {
 			});
 
 			var hub = DownloadManager2.EnsureExists();
-			string abs = hub.AbsoluteExtractForJob(job);
-			string pack = DownloadManager2Paths.ResolvePackRoot(abs);
-			var family = DownloadManager2Pack.DetectFamily(pack);
 			void addOpts(System.Collections.Generic.List<DownloadManager2BatOption> opts){
 				foreach(var opt in opts){
 					var captured = opt;
@@ -215,12 +240,21 @@ namespace spz {
 					btn.GetComponent<Button>().interactable = opt.Enabled;
 				}
 			}
-			addOpts(DownloadManager2Pack.BuildPrimary(pack, family));
-			addOpts(DownloadManager2Pack.BuildGradio(pack, family));
-			var tertiary = DownloadManager2Pack.BuildTertiary(pack, family);
-			if(tertiary.Count > 0){
-				MakeTmp(go.transform, "Also", "Also in this folder", 12f, AuthoredBody, false);
-				addOpts(tertiary);
+			if(job.extracted){
+				string abs = hub.AbsoluteExtractForJob(job);
+				string pack = DownloadManager2Paths.ResolvePackRoot(abs);
+				var family = job.family;
+				if(family == DownloadManager2PackFamily.Unknown){
+					family = DownloadManager2Pack.DetectFamily(pack);
+					job.family = family;
+				}
+				addOpts(DownloadManager2Pack.BuildPrimary(pack, family));
+				addOpts(DownloadManager2Pack.BuildGradio(pack, family));
+				var tertiary = DownloadManager2Pack.BuildTertiary(pack, family);
+				if(tertiary.Count > 0){
+					MakeTmp(go.transform, "Also", "Also in this folder", 12f, AuthoredBody, false);
+					addOpts(tertiary);
+				}
 			}
 
 			return go;
@@ -271,7 +305,11 @@ namespace spz {
 			if(img != null){ SpzUiThemeOps.ApplyBoundChromeGraphic(img, t.panelBg); }
 			SpzUiThemeOps.ApplyBoundChromeRolesUnder(_card, new SpzUiThemeRoleMatrixOptions());
 			foreach(var tmp in _card.GetComponentsInChildren<TextMeshProUGUI>(true)){
-				SpzUiThemeOps.ApplyBoundChromeReadableBodyTmp(tmp, t.textPrimary, tmp.fontSize);
+				if(tmp.name == "Label"){
+					SpzUiThemeOps.ApplyBoundChromeCompactToolLabelTmp(tmp, t.textPrimary, tmp.fontSize);
+				} else {
+					SpzUiThemeOps.ApplyBoundChromeReadableBodyTmp(tmp, t.textPrimary, tmp.fontSize);
+				}
 			}
 			foreach(var btn in _card.GetComponentsInChildren<Button>(true)){
 				SpzUiThemeOps.ApplyBoundChromeSelectable(btn, t.controlBg, t.accent);

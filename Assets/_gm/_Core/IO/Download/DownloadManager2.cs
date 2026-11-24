@@ -32,11 +32,17 @@ namespace spz {
 		public bool firstLaunch = true;
 		public string stdoutLogPath;
 		public long stdoutReadOffset;
+		public string stdoutRemainder = "";
 		public float lastStdoutUnscaled = -1f;
+		public float nextPidProbeUnscaled;
+		public float nextExtractUnscaled;
+		public string lastUiPhase;
 		public readonly System.Collections.Generic.List<string> log = new System.Collections.Generic.List<string>();
 
 		public void AddLog(string line){
 			if(string.IsNullOrEmpty(line)){ return; }
+			line = line.Trim();
+			if(line.Length == 0){ return; }
 			log.Add(line);
 			while(log.Count > 80){ log.RemoveAt(0); }
 		}
@@ -67,6 +73,8 @@ namespace spz {
 			bool nonCommercial = false,
 			string[] mirrors = null
 		){
+			if(string.IsNullOrWhiteSpace(zip_name)){ return false; }
+			zip_name = Path.GetFileName(zip_name.Trim());
 			if(string.IsNullOrWhiteSpace(zip_name)){ return false; }
 			string key = CanonicalExtractPath(extract_path);
 			if(string.IsNullOrEmpty(key)){ return false; }
@@ -120,6 +128,7 @@ namespace spz {
 		readonly DownloadManager2JobTable _jobs = new DownloadManager2JobTable();
 		DownloadManager2Dock_UI _dock;
 		bool _busyRebuild;
+		float _nextPortProbeUnscaled;
 
 		public int DialogueCount => _jobs.Count;
 		public DownloadManager2JobTable Jobs => _jobs;
@@ -140,7 +149,13 @@ namespace spz {
 
 		public static DownloadManager2 EnsureExists(){
 			if(instance != null){ return instance; }
+			var found = FindFirstObjectByType<DownloadManager2>(FindObjectsInactive.Include);
+			if(found != null){
+				instance = found;
+				return found;
+			}
 			var go = new GameObject("DownloadManager2");
+			go.hideFlags = HideFlags.DontSave;
 			return go.AddComponent<DownloadManager2>();
 		}
 
@@ -166,13 +181,21 @@ namespace spz {
 			if(_jobs.TryGet(extract_path, out var job)){
 				job.activeMirrorUrl = url;
 				if(!string.IsNullOrEmpty(url)){ job.phase = "downloading"; }
+				ScheduleDockRebuild();
 			}
 		}
 
 		public void ReportDownloadProgress(string extract_path, float progress){
 			if(!_jobs.TryGet(extract_path, out var job)){ return; }
+			if(job.phase == DownloadManager2InstallSignals.PhaseCancelled){ return; }
+			float prev = job.lastProgress;
 			job.lastProgress = progress;
-			if(progress < 0f){ job.phase = "failed"; }
+			if(progress < 0f && job.cmdPid == 0){
+				job.phase = DownloadManager2InstallSignals.PhaseFailed;
+			}
+			if(progress < 0f || Mathf.Abs(progress - prev) >= 0.05f){
+				ScheduleDockRebuild();
+			}
 		}
 
 		public void OpenDock(){
@@ -187,6 +210,10 @@ namespace spz {
 		public void OpenExtractInExplorer(string extract_path){
 			string abs = DownloadManager2Paths.AbsoluteExtractPath(extract_path, AppFolder());
 			if(string.IsNullOrEmpty(abs)){ return; }
+			if(!Directory.Exists(abs)){
+				string parent = Directory.GetParent(abs)?.FullName;
+				if(!string.IsNullOrEmpty(parent) && Directory.Exists(parent)){ abs = parent; }
+			}
 			abs = abs.Replace('\\', '/');
 			Application.OpenURL(abs);
 		}
@@ -197,7 +224,7 @@ namespace spz {
 			if(!string.IsNullOrEmpty(url) && Download_MGR.instance != null){
 				Download_MGR.instance.CancelDownload(url);
 			}
-			job.phase = "cancelled";
+			job.phase = DownloadManager2InstallSignals.PhaseCancelled;
 			job.activeMirrorUrl = null;
 			TryDeletePartialZip(job);
 			ScheduleDockRebuild();
@@ -205,10 +232,10 @@ namespace spz {
 
 		public void StopLaunch(string extract_path){
 			if(!_jobs.TryGet(extract_path, out var job)){ return; }
-			if(job.cmdPid != 0){
-				DownloadManager2Launch.StopOwnedTree(job.cmdPid);
-				job.cmdPid = 0;
-			}
+			if(job.cmdPid == 0){ return; }
+			DownloadManager2Launch.StopOwnedTree(job.cmdPid);
+			job.cmdPid = 0;
+			FlushStdoutRemainder(job);
 			TryDeleteSessionLog(job);
 			job.phase = DownloadManager2InstallSignals.PhaseCancelled;
 			ScheduleDockRebuild();
@@ -217,6 +244,13 @@ namespace spz {
 		public void LaunchBat(string extract_path, DownloadManager2BatOption opt){
 			if(opt == null || !opt.Enabled){ return; }
 			if(!_jobs.TryGet(extract_path, out var job)){ return; }
+			string packAbs = AbsoluteExtractForJob(job);
+			if(string.IsNullOrEmpty(packAbs)
+			   || !DownloadManager2Paths.StaysUnderDirectory(packAbs, opt.resolvedPath)){
+				job.phase = "failed: bat outside pack folder";
+				ScheduleDockRebuild();
+				return;
+			}
 			if(job.cmdPid != 0){
 				OpenDock();
 				return;
@@ -239,9 +273,11 @@ namespace spz {
 			job.cmdPid = pid;
 			job.launchIsSpz = isSpz;
 			job.launchIsGradio = opt.isGradio;
+			job.sawInstallFailContinued = false;
 			job.launchUnscaledStart = Time.realtimeSinceStartup;
 			job.stdoutLogPath = logPath;
 			job.stdoutReadOffset = 0;
+			job.stdoutRemainder = "";
 			job.lastStdoutUnscaled = Time.realtimeSinceStartup;
 			job.phase = DownloadManager2InstallSignals.PhaseLaunching;
 			job.AddLog("cmd.exe /c " + opt.resolvedPath);
@@ -260,19 +296,42 @@ namespace spz {
 				using(var fs = new FileStream(job.stdoutLogPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)){
 					if(fs.Length <= job.stdoutReadOffset){ return; }
 					fs.Seek(job.stdoutReadOffset, SeekOrigin.Begin);
-					using(var reader = new StreamReader(fs, detectEncodingFromByteOrderMarks: true)){
-						string line;
-						while((line = reader.ReadLine()) != null){
-							job.AddLog(line);
-							job.lastStdoutUnscaled = nowUnscaled;
-							if(DownloadManager2InstallSignals.LooksLikePipOrInstallPyFailure(line)){
-								job.sawInstallFailContinued = true;
-							}
+					long remain = fs.Length - job.stdoutReadOffset;
+					int toRead = remain > 65536L ? 65536 : (int)remain;
+					var buf = new byte[toRead];
+					int n = fs.Read(buf, 0, buf.Length);
+					job.stdoutReadOffset += n;
+					string chunk = (job.stdoutRemainder ?? "") + System.Text.Encoding.UTF8.GetString(buf, 0, n);
+					int start = 0;
+					for(int i = 0; i < chunk.Length; i++){
+						if(chunk[i] != '\n'){ continue; }
+						string line = chunk.Substring(start, i - start).TrimEnd('\r');
+						start = i + 1;
+						job.AddLog(line);
+						job.lastStdoutUnscaled = nowUnscaled;
+						if(DownloadManager2InstallSignals.LooksLikePipOrInstallPyFailure(line)){
+							job.sawInstallFailContinued = true;
 						}
-						job.stdoutReadOffset = fs.Position;
+					}
+					job.stdoutRemainder = start < chunk.Length ? chunk.Substring(start) : "";
+					if(job.stdoutRemainder.Length > 32768){
+						job.stdoutRemainder = job.stdoutRemainder.Substring(job.stdoutRemainder.Length - 32768);
 					}
 				}
 			} catch { /* log still being written */ }
+		}
+
+		void FlushStdoutRemainder(DownloadManager2Job job){
+			if(job == null){ return; }
+			DrainStdoutLog(job, Time.realtimeSinceStartup);
+			if(string.IsNullOrEmpty(job.stdoutRemainder)){ return; }
+			string leftover = job.stdoutRemainder.Trim();
+			job.stdoutRemainder = "";
+			if(string.IsNullOrEmpty(leftover)){ return; }
+			job.AddLog(leftover);
+			if(DownloadManager2InstallSignals.LooksLikePipOrInstallPyFailure(leftover)){
+				job.sawInstallFailContinued = true;
+			}
 		}
 
 		void TryDeleteSessionLog(DownloadManager2Job job){
@@ -285,9 +344,9 @@ namespace spz {
 		}
 
 		void TryDeletePartialZip(DownloadManager2Job job){
-			string abs = AbsoluteExtractForJob(job);
-			if(string.IsNullOrEmpty(abs) || string.IsNullOrEmpty(job.zip_name)){ return; }
-			string zipPath = Path.Combine(abs, job.zip_name);
+			if(job == null || job.extracted){ return; }
+			string zipPath = DownloadManager2Paths.ResolveExistingZip(job.extract_path, job.zip_name, AppFolder());
+			if(string.IsNullOrEmpty(zipPath)){ return; }
 			try {
 				if(File.Exists(zipPath)){ File.Delete(zipPath); }
 			} catch { }
@@ -295,16 +354,25 @@ namespace spz {
 
 		void TryExtractIfZipLanded(DownloadManager2Job job){
 			if(job == null || job.extracted){ return; }
+			if(job.cmdPid != 0){ return; }
+			if(job.phase == DownloadManager2InstallSignals.PhaseCancelled){ return; }
+			if(Time.realtimeSinceStartup < job.nextExtractUnscaled){ return; }
 			string abs = AbsoluteExtractForJob(job);
 			if(string.IsNullOrEmpty(abs) || string.IsNullOrEmpty(job.zip_name)){ return; }
-			string zipPath = Path.Combine(abs, job.zip_name);
-			if(!File.Exists(zipPath)){ return; }
+			string zipPath = DownloadManager2Paths.ResolveExistingZip(job.extract_path, job.zip_name, AppFolder());
+			if(string.IsNullOrEmpty(zipPath) || !File.Exists(zipPath)){ return; }
 			if(Download_MGR.instance != null && !string.IsNullOrEmpty(job.activeMirrorUrl)
 			   && Download_MGR.instance.IsDownloading(job.activeMirrorUrl)){
 				return;
 			}
 			job.phase = "extracting";
 			try {
+				if(!DownloadManager2Paths.ZipEntriesStayUnder(zipPath, abs)){
+					job.phase = "failed: zip not extractable";
+					job.nextExtractUnscaled = Time.realtimeSinceStartup + 2f;
+					return;
+				}
+				Directory.CreateDirectory(abs);
 				ZipFile.ExtractToDirectory(zipPath, abs, true);
 				if(File.Exists(zipPath)){ File.Delete(zipPath); }
 				job.extracted = true;
@@ -313,6 +381,16 @@ namespace spz {
 				job.family = DownloadManager2Pack.DetectFamily(pack);
 				ScheduleDockRebuild();
 			} catch (Exception e) {
+				if(!File.Exists(zipPath) && Directory.Exists(abs)
+				   && DownloadManager2Pack.DetectFamily(DownloadManager2Paths.ResolvePackRoot(abs))
+				      != DownloadManager2PackFamily.Unknown){
+					job.extracted = true;
+					job.phase = "idle";
+					job.family = DownloadManager2Pack.DetectFamily(DownloadManager2Paths.ResolvePackRoot(abs));
+					ScheduleDockRebuild();
+					return;
+				}
+				job.nextExtractUnscaled = Time.realtimeSinceStartup + 2f;
 				job.phase = "failed: " + e.Message;
 			}
 		}
@@ -327,30 +405,63 @@ namespace spz {
 		IEnumerator RebuildSoon(){
 			yield return null;
 			_busyRebuild = false;
-			_dock?.RebuildJobCards();
+			if(this == null){ yield break; }
+			if(_dock != null && _dock.isActiveAndEnabled){
+				_dock.RebuildJobCards();
+			}
 		}
 
 		void Update(){
 			float now = Time.realtimeSinceStartup;
-			foreach(var job in _jobs.AllJobs){
-				if(job.lastProgress < 0f && job.phase != "cancelled"){ job.phase = "failed"; }
-
-				if(!string.IsNullOrEmpty(job.activeMirrorUrl) && Download_MGR.instance != null
-				   && Download_MGR.instance.IsDownloading(job.activeMirrorUrl)){
-					job.phase = "downloading";
+			bool needUi = false;
+			var snapshot = new List<DownloadManager2Job>(_jobs.AllJobs);
+			for(int i = 0; i < snapshot.Count; i++){
+				var job = snapshot[i];
+				bool cancelled = job.phase == DownloadManager2InstallSignals.PhaseCancelled;
+				bool downloading = !cancelled
+					&& !string.IsNullOrEmpty(job.activeMirrorUrl)
+					&& Download_MGR.instance != null
+					&& Download_MGR.instance.IsDownloading(job.activeMirrorUrl);
+				if(cancelled){
+					/* dock Cancel wins over GET fail sentinel and extract */
+				} else if(downloading){
+					job.phase = job.lastProgress < 0f
+						? DownloadManager2InstallSignals.PhaseFailed
+						: "downloading";
 				} else {
 					TryExtractIfZipLanded(job);
 				}
 
 				if(job.cmdPid != 0){
 					DrainStdoutLog(job, now);
-					if(job.launchIsSpz){
+					if(now >= job.nextPidProbeUnscaled){
+						job.nextPidProbeUnscaled = now + 2f;
+						if(!DownloadManager2Launch.IsOwnedProcessRunning(job.cmdPid)){
+							FlushStdoutRemainder(job);
+							uint dead = job.cmdPid;
+							job.cmdPid = 0;
+							job.AddLog("process " + dead + " exited");
+							if(job.phase != DownloadManager2InstallSignals.PhaseCancelled
+							   && job.phase != DownloadManager2InstallSignals.PhaseReady){
+								if(job.launchIsSpz && !Connection_MGR.is_3d_connected){
+									job.phase = DownloadManager2InstallSignals.PhaseFailed;
+								} else if(!job.launchIsSpz){
+									job.phase = "idle";
+								}
+							}
+						}
+					}
+					if(job.cmdPid != 0 && job.launchIsSpz){
 						bool pingOk = Connection_MGR.is_3d_connected;
 						float elapsed = now - job.launchUnscaledStart;
-						bool stall = !job.showCommandWindow
-							&& job.lastStdoutUnscaled >= 0f
-							&& (now - job.lastStdoutUnscaled) >= 600f
-							&& !DownloadManager2Launch.IsPortListening("127.0.0.1", DownloadManager2Pack.SpzPort);
+						bool stall = false;
+						if(!job.showCommandWindow
+						   && job.lastStdoutUnscaled >= 0f
+						   && (now - job.lastStdoutUnscaled) >= 600f
+						   && now >= _nextPortProbeUnscaled){
+							_nextPortProbeUnscaled = now + 2f;
+							stall = !DownloadManager2Launch.IsPortListening("127.0.0.1", DownloadManager2Pack.SpzPort);
+						}
 						string next = DownloadManager2InstallSignals.NextSpzPhase(
 							pingOk,
 							job.sawInstallFailContinued,
@@ -364,7 +475,12 @@ namespace spz {
 						job.phase = next;
 					}
 				}
+				if(job.phase != job.lastUiPhase){
+					job.lastUiPhase = job.phase;
+					needUi = true;
+				}
 			}
+			if(needUi){ ScheduleDockRebuild(); }
 		}
 
 		void Awake(){

@@ -102,6 +102,11 @@ namespace spz {
 
 	    void SpawnRow(GeneratorEntry entry) {
 	        if (entry == null || _row_PREFAB == null || _rows_parent == null) return;
+	        if(entry.download == null
+	           || string.IsNullOrWhiteSpace(entry.download.extract_path)
+	           || string.IsNullOrWhiteSpace(entry.download.zip_name)){
+	            return;
+	        }
 	        var row = GameObject.Instantiate(_row_PREFAB, _rows_parent);
 	        var arg = new Gen3D_CatalogueRow_UI.CatalogueRow_initArg {
 	            imageUrls = entry.images,

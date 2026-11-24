@@ -1,6 +1,7 @@
 using System;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using System.Text;
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
 using Lavender.Systems;
 #endif
@@ -17,7 +18,7 @@ namespace spz {
 		[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
 		static extern bool CreateProcessW(
 			string lpApplicationName,
-			string lpCommandLine,
+			StringBuilder lpCommandLine,
 			IntPtr lpProcessAttributes,
 			IntPtr lpThreadAttributes,
 			bool bInheritHandles,
@@ -65,7 +66,13 @@ namespace spz {
 			}
 			try {
 				using(var c = new TcpClient()){
-					c.Connect(h, port);
+					var ar = c.BeginConnect(h, port, null, null);
+					if(!ar.AsyncWaitHandle.WaitOne(100)){
+						try { c.Close(); } catch { }
+						try { c.EndConnect(ar); } catch { }
+						return false;
+					}
+					c.EndConnect(ar);
 					return c.Connected;
 				}
 			} catch {
@@ -93,7 +100,11 @@ namespace spz {
 					"spz-dm2-" + Guid.NewGuid().ToString("N") + ".log");
 				inner = "call \"" + safe + "\" <nul > \"" + stdoutLogPath + "\" 2>&1";
 			}
-			string commandLine = "C:\\Windows\\System32\\cmd.exe /c " + inner;
+			string cmdExe = System.IO.Path.Combine(
+				Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
+			if(!System.IO.File.Exists(cmdExe)){ cmdExe = "C:\\Windows\\System32\\cmd.exe"; }
+			string cmd = "\"" + cmdExe + "\" /c " + inner;
+			var commandLine = new StringBuilder(cmd, cmd.Length + 1024);
 			uint flags = CREATE_BREAKAWAY_FROM_JOB | CREATE_NEW_PROCESS_GROUP;
 			if(showCommandWindow){ flags |= CREATE_NEW_CONSOLE; }
 			else { flags |= CREATE_NO_WINDOW; }
@@ -110,6 +121,15 @@ namespace spz {
 			return pi.dwProcessId;
 #else
 			return 0;
+#endif
+		}
+
+		public static bool IsOwnedProcessRunning(uint pid){
+			if(pid == 0){ return false; }
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
+			return StartExternalProcess.IsProcessRunning(pid);
+#else
+			return false;
 #endif
 		}
 
