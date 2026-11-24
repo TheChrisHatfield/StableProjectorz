@@ -21,4 +21,16 @@ public sealed class WebUiReadyWaitStartContractTests {
 		Assert.That(clearAt, Is.GreaterThan(nullAt));
 		Assert.That(releaseAt, Is.GreaterThan(clearAt));
 	}
+
+	[Test]
+	public void ManualLaunch_StopsPriorReadyWaitBeforeSearchingTheBat() {
+		string src = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "StableDiffusion", "Webui", "Launch_WebUI_bat_File.cs"));
+		int method = src.IndexOf("public bool LaunchWebui_Manually(");
+		int search = src.IndexOf("string filePath = GetWebuiFilePath", method);
+		Assert.That(method, Is.GreaterThanOrEqualTo(0));
+		Assert.That(search, Is.GreaterThan(method));
+		string prelude = src.Substring(method, search - method);
+		Assert.That(prelude, Does.Contain("StopWebUiReadyWait()"));
+	}
 }

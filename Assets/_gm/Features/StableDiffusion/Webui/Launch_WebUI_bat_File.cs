@@ -982,6 +982,7 @@ namespace spz {
 	    /// <returns>True if a WebUI process was started (PID != 0).</returns>
 	    public bool LaunchWebui_Manually(bool printStatusText_ifNotFound = false, bool suppressBrowserOpenForThisLaunch = false) {
 	        _suppressBrowserOpenForCurrentLaunch = suppressBrowserOpenForThisLaunch;
+	        StopWebUiReadyWait();
 	        ShowSdLoadingNotification();
 	        string filePath = GetWebuiFilePath(printStatusText_ifNotFound);
 	        if (string.IsNullOrEmpty(filePath)) {
