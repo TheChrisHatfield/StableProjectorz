@@ -1,0 +1,41 @@
+﻿{
+    "id":  "1",
+    "ok":  true,
+    "result":  {
+                   "is_generating":  false,
+                   "generating_what":  "nothing",
+                   "final_preparations":  false,
+                   "cooldown_seconds_left":  0.0,
+                   "can_gen_art":  true,
+                   "can_gen_bg":  true,
+                   "sd_connected":  true,
+                   "sd_checkpoint":  "flux-2-klein-4b",
+                   "klein_checkpoint":  true,
+                   "klein_gen_art_bypass":  true,
+                   "klein_structure_ready":  true,
+                   "klein_depth_rt_warm":  true,
+                   "klein_img2img_from_cn":  false,
+                   "klein_structure_channel":  "imagestitch integrated",
+                   "klein_refcontrol_lora":  "flux2_klein_4b_refcontrol_depth",
+                   "klein_last_reject_reason":  "",
+                   "is_importing":  false,
+                   "is_project_busy":  false,
+                   "klein_structure_trace":  {
+                                                 "geometry_source":  "mesh_depth_content_frustum",
+                                                 "neo_endpoint":  "txt2img",
+                                                 "pixel_init_kind":  "txt2img_noise",
+                                                 "controlnet_alwayson":  false,
+                                                 "structure_channel":  "imagestitch integrated",
+                                                 "depth_rt_present":  true,
+                                                 "depth_w":  512,
+                                                 "depth_h":  512,
+                                                 "style_ref_kind":  "ContentCam",
+                                                 "structure_attached":  true,
+                                                 "structure_ref_count":  2,
+                                                 "reject_reason":  "",
+                                                 "bake_allowed":  true,
+                                                 "result_mean_chroma":  0.08271797,
+                                                 "similarity_to_depth":  0.12653549
+                                             }
+               }
+}

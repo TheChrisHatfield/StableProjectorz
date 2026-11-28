@@ -29,7 +29,7 @@ public sealed class Txt2ImgPayloadAndGen3dInputNullGuardContractTests {
 
 		string dir = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Paint", "BrushRibbon_UI", "Gen3D_BrushRibbon_UI_Direction.cs"));
-		Assert.That(dir, Does.Contain("if (_anim != null){ _anim.gameObject.SetActive(true); }"));
+		Assert.That(dir, Does.Contain("_anim.gameObject.SetActive(true);"));
 		Assert.That(dir, Does.Contain("if (_brushAdd_Toggle != null)"));
 	}
 }

@@ -211,13 +211,27 @@ namespace spz {
   
 	    void OnBrushStrokeEnd(){
 	        //Play animation, so user won't be confused if they were trying to erase/add:
-	        Animation anim = (Get_Toggle_of_currentMode() as Component).GetComponent<Animation>();
+	        var mode = Get_Toggle_of_currentMode() as Component;
+	        if (mode == null) return;
+	        Animation anim = mode.GetComponent<Animation>();
 	        if(anim==null){ return; }
+	        anim.wrapMode = WrapMode.Once;
+	        anim.playAutomatically = false;
+	        if (anim.isPlaying) return;
 	        anim.Play();
 	    }
 
 
+	    void TickHolderForDimensionMode() {
+	        if (_holderGO_turnMeOnOff == null) return;
+	        if (DimensionMode_MGR.instance == null) return;
+	        bool show = DimensionMode_MGR.instance.allows_sd_viewport_paint;
+	        if (_holderGO_turnMeOnOff.activeSelf != show)
+	            _holderGO_turnMeOnOff.SetActive(show);
+	    }
+
 	    void EarlyUpdate(){
+	        TickHolderForDimensionMode();
 	        Check_if_Hovered();
 	        Scroll_to_ChangeMode_maybe();
 	        // Keep content camera rendering when in img2img mode so "what to send" (ControlNet) and capture show current scene + layers. Restores visual indicator that data is being pushed through.
@@ -226,7 +240,17 @@ namespace spz {
 	    }
 
 	    void Check_if_Hovered(){
-        
+	        if (_holderGO_turnMeOnOff != null && !_holderGO_turnMeOnOff.activeInHierarchy) {
+	            isHoveredByCursor = false;
+	            isPressedByCursor = false;
+	            return;
+	        }
+	        if (_ribbonHoverZone == null || _ribbonNoHoverZone == null) {
+	            isHoveredByCursor = false;
+	            isPressedByCursor = false;
+	            return;
+	        }
+
 	        isHoveredByCursor  =  RectTransformUtility.RectangleContainsScreenPoint( _ribbonHoverZone, KeyMousePenInput.cursorScreenPos());
 	        isHoveredByCursor &= !RectTransformUtility.RectangleContainsScreenPoint(_ribbonNoHoverZone, KeyMousePenInput.cursorScreenPos());
 
@@ -294,10 +318,23 @@ namespace spz {
 	        SpzUiThemeOps.ThemeChanged += ApplyThemeTokens;
 	    }
 
+	    bool _earlyUpdateWired;
+
+	    void TryWireEarlyUpdate() {
+	        if (_earlyUpdateWired) return;
+	        if (EarlyUpdate_callbacks_MGR.instance == null) return;
+	        EarlyUpdate_callbacks_MGR.instance.onEarlyUpdate3 += EarlyUpdate;
+	        _earlyUpdateWired = true;
+	    }
+
 	    void Start(){
-	         if (EarlyUpdate_callbacks_MGR.instance != null)
-	             EarlyUpdate_callbacks_MGR.instance.onEarlyUpdate3 += EarlyUpdate;
+	         TryWireEarlyUpdate();
 	         ApplyThemeTokens();
+	    }
+
+	    void Update(){
+	        TryWireEarlyUpdate();
+	        TickHolderForDimensionMode();
 	    }
 
 	    void OnEnable() {
@@ -311,8 +348,9 @@ namespace spz {
 	        SpzUiThemeOps.ThemeChanged -= ApplyThemeTokens;
 	        Projections_MaskPainter.Act_OnPaintStrokeEnd -= OnBrushStrokeEnd;
 	        Inpaint_MaskPainter.Act_OnPaintStrokeEnd -= OnBrushStrokeEnd;
-	        if (EarlyUpdate_callbacks_MGR.instance != null)
+	        if (_earlyUpdateWired && EarlyUpdate_callbacks_MGR.instance != null)
 	            EarlyUpdate_callbacks_MGR.instance.onEarlyUpdate3 -= EarlyUpdate;
+	        _earlyUpdateWired = false;
 	        UserCameras_Permissions.LockOrUnlock_ByType(CameraTexType.ContentUserCam, this, isLock: false);
 	        if (instance == this)
 	            instance = null;
@@ -356,7 +394,7 @@ namespace spz {
 	        ThemeModeToggle(_coloring as MonoBehaviour, _coloring != null && _coloring.isOn, StudioLineIcon.Brush, t, selectionChromeOnly: false);
 	        ThemeModeToggle(_colorless as MonoBehaviour, _colorless != null && _colorless.isOn, StudioLineIcon.Drop, t, selectionChromeOnly: false);
 	        ThemeModeToggle(_entireObj as MonoBehaviour, _entireObj != null && _entireObj.isOn, StudioLineIcon.Mesh, t, selectionChromeOnly: false);
-	        ThemeModeToggle(_WhereEmpty_UI as MonoBehaviour, _WhereEmpty_UI != null && _WhereEmpty_UI.isOn, StudioLineIcon.Expand, t, selectionChromeOnly: false);
+	        ThemeModeToggle(_WhereEmpty_UI as MonoBehaviour, _WhereEmpty_UI != null && _WhereEmpty_UI.isOn, StudioLineIcon.Bucket, t, selectionChromeOnly: false);
 	        ThemeModeToggle(_AntiShade_UI as MonoBehaviour, _AntiShade_UI != null && _AntiShade_UI.isOn, StudioLineIcon.Layers, t, selectionChromeOnly: false);
 	        // ThemeChanged can still race inactive layout — one-frame retheme matches settled layout.
 	        if (!_rethemeModesSkipDefer && isActiveAndEnabled && gameObject.activeInHierarchy) {
@@ -377,7 +415,7 @@ namespace spz {
 	        ThemeModeToggle(_coloring as MonoBehaviour, _coloring != null && _coloring.isOn, StudioLineIcon.Brush, t, selectionChromeOnly: true);
 	        ThemeModeToggle(_colorless as MonoBehaviour, _colorless != null && _colorless.isOn, StudioLineIcon.Drop, t, selectionChromeOnly: true);
 	        ThemeModeToggle(_entireObj as MonoBehaviour, _entireObj != null && _entireObj.isOn, StudioLineIcon.Mesh, t, selectionChromeOnly: true);
-	        ThemeModeToggle(_WhereEmpty_UI as MonoBehaviour, _WhereEmpty_UI != null && _WhereEmpty_UI.isOn, StudioLineIcon.Expand, t, selectionChromeOnly: true);
+	        ThemeModeToggle(_WhereEmpty_UI as MonoBehaviour, _WhereEmpty_UI != null && _WhereEmpty_UI.isOn, StudioLineIcon.Bucket, t, selectionChromeOnly: true);
 	        ThemeModeToggle(_AntiShade_UI as MonoBehaviour, _AntiShade_UI != null && _AntiShade_UI.isOn, StudioLineIcon.Layers, t, selectionChromeOnly: true);
 	    }
 

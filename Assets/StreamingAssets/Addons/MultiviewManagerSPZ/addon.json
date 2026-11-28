@@ -1,6 +1,6 @@
 {
   "version": "0.1.0",
-  "displayName": "Multiview Manager",
-  "description": "Isolate multiview slots, per-view bookmarks, and local multiview presets for SPZ projection.",
+  "displayName": "SPZ Multiview Manager",
+  "description": "Focus dial to solo a multiview column, bookmark that view's pose, and save/load whole layouts as presets.",
   "author": "StableProjectorz"
 }

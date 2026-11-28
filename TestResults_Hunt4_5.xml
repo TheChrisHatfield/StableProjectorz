@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="4" result="Passed" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-08-13 03:17:18Z" end-time="2026-08-13 03:17:18Z" duration="0.4266049">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="725" result="Passed" start-time="2026-08-13 03:17:18Z" end-time="2026-08-13 03:17:18Z" duration="0.426605" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1987" name="Assembly-CSharp-Editor.dll" fullname="D:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="725" result="Passed" start-time="2026-08-13 03:17:18Z" end-time="2026-08-13 03:17:18Z" duration="0.352683" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="48544" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1596" name="MainViewportHoverNullGuardContractTests" fullname="MainViewportHoverNullGuardContractTests" classname="MainViewportHoverNullGuardContractTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-08-13 03:17:18Z" end-time="2026-08-13 03:17:18Z" duration="0.112987" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1597" name="IsCursorHoveringMe_Source_NullGuardsIntroSingletons" fullname="MainViewportHoverNullGuardContractTests.IsCursorHoveringMe_Source_NullGuardsIntroSingletons" methodname="IsCursorHoveringMe_Source_NullGuardsIntroSingletons" classname="MainViewportHoverNullGuardContractTests" runstate="Runnable" seed="479140556" result="Passed" start-time="2026-08-13 03:17:18Z" end-time="2026-08-13 03:17:18Z" duration="0.031284" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1598" name="IsCursorInsideMyWidth_Source_NullGuardsIntroSingletons" fullname="MainViewportHoverNullGuardContractTests.IsCursorInsideMyWidth_Source_NullGuardsIntroSingletons" methodname="IsCursorInsideMyWidth_Source_NullGuardsIntroSingletons" classname="MainViewportHoverNullGuardContractTests" runstate="Runnable" seed="80199869" result="Passed" start-time="2026-08-13 03:17:18Z" end-time="2026-08-13 03:17:18Z" duration="0.016153" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1726" name="ProjectSaveDataDirHonestyContractTests" fullname="ProjectSaveDataDirHonestyContractTests" classname="ProjectSaveDataDirHonestyContractTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-08-13 03:17:18Z" end-time="2026-08-13 03:17:18Z" duration="0.086354" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1727" name="CreateDataDir_Source_StagesBackupInsteadOfWipeFirst" fullname="ProjectSaveDataDirHonestyContractTests.CreateDataDir_Source_StagesBackupInsteadOfWipeFirst" methodname="CreateDataDir_Source_StagesBackupInsteadOfWipeFirst" classname="ProjectSaveDataDirHonestyContractTests" runstate="Runnable" seed="657876715" result="Passed" start-time="2026-08-13 03:17:18Z" end-time="2026-08-13 03:17:18Z" duration="0.017414" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1728" name="SaveProj_Source_SkipsCompositeAndLastPathWhenJsonFails" fullname="ProjectSaveDataDirHonestyContractTests.SaveProj_Source_SkipsCompositeAndLastPathWhenJsonFails" methodname="SaveProj_Source_SkipsCompositeAndLastPathWhenJsonFails" classname="ProjectSaveDataDirHonestyContractTests" runstate="Runnable" seed="797834135" result="Passed" start-time="2026-08-13 03:17:18Z" end-time="2026-08-13 03:17:18Z" duration="0.019308" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

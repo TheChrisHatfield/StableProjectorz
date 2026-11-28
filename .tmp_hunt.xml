@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="43" result="Passed" total="43" passed="43" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:51Z" duration="6.1752319">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="1066" result="Passed" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:51Z" duration="6.175232" total="43" passed="43" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="2390" name="Assembly-CSharp-Editor.dll" fullname="D:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="1066" result="Passed" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:51Z" duration="6.085653" total="43" passed="43" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="80344" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1845" name="PaintSettingsRibbonLeaveHoldoverTests" fullname="PaintSettingsRibbonLeaveHoldoverTests" classname="PaintSettingsRibbonLeaveHoldoverTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:45Z" duration="0.041244" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1848" name="Collect_SkipsValueAssistTmpAndToggles_Source" fullname="PaintSettingsRibbonLeaveHoldoverTests.Collect_SkipsValueAssistTmpAndToggles_Source" methodname="Collect_SkipsValueAssistTmpAndToggles_Source" classname="PaintSettingsRibbonLeaveHoldoverTests" runstate="Runnable" seed="1291085566" result="Passed" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:45Z" duration="0.019057" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="2212" name="ThemePassColorsServClearNonFaceTests" fullname="ThemePassColorsServClearNonFaceTests" classname="ThemePassColorsServClearNonFaceTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:45Z" duration="0.009815" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="2219" name="ValueAssist_NotDoubleSolidSquaredByCollect" fullname="ThemePassColorsServClearNonFaceTests.ValueAssist_NotDoubleSolidSquaredByCollect" methodname="ValueAssist_NotDoubleSolidSquaredByCollect" classname="ThemePassColorsServClearNonFaceTests" runstate="Runnable" seed="1774005647" result="Passed" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:45Z" duration="0.006700" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="2225" name="ToolOptionsCollapseBarConsistencyContractTests" fullname="ToolOptionsCollapseBarConsistencyContractTests" classname="ToolOptionsCollapseBarConsistencyContractTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:45Z" duration="0.015729" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="2231" name="ValueAssist_Source_UsesSharedBar_AndDropsTheCompactArrowButton" fullname="ToolOptionsCollapseBarConsistencyContractTests.ValueAssist_Source_UsesSharedBar_AndDropsTheCompactArrowButton" methodname="ValueAssist_Source_UsesSharedBar_AndDropsTheCompactArrowButton" classname="ToolOptionsCollapseBarConsistencyContractTests" runstate="Runnable" seed="739812790" result="Passed" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:45Z" duration="0.008645" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[
+IgnoreFailingMessages:true
+]]></output>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="2239" name="ValueAssistBrushSizeTraditionalTests" fullname="ValueAssistBrushSizeTraditionalTests" classname="ValueAssistBrushSizeTraditionalTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:45Z" duration="0.014835" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="2243" name="PanelSource_HasNoSizeDial_ButApplierWritesSpzSize" fullname="ValueAssistBrushSizeTraditionalTests.PanelSource_HasNoSizeDial_ButApplierWritesSpzSize" methodname="PanelSource_HasNoSizeDial_ButApplierWritesSpzSize" classname="ValueAssistBrushSizeTraditionalTests" runstate="Runnable" seed="564201422" result="Passed" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:45Z" duration="0.003784" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2241" name="SanitizeBrushWidthHint_ClampsAndFallsBack" fullname="ValueAssistBrushSizeTraditionalTests.SanitizeBrushWidthHint_ClampsAndFallsBack" methodname="SanitizeBrushWidthHint_ClampsAndFallsBack" classname="ValueAssistBrushSizeTraditionalTests" runstate="Runnable" seed="44512010" result="Passed" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:45Z" duration="0.006194" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2240" name="SizeInfluence_HasNoUiDial_AndReportsFullApply" fullname="ValueAssistBrushSizeTraditionalTests.SizeInfluence_HasNoUiDial_AndReportsFullApply" methodname="SizeInfluence_HasNoUiDial_AndReportsFullApply" classname="ValueAssistBrushSizeTraditionalTests" runstate="Runnable" seed="803827549" result="Passed" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:45Z" duration="0.000414" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2242" name="SoftnessToHardness_StillMapsIndependentlyOfSize" fullname="ValueAssistBrushSizeTraditionalTests.SoftnessToHardness_StillMapsIndependentlyOfSize" methodname="SoftnessToHardness_StillMapsIndependentlyOfSize" classname="ValueAssistBrushSizeTraditionalTests" runstate="Runnable" seed="785627262" result="Passed" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:45Z" duration="0.001028" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="2244" name="ValueAssistLiveStepContractTests" fullname="ValueAssistLiveStepContractTests" classname="ValueAssistLiveStepContractTests" runstate="Runnable" testcasecount="15" result="Passed" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:47Z" duration="2.077012" total="15" passed="15" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="2246" name="AdjacentStepFallback_NeverReturnsSameBand" fullname="ValueAssistLiveStepContractTests.AdjacentStepFallback_NeverReturnsSameBand" methodname="AdjacentStepFallback_NeverReturnsSameBand" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1743960404" result="Passed" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:45Z" duration="0.003443" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2253" name="AssistColorWrite_DoesNotSubscribeForcePaintMode_Source" fullname="ValueAssistLiveStepContractTests.AssistColorWrite_DoesNotSubscribeForcePaintMode_Source" methodname="AssistColorWrite_DoesNotSubscribeForcePaintMode_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="765533160" result="Passed" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:45Z" duration="0.001737" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2254" name="ClearLiveUiState_DropsProposalKeepsAssistReady" fullname="ValueAssistLiveStepContractTests.ClearLiveUiState_DropsProposalKeepsAssistReady" methodname="ClearLiveUiState_DropsProposalKeepsAssistReady" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1253974769" result="Passed" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:45Z" duration="0.002424" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2245" name="DecimaconHeads_TrackPlaneAndProposeRealStep" fullname="ValueAssistLiveStepContractTests.DecimaconHeads_TrackPlaneAndProposeRealStep" methodname="DecimaconHeads_TrackPlaneAndProposeRealStep" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="2023210114" result="Passed" start-time="2026-08-18 08:24:45Z" end-time="2026-08-18 08:24:47Z" duration="1.506364" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2248" name="InvalidateAssist_ClearsRefusalReason" fullname="ValueAssistLiveStepContractTests.InvalidateAssist_ClearsRefusalReason" methodname="InvalidateAssist_ClearsRefusalReason" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1100028571" result="Passed" start-time="2026-08-18 08:24:47Z" end-time="2026-08-18 08:24:47Z" duration="0.000675" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2258" name="LiveHardnessTracker_ResetsOnNewSnapshot_Source" fullname="ValueAssistLiveStepContractTests.LiveHardnessTracker_ResetsOnNewSnapshot_Source" methodname="LiveHardnessTracker_ResetsOnNewSnapshot_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1169665704" result="Passed" start-time="2026-08-18 08:24:47Z" end-time="2026-08-18 08:24:47Z" duration="0.004835" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2259" name="LiveOpacitySoftArm_StopsAfterUserEdit_Source" fullname="ValueAssistLiveStepContractTests.LiveOpacitySoftArm_StopsAfterUserEdit_Source" methodname="LiveOpacitySoftArm_StopsAfterUserEdit_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="712203112" result="Passed" start-time="2026-08-18 08:24:47Z" end-time="2026-08-18 08:24:47Z" duration="0.002660" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2247" name="LiveRefusal_PublishesReason" fullname="ValueAssistLiveStepContractTests.LiveRefusal_PublishesReason" methodname="LiveRefusal_PublishesReason" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1964788989" result="Passed" start-time="2026-08-18 08:24:47Z" end-time="2026-08-18 08:24:47Z" duration="0.000509" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2255" name="LiveSizeSoftArm_StopsAfterUserEdit_Source" fullname="ValueAssistLiveStepContractTests.LiveSizeSoftArm_StopsAfterUserEdit_Source" methodname="LiveSizeSoftArm_StopsAfterUserEdit_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1717828387" result="Passed" start-time="2026-08-18 08:24:47Z" end-time="2026-08-18 08:24:47Z" duration="0.004673" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2256" name="SamplerSkip_PublishesRefusalWithoutClearingAssist" fullname="ValueAssistLiveStepContractTests.SamplerSkip_PublishesRefusalWithoutClearingAssist" methodname="SamplerSkip_PublishesRefusalWithoutClearingAssist" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1834294157" result="Passed" start-time="2026-08-18 08:24:47Z" end-time="2026-08-18 08:24:47Z" duration="0.001170" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2257" name="SamplerSkip_WiringFromMaskPainter_Source" fullname="ValueAssistLiveStepContractTests.SamplerSkip_WiringFromMaskPainter_Source" methodname="SamplerSkip_WiringFromMaskPainter_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="781934435" result="Passed" start-time="2026-08-18 08:24:47Z" end-time="2026-08-18 08:24:47Z" duration="0.004759" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2250" name="SaturatedRedHighlight_AppliedBandUndershootsDesired" fullname="ValueAssistLiveStepContractTests.SaturatedRedHighlight_AppliedBandUndershootsDesired" methodname="SaturatedRedHighlight_AppliedBandUndershootsDesired" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1965170956" result="Passed" start-time="2026-08-18 08:24:47Z" end-time="2026-08-18 08:24:47Z" duration="0.001620" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2251" name="SelfReadHold_AlsoMatchesAppliedBand_Source" fullname="ValueAssistLiveStepContractTests.SelfReadHold_AlsoMatchesAppliedBand_Source" methodname="SelfReadHold_AlsoMatchesAppliedBand_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1373631112" result="Passed" start-time="2026-08-18 08:24:47Z" end-time="2026-08-18 08:24:47Z" duration="0.000703" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2249" name="SelfReadHold_DoesNotEngageWithoutPriorProposal" fullname="ValueAssistLiveStepContractTests.SelfReadHold_DoesNotEngageWithoutPriorProposal" methodname="SelfReadHold_DoesNotEngageWithoutPriorProposal" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="2142286449" result="Passed" start-time="2026-08-18 08:24:47Z" end-time="2026-08-18 08:24:47Z" duration="0.531551" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2252" name="ToolLeave_WiringRestoresLiveSoftArm_Source" fullname="ValueAssistLiveStepContractTests.ToolLeave_WiringRestoresLiveSoftArm_Source" methodname="ToolLeave_WiringRestoresLiveSoftArm_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="413128043" result="Passed" start-time="2026-08-18 08:24:47Z" end-time="2026-08-18 08:24:47Z" duration="0.004495" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="2260" name="ValueAssistMlpDecisionSmokeTests" fullname="ValueAssistMlpDecisionSmokeTests" classname="ValueAssistMlpDecisionSmokeTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-08-18 08:24:47Z" end-time="2026-08-18 08:24:48Z" duration="0.468492" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="2261" name="Factory_Neural_PrefersDecimacon_NotMultiHead" fullname="ValueAssistMlpDecisionSmokeTests.Factory_Neural_PrefersDecimacon_NotMultiHead" methodname="Factory_Neural_PrefersDecimacon_NotMultiHead" classname="ValueAssistMlpDecisionSmokeTests" runstate="Runnable" seed="1555700961" result="Passed" start-time="2026-08-18 08:24:47Z" end-time="2026-08-18 08:24:48Z" duration="0.464866" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2262" name="SanitizeBrushWidth_StillLoopsIntoSpzContract" fullname="ValueAssistMlpDecisionSmokeTests.SanitizeBrushWidth_StillLoopsIntoSpzContract" methodname="SanitizeBrushWidth_StillLoopsIntoSpzContract" classname="ValueAssistMlpDecisionSmokeTests" runstate="Runnable" seed="1912813685" result="Passed" start-time="2026-08-18 08:24:48Z" end-time="2026-08-18 08:24:48Z" duration="0.000335" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="2263" name="ValueAssistNeuralPathContractTests" fullname="ValueAssistNeuralPathContractTests" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" testcasecount="18" result="Passed" start-time="2026-08-18 08:24:48Z" end-time="2026-08-18 08:24:51Z" duration="3.398192" total="18" passed="18" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="2280" name="DeterministicLivePredict_DoesNotTrainBandit" fullname="ValueAssistNeuralPathContractTests.DeterministicLivePredict_DoesNotTrainBandit" methodname="DeterministicLivePredict_DoesNotTrainBandit" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" seed="482428403" result="Passed" start-time="2026-08-18 08:24:48Z" end-time="2026-08-18 08:24:48Z" duration="0.001145" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2269" name="Factory_NeuralOff_ReportsUserOff_NotFailure" fullname="ValueAssistNeuralPathContractTests.Factory_NeuralOff_ReportsUserOff_NotFailure" methodname="Factory_NeuralOff_ReportsUserOff_NotFailure" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" seed="189384912" result="Passed" start-time="2026-08-18 08:24:48Z" end-time="2026-08-18 08:24:48Z" duration="0.000596" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2268" name="Factory_PublishesNeuralHealth" fullname="ValueAssistNeuralPathContractTests.Factory_PublishesNeuralHealth" methodname="Factory_PublishesNeuralHealth" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" seed="223932511" result="Passed" start-time="2026-08-18 08:24:48Z" end-time="2026-08-18 08:24:48Z" duration="0.456632" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2271" name="NeuralProposal_FieldsFiniteAndInRange_AcrossLuminanceSweep" fullname="ValueAssistNeuralPathContractTests.NeuralProposal_FieldsFiniteAndInRange_AcrossLuminanceSweep" methodname="NeuralProposal_FieldsFiniteAndInRange_AcrossLuminanceSweep" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" seed="923494734" result="Passed" start-time="2026-08-18 08:24:48Z" end-time="2026-08-18 08:24:49Z" duration="0.884277" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2278" name="NeuralProposal_NonFiniteLuminance_StillFinite" fullname="ValueAssistNeuralPathContractTests.NeuralProposal_NonFiniteLuminance_StillFinite" methodname="NeuralProposal_NonFiniteLuminance_StillFinite" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" seed="475855265" result="Passed" start-time="2026-08-18 08:24:49Z" end-time="2026-08-18 08:24:50Z" duration="0.537700" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2272" name="NeuralProposal_NoPriorFillSuffix_WhenHeadsHealthy" fullname="ValueAssistNeuralPathContractTests.NeuralProposal_NoPriorFillSuffix_WhenHeadsHealthy" methodname="NeuralProposal_NoPriorFillSuffix_WhenHeadsHealthy" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" seed="374698339" result="Passed" start-time="2026-08-18 08:24:50Z" end-time="2026-08-18 08:24:50Z" duration="0.482597" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2270" name="NeuralProposal_SourceTagsDecimacon_NotDeterministic" fullname="ValueAssistNeuralPathContractTests.NeuralProposal_SourceTagsDecimacon_NotDeterministic" methodname="NeuralProposal_SourceTagsDecimacon_NotDeterministic" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" seed="568848111" result="Passed" start-time="2026-08-18 08:24:50Z" end-time="2026-08-18 08:24:51Z" duration="0.520617" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2281" name="Runtime_RequireValueHeads_IsEnforced" fullname="ValueAssistNeuralPathContractTests.Runtime_RequireValueHeads_IsEnforced" methodname="Runtime_RequireValueHeads_IsEnforced" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" seed="1288601073" result="Passed" start-time="2026-08-18 08:24:51Z" end-time="2026-08-18 08:24:51Z" duration="0.431656" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2277" name="TaskValueFromPrior_HandlesNonFiniteSafely" fullname="ValueAssistNeuralPathContractTests.TaskValueFromPrior_HandlesNonFiniteSafely" methodname="TaskValueFromPrior_HandlesNonFiniteSafely" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" seed="418408253" result="Passed" start-time="2026-08-18 08:24:51Z" end-time="2026-08-18 08:24:51Z" duration="0.000577" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2274" name="TaskValueFromPrior_RisesWithEdgeEnergy" fullname="ValueAssistNeuralPathContractTests.TaskValueFromPrior_RisesWithEdgeEnergy" methodname="TaskValueFromPrior_RisesWithEdgeEnergy" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" seed="1710584296" result="Passed" start-time="2026-08-18 08:24:51Z" end-time="2026-08-18 08:24:51Z" duration="0.000487" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2273" name="TaskValueFromPrior_VariesByBand_NotConstant" fullname="ValueAssistNeuralPathContractTests.TaskValueFromPrior_VariesByBand_NotConstant" methodname="TaskValueFromPrior_VariesByBand_NotConstant" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" seed="1701427965" result="Passed" start-time="2026-08-18 08:24:51Z" end-time="2026-08-18 08:24:51Z" duration="0.000479" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2276" name="UncertaintyFromPrior_HandlesNonFiniteSafely" fullname="ValueAssistNeuralPathContractTests.UncertaintyFromPrior_HandlesNonFiniteSafely" methodname="UncertaintyFromPrior_HandlesNonFiniteSafely" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" seed="939447024" result="Passed" start-time="2026-08-18 08:24:51Z" end-time="2026-08-18 08:24:51Z" duration="0.000402" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2275" name="UncertaintyFromPrior_HigherAtBandBoundary_ThanBandCentre" fullname="ValueAssistNeuralPathContractTests.UncertaintyFromPrior_HigherAtBandBoundary_ThanBandCentre" methodname="UncertaintyFromPrior_HigherAtBandBoundary_ThanBandCentre" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" seed="1901798994" result="Passed" start-time="2026-08-18 08:24:51Z" end-time="2026-08-18 08:24:51Z" duration="0.000449" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2279" name="ValueHeads_DoNotConsumeBodyLatent_TrainParityLock" fullname="ValueAssistNeuralPathContractTests.ValueHeads_DoNotConsumeBodyLatent_TrainParityLock" methodname="ValueHeads_DoNotConsumeBodyLatent_TrainParityLock" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" seed="833081326" result="Passed" start-time="2026-08-18 08:24:51Z" end-time="2026-08-18 08:24:51Z" duration="0.015240" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2266" name="ValueHeadsWeights_ForeignFeatureDim_FailsLoud" fullname="ValueAssistNeuralPathContractTests.ValueHeadsWeights_ForeignFeatureDim_FailsLoud" methodname="ValueHeadsWeights_ForeignFeatureDim_FailsLoud" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" seed="1779975004" result="Passed" start-time="2026-08-18 08:24:51Z" end-time="2026-08-18 08:24:51Z" duration="0.014795" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2264" name="ValueHeadsWeights_LoadAndShapeValidate" fullname="ValueAssistNeuralPathContractTests.ValueHeadsWeights_LoadAndShapeValidate" methodname="ValueHeadsWeights_LoadAndShapeValidate" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" seed="1803555074" result="Passed" start-time="2026-08-18 08:24:51Z" end-time="2026-08-18 08:24:51Z" duration="0.015272" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2267" name="ValueHeadsWeights_NonFiniteTensor_FailsWithKey" fullname="ValueAssistNeuralPathContractTests.ValueHeadsWeights_NonFiniteTensor_FailsWithKey" methodname="ValueHeadsWeights_NonFiniteTensor_FailsWithKey" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" seed="659592261" result="Passed" start-time="2026-08-18 08:24:51Z" end-time="2026-08-18 08:24:51Z" duration="0.014780" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2265" name="ValueHeadsWeights_TruncatedTensor_FailsWithKey" fullname="ValueAssistNeuralPathContractTests.ValueHeadsWeights_TruncatedTensor_FailsWithKey" methodname="ValueHeadsWeights_TruncatedTensor_FailsWithKey" classname="ValueAssistNeuralPathContractTests" runstate="Runnable" seed="1455873661" result="Passed" start-time="2026-08-18 08:24:51Z" end-time="2026-08-18 08:24:51Z" duration="0.014682" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="2282" name="ValueAssistThemeLeaveWiringTests" fullname="ValueAssistThemeLeaveWiringTests" classname="ValueAssistThemeLeaveWiringTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-08-18 08:24:51Z" end-time="2026-08-18 08:24:51Z" duration="0.003412" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="2283" name="ValueAssist_KeepsThemeChangedWhileDisabled_Source" fullname="ValueAssistThemeLeaveWiringTests.ValueAssist_KeepsThemeChangedWhileDisabled_Source" methodname="ValueAssist_KeepsThemeChangedWhileDisabled_Source" classname="ValueAssistThemeLeaveWiringTests" runstate="Runnable" seed="1068806221" result="Passed" start-time="2026-08-18 08:24:51Z" end-time="2026-08-18 08:24:51Z" duration="0.001386" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

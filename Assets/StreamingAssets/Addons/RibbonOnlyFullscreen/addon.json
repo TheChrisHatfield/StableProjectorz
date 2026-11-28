@@ -1,4 +1,6 @@
 {
+  "displayName": "FULL/SRN Viewport",
   "version": "5.1.0",
-  "description": "Viewport only: FULL/SRN next to Gen Art toggles on-screen full view (Add-on Manager). No command-ribbon tab."
+  "description": "Viewport only: FULL/SRN next to Gen Art toggles on-screen full view (Add-on Manager). No command-ribbon tab.",
+  "author": "StableProjectorz"
 }

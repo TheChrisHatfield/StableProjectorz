@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="3" result="Failed(Child)" total="3" passed="2" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-08-16 02:34:47Z" end-time="2026-08-16 02:34:48Z" duration="0.7301328">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="854" result="Failed" site="Child" start-time="2026-08-16 02:34:47Z" end-time="2026-08-16 02:34:48Z" duration="0.730133" total="3" passed="2" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="2139" name="Assembly-CSharp-Editor.dll" fullname="D:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="854" result="Failed" site="Child" start-time="2026-08-16 02:34:47Z" end-time="2026-08-16 02:34:48Z" duration="0.673222" total="3" passed="2" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="46160" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestFixture" id="1163" name="AddonUiToggleWidgetTests" fullname="AddonUiToggleWidgetTests" classname="AddonUiToggleWidgetTests" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-08-16 02:34:47Z" end-time="2026-08-16 02:34:48Z" duration="0.587612" total="3" passed="2" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-case id="1165" name="AddToggle_CheckmarkVisibilityMatchesInitialState" fullname="AddonUiToggleWidgetTests.AddToggle_CheckmarkVisibilityMatchesInitialState" methodname="AddToggle_CheckmarkVisibilityMatchesInitialState" classname="AddonUiToggleWidgetTests" runstate="Runnable" seed="1314111771" result="Failed" start-time="2026-08-16 02:34:47Z" end-time="2026-08-16 02:34:48Z" duration="0.176090" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[  an OFF toggle must not draw its checkmark
+  Expected: 0.0f +/- 0.00100000005f
+  But was:  1.0f
+]]></message>
+            <stack-trace><![CDATA[at AddonUiToggleWidgetTests.AddToggle_CheckmarkVisibilityMatchesInitialState () [0x00108] in D:\DRIVE_DOWNLOADS\Stable_Projectoz_Dev_Build\StableProjectorz\Assets\Editor\AddonUiToggleWidgetTests.cs:86
+]]></stack-trace>
+          </failure>
+        </test-case>
+        <test-case id="1164" name="AddToggleGetSetValueAndThemeApply" fullname="AddonUiToggleWidgetTests.AddToggleGetSetValueAndThemeApply" methodname="AddToggleGetSetValueAndThemeApply" classname="AddonUiToggleWidgetTests" runstate="Runnable" seed="599778651" result="Passed" start-time="2026-08-16 02:34:48Z" end-time="2026-08-16 02:34:48Z" duration="0.385758" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1166" name="BuildNotifyValueChangeRequestBody_SerializesToggleAndSlider" fullname="AddonUiToggleWidgetTests.BuildNotifyValueChangeRequestBody_SerializesToggleAndSlider" methodname="BuildNotifyValueChangeRequestBody_SerializesToggleAndSlider" classname="AddonUiToggleWidgetTests" runstate="Runnable" seed="765934541" result="Passed" start-time="2026-08-16 02:34:48Z" end-time="2026-08-16 02:34:48Z" duration="0.002928" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

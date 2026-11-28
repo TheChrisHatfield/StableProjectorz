@@ -58,9 +58,14 @@ namespace spz {
 				// An empty marker used to count as installed. That lights the logo after a corrupt
 				// write, and activate then fails in the DCC (R13).
 				if (string.IsNullOrEmpty(p)) return false;
-				if (File.Exists(p)) return BridgeFileName(p, hostId);
+				if (File.Exists(p)) {
+					// A marker that points at a file (older installs) must get the same startup check as a folder.
+					if (!BridgeFileName(p, hostId)) return false;
+					return HostStartupPresent(Path.GetDirectoryName(p), hostId);
+				}
 				if (!Directory.Exists(p)) return false;
-				return DirectoryHasBridgeEntry(p, hostId);
+				if (!DirectoryHasBridgeEntry(p, hostId)) return false;
+				return HostStartupPresent(p, hostId);
 			} catch {
 				return false;
 			}
@@ -79,6 +84,17 @@ namespace spz {
 			return !string.IsNullOrEmpty(dir) && File.Exists(Path.Combine(dir, EntryFileName(hostId)));
 		}
 
+		/// <summary>
+		/// Painter loads its bridge only through <c>python/startup/spz_go_autoload.py</c>. The marker
+		/// points at <c>python/modules/SpzGo</c>, so the startup hook is checked beside it. A deleted hook
+		/// would otherwise keep the logo lit while the menu never appears.
+		/// </summary>
+		static bool HostStartupPresent(string moduleDir, string hostId) {
+			if (!string.Equals(hostId, SpzGoHosts.PainterId, StringComparison.OrdinalIgnoreCase)) return true;
+			string pyRoot = Path.GetDirectoryName(Path.GetDirectoryName(moduleDir.TrimEnd('\\', '/')));
+			return !string.IsNullOrEmpty(pyRoot) && File.Exists(Path.Combine(pyRoot, "startup", "spz_go_autoload.py"));
+		}
+
 		static bool DirectoryHasBridgeEntry(string dir, string hostId) {
 			string entry = EntryFileName(hostId);
 			if (string.IsNullOrEmpty(entry)) return false;
@@ -90,7 +106,7 @@ namespace spz {
 			if (string.Equals(hostId, SpzGoHosts.ZBrushId, StringComparison.OrdinalIgnoreCase))
 				return "spz_zbrush_bridge.py";
 			if (string.Equals(hostId, SpzGoHosts.PainterId, StringComparison.OrdinalIgnoreCase))
-				return "spz_painter_plugin.py";
+				return "spz_painter_bridge.py";
 			if (string.Equals(hostId, SpzGoHosts.BlenderId, StringComparison.OrdinalIgnoreCase))
 				return "__init__.py";
 			return null;

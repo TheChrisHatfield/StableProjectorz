@@ -1,0 +1,28 @@
+[Licensing::Module] Trying to connect to existing licensing client channel...
+Built from '6000.3/respin/6000.3.6f1-732c1ec89f18' branch; Version is '6000.3.6f1 (bbb010bdb8a3) revision 12300304'; Using compiler version '194234433'; Build Type 'Release'
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-YoDaddy" at "2026-08-12T00:46:02.7008283Z"
+OS: 'Windows 11  (10.0.22631) Professional' Language: 'en' Physical Memory: 65194 MB
+BatchMode: 1, IsHumanControllingUs: 0, StartBugReporterOnCrash: 0, Is64bit: 1
+System  architecture: x64
+Process architecture: x64
+Date: 2026-08-12T00:46:02Z
+
+COMMAND LINE ARGUMENTS:
+C:\Program Files\Unity\Hub\Editor\6000.3.6f1\Editor\Unity.exe
+-batchmode
+-nographics
+-projectPath
+D:\DRIVE_DOWNLOADS\Stable_Projectoz_Dev_Build\StableProjectorz
+-runTests
+-testPlatform
+EditMode
+-testFilter
+RestartWebuiChromeThemeTests|AuthoredIconHidePreservesTargetGraphicTests|NomadThemeSiloContractTests.DangerousThemeOpsMethods
+-testResults
+D:\DRIVE_DOWNLOADS\Stable_Projectoz_Dev_Build\StableProjectorz\.tmp_serv_icon_tests.xml
+-logFile
+D:\DRIVE_DOWNLOADS\Stable_Projectoz_Dev_Build\StableProjectorz\.tmp_serv_icon_tests_log.txt
+-quit
+Successfully changed project path to: D:\DRIVE_DOWNLOADS\Stable_Projectoz_Dev_Build\StableProjectorz
+D:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz
+Exiting without the bug reporter. Application will terminate with return code 1

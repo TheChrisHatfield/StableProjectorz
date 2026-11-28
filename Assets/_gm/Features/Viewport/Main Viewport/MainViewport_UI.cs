@@ -66,6 +66,8 @@ namespace spz {
 	        if(WelcomeScreenNovices_MGR.instance != null && WelcomeScreenNovices_MGR.instance._isShowing){ return false; }
 	        if(LoadIntroScreen_Panel_UI.isShowing){ return false; }
 	        if(_viewportContextMenu_mgr != null && _viewportContextMenu_mgr.isShowing){ return false; }
+	        // Dock lives on a DontSave overlay canvas. RaycastAll can miss it; card rect only (not fullscreen). Spec R1.8.
+	        if(DownloadManager2Dock_UI.IsPointerOverLiveCard()){ return false; }
 	        // No AddonManager_UI.IsModalOpen gate (matches OLD_TEST_REPO): raycast order already reflects modal overlay; a blunt false could stall pin/MMB pan.
 	        if (MainViewport_UI_EventListener.instance == null){ return false; }
 	        bool over = MainViewport_UI_EventListener.instance.TryRaycastTowardsSelf();

@@ -1,5 +1,6 @@
 {
   "displayName": "Cloud Inference",
   "version": "0.1.0",
-  "description": "Paste a key or session URL to run SPZ Generate against cloud GPUs via a local Forge-compatible shim (7860 or next free port; SERV auto-follows). Demo, Remote Forge/Colab tunnel, or fal API key."
+  "description": "Paste a key or session URL to run SPZ Generate against cloud GPUs via a local Forge-compatible shim (7860 or next free port; SERV auto-follows). Demo, Remote Forge/Colab tunnel, or fal API key.",
+  "author": "StableProjectorz"
 }

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="12" result="Passed" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-27 08:20:56Z" end-time="2026-09-27 08:20:57Z" duration="0.6996022">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="1256" result="Passed" start-time="2026-09-27 08:20:56Z" end-time="2026-09-27 08:20:57Z" duration="0.699602" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="2620" name="Assembly-CSharp-Editor.dll" fullname="F:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="1256" result="Passed" start-time="2026-09-27 08:20:56Z" end-time="2026-09-27 08:20:57Z" duration="0.480349" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="56156" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1620" name="ForgeNeoSwapCtrlNetUnitCountTests" fullname="ForgeNeoSwapCtrlNetUnitCountTests" classname="ForgeNeoSwapCtrlNetUnitCountTests" runstate="Runnable" testcasecount="12" result="Passed" start-time="2026-09-27 08:20:57Z" end-time="2026-09-27 08:20:57Z" duration="0.219374" total="12" passed="12" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1626" name="DefaultDisplayedSlots_AreTwoAboveForgeDefault" fullname="ForgeNeoSwapCtrlNetUnitCountTests.DefaultDisplayedSlots_AreTwoAboveForgeDefault" methodname="DefaultDisplayedSlots_AreTwoAboveForgeDefault" classname="ForgeNeoSwapCtrlNetUnitCountTests" runstate="Runnable" seed="194776035" result="Passed" start-time="2026-09-27 08:20:57Z" end-time="2026-09-27 08:20:57Z" duration="0.067851" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1624" name="Resolve_KeepsExistingWhenSysinfoStillZero" fullname="ForgeNeoSwapCtrlNetUnitCountTests.Resolve_KeepsExistingWhenSysinfoStillZero" methodname="Resolve_KeepsExistingWhenSysinfoStillZero" classname="ForgeNeoSwapCtrlNetUnitCountTests" runstate="Runnable" seed="1093183355" result="Passed" start-time="2026-09-27 08:20:57Z" end-time="2026-09-27 08:20:57Z" duration="0.002590" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1621" name="Resolve_PrefersSettingsWhenPositive" fullname="ForgeNeoSwapCtrlNetUnitCountTests.Resolve_PrefersSettingsWhenPositive" methodname="Resolve_PrefersSettingsWhenPositive" classname="ForgeNeoSwapCtrlNetUnitCountTests" runstate="Runnable" seed="11586004" result="Passed" start-time="2026-09-27 08:20:57Z" end-time="2026-09-27 08:20:57Z" duration="0.000754" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1623" name="Resolve_SettingsMissingUsesSysinfo" fullname="ForgeNeoSwapCtrlNetUnitCountTests.Resolve_SettingsMissingUsesSysinfo" methodname="Resolve_SettingsMissingUsesSysinfo" classname="ForgeNeoSwapCtrlNetUnitCountTests" runstate="Runnable" seed="1615329715" result="Passed" start-time="2026-09-27 08:20:57Z" end-time="2026-09-27 08:20:57Z" duration="0.000791" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1622" name="Resolve_SettingsZeroFallsThroughToSysinfo" fullname="ForgeNeoSwapCtrlNetUnitCountTests.Resolve_SettingsZeroFallsThroughToSysinfo" methodname="Resolve_SettingsZeroFallsThroughToSysinfo" classname="ForgeNeoSwapCtrlNetUnitCountTests" runstate="Runnable" seed="16481253" result="Passed" start-time="2026-09-27 08:20:57Z" end-time="2026-09-27 08:20:57Z" duration="0.000886" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1625" name="Resolve_UsesNeoDefaultWhenUnknown" fullname="ForgeNeoSwapCtrlNetUnitCountTests.Resolve_UsesNeoDefaultWhenUnknown" methodname="Resolve_UsesNeoDefaultWhenUnknown" classname="ForgeNeoSwapCtrlNetUnitCountTests" runstate="Runnable" seed="312548589" result="Passed" start-time="2026-09-27 08:20:57Z" end-time="2026-09-27 08:20:57Z" duration="0.001737" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1627" name="ResolveWanted_FollowsHostWhenUserHasNoFloor" fullname="ForgeNeoSwapCtrlNetUnitCountTests.ResolveWanted_FollowsHostWhenUserHasNoFloor" methodname="ResolveWanted_FollowsHostWhenUserHasNoFloor" classname="ForgeNeoSwapCtrlNetUnitCountTests" runstate="Runnable" seed="1896997686" result="Passed" start-time="2026-09-27 08:20:57Z" end-time="2026-09-27 08:20:57Z" duration="0.001629" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1629" name="ResolveWanted_GrowsWhenHostExceedsUserFloor" fullname="ForgeNeoSwapCtrlNetUnitCountTests.ResolveWanted_GrowsWhenHostExceedsUserFloor" methodname="ResolveWanted_GrowsWhenHostExceedsUserFloor" classname="ForgeNeoSwapCtrlNetUnitCountTests" runstate="Runnable" seed="111588364" result="Passed" start-time="2026-09-27 08:20:57Z" end-time="2026-09-27 08:20:57Z" duration="0.000834" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1628" name="ResolveWanted_KeepsUserSlotsWhenHostIsSmaller" fullname="ForgeNeoSwapCtrlNetUnitCountTests.ResolveWanted_KeepsUserSlotsWhenHostIsSmaller" methodname="ResolveWanted_KeepsUserSlotsWhenHostIsSmaller" classname="ForgeNeoSwapCtrlNetUnitCountTests" runstate="Runnable" seed="1240683628" result="Passed" start-time="2026-09-27 08:20:57Z" end-time="2026-09-27 08:20:57Z" duration="0.002900" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1630" name="ResolveWanted_TreatsNegativesAsZero" fullname="ForgeNeoSwapCtrlNetUnitCountTests.ResolveWanted_TreatsNegativesAsZero" methodname="ResolveWanted_TreatsNegativesAsZero" classname="ForgeNeoSwapCtrlNetUnitCountTests" runstate="Runnable" seed="307655464" result="Passed" start-time="2026-09-27 08:20:57Z" end-time="2026-09-27 08:20:57Z" duration="0.001177" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1631" name="Source_AddSlotSurvivesHostFetch" fullname="ForgeNeoSwapCtrlNetUnitCountTests.Source_AddSlotSurvivesHostFetch" methodname="Source_AddSlotSurvivesHostFetch" classname="ForgeNeoSwapCtrlNetUnitCountTests" runstate="Runnable" seed="897890401" result="Passed" start-time="2026-09-27 08:20:57Z" end-time="2026-09-27 08:20:57Z" duration="0.022996" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1632" name="Source_DocumentsNeoSettingsExpectedMiss" fullname="ForgeNeoSwapCtrlNetUnitCountTests.Source_DocumentsNeoSettingsExpectedMiss" methodname="Source_DocumentsNeoSettingsExpectedMiss" classname="ForgeNeoSwapCtrlNetUnitCountTests" runstate="Runnable" seed="3258704" result="Passed" start-time="2026-09-27 08:20:57Z" end-time="2026-09-27 08:20:57Z" duration="0.021805" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

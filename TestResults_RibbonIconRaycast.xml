@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="11" result="Passed" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-08-12 01:28:59Z" end-time="2026-08-12 01:29:00Z" duration="0.6469626">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="588" result="Passed" start-time="2026-08-12 01:28:59Z" end-time="2026-08-12 01:29:00Z" duration="0.646963" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1793" name="Assembly-CSharp-Editor.dll" fullname="D:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="588" result="Passed" start-time="2026-08-12 01:28:59Z" end-time="2026-08-12 01:29:00Z" duration="0.623641" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="35060" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1263" name="CommandRibbonBuiltinAddonIconStripTests" fullname="CommandRibbonBuiltinAddonIconStripTests" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-08-12 01:28:59Z" end-time="2026-08-12 01:29:00Z" duration="0.274981" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1264" name="ApplyThemeTokens_Source_UsesBuiltinAddonIconStrip" fullname="CommandRibbonBuiltinAddonIconStripTests.ApplyThemeTokens_Source_UsesBuiltinAddonIconStrip" methodname="ApplyThemeTokens_Source_UsesBuiltinAddonIconStrip" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" seed="685355825" result="Passed" start-time="2026-08-12 01:29:00Z" end-time="2026-08-12 01:29:00Z" duration="0.031353" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1265" name="ThemeStripTabCell_BuiltinAddonIcon_PrefabTmpOnly_WiresHitFaceClearsLabelRaycast" fullname="CommandRibbonBuiltinAddonIconStripTests.ThemeStripTabCell_BuiltinAddonIcon_PrefabTmpOnly_WiresHitFaceClearsLabelRaycast" methodname="ThemeStripTabCell_BuiltinAddonIcon_PrefabTmpOnly_WiresHitFaceClearsLabelRaycast" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" seed="40003565" result="Passed" start-time="2026-08-12 01:29:00Z" end-time="2026-08-12 01:29:00Z" duration="0.140793" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1266" name="ThemeStripTabCell_BuiltinWithAddonIcons_ShowsLineIconHidesLabelSetsTooltip" fullname="CommandRibbonBuiltinAddonIconStripTests.ThemeStripTabCell_BuiltinWithAddonIcons_ShowsLineIconHidesLabelSetsTooltip" methodname="ThemeStripTabCell_BuiltinWithAddonIcons_ShowsLineIconHidesLabelSetsTooltip" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" seed="678706804" result="Passed" start-time="2026-08-12 01:29:00Z" end-time="2026-08-12 01:29:00Z" duration="0.072674" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1267" name="ThemeStripTabCell_BuiltinWithoutAddonIcons_HidesMonolith" fullname="CommandRibbonBuiltinAddonIconStripTests.ThemeStripTabCell_BuiltinWithoutAddonIcons_HidesMonolith" methodname="ThemeStripTabCell_BuiltinWithoutAddonIcons_HidesMonolith" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" seed="134992868" result="Passed" start-time="2026-08-12 01:29:00Z" end-time="2026-08-12 01:29:00Z" duration="0.001996" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1271" name="CommandRibbonStripRaycastThemeTests" fullname="CommandRibbonStripRaycastThemeTests" classname="CommandRibbonStripRaycastThemeTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-08-12 01:29:00Z" end-time="2026-08-12 01:29:00Z" duration="0.313590" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1276" name="ClearStripTabNonFaceRaycasts_NullFace_DoesNotMassClear" fullname="CommandRibbonStripRaycastThemeTests.ClearStripTabNonFaceRaycasts_NullFace_DoesNotMassClear" methodname="ClearStripTabNonFaceRaycasts_NullFace_DoesNotMassClear" classname="CommandRibbonStripRaycastThemeTests" runstate="Runnable" seed="1178823721" result="Passed" start-time="2026-08-12 01:29:00Z" end-time="2026-08-12 01:29:00Z" duration="0.001451" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1273" name="ClearStripTabNonFaceRaycasts_NullTargetGraphic_KeepsTabBgHittable" fullname="CommandRibbonStripRaycastThemeTests.ClearStripTabNonFaceRaycasts_NullTargetGraphic_KeepsTabBgHittable" methodname="ClearStripTabNonFaceRaycasts_NullTargetGraphic_KeepsTabBgHittable" classname="CommandRibbonStripRaycastThemeTests" runstate="Runnable" seed="142862788" result="Passed" start-time="2026-08-12 01:29:00Z" end-time="2026-08-12 01:29:00Z" duration="0.001881" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1277" name="ClearStripTabNonFaceRaycasts_SnapshotsRaycastForLeaveRestore" fullname="CommandRibbonStripRaycastThemeTests.ClearStripTabNonFaceRaycasts_SnapshotsRaycastForLeaveRestore" methodname="ClearStripTabNonFaceRaycasts_SnapshotsRaycastForLeaveRestore" classname="CommandRibbonStripRaycastThemeTests" runstate="Runnable" seed="1155506179" result="Passed" start-time="2026-08-12 01:29:00Z" end-time="2026-08-12 01:29:00Z" duration="0.034799" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1278" name="SettingsLauncher_SourceClearsChildGraphicRaycasts" fullname="CommandRibbonStripRaycastThemeTests.SettingsLauncher_SourceClearsChildGraphicRaycasts" methodname="SettingsLauncher_SourceClearsChildGraphicRaycasts" classname="CommandRibbonStripRaycastThemeTests" runstate="Runnable" seed="1864721335" result="Passed" start-time="2026-08-12 01:29:00Z" end-time="2026-08-12 01:29:00Z" duration="0.002016" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1275" name="ThemeStripTabCell_Nomad_PrefabNoTabBg_CreatesHitFaceAfterLabelClear" fullname="CommandRibbonStripRaycastThemeTests.ThemeStripTabCell_Nomad_PrefabNoTabBg_CreatesHitFaceAfterLabelClear" methodname="ThemeStripTabCell_Nomad_PrefabNoTabBg_CreatesHitFaceAfterLabelClear" classname="CommandRibbonStripRaycastThemeTests" runstate="Runnable" seed="882953464" result="Passed" start-time="2026-08-12 01:29:00Z" end-time="2026-08-12 01:29:00Z" duration="0.254991" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1274" name="ThemeStripTabCell_Nomad_PrefabNullTargetStillClickableFace" fullname="CommandRibbonStripRaycastThemeTests.ThemeStripTabCell_Nomad_PrefabNullTargetStillClickableFace" methodname="ThemeStripTabCell_Nomad_PrefabNullTargetStillClickableFace" classname="CommandRibbonStripRaycastThemeTests" runstate="Runnable" seed="2073901010" result="Passed" start-time="2026-08-12 01:29:00Z" end-time="2026-08-12 01:29:00Z" duration="0.008957" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1272" name="ThemeStripTabCell_SourceClearsNonFaceRaycasts" fullname="CommandRibbonStripRaycastThemeTests.ThemeStripTabCell_SourceClearsNonFaceRaycasts" methodname="ThemeStripTabCell_SourceClearsNonFaceRaycasts" classname="CommandRibbonStripRaycastThemeTests" runstate="Runnable" seed="398480884" result="Passed" start-time="2026-08-12 01:29:00Z" end-time="2026-08-12 01:29:00Z" duration="0.003724" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

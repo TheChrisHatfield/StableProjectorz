@@ -1,0 +1,6 @@
+{
+  "displayName": "SPZ MCP",
+  "version": "1.0.0",
+  "description": "Opt-in local loopback socket for spz-mcp / external agents. Enable Listen, set port/token, Apply Settings.",
+  "author": "StableProjectorz"
+}

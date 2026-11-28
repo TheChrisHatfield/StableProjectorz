@@ -76,13 +76,57 @@ namespace spz {
 	        DimensionMode_MGR._Act_OnDimensionChanged += OnDimensionChanged_Retheme;
 	    }
 
-	    void Start(){
-	        ApplyThemeTokens();
-	    }
+    void Start(){
+        ApplyThemeTokens();
+        RefreshSizeDialForDimension();
+    }
 
-	    void OnEnable() {
-	        ApplyThemeTokens();
-	    }
+    void OnEnable() {
+        ApplyThemeTokens();
+        RefreshSizeDialForDimension();
+    }
+
+    /// <summary>
+    /// Gen3D right strip reserves its own column (back / front / tools). The SD Paint tools
+    /// share that slot but live in the "Painting - Workflow_Ribbon container", which nothing
+    /// fades by dimension — without hiding them they draw over the Gen3D tool stack.
+    /// Holders stay active so the scripts keep running (e.g. BrushRibbon_UI_Size [ ] shortcuts).
+    /// The SD direction stack hides itself (SD_BrushRibbon_UI_Direction); the Gen3D direction
+    /// stack is a separate component and must stay visible in dim_gen_3d.
+    /// </summary>
+    void RefreshSizeDialForDimension(){
+        bool hide = DimensionMode_MGR.instance != null
+            && DimensionMode_MGR.instance._dimensionMode == DimensionMode.dim_gen_3d;
+        ApplyGen3dToolVisibility(hide);
+    }
+
+    /// <summary>Hide/show every SD-only brush tool in dim_gen_3d (alpha + raycast + layout ignore).</summary>
+    public void ApplyGen3dToolVisibility(bool hide){
+        if (_size != null) SetSizeDialHiddenForGen3D(_size.transform, hide);
+        if (_colors != null) SetSizeDialHiddenForGen3D(_colors.transform, hide);
+        if (_opacity != null) SetSizeDialHiddenForGen3D(_opacity.transform, hide);
+        if (_hardness != null) SetSizeDialHiddenForGen3D(_hardness.transform, hide);
+        if (_pressureTabletMode != null) SetSizeDialHiddenForGen3D(_pressureTabletMode.transform, hide);
+        if (_eyeDropperToggle != null) SetSizeDialHiddenForGen3D(_eyeDropperToggle.transform, hide);
+        if (_bucketFill != null) SetSizeDialHiddenForGen3D(_bucketFill.transform, hide);
+        if (_invertMask != null) SetSizeDialHiddenForGen3D(_invertMask.transform, hide);
+        if (_deleteColorsButton != null) SetSizeDialHiddenForGen3D(_deleteColorsButton.transform, hide);
+    }
+
+    /// <summary>Hide/show a 2D Paint control in dim_gen_3d without deactivating it (alpha + raycast + layout ignore). Used for the SD-only brush tools and the SD direction stack.</summary>
+    public static void SetSizeDialHiddenForGen3D(Transform holder, bool hidden){
+        if (holder == null) return;
+        var cg = holder.GetComponent<CanvasGroup>();
+        if (cg == null && hidden) cg = holder.gameObject.AddComponent<CanvasGroup>();
+        if (cg != null){
+            cg.alpha = hidden ? 0f : 1f;
+            cg.blocksRaycasts = !hidden;
+            cg.interactable = !hidden;
+        }
+        var le = holder.GetComponent<LayoutElement>();
+        if (le == null && hidden) le = holder.gameObject.AddComponent<LayoutElement>();
+        if (le != null) le.ignoreLayout = hidden;
+    }
 
 	    void OnDestroy(){
 	        SpzUiThemeOps.ThemeChanged -= ApplyThemeTokens;
@@ -92,7 +136,10 @@ namespace spz {
 	            instance = null;
 	    }
 
-	    void OnDimensionChanged_Retheme(DimensionMode _) => ApplyThemeTokens();
+	    void OnDimensionChanged_Retheme(DimensionMode _) {
+        ApplyThemeTokens();
+        RefreshSizeDialForDimension();
+    }
 
 	    /// <summary>Nomad: flat tool cells + line icons on the brush strip (gated BoundChrome).</summary>
 	    public void ApplyThemeTokens() {

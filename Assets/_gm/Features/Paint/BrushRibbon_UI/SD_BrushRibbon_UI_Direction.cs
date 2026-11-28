@@ -70,6 +70,7 @@ namespace spz {
 	    protected override void Awake(){
 	        instance = this;
 	        base.Awake();
+	        DimensionMode_MGR._Act_OnDimensionChanged += OnDimensionChanged_RefreshVisibility;
 	        CreateSmudgeToggle_IfNeeded();
 	        MultiView_Ribbon_UI.OnStartEditMode += OnStartedEditMode_MultiView;
         
@@ -88,7 +89,20 @@ namespace spz {
 	            _brushSmudge_Toggle.onValueChanged.AddListener( (isOn)=>OnUpdateDirection_Toggle(_brushSmudge_Toggle, isOn) );
 	    }
 
+	    /// <summary>
+	    /// SD Paint/Smudge/Erase stack lives in the Paint workflow container, which nothing fades.
+	    /// In dim_gen_3d it must not overlap the Gen3D tool stack in the same column.
+	    /// </summary>
+	    void OnDimensionChanged_RefreshVisibility(DimensionMode _) => RefreshVisibilityForDimension();
+
+	    void RefreshVisibilityForDimension(){
+	        bool hide = DimensionMode_MGR.instance != null
+	            && DimensionMode_MGR.instance._dimensionMode == DimensionMode.dim_gen_3d;
+	        BrushRibbon_UI.SetSizeDialHiddenForGen3D(transform, hide);
+	    }
+
 	    void OnDestroy(){
+	        DimensionMode_MGR._Act_OnDimensionChanged -= OnDimensionChanged_RefreshVisibility;
 	        if (instance == this) instance = null;
 	        MultiView_Ribbon_UI.OnStartEditMode -= OnStartedEditMode_MultiView;
 	        if (_rib != null){
@@ -104,6 +118,7 @@ namespace spz {
     
 	    protected override void Start(){
 	        base.Start();
+	        RefreshVisibilityForDimension();
 	        // Default state must be internally consistent: Erase selected, others off.
 	        _brushAdd_Toggle.SetIsOnWithoutNotify(false);
 	        _brushErase_Toggle.SetIsOnWithoutNotify(true);

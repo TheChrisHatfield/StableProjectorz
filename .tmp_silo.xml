@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="7" result="Failed(Child)" total="7" passed="6" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-08-16 14:20:11Z" end-time="2026-08-16 14:20:12Z" duration="0.5560727">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="925" result="Failed" site="Child" start-time="2026-08-16 14:20:11Z" end-time="2026-08-16 14:20:12Z" duration="0.556073" total="7" passed="6" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="2217" name="Assembly-CSharp-Editor.dll" fullname="D:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="925" result="Failed" site="Child" start-time="2026-08-16 14:20:11Z" end-time="2026-08-16 14:20:12Z" duration="0.528301" total="7" passed="6" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="80788" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestFixture" id="1731" name="NomadThemeSiloContractTests" fullname="NomadThemeSiloContractTests" classname="NomadThemeSiloContractTests" runstate="Runnable" testcasecount="7" result="Failed" site="Child" start-time="2026-08-16 14:20:11Z" end-time="2026-08-16 14:20:12Z" duration="0.508576" total="7" passed="6" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-case id="1738" name="ApplyPanelWidth_NoOpOnBuiltin" fullname="NomadThemeSiloContractTests.ApplyPanelWidth_NoOpOnBuiltin" methodname="ApplyPanelWidth_NoOpOnBuiltin" classname="NomadThemeSiloContractTests" runstate="Runnable" seed="728225161" result="Passed" start-time="2026-08-16 14:20:11Z" end-time="2026-08-16 14:20:11Z" duration="0.032886" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1732" name="BuiltinDefault_ShouldRecolorBoundChromeIsFalse" fullname="NomadThemeSiloContractTests.BuiltinDefault_ShouldRecolorBoundChromeIsFalse" methodname="BuiltinDefault_ShouldRecolorBoundChromeIsFalse" classname="NomadThemeSiloContractTests" runstate="Runnable" seed="1057402193" result="Passed" start-time="2026-08-16 14:20:11Z" end-time="2026-08-16 14:20:11Z" duration="0.001279" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1736" name="ControlLineIcon_HiddenOnBuiltin" fullname="NomadThemeSiloContractTests.ControlLineIcon_HiddenOnBuiltin" methodname="ControlLineIcon_HiddenOnBuiltin" classname="NomadThemeSiloContractTests" runstate="Runnable" seed="1181551914" result="Passed" start-time="2026-08-16 14:20:11Z" end-time="2026-08-16 14:20:11Z" duration="0.067857" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1733" name="DangerousThemeOpsMethods_SourceContainsBoundChromeGate" fullname="NomadThemeSiloContractTests.DangerousThemeOpsMethods_SourceContainsBoundChromeGate" methodname="DangerousThemeOpsMethods_SourceContainsBoundChromeGate" classname="NomadThemeSiloContractTests" runstate="Runnable" seed="320962092" result="Failed" start-time="2026-08-16 14:20:11Z" end-time="2026-08-16 14:20:11Z" duration="0.013373" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[  SnapshotLayoutElementForTheme must gate on ShouldRecolorBoundChrome (Nomad silo contract)
+  Expected: String containing "ShouldRecolorBoundChrome"
+  But was:  "public static void SnapshotLayoutElementForTheme(LayoutElement layout) =>
+			SnapshotLayoutElementSizes(layout);
+
+		/// <summary>
+		/// Soft/solid fill stretched edge-to-edge; snapshots RectTransform for Restore SPZ.
+		/// Pair with solid-square chrome (<see cref="ApplySolidSquareChrome"/> /
+		/// <see cref="ApplyRoundedControlSprite"/>).
+		/// Skips RectTransform rewrite when the Image lives on a <see cref="Selectable"/> root —
+		/// flattening that RT would stretch Paint/Smudge/Erase cells over their parent and erase gap anchors.
+		/// </summary>"
+]]></message>
+            <stack-trace><![CDATA[at NomadThemeSiloContractTests.DangerousThemeOpsMethods_SourceContainsBoundChromeGate () [0x000e0] in D:\DRIVE_DOWNLOADS\Stable_Projectoz_Dev_Build\StableProjectorz\Assets\Editor\NomadThemeSiloContractTests.cs:79
+]]></stack-trace>
+          </failure>
+        </test-case>
+        <test-case id="1737" name="HideAuthoredGraphicAndLineIconTint_NoOpOnBuiltin" fullname="NomadThemeSiloContractTests.HideAuthoredGraphicAndLineIconTint_NoOpOnBuiltin" methodname="HideAuthoredGraphicAndLineIconTint_NoOpOnBuiltin" classname="NomadThemeSiloContractTests" runstate="Runnable" seed="1192345888" result="Passed" start-time="2026-08-16 14:20:11Z" end-time="2026-08-16 14:20:11Z" duration="0.004657" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1735" name="SolidSquareAndFlatten_NoOpOnBuiltin" fullname="NomadThemeSiloContractTests.SolidSquareAndFlatten_NoOpOnBuiltin" methodname="SolidSquareAndFlatten_NoOpOnBuiltin" classname="NomadThemeSiloContractTests" runstate="Runnable" seed="1587801797" result="Passed" start-time="2026-08-16 14:20:11Z" end-time="2026-08-16 14:20:11Z" duration="0.006625" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1734" name="StackedCell_BuiltinLeave_UnwindsFontAlignLayoutAndHidesIcon" fullname="NomadThemeSiloContractTests.StackedCell_BuiltinLeave_UnwindsFontAlignLayoutAndHidesIcon" methodname="StackedCell_BuiltinLeave_UnwindsFontAlignLayoutAndHidesIcon" classname="NomadThemeSiloContractTests" runstate="Runnable" seed="1273416634" result="Passed" start-time="2026-08-16 14:20:11Z" end-time="2026-08-16 14:20:12Z" duration="0.360139" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

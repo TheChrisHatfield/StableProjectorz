@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="25" result="Passed" total="25" passed="25" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.3519166">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="943" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.351917" total="25" passed="25" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="2235" name="Assembly-CSharp-Editor.dll" fullname="D:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="943" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.314593" total="25" passed="25" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="79496" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="2142" name="ViewportAxisGizmoContractTests" fullname="ViewportAxisGizmoContractTests" classname="ViewportAxisGizmoContractTests" runstate="Runnable" testcasecount="25" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.290080" total="25" passed="25" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="2166" name="AddonManagerAttachesNativelyWhenPythonNeverRegisters" fullname="ViewportAxisGizmoContractTests.AddonManagerAttachesNativelyWhenPythonNeverRegisters" methodname="AddonManagerAttachesNativelyWhenPythonNeverRegisters" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="2052000452" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.027159" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2165" name="AddonManagerTreatsTheGizmoAsViewportOnly" fullname="ViewportAxisGizmoContractTests.AddonManagerTreatsTheGizmoAsViewportOnly" methodname="AddonManagerTreatsTheGizmoAsViewportOnly" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="1978930253" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.004375" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2167" name="AddonPackageShipsIconAndCallsTheAttachRpc" fullname="ViewportAxisGizmoContractTests.AddonPackageShipsIconAndCallsTheAttachRpc" methodname="AddonPackageShipsIconAndCallsTheAttachRpc" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="1872234244" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.004511" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2148" name="ApplyOrientation_MovesHandlesAndSortsNearOnesOnTop" fullname="ViewportAxisGizmoContractTests.ApplyOrientation_MovesHandlesAndSortsNearOnesOnTop" methodname="ApplyOrientation_MovesHandlesAndSortsNearOnesOnTop" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="93389833" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.162167" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2163" name="AttachRpcReportsMountedAndVisibleSeparately" fullname="ViewportAxisGizmoContractTests.AttachRpcReportsMountedAndVisibleSeparately" methodname="AttachRpcReportsMountedAndVisibleSeparately" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="1786643377" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.001266" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2159" name="BareLanternFilenameResolvesInsideTheAddonFolder" fullname="ViewportAxisGizmoContractTests.BareLanternFilenameResolvesInsideTheAddonFolder" methodname="BareLanternFilenameResolvesInsideTheAddonFolder" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="1933591022" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.000955" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2147" name="BuildInto_DocksTopRightWithLanternCenterAndSixAxisHandles" fullname="ViewportAxisGizmoContractTests.BuildInto_DocksTopRightWithLanternCenterAndSixAxisHandles" methodname="BuildInto_DocksTopRightWithLanternCenterAndSixAxisHandles" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="790719861" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.009209" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2160" name="DomainReloadOffClearsAndDestroysCachedLanternTextures" fullname="ViewportAxisGizmoContractTests.DomainReloadOffClearsAndDestroysCachedLanternTextures" methodname="DomainReloadOffClearsAndDestroysCachedLanternTextures" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="642757126" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.000803" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2151" name="GizmoMovesToTheRealViewportRectInsteadOfDuplicating" fullname="ViewportAxisGizmoContractTests.GizmoMovesToTheRealViewportRectInsteadOfDuplicating" methodname="GizmoMovesToTheRealViewportRectInsteadOfDuplicating" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="115445556" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.005673" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2162" name="GizmoParentsToMainViewportChromeNotTheSizeReference" fullname="ViewportAxisGizmoContractTests.GizmoParentsToMainViewportChromeNotTheSizeReference" methodname="GizmoParentsToMainViewportChromeNotTheSizeReference" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="1454132154" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.001152" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2144" name="HandlesNearTheViewerAreBiggerBrighterAndDrawnLast" fullname="ViewportAxisGizmoContractTests.HandlesNearTheViewerAreBiggerBrighterAndDrawnLast" methodname="HandlesNearTheViewerAreBiggerBrighterAndDrawnLast" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="1666064685" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.000381" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2143" name="IdentityView_PutsXRightYUpAndZBehindTheCenter" fullname="ViewportAxisGizmoContractTests.IdentityView_PutsXRightYUpAndZBehindTheCenter" methodname="IdentityView_PutsXRightYUpAndZBehindTheCenter" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="318101861" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.001286" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2155" name="IdleViewDoesNoPerFrameWorkButSizeChangesReproject" fullname="ViewportAxisGizmoContractTests.IdleViewDoesNoPerFrameWorkButSizeChangesReproject" methodname="IdleViewDoesNoPerFrameWorkButSizeChangesReproject" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="1263406617" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.004036" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2149" name="LanternStaysOnTopOfTheHandleThatCollapsesOntoTheCenter" fullname="ViewportAxisGizmoContractTests.LanternStaysOnTopOfTheHandleThatCollapsesOntoTheCenter" methodname="LanternStaysOnTopOfTheHandleThatCollapsesOntoTheCenter" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="2118429682" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.003710" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2154" name="OverviewFailsHonestlyWhenNothingIsSelected" fullname="ViewportAxisGizmoContractTests.OverviewFailsHonestlyWhenNothingIsSelected" methodname="OverviewFailsHonestlyWhenNothingIsSelected" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="1623428429" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.000836" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2158" name="ReattachWithANewCenterIconUpdatesTheLanternSprite" fullname="ViewportAxisGizmoContractTests.ReattachWithANewCenterIconUpdatesTheLanternSprite" methodname="ReattachWithANewCenterIconUpdatesTheLanternSprite" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="1578578077" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.015356" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[ViewportAxisGizmo_UI] Center icon missing at 'D:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Assets/StreamingAssets\Addons\ViewportAxisGizmoSPZ\does-not-exist.png' — falling back to a line icon.
+]]></output>
+        </test-case>
+        <test-case id="2161" name="RefreshOnlyTouchesCanvasGroupWhenUsableStateFlips" fullname="ViewportAxisGizmoContractTests.RefreshOnlyTouchesCanvasGroupWhenUsableStateFlips" methodname="RefreshOnlyTouchesCanvasGroupWhenUsableStateFlips" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="167369154" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.000777" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2157" name="RelativeCenterIconResolvesInsideStreamingAssets" fullname="ViewportAxisGizmoContractTests.RelativeCenterIconResolvesInsideStreamingAssets" methodname="RelativeCenterIconResolvesInsideStreamingAssets" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="1646854549" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.000643" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2152" name="RetiredGizmoIsNeverHandedBackWhileItsDestroyIsStillPending" fullname="ViewportAxisGizmoContractTests.RetiredGizmoIsNeverHandedBackWhileItsDestroyIsStillPending" methodname="RetiredGizmoIsNeverHandedBackWhileItsDestroyIsStillPending" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="503473514" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.004690" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2145" name="SnapPose_LooksBackAtThePivotFromTheClickedAxis" fullname="ViewportAxisGizmoContractTests.SnapPose_LooksBackAtThePivotFromTheClickedAxis" methodname="SnapPose_LooksBackAtThePivotFromTheClickedAxis" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="1559508416" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.001628" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2156" name="SnapRecordsAUsableFovAndRetargetsAnInFlightCameraMove" fullname="ViewportAxisGizmoContractTests.SnapRecordsAUsableFovAndRetargetsAnInFlightCameraMove" methodname="SnapRecordsAUsableFovAndRetargetsAnInFlightCameraMove" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="1439334613" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.001404" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2164" name="SocketServerPublishesAndDispatchesTheAttachCommand" fullname="ViewportAxisGizmoContractTests.SocketServerPublishesAndDispatchesTheAttachCommand" methodname="SocketServerPublishesAndDispatchesTheAttachCommand" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="1809882402" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.003940" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2153" name="SpecClampsSizeAndDefaultsTheCenterCommand" fullname="ViewportAxisGizmoContractTests.SpecClampsSizeAndDefaultsTheCenterCommand" methodname="SpecClampsSizeAndDefaultsTheCenterCommand" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="1130888815" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.000604" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2146" name="TopAndBottomViewsUseAZUpHintSoLookRotationStaysValid" fullname="ViewportAxisGizmoContractTests.TopAndBottomViewsUseAZUpHintSoLookRotationStaysValid" methodname="TopAndBottomViewsUseAZUpHintSoLookRotationStaysValid" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="487742634" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.000762" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="2150" name="TryAttachIsIdempotentAndTeardownRemovesTheWidget" fullname="ViewportAxisGizmoContractTests.TryAttachIsIdempotentAndTeardownRemovesTheWidget" methodname="TryAttachIsIdempotentAndTeardownRemovesTheWidget" classname="ViewportAxisGizmoContractTests" runstate="Runnable" seed="438486580" result="Passed" start-time="2026-08-16 16:33:25Z" end-time="2026-08-16 16:33:25Z" duration="0.004239" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

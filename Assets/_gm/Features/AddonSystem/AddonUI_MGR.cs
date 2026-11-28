@@ -49,10 +49,10 @@ namespace spz {
 			return new JObject {
 				["panel_bg"] = "#1E1F23F2",
 				["control_bg"] = "#292A2EFF",
-				["field_bg"] = "#121317FF",
+				["field_bg"] = "#545454FF",
 				["accent"] = "#F2CA50FF",
-				["text_primary"] = "#E3E2E7FF",
-				["text_muted"] = "#D0C5AFFF",
+				["text_primary"] = "#F4F3F7FF",
+				["text_muted"] = "#E9DFC8FF",
 				["handle"] = "#C8C5CBFF",
 				["success"] = "#7BC96FFF",
 				["danger"] = "#FFB4ABFF",

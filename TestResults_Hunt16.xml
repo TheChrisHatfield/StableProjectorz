@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-08-15 19:11:17Z" end-time="2026-08-15 19:11:18Z" duration="0.3725133">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="796" result="Passed" start-time="2026-08-15 19:11:17Z" end-time="2026-08-15 19:11:18Z" duration="0.372513" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="2074" name="Assembly-CSharp-Editor.dll" fullname="D:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="796" result="Passed" start-time="2026-08-15 19:11:17Z" end-time="2026-08-15 19:11:18Z" duration="0.260422" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="18616" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1835" name="RpcTimeoutDropsLateResponseContractTests" fullname="RpcTimeoutDropsLateResponseContractTests" classname="RpcTimeoutDropsLateResponseContractTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-08-15 19:11:18Z" end-time="2026-08-15 19:11:18Z" duration="0.093604" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1836" name="ProcessRequest_AbandonsIdSoLatePublishIsDropped" fullname="RpcTimeoutDropsLateResponseContractTests.ProcessRequest_AbandonsIdSoLatePublishIsDropped" methodname="ProcessRequest_AbandonsIdSoLatePublishIsDropped" classname="RpcTimeoutDropsLateResponseContractTests" runstate="Runnable" seed="404115510" result="Passed" start-time="2026-08-15 19:11:18Z" end-time="2026-08-15 19:11:18Z" duration="0.055344" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

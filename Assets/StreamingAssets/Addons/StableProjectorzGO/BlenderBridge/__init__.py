@@ -228,31 +228,18 @@ def _ensure_dir(path: str) -> bool:
 
 def _exchange_fbx_path(context) -> Tuple[Optional[str], str]:
     """Return (abs_path to expected FBX, err_msg) — err_msg set only for failure; path may be None."""
-    p = prefs()
-    try:
-        info = spz_http.get_project_info(p.base_url)
-    except spz_http.SpzHttpError as e:
-        return None, str(e)
-    if not info.get("data_dir_available") or not info.get("data_dir"):
-        return None, "No project data_dir in SPZ — save a project in StableProjectorz first."
-    exdir = spz_http.exchange_dir_within_data_dir(info["data_dir"], p.exchange_subdir)
-    if not exdir:
-        return None, "Exchange folder must stay inside the project data_dir."
+    exdir, err = _exchange_dir_for_operator()
+    if exdir is None:
+        return None, err
     fbx = str(Path(exdir) / EXCHANGE_FBX_FROM_BLENDER)
     return fbx, ""
 
 
 def _spz_headless_out_fbx() -> Tuple[Optional[str], str]:
     p = prefs()
-    try:
-        info = spz_http.get_project_info(p.base_url)
-    except spz_http.SpzHttpError as e:
-        return None, str(e)
-    if not info.get("data_dir_available") or not info.get("data_dir"):
-        return None, "No project data_dir in SPZ — save a project in StableProjectorz first."
-    exdir = spz_http.exchange_dir_within_data_dir(info["data_dir"], p.exchange_subdir)
-    if not exdir:
-        return None, "Exchange folder must stay inside the project data_dir."
+    exdir, err = _exchange_dir_for_operator()
+    if exdir is None:
+        return None, err
     base = (bpy.path.clean_name(p.spz_pull_basename) or "from_spz").strip()
     fbx = str(Path(exdir) / f"{base}.fbx")
     return fbx, ""
@@ -307,6 +294,13 @@ def _ensure_image_to_principled_basecolor(obj, image_path: str):
     mat = obj.active_material
     if mat is None:
         mat = bpy.data.materials.new(name=f"{obj.name}_SPZ")
+        mat[_SPZ_MATERIAL_MARKER] = True
+        obj.active_material = mat
+    elif not mat.get(_SPZ_MATERIAL_MARKER):
+        # Never rewire the user's own material: it may be shared with other objects. Give this
+        # object an SPZ-owned copy and wire that instead.
+        mat = mat.copy()
+        mat[_SPZ_MATERIAL_MARKER] = True
         obj.active_material = mat
     mat.use_nodes = True
     nt = mat.node_tree
@@ -344,7 +338,13 @@ def _ensure_image_to_principled_basecolor(obj, image_path: str):
         tex = nodes.new("ShaderNodeTexImage")
         tex.location = (-560, 0)
     try:
+        # check_existing returns the cached datablock, so a texture re-exported to the same file
+        # kept showing its old pixels. Reload to pick up the rewritten file.
         img = bpy.data.images.load(image_path, check_existing=True)
+        try:
+            img.reload()
+        except Exception as e:
+            print("SPZ GO: image reload failed:", e)
         tex.image = img
     except Exception as e:
         print("SPZ GO: could not load image:", image_path, e)
@@ -409,6 +409,25 @@ _FBX_AXIS_FORWARD = "-Z"
 _FBX_AXIS_UP = "Y"
 
 
+def _view3d_override_kwargs():
+    """Timer callbacks do not see the 3D View selection. Import must read that view."""
+    wm = getattr(bpy.context, "window_manager", None)
+    if wm is None:
+        return None
+    for window in wm.windows:
+        screen = window.screen
+        if screen is None:
+            continue
+        for area in screen.areas:
+            if area.type != "VIEW_3D":
+                continue
+            region = next((r for r in area.regions if r.type == "WINDOW"), None)
+            if region is None:
+                continue
+            return {"window": window, "area": area, "region": region}
+    return None
+
+
 def _export_fbx_for_spz(context, filepath: str) -> set:
     """
     If any objects are selected: export the *active* object only (or first in selection if active
@@ -440,12 +459,26 @@ def _export_fbx_for_spz(context, filepath: str) -> set:
         if context.view_layer.objects.active is not None
         else None
     )
+    # bake_space_transform stays off so a user's object scale still round-trips. A parent
+    # (SPZ_ExportAxis, or any empty) is not in the one-object export, so local space would
+    # drop the rotation the user is looking at. Lift to world, write, then put the parent back.
+    parent = target.parent
+    world = target.matrix_world.copy()
     try:
         bpy.ops.object.select_all(action="DESELECT")
+        if parent is not None:
+            target.parent = None
+            target.matrix_world = world
         target.select_set(True)
         context.view_layer.objects.active = target
         return bpy.ops.export_scene.fbx(use_selection=True, **kwargs)
     finally:
+        if parent is not None:
+            try:
+                target.parent = parent
+                target.matrix_world = world
+            except Exception as e:
+                print("SPZ GO: could not restore parent after export:", e)
         try:
             bpy.ops.object.select_all(action="DESELECT")
             for o in old_sel:
@@ -466,15 +499,9 @@ def _push_selection_to_spz(context) -> Tuple[bool, str]:
     same file and hit the same import endpoint. Returns (ok, human message).
     """
     p = prefs()
-    try:
-        info = spz_http.get_project_info(p.base_url)
-    except spz_http.SpzHttpError as e:
-        return False, str(e)
-    if not info.get("data_dir_available") or not info.get("data_dir"):
-        return False, "No project data_dir. Save a StableProjectorz project first."
-    exdir = spz_http.exchange_dir_within_data_dir(info["data_dir"], p.exchange_subdir)
-    if not exdir:
-        return False, "Exchange folder must stay inside the project data_dir."
+    exdir, err = _exchange_dir_for_operator()
+    if exdir is None:
+        return False, err
     if not _ensure_dir(exdir):
         return False, f"Could not create: {exdir}"
     out = str(Path(exdir) / EXCHANGE_FBX_FROM_BLENDER)
@@ -483,14 +510,21 @@ def _push_selection_to_spz(context) -> Tuple[bool, str]:
     ret = _export_fbx_for_spz(context, out)
     if not (ret and ("FINISHED" in ret)):
         return False, f"Blender FBX export did not finish: {ret!r}"
-    try:
-        r = spz_http.post_import_3d_model(p.base_url, out, host_id="blender")
-    except spz_http.SpzHttpError as e:
-        return False, str(e)
-    ok = (r.get("success") is True) if isinstance(r, dict) else False
-    if ok:
-        return True, f"Export → SPZ: {out}"
-    return False, f"File written; SPZ import failed: {r!r}"
+    base_url = p.base_url
+
+    def _import_request():
+        return spz_http.post_import_3d_model(base_url, out, host_id="blender")
+
+    def _on_import_done(res, exc):
+        if exc is not None:
+            print("SPZ GO: SPZ import request failed:", exc)
+            return
+        ok = (res.get("success") is True) if isinstance(res, dict) else False
+        print("SPZ GO: SPZ import ->", "OK" if ok else f"FAILED {res!r}", "-", out)
+
+    # The FBX is on disk; the SPZ import is a long request, so it runs off the main thread.
+    _submit_http(_import_request, _on_import_done)
+    return True, f"Export written, SPZ import requested: {out}"
 
 
 # --- SPZ → Blender: wait for exported FBX, then import ---
@@ -528,6 +562,51 @@ _HTTP_RESOLVE_FAIL_BACKOFF_S = 15.0
 # made Export write a stamp Blender was not polling.
 _watch_bound_exchange_dir = ""
 _watch_bound_exchange_at = 0.0
+_exchange_refresh_inflight = False
+
+# --- Main-thread hand-off for blocking SPZ HTTP calls -------------------------------------
+# SPZ requests used to run on Blender's main thread, so a busy SPZ (export in progress) froze
+# the whole UI for as long as the request took (up to 300 s). They now run on a worker thread.
+# The callback runs back on the main thread from a timer that stops once nothing is in flight,
+# so the persistent watcher is not woken on a fixed interval.
+_main_queue = queue.Queue()
+_main_inflight = 0
+
+
+def _main_drain_timer():
+    global _main_inflight
+    while True:
+        try:
+            cb, res, err = _main_queue.get_nowait()
+        except queue.Empty:
+            break
+        _main_inflight -= 1
+        try:
+            cb(res, err)
+        except Exception as e:
+            print("SPZ GO callback failed:", e)
+    return 0.1 if _main_inflight > 0 else None
+
+
+def _submit_http(fn, on_done) -> None:
+    """Run blocking fn() on a worker thread. on_done(result, error) runs on Blender's main thread.
+
+    Must be called on the main thread: it registers the drain timer, and bpy timers are not
+    thread-safe. Arguments fn needs must be read from bpy before this call.
+    """
+    global _main_inflight
+    _main_inflight += 1
+    if not bpy.app.timers.is_registered(_main_drain_timer):
+        bpy.app.timers.register(_main_drain_timer, first_interval=0.05)
+
+    def _work():
+        try:
+            res, err = fn(), None
+        except Exception as e:  # delivered to on_done on the main thread
+            res, err = None, e
+        _main_queue.put((on_done, res, err))
+
+    threading.Thread(target=_work, name="SPZ GO HTTP", daemon=True).start()
 
 
 def _arm_stream_skip_pending() -> None:
@@ -674,6 +753,8 @@ def _mark_exchange_stamp_seen_for_fbx(fbx_path: str) -> None:
 
 
 _SPZ_IMPORT_MARKER = "spz_go_import"
+# Set on materials SPZ created or copied, so later texture applies may rewire them in place.
+_SPZ_MATERIAL_MARKER = "spz_go_material"
 
 # Nodes SPZ's exporter synthesises itself. The name is ours rather than the user's model's, so a
 # leftover carrying one is always a superseded handoff.
@@ -691,21 +772,15 @@ def spz_name_stem(name: str) -> str:
 def _spz_owned_objects(created_names=()) -> list:
     """Objects a previous SPZ handoff left in the scene — FBX import or direct mesh stream.
 
-    Markers alone cannot answer this. Bridges before 0.6.0 marked nothing, so any scene that has
-    been through an older add-on holds copies that no future import would ever claim, and the pile
-    the user is looking at would never shrink no matter how many times replacement runs. Names
-    close that gap: an incoming model reuses the names of the copy it supersedes (Blender only
-    adds the ".001" suffix because the older one is still there), and SPZ's own synthetic nodes
-    belong to us by definition.
+    Ownership is marker-only. Name matching was removed: it treated any user object whose base
+    name matched an incoming mesh (e.g. the default "Cube") as a superseded SPZ copy and deleted
+    it. Objects from bridges before 0.6.0 carry no marker and are left in place for the user to
+    delete. `created_names` is unused and kept only for call-site compatibility.
     """
-    stems = set(_SPZ_GENERATED_NODE_STEMS)
-    for name in created_names:
-        stems.add(spz_name_stem(name))
     out = []
     for obj in list(bpy.data.objects):
         try:
-            if (obj.get(_SPZ_IMPORT_MARKER) or obj.get("spz_mesh_stream")
-                    or spz_name_stem(obj.name) in stems):
+            if obj.get(_SPZ_IMPORT_MARKER) or obj.get("spz_mesh_stream"):
                 out.append(obj)
         except (ReferenceError, TypeError):
             continue
@@ -846,31 +921,55 @@ def _apply_spz_export_scale_litmus(fbx_path: str) -> None:
 
 
 def _resolve_exchange_dir_cached() -> str:
-    """Exchange folder for the auto-import watcher.
+    """Exchange folder for the watcher and export operators. Never blocks on SPZ.
 
-    Re-read project info whenever SPZ last answered. A success cache used to keep the
-    previous data_dir for 30s after a save or load, so Export wrote into a folder this
-    watcher was not polling. Failure backoff still avoids hammering a down SPZ.
+    Project info is re-read on a worker thread (at most one request in flight). A save or load
+    changes data_dir, so refreshes keep running; this returns the last answer SPZ gave. Failure
+    backoff still avoids hammering a down SPZ.
     """
     global _watch_cached_exchange_dir, _watch_cached_exchange_at, _watch_http_fail_until
+    global _exchange_refresh_inflight
     now = time.time()
-    if now < _watch_http_fail_until:
+    if _exchange_refresh_inflight or now < _watch_http_fail_until:
         return _watch_cached_exchange_dir or ""
     try:
         p = prefs()
-        info = spz_http.get_project_info(p.base_url)
-        if info.get("data_dir_available") and info.get("data_dir"):
-            d = spz_http.exchange_dir_within_data_dir(info["data_dir"], p.exchange_subdir)
-            if not d:
-                _watch_http_fail_until = now + _HTTP_RESOLVE_FAIL_BACKOFF_S
-                return _watch_cached_exchange_dir or ""
-            _watch_cached_exchange_dir = d
-            _watch_cached_exchange_at = now
-            _watch_http_fail_until = 0.0
-            return d
     except Exception:
-        _watch_http_fail_until = now + _HTTP_RESOLVE_FAIL_BACKOFF_S
+        return _watch_cached_exchange_dir or ""
+    base_url = p.base_url
+    subdir = p.exchange_subdir
+    _exchange_refresh_inflight = True
+
+    def _fetch():
+        info = spz_http.get_project_info(base_url)
+        if info.get("data_dir_available") and info.get("data_dir"):
+            return spz_http.exchange_dir_within_data_dir(info["data_dir"], subdir) or ""
+        return ""
+
+    def _done(res, err):
+        global _watch_cached_exchange_dir, _watch_cached_exchange_at, _watch_http_fail_until
+        global _exchange_refresh_inflight
+        _exchange_refresh_inflight = False
+        if err is not None or not res:
+            _watch_http_fail_until = time.time() + _HTTP_RESOLVE_FAIL_BACKOFF_S
+            return
+        _watch_cached_exchange_dir = res
+        _watch_cached_exchange_at = time.time()
+        _watch_http_fail_until = 0.0
+
+    _submit_http(_fetch, _done)
     return _watch_cached_exchange_dir or ""
+
+
+def _exchange_dir_for_operator():
+    """(exchange_dir, error). Operators use the cached folder; it fills in a few seconds after enable."""
+    d = _resolve_exchange_dir_cached()
+    if d:
+        return d, ""
+    return None, (
+        "SPZ GO has not read the project folder from StableProjectorz yet. "
+        "Make sure StableProjectorz is running with a saved project, then try again."
+    )
 
 
 def _consume_spz_pull_request(exdir: str) -> bool:
@@ -888,22 +987,50 @@ def _consume_spz_pull_request(exdir: str) -> bool:
         return False
     # Import means "send the current selection". An empty selection used to export the whole
     # scene. Leave the marker so the next timer tick can push once a mesh is selected.
+    # The timer's own context often has no area, so selected_objects is empty even while the
+    # 3D View has the mesh the user is looking at. Read that view.
     global _pull_wait_log_at
-    selected = getattr(bpy.context, "selected_objects", None) or []
-    if not any(getattr(obj, "type", None) == "MESH" for obj in selected):
+    override = _view3d_override_kwargs()
+    if override is None:
         now = time.time()
         if now - _pull_wait_log_at > 5.0:
             _pull_wait_log_at = now
-            print("SPZ GO: pull request waiting - no mesh selected")
+            print("SPZ GO: pull request waiting - no 3D View")
         return False
     try:
-        os.remove(req)
-    except OSError as e:
-        print("SPZ GO: could not consume pull request:", e)
-        return False
-    try:
-        ok, msg = _push_selection_to_spz(bpy.context)
-    except Exception as e:  # never let a push error kill the persistent timer
+        with bpy.context.temp_override(**override):
+            selected = getattr(bpy.context, "selected_objects", None) or []
+            if not any(getattr(obj, "type", None) == "MESH" for obj in selected):
+                now = time.time()
+                if now - _pull_wait_log_at > 5.0:
+                    _pull_wait_log_at = now
+                    print("SPZ GO: pull request waiting - no mesh selected")
+                return False
+            prev_mode = getattr(bpy.context, "mode", "OBJECT")
+            if prev_mode != "OBJECT":
+                try:
+                    bpy.ops.object.mode_set(mode="OBJECT")
+                except Exception as e:
+                    print("SPZ GO: pull request waiting - could not leave", prev_mode, e)
+                    return False
+            try:
+                os.remove(req)
+            except OSError as e:
+                print("SPZ GO: could not consume pull request:", e)
+                return False
+            try:
+                ok, msg = _push_selection_to_spz(bpy.context)
+            except Exception as e:  # never let a push error kill the persistent timer
+                print("SPZ GO: pull request push failed:", e)
+                return False
+            finally:
+                if prev_mode != "OBJECT":
+                    restore = "EDIT" if prev_mode == "EDIT_MESH" else prev_mode
+                    try:
+                        bpy.ops.object.mode_set(mode=restore)
+                    except Exception as e:
+                        print("SPZ GO: could not restore mode after pull:", e)
+    except Exception as e:
         print("SPZ GO: pull request push failed:", e)
         return False
     print("SPZ GO: pull request ->", "OK" if ok else "FAILED", "-", msg)
@@ -1049,6 +1176,87 @@ def _go_import_timer():
     return 0.2
 
 
+# --- SPZ → Blender request helpers (main thread starts them; HTTP runs on a worker) -----------
+
+def _background_request(label: str, fn) -> None:
+    """Run an SPZ request off the main thread and print its outcome when it returns."""
+
+    def _done(res, exc):
+        if exc is not None:
+            print(f"SPZ GO {label}: request failed:", exc)
+            return
+        ok = (res.get("success") is True) if isinstance(res, dict) else False
+        print(f"SPZ GO {label}:", "OK" if ok else "FAILED", res)
+
+    _submit_http(fn, _done)
+
+
+def _request_fbx_export(base_url: str, fbx: str, prior) -> None:
+    """Ask SPZ to write the exchange FBX, then import it once the file is there (main thread)."""
+
+    def _req():
+        return spz_http.post_export_3d_to_path(base_url, fbx, host_id="blender")
+
+    def _done(res, exc):
+        global _go_timer_state
+        if exc is not None:
+            print("SPZ GO: export request failed:", exc)
+            return
+        if not (isinstance(res, dict) and res.get("success") is True):
+            print("SPZ GO: export request not OK:", res)
+            return
+        # SPZ has finished writing when it replied. Import now if the file is visible; otherwise
+        # let the wait timer poll (AV / slow disk).
+        fp = _file_fingerprint(fbx)
+        if fp is not None and fp[1] > 32 and _try_import_exchange_fbx(fbx):
+            print("SPZ GO: imported", fbx)
+            return
+        _go_timer_state = (fbx, 0, prior, True)
+        if not bpy.app.timers.is_registered(_go_import_timer):
+            bpy.app.timers.register(_go_import_timer, first_interval=0.25)
+
+    _submit_http(_req, _done)
+
+
+def _on_stream_reply(res, exc, base_url: str, fbx: str, prior) -> None:
+    """Main-thread continuation of the mesh-stream request. Falls back to FBX on any failure."""
+    ok = exc is None and isinstance(res, dict) and res.get("success") is True
+    if not ok:
+        print("SPZ GO: direct mesh stream unavailable; falling back to FBX:", exc or res)
+        _request_fbx_export(base_url, fbx, prior)
+        return
+    stream_count = int(res.get("mesh_count", 0) or 0)
+    # Packet is queued; arm textures-only skip only after materialize succeeds.
+    _arm_stream_skip_pending()
+    _ensure_mesh_stream_drain_timer()
+    threading.Thread(
+        target=_request_stream_texture_completion,
+        args=(base_url, fbx),
+        name="SPZ GO Texture Completion",
+        daemon=True,
+    ).start()
+    print(f"SPZ GO: stream queued ({stream_count} mesh(es)); materialize + textures continue")
+
+
+def _apply_maps_when_ready(fbx: str, object_names, state: dict):
+    """Timer: wait for SPZ's exchange texture, then wire it to the named mesh objects."""
+    tex = _find_best_exchange_texture_for_fbx(fbx)
+    if tex is None:
+        state["tries"] += 1
+        if state["tries"] >= 30:
+            print("SPZ GO: export OK but no exchange texture found beside the FBX.")
+            return None
+        return 0.2
+    applied = 0
+    for name in object_names:
+        obj = bpy.data.objects.get(name)
+        if obj is not None and obj.type == "MESH":
+            _ensure_image_to_principled_basecolor(obj, tex)
+            applied += 1
+    print(f"SPZ GO: applied SPZ maps to {applied} mesh object(s).")
+    return None
+
+
 # --- Operators -------------------------------------------------------------------
 
 class SPZ_OT_test_connection(Operator):
@@ -1081,17 +1289,10 @@ class SPZ_OT_unity_request_export(Operator):
 
     def execute(self, context):
         p = prefs()
-        try:
-            r = spz_http.post_export_3d_with_textures(p.base_url)
-        except spz_http.SpzHttpError as e:
-            self.report({"ERROR"}, str(e))
-            return {"CANCELLED"}
-        ok = (r.get("success") is True) if isinstance(r, dict) else False
-        if ok:
-            self.report({"INFO"}, "Request sent. Complete any save dialogs in StableProjectorz.")
-            return {"FINISHED"}
-        self.report({"WARNING"}, f"Response: {r!r}")
-        return {"CANCELLED"}
+        base_url = p.base_url
+        _background_request("export 3d_with_textures", lambda: spz_http.post_export_3d_with_textures(base_url))
+        self.report({"INFO"}, "Request sent. Complete any save dialogs in StableProjectorz (result in console).")
+        return {"FINISHED"}
 
 
 class SPZ_OT_unity_request_proj_tex(Operator):
@@ -1103,17 +1304,14 @@ class SPZ_OT_unity_request_proj_tex(Operator):
 
     def execute(self, context):
         p = prefs()
-        try:
-            r = spz_http.post_export_projection_textures(p.base_url, is_dilate=self.is_dilate)
-        except spz_http.SpzHttpError as e:
-            self.report({"ERROR"}, str(e))
-            return {"CANCELLED"}
-        ok = (r.get("success") is True) if isinstance(r, dict) else False
-        if ok:
-            self.report({"INFO"}, f"Request sent: {r!r}")
-            return {"FINISHED"}
-        self.report({"WARNING"}, f"Response: {r!r}")
-        return {"CANCELLED"}
+        base_url = p.base_url
+        dilate = self.is_dilate
+        _background_request(
+            "export projection textures",
+            lambda: spz_http.post_export_projection_textures(base_url, is_dilate=dilate),
+        )
+        self.report({"INFO"}, "Request sent (result in console).")
+        return {"FINISHED"}
 
 
 class SPZ_OT_blender_export_selection_fbx(Operator):
@@ -1126,21 +1324,9 @@ class SPZ_OT_blender_export_selection_fbx(Operator):
     )
 
     def execute(self, context):
-        p = prefs()
-        try:
-            info = spz_http.get_project_info(p.base_url)
-        except spz_http.SpzHttpError as e:
-            self.report({"ERROR"}, str(e))
-            return {"CANCELLED"}
-        if not info.get("data_dir_available") or not info.get("data_dir"):
-            self.report(
-                {"ERROR"},
-                "Project has no data_dir. Save a StableProjectorz project first, then retry.",
-            )
-            return {"CANCELLED"}
-        exdir = spz_http.exchange_dir_within_data_dir(info["data_dir"], p.exchange_subdir)
-        if not exdir:
-            self.report({"ERROR"}, "Exchange folder must stay inside the project data_dir.")
+        exdir, err = _exchange_dir_for_operator()
+        if exdir is None:
+            self.report({"ERROR"}, err)
             return {"CANCELLED"}
         if not _ensure_dir(exdir):
             self.report({"ERROR"}, f"Could not create: {exdir}")
@@ -1188,7 +1374,6 @@ class SPZ_OT_go_import(Operator):
     )
 
     def execute(self, context):
-        global _go_timer_state, _stream_skip_next_ready_fbx, _stream_skip_pending
         p = prefs()
         fbx, err = _spz_headless_out_fbx()
         if fbx is None:
@@ -1198,70 +1383,21 @@ class SPZ_OT_go_import(Operator):
         if d and not _ensure_dir(d):
             self.report({"ERROR"}, f"Could not create: {d}")
             return {"CANCELLED"}
-        streamed_ok = False
-        stream_count = 0
+        base_url = p.base_url
+        # Snapshot before SPZ rewrites the file so the wait timer does not import a stale FBX.
+        prior = _file_fingerprint(fbx)
         if getattr(p, "prefer_mesh_stream", True):
             port = int(getattr(p, "mesh_stream_port", mesh_stream.DEFAULT_PORT))
             if mesh_stream.ensure_listener(port):
-                try:
-                    streamed = spz_http.post_mesh_stream(p.base_url, port=port, codec="gzip")
-                    if isinstance(streamed, dict) and streamed.get("success") is True:
-                        streamed_ok = True
-                        stream_count = int(streamed.get("mesh_count", 0) or 0)
-                        # Packet is queued; arm textures-only skip only after materialize succeeds.
-                        _arm_stream_skip_pending()
-                        _ensure_mesh_stream_drain_timer()
-                    else:
-                        print("SPZ GO: direct mesh stream unavailable; falling back to FBX:", streamed)
-                except spz_http.SpzHttpError as e:
-                    print("SPZ GO: direct mesh stream request failed; falling back to FBX:", e)
-            else:
-                print("SPZ GO: mesh listener unavailable; falling back to FBX:", mesh_stream.last_error())
-        if streamed_ok:
-            # Do not block Blender's main thread for the FBX/texture pipeline: wake the drain
-            # timer so the queued packet can materialize immediately.
-            _ensure_mesh_stream_drain_timer()
-            threading.Thread(
-                target=_request_stream_texture_completion,
-                args=(p.base_url, fbx),
-                name="SPZ GO Texture Completion",
-                daemon=True,
-            ).start()
-            self.report(
-                {"INFO"},
-                f"SPZ stream queued ({stream_count} mesh(es)); materialize + textures continue in background",
-            )
-            return {"FINISHED"}
-        # Snapshot before SPZ rewrite so the wait timer does not import a stale exchange FBX.
-        prior = _file_fingerprint(fbx)
-        try:
-            r = spz_http.post_export_3d_to_path(p.base_url, fbx, host_id="blender")
-        except spz_http.SpzHttpError as e:
-            self.report({"ERROR"}, str(e))
-            return {"CANCELLED"}
-        ok = (r.get("success") is True) if isinstance(r, dict) else False
-        if not ok:
-            self.report({"WARNING"}, f"SPZ: {r!r}")
-            return {"CANCELLED"}
-        # HTTP already waited for mesh+textures. Import now when the file is present;
-        # fall back to timer only if the write is not visible yet (AV / slow disk).
-        fp = _file_fingerprint(fbx)
-        if fp is not None and fp[1] > 32:
-            # After successful export, trust the file even if mtime/size matched prior.
-            if _try_import_exchange_fbx(fbx):
-                self.report({"INFO"}, f"Import ← SPZ: {fbx}")
+                def _stream_req():
+                    return spz_http.post_mesh_stream(base_url, port=port, codec="gzip")
+
+                _submit_http(_stream_req, lambda res, exc: _on_stream_reply(res, exc, base_url, fbx, prior))
+                self.report({"INFO"}, "SPZ asked for its mesh stream; geometry arrives when SPZ is ready (see console)")
                 return {"FINISHED"}
-        _go_timer_state = (fbx, 0, prior, True)
-        try:
-            if hasattr(bpy.app.timers, "is_registered") and bpy.app.timers.is_registered(
-                _go_import_timer
-            ):
-                pass
-            else:
-                bpy.app.timers.register(_go_import_timer, first_interval=0.25)
-        except Exception:
-            bpy.app.timers.register(_go_import_timer, first_interval=0.25)
-        self.report({"INFO"}, f"Import ← SPZ: waiting for {fbx}")
+            print("SPZ GO: mesh listener unavailable; falling back to FBX:", mesh_stream.last_error())
+        _request_fbx_export(base_url, fbx, prior)
+        self.report({"INFO"}, f"Import ← SPZ requested; waiting for {fbx}")
         return {"FINISHED"}
 
 
@@ -1288,31 +1424,24 @@ class SPZ_OT_go_apply_maps_only(Operator):
         if d and not _ensure_dir(d):
             self.report({"ERROR"}, f"Could not create: {d}")
             return {"CANCELLED"}
-        try:
-            r = spz_http.post_export_3d_to_path(p.base_url, fbx, host_id="blender")
-        except spz_http.SpzHttpError as e:
-            self.report({"ERROR"}, str(e))
-            return {"CANCELLED"}
-        ok = (r.get("success") is True) if isinstance(r, dict) else False
-        if not ok:
-            self.report({"WARNING"}, f"SPZ: {r!r}")
-            return {"CANCELLED"}
-        # Poll for map files only — do not sleep 6s when the failure is "no selection".
-        tex = None
-        for _ in range(30):
-            tex = _find_best_exchange_texture_for_fbx(fbx)
-            if tex:
-                break
-            time.sleep(0.2)
-        if not tex:
-            self.report(
-                {"WARNING"},
-                "SPZ export OK but no exchange texture found beside the FBX.",
+        base_url = p.base_url
+        target_names = [o.name for o in targets]
+
+        def _req():
+            return spz_http.post_export_3d_to_path(base_url, fbx, host_id="blender")
+
+        def _done(res, exc):
+            if exc is not None or not (isinstance(res, dict) and res.get("success") is True):
+                print("SPZ GO: maps export failed:", exc or res)
+                return
+            # SPZ writes the textures after it replies; poll from a timer rather than sleeping here.
+            state = {"tries": 0}
+            bpy.app.timers.register(
+                lambda: _apply_maps_when_ready(fbx, target_names, state), first_interval=0.2
             )
-            return {"CANCELLED"}
-        for o in targets:
-            _ensure_image_to_principled_basecolor(o, tex)
-        self.report({"INFO"}, "SPZ maps applied to selected mesh(es).")
+
+        _submit_http(_req, _done)
+        self.report({"INFO"}, "SPZ is writing textures; they apply to the selected mesh(es) when ready")
         return {"FINISHED"}
 
 
@@ -1328,20 +1457,9 @@ class SPZ_OT_export_uv_svg(Operator):
 
     def execute(self, context):
         p = prefs()
-        try:
-            info = spz_http.get_project_info(p.base_url)
-        except spz_http.SpzHttpError as e:
-            self.report({"ERROR"}, str(e))
-            return {"CANCELLED"}
-        if not info.get("data_dir_available") or not info.get("data_dir"):
-            self.report(
-                {"ERROR"},
-                "Project has no data_dir. Save a StableProjectorz project first.",
-            )
-            return {"CANCELLED"}
-        exdir = spz_http.exchange_dir_within_data_dir(info["data_dir"], p.exchange_subdir)
-        if not exdir:
-            self.report({"ERROR"}, "Exchange folder must stay inside the project data_dir.")
+        exdir, err = _exchange_dir_for_operator()
+        if exdir is None:
+            self.report({"ERROR"}, err)
             return {"CANCELLED"}
         if not _ensure_dir(exdir):
             self.report({"ERROR"}, f"Could not create: {exdir}")
@@ -1399,17 +1517,10 @@ class SPZ_OT_request_spz_import_fbx(Operator):
                 f"File not found: {fbx}\nUse 'Export to exchange (FBX)' first (or share a drive both apps read).",
             )
             return {"CANCELLED"}
-        try:
-            r = spz_http.post_import_3d_model(p.base_url, fbx, host_id="blender")
-        except spz_http.SpzHttpError as e:
-            self.report({"ERROR"}, str(e))
-            return {"CANCELLED"}
-        ok = (r.get("success") is True) if isinstance(r, dict) else False
-        if ok:
-            self.report({"INFO"}, "SPZ import request OK.")
-            return {"FINISHED"}
-        self.report({"WARNING"}, f"Response: {r!r}")
-        return {"CANCELLED"}
+        base_url = p.base_url
+        _background_request("import exchange FBX", lambda: spz_http.post_import_3d_model(base_url, fbx, host_id="blender"))
+        self.report({"INFO"}, "SPZ import request sent (result in console).")
+        return {"FINISHED"}
 
 
 class SPZ_OT_request_spz_export_to_path(Operator):
@@ -1427,17 +1538,10 @@ class SPZ_OT_request_spz_export_to_path(Operator):
         if d and not _ensure_dir(d):
             self.report({"ERROR"}, f"Could not create: {d}")
             return {"CANCELLED"}
-        try:
-            r = spz_http.post_export_3d_to_path(p.base_url, fbx, host_id="blender")
-        except spz_http.SpzHttpError as e:
-            self.report({"ERROR"}, str(e))
-            return {"CANCELLED"}
-        ok = (r.get("success") is True) if isinstance(r, dict) else False
-        if ok:
-            self.report({"INFO"}, f"Request OK — SPZ writes: {fbx} (+ textures beside base name)")
-            return {"FINISHED"}
-        self.report({"WARNING"}, f"Response: {r!r}")
-        return {"CANCELLED"}
+        base_url = p.base_url
+        _background_request("pull to disk", lambda: spz_http.post_export_3d_to_path(base_url, fbx, host_id="blender"))
+        self.report({"INFO"}, f"Request sent — SPZ writes: {fbx} (+ textures; result in console)")
+        return {"FINISHED"}
 
 
 # --- Panel -----------------------------------------------------------------------

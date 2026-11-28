@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="6" result="Passed" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-08-16 04:35:36Z" end-time="2026-08-16 04:35:37Z" duration="0.5669122">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="877" result="Passed" start-time="2026-08-16 04:35:36Z" end-time="2026-08-16 04:35:37Z" duration="0.566912" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="2164" name="Assembly-CSharp-Editor.dll" fullname="D:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="877" result="Passed" start-time="2026-08-16 04:35:36Z" end-time="2026-08-16 04:35:37Z" duration="0.541387" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="32740" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1158" name="AddonUiDropdownWidgetTests" fullname="AddonUiDropdownWidgetTests" classname="AddonUiDropdownWidgetTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-08-16 04:35:36Z" end-time="2026-08-16 04:35:37Z" duration="0.507582" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1160" name="FieldCarriesOnlyOneSelectable" fullname="AddonUiDropdownWidgetTests.FieldCarriesOnlyOneSelectable" methodname="FieldCarriesOnlyOneSelectable" classname="AddonUiDropdownWidgetTests" runstate="Runnable" seed="521926397" result="Passed" start-time="2026-08-16 04:35:36Z" end-time="2026-08-16 04:35:36Z" duration="0.203491" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1162" name="PickingAFlipAppliesItToTheExportBasis" fullname="AddonUiDropdownWidgetTests.PickingAFlipAppliesItToTheExportBasis" methodname="PickingAFlipAppliesItToTheExportBasis" classname="AddonUiDropdownWidgetTests" runstate="Runnable" seed="1854707712" result="Passed" start-time="2026-08-16 04:35:36Z" end-time="2026-08-16 04:35:37Z" duration="0.119772" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1163" name="PickingAnAxisOrderAppliesItToTheExportBasis" fullname="AddonUiDropdownWidgetTests.PickingAnAxisOrderAppliesItToTheExportBasis" methodname="PickingAnAxisOrderAppliesItToTheExportBasis" classname="AddonUiDropdownWidgetTests" runstate="Runnable" seed="1102480936" result="Passed" start-time="2026-08-16 04:35:37Z" end-time="2026-08-16 04:35:37Z" duration="0.008772" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1164" name="SeededSelectionComesFromThePersistedBasis" fullname="AddonUiDropdownWidgetTests.SeededSelectionComesFromThePersistedBasis" methodname="SeededSelectionComesFromThePersistedBasis" classname="AddonUiDropdownWidgetTests" runstate="Runnable" seed="1737018693" result="Passed" start-time="2026-08-16 04:35:37Z" end-time="2026-08-16 04:35:37Z" duration="0.046859" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1159" name="Template_SatisfiesEveryRuleTmpValidates" fullname="AddonUiDropdownWidgetTests.Template_SatisfiesEveryRuleTmpValidates" methodname="Template_SatisfiesEveryRuleTmpValidates" classname="AddonUiDropdownWidgetTests" runstate="Runnable" seed="2094356085" result="Passed" start-time="2026-08-16 04:35:37Z" end-time="2026-08-16 04:35:37Z" duration="0.048482" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1161" name="TmpItselfAcceptsTheTemplate" fullname="AddonUiDropdownWidgetTests.TmpItselfAcceptsTheTemplate" methodname="TmpItselfAcceptsTheTemplate" classname="AddonUiDropdownWidgetTests" runstate="Runnable" seed="337513055" result="Passed" start-time="2026-08-16 04:35:37Z" end-time="2026-08-16 04:35:37Z" duration="0.050284" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

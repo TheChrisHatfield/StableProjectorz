@@ -58,6 +58,12 @@ namespace spz {
 	    public const float kRibbonTabStripScrollbarHandleRaycastPadBottom = 0f;
 	    /// <summary>Do not grow the hit upward. An upward pad steals clicks from the tab captions.</summary>
 	    public const float kRibbonTabStripScrollbarHandleRaycastPadTop = 0f;
+	    /// <summary>One left/right arrow nudge while the pointer is over the overflow track. Same axis as the drag.</summary>
+	    public const float kRibbonTabStripArrowKeyStepPx = 64f;
+	    /// <summary>Pause after the first arrow step before a held key repeats.</summary>
+	    public const float kRibbonTabStripArrowKeyInitialDelaySec = 0.28f;
+	    /// <summary>Repeat interval while an arrow stays down over the track.</summary>
+	    public const float kRibbonTabStripArrowKeyRepeatSec = 0.05f;
 	    /// <summary>Dark groove. Same white as the thumb made the bar look like a blank strip.</summary>
 	    public const float kRibbonTabStripScrollbarTrackAlpha = 0.55f;
 	    /// <summary>Thumb stays slightly see-through, and clearly lighter than the track.</summary>
@@ -557,6 +563,51 @@ namespace spz {
 		    if (scroll != null && scroll.content == strip && scroll.viewport != null)
 			    return scroll.viewport.rect.width;
 		    return strip.rect.width;
+	    }
+
+	    static readonly List<RaycastResult> _ribbonScrollbarHoverHits = new List<RaycastResult>(8);
+
+	    /// <summary>
+	    /// True when the pointer is on the overflow track or its thumb, including the extra raycast pad
+	    /// used for dragging. That is the same hit that starts a click-drag.
+	    /// </summary>
+	    public static bool PointerIsOverRibbonTabStripScrollbar(Transform bar) {
+		    if (bar == null || EventSystem.current == null) return false;
+		    var pointer = new PointerEventData(EventSystem.current) {
+			    position = KeyMousePenInput.cursorScreenPos()
+		    };
+		    _ribbonScrollbarHoverHits.Clear();
+		    EventSystem.current.RaycastAll(pointer, _ribbonScrollbarHoverHits);
+		    for (int i = 0; i < _ribbonScrollbarHoverHits.Count; i++) {
+			    var hit = _ribbonScrollbarHoverHits[i].gameObject;
+			    if (hit == null) continue;
+			    Transform t = hit.transform;
+			    if (t == bar || t.IsChildOf(bar))
+				    return true;
+		    }
+		    return false;
+	    }
+
+	    /// <summary>
+	    /// Next horizontal normalized position after one arrow nudge.
+	    /// Positive direction moves toward the right-hand tabs, the same way dragging the thumb right does.
+	    /// </summary>
+	    public static float NextRibbonTabStripArrowNormalized(float current, float contentW, float viewW, int direction) {
+		    float scrollable = contentW - viewW;
+		    if (scrollable < 0.5f || direction == 0) return current;
+		    float step = kRibbonTabStripArrowKeyStepPx / scrollable;
+		    return Mathf.Clamp01(current + step * Mathf.Sign(direction));
+	    }
+
+	    /// <summary>Apply one arrow nudge to a live overflow scroller. No-op when the row fits.</summary>
+	    public static void StepRibbonTabStripByArrow(ScrollRect scroll, int direction) {
+		    if (scroll == null || !scroll.horizontal || scroll.content == null || scroll.viewport == null)
+			    return;
+		    scroll.horizontalNormalizedPosition = NextRibbonTabStripArrowNormalized(
+			    scroll.horizontalNormalizedPosition,
+			    scroll.content.rect.width,
+			    scroll.viewport.rect.width,
+			    direction);
 	    }
 
 	    static void SetRibbonTabStripScrollbarVisible(RectTransform viewport, ScrollRect scroll, bool visible) {
@@ -3024,6 +3075,8 @@ namespace spz {
 	[DefaultExecutionOrder(100)]
 	public sealed class RibbonTabStripOverflowGrip : MonoBehaviour {
 		Scrollbar _sb;
+		KeyCode _arrowHold;
+		float _arrowNextUnscaled;
 
 		void Awake() {
 			_sb = GetComponent<Scrollbar>();
@@ -3032,6 +3085,37 @@ namespace spz {
 
 		void OnEnable() {
 			ApplyHandleHitPadding();
+			_arrowHold = KeyCode.None;
+		}
+
+		void Update() {
+			// Arrows scroll only after the pointer is on this bar. The wheel and the drag already use that hit.
+			// A row that fits keeps this object inactive, so arrows stay free.
+			if (!CommandRibbon_UI.PointerIsOverRibbonTabStripScrollbar(transform)) {
+				_arrowHold = KeyCode.None;
+				return;
+			}
+			if (KeyMousePenInput.isSomeInputFieldActive()) return;
+			var scroll = GetComponentInParent<ScrollRect>();
+			if (scroll == null || !scroll.horizontal) return;
+			bool left = Input.GetKey(KeyCode.LeftArrow);
+			bool right = Input.GetKey(KeyCode.RightArrow);
+			if (left == right) {
+				_arrowHold = KeyCode.None;
+				return;
+			}
+			var key = left ? KeyCode.LeftArrow : KeyCode.RightArrow;
+			int direction = left ? -1 : 1;
+			float now = Time.unscaledTime;
+			if (_arrowHold != key) {
+				_arrowHold = key;
+				_arrowNextUnscaled = now + CommandRibbon_UI.kRibbonTabStripArrowKeyInitialDelaySec;
+				CommandRibbon_UI.StepRibbonTabStripByArrow(scroll, direction);
+				return;
+			}
+			if (now < _arrowNextUnscaled) return;
+			_arrowNextUnscaled = now + CommandRibbon_UI.kRibbonTabStripArrowKeyRepeatSec;
+			CommandRibbon_UI.StepRibbonTabStripByArrow(scroll, direction);
 		}
 
 		void LateUpdate() {

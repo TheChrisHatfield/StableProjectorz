@@ -442,7 +442,7 @@ namespace spz {
 
 	    // Removes repeated newlines and trims whitespace so we don't store or load large blank sections.
 	    // Dec 2024: user showed a .spz save file with huge amount of consecutive \r\n  which lagged his project.
-	    static int IndexOfOnToggle(List<Toggle> toggles) {
+	    protected static int IndexOfOnToggle(List<Toggle> toggles) {
 	        if (toggles == null) return -1;
 	        for (int i = 0; i < toggles.Count; i++)
 	            if (toggles[i] != null && toggles[i].isOn) return i;

@@ -11,7 +11,13 @@ namespace spz {
 	public class Gen3D_BrushRibbon_UI_Direction : BrushRibbon_UI_Direction{
     
 	    public void Show(){
-	        if (_anim != null){ _anim.gameObject.SetActive(true); }
+	        if (_anim != null){
+	            _anim.playAutomatically = false;
+	            _anim.wrapMode = WrapMode.Once;
+	            _anim.gameObject.SetActive(true);
+	            if (_anim.isPlaying)
+	                _anim.Stop();
+	        }
 
 	        if (Cursor_UI.instance != null && _brushAdd_Toggle != null){
 	            Cursor_UI.instance?.SetCursorColor(_brushAdd_Toggle.isOn ? Color.white : Color.black );
@@ -24,6 +30,14 @@ namespace spz {
 
 	    void OnBrushStrokeEnd(){
 	        if (_anim == null){ return; }
+	        bool wasLooping = _anim.wrapMode == WrapMode.Loop || _anim.wrapMode == WrapMode.PingPong
+	            || (_anim.wrapMode == WrapMode.Default && _anim.clip != null
+	                && (_anim.clip.wrapMode == WrapMode.Loop || _anim.clip.wrapMode == WrapMode.PingPong));
+	        _anim.playAutomatically = false;
+	        _anim.wrapMode = WrapMode.Once;
+	        if (wasLooping && _anim.isPlaying)
+	            _anim.Stop();
+	        if (_anim.isPlaying) return;
 	        _anim.Play(); //little bouncing animation, so that user can see that they are painting negatively or positively.
 	    }
 

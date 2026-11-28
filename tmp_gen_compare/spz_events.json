@@ -1,0 +1,273 @@
+﻿{
+    "id":  "1",
+    "ok":  true,
+    "result":  {
+                   "events":  [
+                                  {
+                                      "id":  "AddonManager:OpenPanel",
+                                      "param_types":  [
+
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "ClickSelectMeshes_Toggle_UI_toggle",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Gen3D_Catalogue:Open",
+                                      "param_types":  [
+
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "HighlightHoveredIcons_UI_MGR:OnTogglePressed",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "IsShowTextureSizes_UI:OnTogglePressed",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "SD_Upscalers:ListUpdated",
+                                      "param_types":  [
+                                                          "List`1"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "SD_Upscalers:PlayAttentionAnim",
+                                      "param_types":  [
+
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "SD_Upscalers:SetButtonsInteractable",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "SD_Upscalers:SetSelectedByName",
+                                      "param_types":  [
+                                                          "String"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "SD_Upscalers_UI",
+                                      "param_types":  [
+                                                          "Int32"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "SD_Upscalers_UI:OnUpscaleX2",
+                                      "param_types":  [
+
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "SD_Upscalers_UI:OnUpscaleX4",
+                                      "param_types":  [
+
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:OnButton_NoiseColor",
+                                      "param_types":  [
+
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:OnButton_OpenAddonManager",
+                                      "param_types":  [
+
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:OnButton_RestoreDefaults",
+                                      "param_types":  [
+
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:OnButton_WireframeColor",
+                                      "param_types":  [
+
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:OpenHelpSettingsPanel",
+                                      "param_types":  [
+
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:OpenSettingsPanel",
+                                      "param_types":  [
+
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_ShadowR_chunkSize",
+                                      "param_types":  [
+                                                          "Single"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_avoid_NSFW_generations",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_brushPrecision_res",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_ignoreCtrl_if_clickSelectingMeshes",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_isAllowTooltips",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_isAlwaysFocusCameraPivot",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_isShow_CameraInfoText",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_layout_askServerOften",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_noiseSpeed",
+                                      "param_types":  [
+                                                          "Single"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_paintUndo_enabled",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_paintUndo_maxDepth",
+                                      "param_types":  [
+                                                          "Int32"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_prompt_textHighlight",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_prompt_textSize",
+                                      "param_types":  [
+                                                          "Single"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_sdGpuDeviceId",
+                                      "param_types":  [
+                                                          "Int32"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_sd_inpaintingMaskInvert",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_sd_strictIsolationFlipMask",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_sd_strictMaskIsolation",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_showExternalProcessWindows",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_targetFrameRate",
+                                      "param_types":  [
+                                                          "Int32"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_useCtrlScroll_for_WorkflowMode_swaps",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_useVSync",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_uvWarpSpeed01",
+                                      "param_types":  [
+                                                          "Single"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_viewport_in_center",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_viewport_isSwapVerticalRibbons",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_webUiOpenBrowserOnStartup",
+                                      "param_types":  [
+                                                          "Boolean"
+                                                      ]
+                                  },
+                                  {
+                                      "id":  "Settings:set_wireframeOpacity",
+                                      "param_types":  [
+                                                          "Single"
+                                                      ]
+                                  }
+                              ],
+                   "count":  44
+               }
+}

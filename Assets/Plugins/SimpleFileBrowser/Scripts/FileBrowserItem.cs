@@ -31,6 +31,11 @@ namespace SimpleFileBrowser
 		[SerializeField]
 		private TextMeshProUGUI nameText;
 
+		private TextMeshProUGUI dateText;
+		private TextMeshProUGUI typeText;
+		private TextMeshProUGUI sizeText;
+		private bool explorerColumnsReady;
+
 #pragma warning disable 0414
 		private bool isSelected, isHidden;
 #pragma warning restore 0414
@@ -67,10 +72,107 @@ namespace SimpleFileBrowser
 
 		public void SetFile( Sprite icon, string name, bool isDirectory )
 		{
+			SetFile( icon, name, isDirectory, null, null, null );
+		}
+
+		/// <summary>
+		/// Details columns match Windows Explorer. Null detail strings keep a single-column row
+		/// (quick links). Empty strings still show the columns.
+		/// </summary>
+		public void SetFile( Sprite icon, string name, bool isDirectory, string dateModified, string typeLabel, string sizeLabel )
+		{
 			this.icon.sprite = icon;
 			nameText.text = name;
 
 			IsDirectory = isDirectory;
+
+			bool showDetails = dateModified != null || typeLabel != null || sizeLabel != null;
+			if( showDetails )
+			{
+				EnsureExplorerColumns();
+				dateText.gameObject.SetActive( true );
+				typeText.gameObject.SetActive( true );
+				sizeText.gameObject.SetActive( true );
+				dateText.text = dateModified ?? string.Empty;
+				typeText.text = typeLabel ?? string.Empty;
+				sizeText.text = sizeLabel ?? string.Empty;
+				ApplyExplorerDetailStyle();
+			}
+			else if( explorerColumnsReady )
+			{
+				dateText.gameObject.SetActive( false );
+				typeText.gameObject.SetActive( false );
+				sizeText.gameObject.SetActive( false );
+			}
+		}
+
+		private void EnsureExplorerColumns()
+		{
+			if( explorerColumnsReady )
+				return;
+
+			explorerColumnsReady = true;
+
+			RectTransform nameRt = nameText.rectTransform;
+			nameRt.anchorMin = new Vector2( 0f, 0f );
+			nameRt.anchorMax = new Vector2( 0.46f, 1f );
+			nameRt.offsetMin = new Vector2( 36f, 0f );
+			nameRt.offsetMax = new Vector2( -6f, 0f );
+			nameText.enableWordWrapping = false;
+			nameText.overflowMode = TextOverflowModes.Ellipsis;
+
+			dateText = CreateDetailColumn( "DateModified", 0.46f, 0.68f, TextAlignmentOptions.MidlineLeft );
+			typeText = CreateDetailColumn( "Type", 0.68f, 0.84f, TextAlignmentOptions.MidlineLeft );
+			sizeText = CreateDetailColumn( "Size", 0.84f, 1f, TextAlignmentOptions.MidlineRight );
+		}
+
+		private TextMeshProUGUI CreateDetailColumn( string columnName, float anchorMinX, float anchorMaxX, TextAlignmentOptions alignment )
+		{
+			GameObject column = new GameObject( columnName, typeof( RectTransform ) );
+			column.transform.SetParent( transform, false );
+
+			RectTransform rt = (RectTransform) column.transform;
+			rt.anchorMin = new Vector2( anchorMinX, 0f );
+			rt.anchorMax = new Vector2( anchorMaxX, 1f );
+			rt.offsetMin = new Vector2( 6f, 0f );
+			rt.offsetMax = new Vector2( -8f, 0f );
+			rt.pivot = new Vector2( 0.5f, 0.5f );
+
+			TextMeshProUGUI label = column.AddComponent<TextMeshProUGUI>();
+			label.raycastTarget = false;
+			label.enableWordWrapping = false;
+			label.overflowMode = TextOverflowModes.Ellipsis;
+			label.alignment = alignment;
+			label.font = nameText.font;
+			label.fontSize = Mathf.Max( 11f, nameText.fontSize - 1f );
+			label.color = nameText.color;
+			return label;
+		}
+
+		private void ApplyExplorerDetailStyle()
+		{
+			if( !explorerColumnsReady || skin == null )
+				return;
+
+			Color color = isSelected ? skin.FileSelectedTextColor : skin.FileNormalTextColor;
+			if( isHidden )
+				color.a = 0.55f;
+
+			float detailSize = Mathf.Max( 11f, skin.FontSize - 1f );
+			ApplyDetailLabel( dateText, color, detailSize );
+			ApplyDetailLabel( typeText, color, detailSize );
+			ApplyDetailLabel( sizeText, color, detailSize );
+		}
+
+		private void ApplyDetailLabel( TextMeshProUGUI label, Color color, float fontSize )
+		{
+			if( !label )
+				return;
+
+			label.color = color;
+			label.fontSize = fontSize;
+			if( nameText.font != null )
+				label.font = nameText.font;
 		}
 		#endregion
 
@@ -94,6 +196,13 @@ namespace SimpleFileBrowser
 				return;
 			else if( eventData.button == PointerEventData.InputButton.Right )
 			{
+				FileBrowserQuickLink quickLink = this as FileBrowserQuickLink;
+				if( quickLink != null && quickLink.Role == FileBrowserQuickLink.SidebarRole.Pin )
+				{
+					fileBrowser.ShowSidebarPinMenu( quickLink.TargetPath, eventData.position );
+					return;
+				}
+
 				// First, select the item
 				if( !isSelected )
 				{
@@ -178,6 +287,8 @@ namespace SimpleFileBrowser
 				nameText.color = c;
 			}
 
+			ApplyExplorerDetailStyle();
+
 			if( multiSelectionToggle ) // Quick links don't have multi-selection toggle
 			{
 				// Don't show multi-selection toggle for folders in file selection mode
@@ -219,6 +330,7 @@ namespace SimpleFileBrowser
 			c = nameText.color;
 			c.a = isHidden ? 0.55f : ( isSelected ? skin.FileSelectedTextColor.a : skin.FileNormalTextColor.a );
 			nameText.color = c;
+			ApplyExplorerDetailStyle();
 		}
 
 		public void OnSkinRefreshed( UISkin skin, bool isInitialized = true )
@@ -227,10 +339,14 @@ namespace SimpleFileBrowser
 
 			TransformComponent.sizeDelta = new Vector2( TransformComponent.sizeDelta.x, skin.FileHeight );
 			skin.ApplyTo( nameText, isSelected ? skin.FileSelectedTextColor : skin.FileNormalTextColor );
+			nameText.enableWordWrapping = false;
+			nameText.overflowMode = TextOverflowModes.Ellipsis;
 			icon.rectTransform.sizeDelta = new Vector2( icon.rectTransform.sizeDelta.x, -skin.FileIconsPadding );
 
 			if( isInitialized )
 				SetSelected( isSelected );
+			else
+				ApplyExplorerDetailStyle();
 		}
 		#endregion
 	}

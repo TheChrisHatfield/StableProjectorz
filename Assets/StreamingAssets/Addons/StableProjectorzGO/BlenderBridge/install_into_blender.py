@@ -13,6 +13,7 @@ Stdout markers (parsed by SPZ):
 from __future__ import annotations
 
 import argparse
+import filecmp
 import os
 import re
 import shutil
@@ -32,6 +33,29 @@ def _parse_bl_info_version(init_path: str):
 	if not m:
 		return None
 	return (int(m.group(1)), int(m.group(2)), int(m.group(3)))
+
+
+def _same_install(src: str, dest: str) -> bool:
+	"""True when every shipped file is already installed with identical bytes.
+
+	Comparing only the bl_info version missed same-version edits: they never reached an installed
+	copy unless the user pressed Force. Content comparison catches them.
+	"""
+	for name in SHIP_FILES:
+		a = os.path.join(src, name)
+		b = os.path.join(dest, name)
+		if not os.path.isfile(b) or not filecmp.cmp(a, b, shallow=False):
+			return False
+	return True
+
+
+def _is_enabled(module: str) -> bool:
+	import bpy
+
+	try:
+		return module in bpy.context.preferences.addons
+	except Exception:
+		return False
 
 
 def main(argv=None) -> int:
@@ -68,23 +92,18 @@ def main(argv=None) -> int:
 		return 1
 	os.makedirs(addons_root, exist_ok=True)
 	dest = os.path.join(addons_root, MODULE_NAME)
-	dest_init = os.path.join(dest, "__init__.py")
 
 	ship_ver = _parse_bl_info_version(src_init)
-	inst_ver = _parse_bl_info_version(dest_init) if os.path.isfile(dest_init) else None
-	if (
-		not args.force
-		and ship_ver is not None
-		and inst_ver is not None
-		and ship_ver == inst_ver
-		and os.path.isfile(os.path.join(dest, "spz_http.py"))
-		and os.path.isfile(os.path.join(dest, "mesh_stream.py"))
-	):
-		# Still ensure enabled — SKIP must not hide a failed enable.
+	if not args.force and _same_install(src, dest):
+		# Already current. Enable it only if it is off; a no-op SKIP must not rewrite the user's
+		# Blender preferences, which happens on every SPZ launch.
+		if _is_enabled(MODULE_NAME):
+			print("SPZ_GO_INSTALL_SKIP: already up-to-date " + ".".join(str(x) for x in (ship_ver or ())))
+			return 0
 		if not _enable(MODULE_NAME):
 			print("SPZ_GO_INSTALL_FAIL: up-to-date but could not enable " + MODULE_NAME)
 			return 1
-		print("SPZ_GO_INSTALL_SKIP: already up-to-date " + ".".join(str(x) for x in ship_ver))
+		print("SPZ_GO_INSTALL_SKIP: already up-to-date, enabled " + MODULE_NAME)
 		return 0
 
 	err = stage_bridge_install(src, dest)

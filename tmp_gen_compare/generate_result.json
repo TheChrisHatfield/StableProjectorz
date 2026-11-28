@@ -1,0 +1,10 @@
+﻿{
+    "id":  "1",
+    "ok":  true,
+    "result":  {
+                   "started":  "gen_art",
+                   "is_generating":  true,
+                   "confirmed":  true,
+                   "generating_what":  "txt2img"
+               }
+}

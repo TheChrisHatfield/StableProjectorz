@@ -23,7 +23,16 @@ namespace spz {
 	    bool _isPlayingAttentionAnim = false;
 
 	    string _filepath; // internal variable to hold the correct path
+	    protected string LaunchFilepath => _filepath;
 	    public Action OnClicked { get; set; } = null;
+
+	    protected void SetLaunchFilepath(string path, bool persist){
+	        if (string.IsNullOrEmpty(path)) return;
+	        try { _filepath = Path.GetFullPath(path); }
+	        catch { _filepath = path; }
+	        if (persist && !string.IsNullOrEmpty(_playerPrefs_filepathID))
+	            PlayerPrefs.SetString(_playerPrefs_filepathID, _filepath);
+	    }
 
 
 	    public void KeepPlaying_attention_anim(bool isKeepPlaying){
@@ -60,6 +69,13 @@ namespace spz {
 	        return filepath;
 	    }
 
+	    /// <summary>
+	    /// SD SERV uses Forge helpers (GPU wrapper, :7860 cleanup, diffusion loading toast).
+	    /// 3D SERV must not — that launched Forge and showed "Diffusion model is loading".
+	    /// Spec: download-manager-2 SERV panel silo.
+	    /// </summary>
+	    protected virtual bool UsesSdWebuiLaunchHelpers => true;
+
 	    protected virtual void OnStartWebuiButton(){
 	        if(string.IsNullOrEmpty(_filepath)){
 	            Print_Webui_NotFound();
@@ -77,12 +93,12 @@ namespace spz {
 	            Debug.Log("path is incorrect, please check it again");
 	        }
         
-	        // Try to find the file recursively in parent directories if it doesn't exist
-	        if (!File.Exists(full_path)){
+	        // Filename-only parent walk is SD SERV only. 3D SERV must not grab another pack's run-fp16.bat.
+	        if (UsesSdWebuiLaunchHelpers && !File.Exists(full_path)){
 	            full_path = TryFindFileInParentDirectories(full_path);
 	        }
 	        // Prefs/default often point at a missing .lnk; fall back to the same aggressive search as auto-launch.
-	        if (!File.Exists(full_path)) {
+	        if (UsesSdWebuiLaunchHelpers && !File.Exists(full_path)) {
 	            string discovered = LaunchWebUIBatFile.GetWebuiFilePathStatic(printStatusTextIfNotFound: false);
 	            if (!string.IsNullOrEmpty(discovered) && File.Exists(discovered)) {
 	                full_path = discovered;
@@ -95,15 +111,25 @@ namespace spz {
 	        }
 	        if (ClearsSdCatalogOnLaunch)
 	            LaunchWebUIBatFile.HoldSdCatalogsForRestart();
-	        LaunchWebUIBatFile.TryCloseLastLaunchedWebUi();
+	        if (UsesSdWebuiLaunchHelpers)
+	            LaunchWebUIBatFile.TryCloseLastLaunchedWebUi();
 	        full_path = OnWillLaunchWebui_AdjustArgs(full_path);
 	        string extraArgs = OnWillLaunchWebui_ExtraArgs();
 	        string workingDir;
 	        bool showExternalWindows = LaunchWebUIBatFile.PrefsWantShowExternalProcessWindows();
-	        string launchPath = LaunchWebUIBatFile.GetLaunchPathWithGpuSetting(full_path, out workingDir, preferNoConsole: !showExternalWindows);
-	        if (string.IsNullOrWhiteSpace(launchPath)) {
-	            Print_Webui_NotFound();
-	            return;
+	        string launchPath;
+	        if (UsesSdWebuiLaunchHelpers) {
+	            launchPath = LaunchWebUIBatFile.GetLaunchPathWithGpuSetting(full_path, out workingDir, preferNoConsole: !showExternalWindows);
+	            if (string.IsNullOrWhiteSpace(launchPath)) {
+	                Print_Webui_NotFound();
+	                return;
+	            }
+	        } else {
+	            launchPath = full_path;
+	            DirectoryInfo parent = Directory.GetParent(full_path);
+	            workingDir = parent != null ? parent.FullName : (Path.GetDirectoryName(full_path) ?? "");
+	            if (string.IsNullOrEmpty(workingDir))
+	                workingDir = Path.GetTempPath();
 	        }
 	        // keepWindow false — show/hide via hidden only; /K leaves zombie CMD after Forge exits.
 	        // Extra CLI args must not be appended onto the filesystem path (breaks isJustFile + Path.GetExtension).
@@ -134,10 +160,15 @@ namespace spz {
 	                LaunchWebUIBatFile.ReleaseSdCatalogs();
 	            return;
 	        }
+	        OnProcessStarted(pid, showExternalWindows);
+	        OnClicked?.Invoke();
+	    }
+
+	    /// <summary>SD SERV records Forge PID and starts the diffusion loading toast. 3D SERV overrides.</summary>
+	    protected virtual void OnProcessStarted(uint pid, bool showExternalWindows) {
 	        LaunchWebUIBatFile.SetLastLaunchedWebUiPid(pid);
 	        LaunchWebUIBatFile.SetLastWebUiLaunchedWithVisibleConsole(showExternalWindows);
 	        LaunchWebUIBatFile.NotifyWebUiLaunchStarted();
-	        OnClicked?.Invoke();
 	    }
 
 

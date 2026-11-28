@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="4" result="Passed" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-08-12 23:32:51Z" end-time="2026-08-12 23:32:51Z" duration="0.11536">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="713" result="Passed" start-time="2026-08-12 23:32:51Z" end-time="2026-08-12 23:32:51Z" duration="0.115360" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1970" name="Assembly-CSharp-Editor.dll" fullname="D:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="713" result="Passed" start-time="2026-08-12 23:32:51Z" end-time="2026-08-12 23:32:51Z" duration="0.086555" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="77504" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1665" name="PaintSettingsRibbonLeaveHoldoverTests" fullname="PaintSettingsRibbonLeaveHoldoverTests" classname="PaintSettingsRibbonLeaveHoldoverTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-08-12 23:32:51Z" end-time="2026-08-12 23:32:51Z" duration="0.046760" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1669" name="BuiltinAddonStrip_DoesNotEnsureHitFaceOnLeave_Source" fullname="PaintSettingsRibbonLeaveHoldoverTests.BuiltinAddonStrip_DoesNotEnsureHitFaceOnLeave_Source" methodname="BuiltinAddonStrip_DoesNotEnsureHitFaceOnLeave_Source" classname="PaintSettingsRibbonLeaveHoldoverTests" runstate="Runnable" seed="2089462704" result="Passed" start-time="2026-08-12 23:32:51Z" end-time="2026-08-12 23:32:51Z" duration="0.019243" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1668" name="Collect_SkipsValueAssistTmpAndToggles_Source" fullname="PaintSettingsRibbonLeaveHoldoverTests.Collect_SkipsValueAssistTmpAndToggles_Source" methodname="Collect_SkipsValueAssistTmpAndToggles_Source" classname="PaintSettingsRibbonLeaveHoldoverTests" runstate="Runnable" seed="151746525" result="Passed" start-time="2026-08-12 23:32:51Z" end-time="2026-08-12 23:32:51Z" duration="0.003048" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1667" name="LayersPanel_LeaveRestoresPanelRoot_Source" fullname="PaintSettingsRibbonLeaveHoldoverTests.LayersPanel_LeaveRestoresPanelRoot_Source" methodname="LayersPanel_LeaveRestoresPanelRoot_Source" classname="PaintSettingsRibbonLeaveHoldoverTests" runstate="Runnable" seed="495583077" result="Passed" start-time="2026-08-12 23:32:51Z" end-time="2026-08-12 23:32:51Z" duration="0.000736" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1666" name="SettingsToggle_LeaveRestoresBoundChrome_Source" fullname="PaintSettingsRibbonLeaveHoldoverTests.SettingsToggle_LeaveRestoresBoundChrome_Source" methodname="SettingsToggle_LeaveRestoresBoundChrome_Source" classname="PaintSettingsRibbonLeaveHoldoverTests" runstate="Runnable" seed="884824342" result="Passed" start-time="2026-08-12 23:32:51Z" end-time="2026-08-12 23:32:51Z" duration="0.000816" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

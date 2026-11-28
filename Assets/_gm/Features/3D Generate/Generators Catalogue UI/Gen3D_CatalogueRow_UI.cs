@@ -14,6 +14,8 @@ namespace spz {
 	//Describes one of the 3d generators which can be downloaded by the user.
 	//For example, Trellis, Dora, etc.
 	public class Gen3D_CatalogueRow_UI : MonoBehaviour {
+	    // Download attempts on one mirror before switching to the next (see download loop).
+	    const int MirrorAttemptsBeforeFallback = 4;
 
 	    [SerializeField] Button _download_button;
 	    [SerializeField] Button _showInExplorer_button;
@@ -105,6 +107,12 @@ namespace spz {
 
 	        string[] topLevelItems = Directory.GetFileSystemEntries(dir);
 	        if (topLevelItems.Length == 0) { return false; }
+	        // Archive still sitting there (whole zip or split parts) is not an install — extract/retry may proceed.
+	        string zipName = Path.GetFileName(_download_info.zip_name ?? "");
+	        bool onlyArchive = (!string.IsNullOrEmpty(zipName) && topLevelItems.Length == 1
+	                && string.Equals(Path.GetFileName(topLevelItems[0]), zipName, StringComparison.OrdinalIgnoreCase))
+	            || DownloadManager2Paths.IsOnlySplitArchiveLanded(dir, _download_info.zip_name, topLevelItems);
+	        if(onlyArchive){ return false; }
 
 	        string msg = $"Destination folder not empty. First, please delete the folder:\n{dir}";
 	        _wholeCataloguePanel?.statusText?.ShowStatusText(msg, 8);
@@ -173,6 +181,25 @@ namespace spz {
 	                _wholeCataloguePanel?.statusText?.ShowStatusText("Download manager unavailable", 5);
 	                break;
 	            }
+	            var hub = DownloadManager2.EnsureExists();
+	            if(hub.JobBlocksCatalogGet(_download_info.extract_path)){
+	                _wholeCataloguePanel?.statusText?.ShowStatusText("Uninstall is still running for this generator", 8);
+	                _download_button.gameObject.SetActive(true);
+	                _download_button.interactable = true;
+	                _progressBar.SetActive(false);
+	                _onDownloadRepo_crtn = null;
+	                yield break;
+	            }
+	            if(hub.ObserveOrAttach(
+	                _download_info.extract_path,
+	                _download_info.zip_name,
+	                _title,
+	                _moreInfo_url,
+	                _isNonCommercial,
+	                _download_info.mirrors)){
+	                hub.SetActiveMirror(_download_info.extract_path, currentUrl);
+	                hub.OpenDock();
+	            }
 	            Download_MGR.instance.DownloadFile(
 	                currentUrl,
 	                zipPath,
@@ -185,17 +212,6 @@ namespace spz {
 	                },
 	                false
 	            );
-	            var hub = DownloadManager2.EnsureExists();
-	            if(hub.ObserveOrAttach(
-	                _download_info.extract_path,
-	                _download_info.zip_name,
-	                _title,
-	                _moreInfo_url,
-	                _isNonCommercial,
-	                _download_info.mirrors)){
-	                hub.SetActiveMirror(_download_info.extract_path, currentUrl);
-	                hub.OpenDock();
-	            }
 	            while (Download_MGR.instance != null && Download_MGR.instance.IsDownloading(currentUrl)) {
 	                yield return null;
 	            }
@@ -210,12 +226,18 @@ namespace spz {
 	                downloadSuccess = true;
 	                break;
 	            }
+	            // Retry the primary (fast) mirror several times with backoff before falling back.
+	            // The secondary mirror can be ~1000x slower, so one transient failure must not switch to it.
 	            _download_info.AttemptsForCurrentUrl++;
-	            if (_download_info.AttemptsForCurrentUrl >= 2) {
+	            float retryDelay;
+	            if (_download_info.AttemptsForCurrentUrl >= MirrorAttemptsBeforeFallback) {
 	                _download_info.CurrentUrlIndex++;
 	                _download_info.AttemptsForCurrentUrl = 0;
+	                retryDelay = 1f;
+	            } else {
+	                retryDelay = 5f * _download_info.AttemptsForCurrentUrl;
 	            }
-	            yield return new WaitForSeconds(1f);
+	            yield return new WaitForSeconds(retryDelay);
 	        }//end while
 
 	        if (!downloadSuccess) {
@@ -240,17 +262,35 @@ namespace spz {
 	            _download_button.interactable = false;
 	            return;
 	        }
+	        string joinedTemp = null;
+	        string[] splitParts = null;
 	        try {
 	            string dest = ResolvedExtractDir();
-	            if(!DownloadManager2Paths.ZipEntriesStayUnder(zipPath, dest)){
+	            if(string.IsNullOrEmpty(dest)){
+	                throw new System.IO.IOException("extract path is invalid");
+	            }
+	            // Multi-file packages (x.zip.001… or x.z01… + x.zip): join into one archive first.
+	            string packDir = Path.GetDirectoryName(zipPath);
+	            splitParts = DownloadManager2Paths.FindSplitZipParts(packDir, Path.GetFileName(zipPath));
+	            string sourceZip = zipPath;
+	            if(splitParts != null){
+	                joinedTemp = Path.Combine(Path.GetTempPath(), "spz-joined-" + System.Guid.NewGuid().ToString("N") + ".zip");
+	                if(!DownloadManager2Paths.JoinSplitZipParts(splitParts, joinedTemp)){
+	                    throw new System.IO.IOException("could not join split archive parts");
+	                }
+	                sourceZip = joinedTemp;
+	            }
+	            if(!DownloadManager2Paths.ZipEntriesStayUnder(sourceZip, dest)){
 	                _wholeCataloguePanel?.statusText?.ShowStatusText("Failed to extract: zip path escape", 8);
 	                _progressBar.SetActive(false);
 	                _download_button.gameObject.SetActive(true);
 	                _download_button.interactable = true;
 	                return;
 	            }
-	            ZipFile.ExtractToDirectory(zipPath, dest, true);
-	            if (File.Exists(zipPath)) File.Delete(zipPath);
+	            ZipFile.ExtractToDirectory(sourceZip, dest, true);
+	            if(splitParts != null){
+	                foreach(var part in splitParts){ if(File.Exists(part)) File.Delete(part); }
+	            } else if (File.Exists(zipPath)) File.Delete(zipPath);
 	            _progressBar_stretchMe.localScale = new Vector3(1, 1, 1);
 	            _progressBar.SetActive(false);
 	            _download_button.gameObject.SetActive(true);
@@ -262,6 +302,9 @@ namespace spz {
 	            _progressBar.SetActive(false);
 	            _download_button.gameObject.SetActive(true);
 	            _download_button.interactable = true;//true, allow to re-press it.
+	        }
+	        finally {
+	            if(joinedTemp != null){ try { if(File.Exists(joinedTemp)) File.Delete(joinedTemp); } catch { } }
 	        }
 	    }
 
@@ -292,13 +335,19 @@ namespace spz {
 	        bool hasExistingFiles = false;
 
 	        string extractDir = ResolvedExtractDir();
+	        bool archiveOnly = false;
 	        if (!string.IsNullOrEmpty(extractDir) && Directory.Exists(extractDir)) {
 	            string[] topLevelItems = Directory.GetFileSystemEntries(extractDir);
 	            hasExistingFiles = topLevelItems.Length > 0;
+	            string zipName = Path.GetFileName(_download_info.zip_name ?? "");
+	            archiveOnly = hasExistingFiles && (
+	                (!string.IsNullOrEmpty(zipName) && topLevelItems.Length == 1
+	                 && string.Equals(Path.GetFileName(topLevelItems[0]), zipName, StringComparison.OrdinalIgnoreCase))
+	                || DownloadManager2Paths.IsOnlySplitArchiveLanded(extractDir, _download_info.zip_name, topLevelItems));
 	        }
 
-	        // Update download button
-	        bool shouldShowDownloadButton = !isDownloading && !hasExistingFiles;
+	        // Update download button. A leftover zip / split set is not an install — keep Download.
+	        bool shouldShowDownloadButton = !isDownloading && (!hasExistingFiles || archiveOnly);
 	        if (_download_button.gameObject.activeSelf != shouldShowDownloadButton) {
 	            _download_button.gameObject.SetActive(shouldShowDownloadButton);
 	            _download_button.interactable = shouldShowDownloadButton;
@@ -358,8 +407,9 @@ namespace spz {
 	        }
 	        string[] items = Directory.GetFileSystemEntries(landed);
 	        if(items == null || items.Length == 0){ return; }
-	        bool onlyZip = items.Length == 1
-	            && string.Equals(Path.GetFileName(items[0]), _download_info.zip_name, System.StringComparison.OrdinalIgnoreCase);
+	        bool onlyZip = (items.Length == 1
+	            && string.Equals(Path.GetFileName(items[0]), _download_info.zip_name, System.StringComparison.OrdinalIgnoreCase))
+	            || DownloadManager2Paths.IsOnlySplitArchiveLanded(landed, _download_info.zip_name, items);
 	        var hub = DownloadManager2.EnsureExists();
 	        if(hub.ObserveOrAttach(
 	            _download_info.extract_path,
@@ -369,9 +419,15 @@ namespace spz {
 	            _isNonCommercial,
 	            _download_info.mirrors)){
 	            var job = hub.TryGetJob(_download_info.extract_path, out var j) ? j : null;
-	            if(job != null && !onlyZip){
+	            if(job != null && !onlyZip
+	               && !DownloadManager2.JobBlocksCatalogGet(job)
+	               && job.phase != DownloadManager2InstallSignals.PhaseUninstalled
+	               && job.phase != DownloadManager2InstallSignals.PhaseUninstalling
+	               && job.phase != DownloadManager2InstallSignals.PhaseCancelled){
 	                job.extracted = true;
-	                job.phase = "idle";
+	                if(!DownloadManager2.JobLaunchOwnsPhase(job)){
+	                    job.phase = "idle";
+	                }
 	                string abs = hub.AbsoluteExtractForJob(job);
 	                job.family = DownloadManager2Pack.DetectFamily(DownloadManager2Paths.ResolvePackRoot(abs));
 	            }

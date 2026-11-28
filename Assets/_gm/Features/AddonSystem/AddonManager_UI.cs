@@ -1015,7 +1015,7 @@ namespace spz {
 		if (string.Equals(controlName, "SaveAddonSettingsButton", StringComparison.Ordinal))
 			return StudioLineIcon.Settings;
 		if (string.Equals(controlName, "CloseButton", StringComparison.Ordinal))
-			return StudioLineIcon.ChevronLeft;
+			return StudioLineIcon.Close;
 		return StudioLineIcon.Restart;
 	}
 	
@@ -3760,7 +3760,7 @@ namespace spz {
 			sepImg.raycastTarget = false;
 
 			string verDisp = FormatAddonVersionDisplay(addonInfo.version);
-			string authorDisp = !string.IsNullOrWhiteSpace(addonInfo.author) ? addonInfo.author.Trim() : "—";
+			string authorDisp = !string.IsNullOrWhiteSpace(addonInfo.author) ? addonInfo.author.Trim() : "StableProjectorz";
 			AddPrefsMetaLine(prefsCard.transform, "AddonVersion", "Version:  " + verDisp, 12f, new Color(0.62f, 0.62f, 0.66f, 1f), 18f, bold: false);
 			AddPrefsMetaLine(prefsCard.transform, "AddonAuthor", "Author:  " + authorDisp, 12f, new Color(0.62f, 0.62f, 0.66f, 1f), 18f, bold: false);
 

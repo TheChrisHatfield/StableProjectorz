@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="15" result="Passed" total="15" passed="15" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-04 16:27:08Z" end-time="2026-10-04 16:27:12Z" duration="3.6397871">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="1923" result="Passed" start-time="2026-10-04 16:27:08Z" end-time="2026-10-04 16:27:12Z" duration="3.639787" total="15" passed="15" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="3816" name="Assembly-CSharp-Editor.dll" fullname="F:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="1923" result="Passed" start-time="2026-10-04 16:27:08Z" end-time="2026-10-04 16:27:12Z" duration="3.563754" total="15" passed="15" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="52384" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="3042" name="MlpDecimaconSoilSmokeTests" fullname="MlpDecimaconSoilSmokeTests" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" testcasecount="15" result="Passed" start-time="2026-10-04 16:27:08Z" end-time="2026-10-04 16:27:12Z" duration="3.414202" total="15" passed="15" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="3053" name="AcceptDismiss_PassStoredProposeElapsed_Source" fullname="MlpDecimaconSoilSmokeTests.AcceptDismiss_PassStoredProposeElapsed_Source" methodname="AcceptDismiss_PassStoredProposeElapsed_Source" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="1322969874" result="Passed" start-time="2026-10-04 16:27:08Z" end-time="2026-10-04 16:27:08Z" duration="0.042382" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3056" name="Body_Prefers_WarmStart_When_Artifact_Present" fullname="MlpDecimaconSoilSmokeTests.Body_Prefers_WarmStart_When_Artifact_Present" methodname="Body_Prefers_WarmStart_When_Artifact_Present" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="776535448" result="Passed" start-time="2026-10-04 16:27:08Z" end-time="2026-10-04 16:27:09Z" duration="0.778593" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3048" name="Factory_Neural_Prefers_MlpDecimacon_NotMultiHead" fullname="MlpDecimaconSoilSmokeTests.Factory_Neural_Prefers_MlpDecimacon_NotMultiHead" methodname="Factory_Neural_Prefers_MlpDecimacon_NotMultiHead" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="1958338228" result="Passed" start-time="2026-10-04 16:27:09Z" end-time="2026-10-04 16:27:11Z" duration="1.844432" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3046" name="Lavd_SigmaEncode_Q16_AndSaDepthTable" fullname="MlpDecimaconSoilSmokeTests.Lavd_SigmaEncode_Q16_AndSaDepthTable" methodname="Lavd_SigmaEncode_Q16_AndSaDepthTable" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="805396257" result="Passed" start-time="2026-10-04 16:27:11Z" end-time="2026-10-04 16:27:11Z" duration="0.006325" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3057" name="NoPaintUndo_In_Decimacon_Sources" fullname="MlpDecimaconSoilSmokeTests.NoPaintUndo_In_Decimacon_Sources" methodname="NoPaintUndo_In_Decimacon_Sources" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="707959754" result="Passed" start-time="2026-10-04 16:27:11Z" end-time="2026-10-04 16:27:11Z" duration="0.003543" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3049" name="PaintBoundary_Refuses_Dto_Fields" fullname="MlpDecimaconSoilSmokeTests.PaintBoundary_Refuses_Dto_Fields" methodname="PaintBoundary_Refuses_Dto_Fields" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="1702451666" result="Passed" start-time="2026-10-04 16:27:11Z" end-time="2026-10-04 16:27:11Z" duration="0.002500" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3051" name="ProductGate_ExplicitMiss_IncreasesBetaOnly" fullname="MlpDecimaconSoilSmokeTests.ProductGate_ExplicitMiss_IncreasesBetaOnly" methodname="ProductGate_ExplicitMiss_IncreasesBetaOnly" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="1976725829" result="Passed" start-time="2026-10-04 16:27:11Z" end-time="2026-10-04 16:27:11Z" duration="0.003817" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3050" name="ProductGate_ForwardConfidence_DoesNotPoisonBandit" fullname="MlpDecimaconSoilSmokeTests.ProductGate_ForwardConfidence_DoesNotPoisonBandit" methodname="ProductGate_ForwardConfidence_DoesNotPoisonBandit" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="1408097095" result="Passed" start-time="2026-10-04 16:27:11Z" end-time="2026-10-04 16:27:11Z" duration="0.000509" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3052" name="ProductGate_UserOutcome_Updates_Bandit_Without_Hardcoded_Accuracy" fullname="MlpDecimaconSoilSmokeTests.ProductGate_UserOutcome_Updates_Bandit_Without_Hardcoded_Accuracy" methodname="ProductGate_UserOutcome_Updates_Bandit_Without_Hardcoded_Accuracy" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="768844267" result="Passed" start-time="2026-10-04 16:27:11Z" end-time="2026-10-04 16:27:11Z" duration="0.001210" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3045" name="RoutingHead_Loads_AndEmits_RoutePlan" fullname="MlpDecimaconSoilSmokeTests.RoutingHead_Loads_AndEmits_RoutePlan" methodname="RoutingHead_Loads_AndEmits_RoutePlan" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="1936540950" result="Passed" start-time="2026-10-04 16:27:11Z" end-time="2026-10-04 16:27:11Z" duration="0.008851" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3044" name="RoutingWeights_RejectMissingMiddleLayer" fullname="MlpDecimaconSoilSmokeTests.RoutingWeights_RejectMissingMiddleLayer" methodname="RoutingWeights_RejectMissingMiddleLayer" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="850413065" result="Passed" start-time="2026-10-04 16:27:11Z" end-time="2026-10-04 16:27:11Z" duration="0.000755" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3047" name="Runtime_Forward_Produces_RoutePlan_And_Body" fullname="MlpDecimaconSoilSmokeTests.Runtime_Forward_Produces_RoutePlan_And_Body" methodname="Runtime_Forward_Produces_RoutePlan_And_Body" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="299012215" result="Passed" start-time="2026-10-04 16:27:11Z" end-time="2026-10-04 16:27:12Z" duration="0.654516" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3043" name="Topology_Locks_5x96x4x12" fullname="MlpDecimaconSoilSmokeTests.Topology_Locks_5x96x4x12" methodname="Topology_Locks_5x96x4x12" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="155141276" result="Passed" start-time="2026-10-04 16:27:12Z" end-time="2026-10-04 16:27:12Z" duration="0.013009" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3054" name="UserAccept_ScoresProposeElapsed_NotLaterHitchEwma" fullname="MlpDecimaconSoilSmokeTests.UserAccept_ScoresProposeElapsed_NotLaterHitchEwma" methodname="UserAccept_ScoresProposeElapsed_NotLaterHitchEwma" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="1380528602" result="Passed" start-time="2026-10-04 16:27:12Z" end-time="2026-10-04 16:27:12Z" duration="0.000859" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3055" name="UserOutcome_ScoresCapturedProposeArm_NotALaterLiveDispatch" fullname="MlpDecimaconSoilSmokeTests.UserOutcome_ScoresCapturedProposeArm_NotALaterLiveDispatch" methodname="UserOutcome_ScoresCapturedProposeArm_NotALaterLiveDispatch" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="1202698819" result="Passed" start-time="2026-10-04 16:27:12Z" end-time="2026-10-04 16:27:12Z" duration="0.002043" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

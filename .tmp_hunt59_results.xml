@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-27 17:48:07Z" end-time="2026-09-27 17:48:07Z" duration="0.1082023">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="1270" result="Passed" start-time="2026-09-27 17:48:07Z" end-time="2026-09-27 17:48:07Z" duration="0.108202" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="2641" name="Assembly-CSharp-Editor.dll" fullname="F:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="1270" result="Passed" start-time="2026-09-27 17:48:07Z" end-time="2026-09-27 17:48:07Z" duration="0.073276" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="47784" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1815" name="HuntLoop59ContractTests" fullname="HuntLoop59ContractTests" classname="HuntLoop59ContractTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-09-27 17:48:07Z" end-time="2026-09-27 17:48:07Z" duration="0.047728" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1816" name="MeshSelectAll_RequiresCtrl_AndAlphaToggle_NullSafe" fullname="HuntLoop59ContractTests.MeshSelectAll_RequiresCtrl_AndAlphaToggle_NullSafe" methodname="MeshSelectAll_RequiresCtrl_AndAlphaToggle_NullSafe" classname="HuntLoop59ContractTests" runstate="Runnable" seed="1713819429" result="Passed" start-time="2026-09-27 17:48:07Z" end-time="2026-09-27 17:48:07Z" duration="0.026751" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

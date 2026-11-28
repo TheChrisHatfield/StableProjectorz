@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-08-15 04:12:27Z" end-time="2026-08-15 04:12:27Z" duration="0.1089504">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="772" result="Passed" start-time="2026-08-15 04:12:27Z" end-time="2026-08-15 04:12:27Z" duration="0.108950" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="2042" name="Assembly-CSharp-Editor.dll" fullname="D:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="772" result="Passed" start-time="2026-08-15 04:12:27Z" end-time="2026-08-15 04:12:27Z" duration="0.075207" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="80560" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1917" name="SpzGoFbxSaveModelsContractTests" fullname="SpzGoFbxSaveModelsContractTests" classname="SpzGoFbxSaveModelsContractTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-08-15 04:12:27Z" end-time="2026-08-15 04:12:27Z" duration="0.054259" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1919" name="ExportTransform_MirrorsXOnly_NoBakedRootAxisRotation" fullname="SpzGoFbxSaveModelsContractTests.ExportTransform_MirrorsXOnly_NoBakedRootAxisRotation" methodname="ExportTransform_MirrorsXOnly_NoBakedRootAxisRotation" classname="SpzGoFbxSaveModelsContractTests" runstate="Runnable" seed="935322328" result="Passed" start-time="2026-08-15 04:12:27Z" end-time="2026-08-15 04:12:27Z" duration="0.028122" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1918" name="SaveModels_ReturnsBoolAndClearsPriorFile" fullname="SpzGoFbxSaveModelsContractTests.SaveModels_ReturnsBoolAndClearsPriorFile" methodname="SaveModels_ReturnsBoolAndClearsPriorFile" classname="SpzGoFbxSaveModelsContractTests" runstate="Runnable" seed="365684438" result="Passed" start-time="2026-08-15 04:12:27Z" end-time="2026-08-15 04:12:27Z" duration="0.001350" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

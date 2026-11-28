@@ -124,7 +124,7 @@ namespace spz {
 	        _lastWebUiLaunchedWithVisibleConsole = visible;
 	    }
 
-	    const string SdLoadingStickyMsg = "Diffusion Model is loading";
+	    const string SdLoadingStickyMsg = "Diffusion model is loading";
 	    float _loadNotifyStartedAt = -1f;
 
 	    /// <summary>
@@ -188,8 +188,16 @@ namespace spz {
 	        }
 	        if (_isWaitingForWebUiReady) return;
 	        ClearSdLoadingNotification(
-	            ok ? "Stable Diffusion is ready." : "Diffusion Model load failed.",
+	            ok ? "Diffusion model is ready." : "Diffusion model load failed.",
 	            ok);
+	    }
+
+	    void StopWebUiReadyWait() {
+	        if (_waitForWebUiReady_crtn != null) {
+	            StopCoroutine(_waitForWebUiReady_crtn);
+	            _waitForWebUiReady_crtn = null;
+	        }
+	        _isWaitingForWebUiReady = false;
 	    }
 
 	    void BeginWebUiReadyWait() {
@@ -210,7 +218,7 @@ namespace spz {
 	        _waitForWebUiReady_crtn = StartCoroutine(WaitForWebUiReadyCoroutine());
 	        if (_waitForWebUiReady_crtn == null) {
 	            // Inactive launcher: the wait never runs, so the loading sticky and held catalogs stay up.
-	            ClearSdLoadingNotification("Stable Diffusion wait could not start.", false);
+	            ClearSdLoadingNotification("Diffusion model wait could not start.", false);
 	            ReleaseSdCatalogs();
 	        }
 	    }
@@ -261,7 +269,7 @@ namespace spz {
 	            } else if (sawDisconnected && elapsed >= warmupSec) {
 	                connectedStreak++;
 	                if (connectedStreak >= readyDebounceTicks) {
-	                    ClearSdLoadingNotification("Stable Diffusion is ready.", true);
+	                    ClearSdLoadingNotification("Diffusion model is ready.", true);
 	                    TryOpenBrowserWhenReady();
 	                    _isWaitingForWebUiReady = false;
 	                    ReleaseSdCatalogs();
@@ -273,7 +281,7 @@ namespace spz {
 	                if (elapsed - connectedSince >= connectedFallbackSec) {
 	                    connectedStreak++;
 	                    if (connectedStreak >= readyDebounceTicks) {
-	                        ClearSdLoadingNotification("Stable Diffusion is ready.", true);
+	                        ClearSdLoadingNotification("Diffusion model is ready.", true);
 	                        TryOpenBrowserWhenReady();
 	                        _isWaitingForWebUiReady = false;
 	                        ReleaseSdCatalogs();
@@ -290,8 +298,8 @@ namespace spz {
 	            elapsed += 0.5f;
 	        }
 	        string msg = _requireDisconnectBeforeReady
-	            ? "Stable Diffusion restart not confirmed yet... (waiting for reconnect on :" + WebUiHttpPort + ")"
-	            : "Stable Diffusion still loading... (ping http://127.0.0.1:" + WebUiHttpPort + " / check connection port)";
+	            ? "Diffusion model restart not confirmed yet... (waiting for reconnect on :" + WebUiHttpPort + ")"
+	            : "Diffusion model still loading... (ping http://127.0.0.1:" + WebUiHttpPort + " / check connection port)";
 	        ClearSdLoadingNotification(msg, false);
 	        _isWaitingForWebUiReady = false;
 	        ReleaseSdCatalogs();
@@ -988,7 +996,7 @@ namespace spz {
 	        if (string.IsNullOrEmpty(filePath)) {
 	            UnityEngine.Debug.Log("[LaunchWebUI] No bat file path; skipping launch (see above for search path).");
 	            ClearSdLoadingNotification(
-	                "Stable Diffusion bat not found next to the EXE (sd-webui-forge-neo or stable-diffusion-webui-forge). Set SPZ_WEBUI_RUN_PATH (e.g. true Neo under FORGE_NEO_TRUE_REPO\\neo).",
+	                "Diffusion model launcher not found next to the EXE (sd-webui-forge-neo or stable-diffusion-webui-forge). Set SPZ_WEBUI_RUN_PATH (e.g. true Neo under FORGE_NEO_TRUE_REPO\\neo).",
 	                false);
 	            _suppressBrowserOpenForCurrentLaunch = false;
 	            return false;
@@ -1026,13 +1034,13 @@ namespace spz {
 	                return true;
 	            }
 	            UnityEngine.Debug.LogError("[LaunchWebUI] Failed to launch process (PID 0).");
-	            ClearSdLoadingNotification("Stable Diffusion failed to launch (process PID 0).", false);
+	            ClearSdLoadingNotification("Diffusion model failed to launch (process PID 0).", false);
 	            ReleaseSdCatalogs();
 	            _suppressBrowserOpenForCurrentLaunch = false;
 	            return false;
 	        } catch (Exception e) {
 	            UnityEngine.Debug.LogError($"[LaunchWebUI] Error launching process: {e.Message}");
-	            ClearSdLoadingNotification("Stable Diffusion launch error: " + e.Message, false);
+	            ClearSdLoadingNotification("Diffusion model launch error: " + e.Message, false);
 	            ReleaseSdCatalogs();
 	            _suppressBrowserOpenForCurrentLaunch = false;
 	            return false;
@@ -1075,7 +1083,7 @@ namespace spz {
 	                    launchedOnce = true;
 	            } catch (Exception e) {
 	                UnityEngine.Debug.LogError($"[LaunchWebUI] Auto-launch attempt failed: {e.Message}");
-	                ClearSdLoadingNotification("Stable Diffusion auto-launch failed: " + e.Message, false);
+	                ClearSdLoadingNotification("Diffusion model auto-launch failed: " + e.Message, false);
 	                _lastLaunchedWebUiPid = 0;
 	            }
 	            if (_lastLaunchedWebUiPid != 0) {

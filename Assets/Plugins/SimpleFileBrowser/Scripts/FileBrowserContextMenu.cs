@@ -38,6 +38,7 @@ namespace SimpleFileBrowser
 
 		private Button pinToQuickAccessButton;
 		private bool pinButtonCreated;
+		private string shownPinPath;
 
 		private void Awake()
 		{
@@ -58,7 +59,7 @@ namespace SimpleFileBrowser
 			pinToQuickAccessButton.onClick.RemoveAllListeners();
 			pinToQuickAccessButton.onClick.AddListener( OnPinToQuickAccessClicked );
 			TextMeshProUGUI label = clone.GetComponentInChildren<TextMeshProUGUI>( true );
-			if ( label != null ) label.text = "Pin to Quick access";
+			if ( label != null ) label.text = "Pin to quick access";
 			clone.transform.SetAsLastSibling();
 			pinToQuickAccessButton.gameObject.SetActive( false );
 		}
@@ -68,19 +69,16 @@ namespace SimpleFileBrowser
 			if ( pinToQuickAccessButton == null ) return;
 			TextMeshProUGUI label = pinToQuickAccessButton.GetComponentInChildren<TextMeshProUGUI>( true );
 			if ( label != null )
-				label.text = FileBrowser.IsCurrentFolderInFavorites() ? "Unpin from Quick access" : "Pin to Quick access";
+				label.text = FileBrowser.IsPathInFavorites( shownPinPath ) ? "Remove from quick pin" : "Pin to quick access";
 		}
 
 		private void OnPinToQuickAccessClicked()
 		{
 			Hide();
-			if ( FileBrowser.IsCurrentFolderInFavorites() )
-				FileBrowser.RemoveCurrentFolderFromFavorites();
-			else
-				FileBrowser.AddCurrentFolderToFavorites();
+			FileBrowser.ToggleFavoritePath( shownPinPath );
 		}
 
-		internal void Show( bool selectAllButtonVisible, bool deselectAllButtonVisible, bool deleteButtonVisible, bool renameButtonVisible, Vector2 position, bool isMoreOptionsMenu )
+		internal void Show( bool selectAllButtonVisible, bool deselectAllButtonVisible, bool deleteButtonVisible, bool renameButtonVisible, Vector2 position, bool isMoreOptionsMenu, string pinPath )
 		{
 			selectAllButton.gameObject.SetActive( selectAllButtonVisible );
 			deselectAllButton.gameObject.SetActive( deselectAllButtonVisible );
@@ -89,10 +87,12 @@ namespace SimpleFileBrowser
 			selectAllButtonSeparator.SetActive( !deselectAllButtonVisible );
 
 			EnsurePinToQuickAccessButton();
+			shownPinPath = pinPath;
 			if ( pinToQuickAccessButton != null )
 			{
-				pinToQuickAccessButton.gameObject.SetActive( isMoreOptionsMenu );
-				if ( isMoreOptionsMenu )
+				bool showPin = !string.IsNullOrEmpty( pinPath );
+				pinToQuickAccessButton.gameObject.SetActive( showPin );
+				if ( showPin )
 					RefreshPinQuickAccessButtonLabel();
 			}
 

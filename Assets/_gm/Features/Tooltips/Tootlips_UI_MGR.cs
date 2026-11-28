@@ -21,6 +21,11 @@ namespace spz {
 
 	    CanShowTooltip_UI _currentRequestor = null;
 	    float _time_requested_showTooltip = -9999;
+	    Canvas _liftedRootCanvas;
+	    int _authoredRootSort;
+	    bool _authoredRootOverride;
+	    RenderMode _authoredRootMode;
+	    bool _rootSortLifted;
 
 
 	    public void ShowTooltipFor( CanShowTooltip_UI forThis){
@@ -31,11 +36,12 @@ namespace spz {
 
 	        //check if focused, to avoid distracting user if not:
 	        if(Settings_MGR.instance == null || Settings_MGR.instance.get_isAllowTooltips()==false || Application.isFocused==false){
-	            _currentRequestor = null;
+	            HideCurrentTooltip();
 	            return; 
 	        }
 
 	        _currentRequestor = forThis;
+	        LiftTooltipCanvasAbove(forThis);
         
 	        _tooltip_rectTransf.gameObject.SetActive(true);
 	        _tooltip_canvGroup.alpha = 0;//will be shown during update. (gives time to resize, etc)
@@ -65,19 +71,65 @@ namespace spz {
 
 
 	    void Update(){
+	        if(_currentRequestor == null){
+	            if(_rootSortLifted){ HideCurrentTooltip(); }
+	            return;
+	        }
 	        bool timeIsGreater =  Time.time > _time_requested_showTooltip;
-	        if(_currentRequestor!=null && timeIsGreater){//don't reveal if it's still same frame - give it time to update size.
+	        if(timeIsGreater){//don't reveal if it's still same frame - give it time to update size.
 	            _tooltip_canvGroup.alpha = Mathf.Lerp(_tooltip_canvGroup.alpha, 1, Time.deltaTime*7);
 	            PositionTooltip();
 	        }
-	        if(_currentRequestor == null){ return; }
 	        if(_currentRequestor.isHovered && KeyMousePenInput.isLMBpressed()==false){ return; }
-	        //else not hovered any more:
-	        _tooltipInvisible_text.text = " ";
-	        _tooltipVisible_text.text = " ";
-	        _tooltip_canvGroup.alpha = 0;
-	        _tooltip_rectTransf.gameObject.SetActive(false);
+	        HideCurrentTooltip();
+	    }
+
+	    void HideCurrentTooltip(){
 	        _currentRequestor = null;
+	        if(_tooltipInvisible_text != null){ _tooltipInvisible_text.text = " "; }
+	        if(_tooltipVisible_text != null){ _tooltipVisible_text.text = " "; }
+	        if(_tooltip_canvGroup != null){ _tooltip_canvGroup.alpha = 0; }
+	        if(_tooltip_rectTransf != null){ _tooltip_rectTransf.gameObject.SetActive(false); }
+	        RestoreTooltipCanvasSort();
+	    }
+
+	    /// <summary>
+	    /// Overlay docks (Download Manager 2.0 at sort 32000) sit above the authored tooltip
+	    /// canvas (sort 55 / nested world 500). Draw the tooltip canvas as overlay just above
+	    /// the requestor, then restore.
+	    /// </summary>
+	    void LiftTooltipCanvasAbove(CanShowTooltip_UI requestor){
+	        if(requestor == null || _tooltip_rectTransf == null){ return; }
+	        var reqCanvas = requestor.GetComponentInParent<Canvas>();
+	        var tipCanvas = _tooltip_rectTransf.GetComponentInParent<Canvas>();
+	        if(reqCanvas == null || tipCanvas == null){ return; }
+	        if(reqCanvas.renderMode == RenderMode.WorldSpace){ return; }
+	        if(!_rootSortLifted){
+	            _liftedRootCanvas = tipCanvas;
+	            _authoredRootSort = tipCanvas.sortingOrder;
+	            _authoredRootOverride = tipCanvas.overrideSorting;
+	            _authoredRootMode = tipCanvas.renderMode;
+	            _rootSortLifted = true;
+	        }
+	        tipCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+	        tipCanvas.overrideSorting = true;
+	        tipCanvas.sortingOrder = Mathf.Max(_authoredRootSort, reqCanvas.sortingOrder + 1);
+	    }
+
+	    void RestoreTooltipCanvasSort(){
+	        if(!_rootSortLifted){ return; }
+	        if(_liftedRootCanvas != null){
+	            _liftedRootCanvas.renderMode = _authoredRootMode;
+	            _liftedRootCanvas.sortingOrder = _authoredRootSort;
+	            _liftedRootCanvas.overrideSorting = _authoredRootOverride;
+	        }
+	        _rootSortLifted = false;
+	        _liftedRootCanvas = null;
+	    }
+
+	    void OnDestroy(){
+	        RestoreTooltipCanvasSort();
+	        if(instance == this){ instance = null; }
 	    }
 
 

@@ -25,8 +25,12 @@ public sealed class Gen3dCatalogueDownloadCancelContractTests {
 
 		int disable = src.IndexOf("void OnDisable()", System.StringComparison.Ordinal);
 		Assert.That(disable, Is.GreaterThan(0));
-		string body = src.Substring(disable, System.Math.Min(700, src.Length - disable));
+		int end = src.IndexOf("void CancelActiveCatalogueDownload()", disable, System.StringComparison.Ordinal);
+		Assert.That(end, Is.GreaterThan(disable));
+		string body = src.Substring(disable, end - disable);
 		Assert.That(body, Does.Contain("CancelActiveCatalogueDownload()"),
-			"disable must abort the shared Download_MGR request, not only the local coroutine");
+			"disable must abort the shared Download_MGR request when no hub owns the job");
+		Assert.That(body, Does.Contain("IsHubAttached"),
+			"with the hub attached (R1.7) closing the overlay must NOT cancel the GET");
 	}
 }

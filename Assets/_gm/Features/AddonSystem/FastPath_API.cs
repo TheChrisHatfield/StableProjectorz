@@ -1911,93 +1911,113 @@ namespace spz {
 		}
 
 		/// <summary>
-		/// User Substance Painter python/plugins folder (Documents; never Program Files). Empty when
-		/// Painter has never created its user tree — inventing Documents/Adobe/... and marking
-		/// installed would light the logo for a folder Painter never scans. When several Painter
-		/// user trees exist, the highest parsed version (then newest mtime) wins.
+		/// Substance Painter install records from the Uninstall keys (64-bit and 32-bit views, machine and
+		/// user) and App Paths. Read-only. Works for any install drive or folder.
 		/// </summary>
-		public static string FindPainterPluginsDir() {
+		public static List<PainterInstallInfo> ReadPainterInstallsFromRegistry() {
+			var found = new List<PainterInstallInfo>();
 			try {
-				string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-				if (string.IsNullOrEmpty(docs)) return "";
-				return PickPainterPluginsDir(new[] { docs });
+				var roots = new[] {
+					Microsoft.Win32.Registry.LocalMachine,
+					Microsoft.Win32.Registry.CurrentUser,
+				};
+				string[] uninstallPaths = {
+					@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
+					@"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall",
+				};
+				foreach (var hive in roots) {
+					foreach (var up in uninstallPaths) {
+						try {
+							using (var key = hive.OpenSubKey(up)) {
+								if (key == null) continue;
+								foreach (var sub in key.GetSubKeyNames()) {
+									using (var k = key.OpenSubKey(sub)) {
+										if (k == null) continue;
+										string name = k.GetValue("DisplayName") as string;
+										if (!PainterInstallLocator.IsPainterName(name)) continue;
+										string loc = k.GetValue("InstallLocation") as string;
+										if (string.IsNullOrEmpty(loc)) loc = k.GetValue("DisplayIcon") as string;
+										found.Add(new PainterInstallInfo {
+											DisplayName = name,
+											DisplayVersion = k.GetValue("DisplayVersion") as string ?? "",
+											InstallLocation = loc ?? "",
+										});
+									}
+								}
+							}
+						} catch { }
+					}
+				}
+				// App Paths: default value is the exe path. Used when the uninstall entry has no folder.
+				try {
+					using (var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
+						@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Adobe Substance 3D Painter.exe")) {
+						string exe = key != null ? key.GetValue(null) as string : null;
+						if (!string.IsNullOrEmpty(exe)) {
+							found.Add(new PainterInstallInfo {
+								DisplayName = "Adobe Substance 3D Painter",
+								DisplayVersion = "",
+								InstallLocation = exe,
+							});
+						}
+					}
+				} catch { }
 			} catch (Exception ex) {
-				UnityEngine.Debug.LogWarning("[FastPath_API] FindPainterPluginsDir: " + ex.Message);
+				UnityEngine.Debug.LogWarning("[FastPath_API] ReadPainterInstallsFromRegistry: " + ex.Message);
+			}
+			return found;
+		}
+
+		/// <summary>
+		/// Painter's own log (<c>%LOCALAPPDATA%\Adobe\Adobe Substance 3D Painter\log.txt</c>). Read with
+		/// shared access because a running Painter keeps it open. Empty when missing.
+		/// </summary>
+		public static string ReadPainterLogText() {
+			try {
+				string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+				string path = Path.Combine(local, "Adobe", PainterInstallLocator.DefaultUserFolderLeaf, "log.txt");
+				if (!File.Exists(path)) return "";
+				// The plugin search line is written once at Painter startup. A long session pushes it up the
+				// log, so keep a generous tail (16 MB) rather than the last 1 MB, which missed it in long
+				// sessions and fell back to a Documents guess. Still bounded, so the read stays cheap.
+				const long maxBytes = 16L * 1024 * 1024;
+				using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) {
+					if (fs.Length > maxBytes) fs.Seek(-maxBytes, SeekOrigin.End);
+					using (var sr = new StreamReader(fs)) {
+						return sr.ReadToEnd();
+					}
+				}
+			} catch (Exception ex) {
+				UnityEngine.Debug.LogWarning("[FastPath_API] ReadPainterLogText: " + ex.Message);
 				return "";
 			}
 		}
 
 		/// <summary>
-		/// Discover existing Painter user roots under Documents-style folders and return
-		/// <c>python/plugins</c> for the newest. Never invents a path when none exist.
+		/// Finds Painter's install and the user python folder the bridge should be copied into. Never
+		/// writes into Program Files. Creates the default user tree only when Painter is installed and has
+		/// never created one.
 		/// </summary>
-		public static string PickPainterPluginsDir(IEnumerable<string> documentsRoots) {
-			if (documentsRoots == null) return "";
-			var painterRoots = new List<string>();
-			foreach (var docs in documentsRoots) {
-				if (string.IsNullOrEmpty(docs) || !Directory.Exists(docs)) continue;
-				CollectPainterUserRoots(docs, painterRoots);
-			}
-			if (painterRoots.Count == 0) return "";
-			string bestRoot = painterRoots
-				.Distinct(StringComparer.OrdinalIgnoreCase)
-				.OrderByDescending(ParsePainterVersionFromPath)
-				.ThenByDescending(p => { try { return Directory.GetLastWriteTimeUtc(p); } catch { return DateTime.MinValue; } })
-				.First();
-			return Path.Combine(bestRoot, "python", "plugins");
-		}
-
-		static void CollectPainterUserRoots(string docs, List<string> into) {
-			// Fixed legacy / current layouts (must already exist — fail closed).
-			string[] fixedRoots = {
-				Path.Combine(docs, "Adobe", "Adobe Substance 3D Painter"),
-				Path.Combine(docs, "Allegorithmic", "Substance Painter"),
-				Path.Combine(docs, "Substance 3D Painter"),
-			};
-			foreach (var r in fixedRoots) {
-				if (Directory.Exists(r)) into.Add(r);
-			}
-			// Versioned siblings under Adobe / Allegorithmic (e.g. "...Painter 10.1").
-			void ScanVendor(string vendorDir) {
-				if (!Directory.Exists(vendorDir)) return;
-				foreach (var dir in Directory.GetDirectories(vendorDir)) {
-					if (IsPainterUserRootName(Path.GetFileName(dir)))
-						into.Add(dir);
-				}
-			}
-			ScanVendor(Path.Combine(docs, "Adobe"));
-			ScanVendor(Path.Combine(docs, "Allegorithmic"));
-		}
-
-		public static bool IsPainterUserRootName(string folderName) {
-			if (string.IsNullOrEmpty(folderName)) return false;
-			string low = folderName.ToLowerInvariant();
-			return low.IndexOf("painter", StringComparison.Ordinal) >= 0
-				&& (low.IndexOf("substance", StringComparison.Ordinal) >= 0
-				    || low.IndexOf("allegorithmic", StringComparison.Ordinal) >= 0);
-		}
-
-		/// <summary>
-		/// Version after <c>Painter</c> in the folder name (e.g. <c>...Painter 10.1</c>).
-		/// Ignores the <c>3</c> in <c>3D</c> so an unversioned Adobe tree does not look like v3.
-		/// </summary>
-		public static Version ParsePainterVersionFromPath(string pathOrName) {
-			if (string.IsNullOrEmpty(pathOrName)) return new Version(0, 0, 0, 0);
-			string name = Path.GetFileName(pathOrName.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-			var m = System.Text.RegularExpressions.Regex.Match(name, @"Painter\s+(\d+(?:\.\d+)*)",
-				System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-			if (!m.Success) return new Version(0, 0, 0, 0);
-			string[] parts = m.Groups[1].Value.Split('.');
-			int a = parts.Length > 0 && int.TryParse(parts[0], out int a0) ? a0 : 0;
-			int b = parts.Length > 1 && int.TryParse(parts[1], out int b0) ? b0 : 0;
-			int c = parts.Length > 2 && int.TryParse(parts[2], out int c0) ? c0 : 0;
-			int d = parts.Length > 3 && int.TryParse(parts[3], out int d0) ? d0 : 0;
+		public static PainterLocation LocatePainter() {
 			try {
-				return new Version(a, b, c, d);
-			} catch {
-				return new Version(0, 0, 0, 0);
+				var docs = new List<string>();
+				string myDocs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+				if (!string.IsNullOrEmpty(myDocs)) docs.Add(myDocs);
+				string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+				if (!string.IsNullOrEmpty(profile)) {
+					string profileDocs = Path.Combine(profile, "Documents");
+					if (!docs.Any(d => string.Equals(d, profileDocs, StringComparison.OrdinalIgnoreCase))) docs.Add(profileDocs);
+				}
+				return PainterInstallLocator.Resolve(
+					ReadPainterInstallsFromRegistry(), ReadPainterLogText(), docs, new PainterDiskFileSystem());
+			} catch (Exception ex) {
+				UnityEngine.Debug.LogWarning("[FastPath_API] LocatePainter: " + ex.Message);
+				return new PainterLocation();
 			}
 		}
+
+		/// <summary>Painter <c>python</c> folder for the bridge, or "" when Painter cannot be located.</summary>
+		public static string FindPainterPythonRoot() => LocatePainter().PythonRoot ?? "";
 
 		/// <summary>
 		/// Copy a host bridge's ship files into a user-writable target and record the install marker.
@@ -2127,10 +2147,68 @@ namespace spz {
 			return true;
 		}
 
+		/// <summary>
+		/// Mirror of <see cref="TryCopyZBrushBridgeFiles"/> for Substance Painter. Modules and the
+		/// one-file startup hook live in separate folders: Painter loads every module in
+		/// <c>python/plugins</c> as a plugin, so the bridge and HTTP helper must not sit there.
+		/// The first-generation flat files in <c>plugins/</c> are removed after a successful copy.
+		/// </summary>
+		public static bool TryCopyPainterBridgeFiles(string shipDir, string painterPythonRoot, out string message) {
+			message = null;
+			if (string.IsNullOrEmpty(shipDir) || !Directory.Exists(shipDir)) {
+				message = "bridge ship folder missing under StreamingAssets";
+				return false;
+			}
+			if (string.IsNullOrEmpty(painterPythonRoot)) {
+				message = "could not resolve a Painter user python folder";
+				return false;
+			}
+			string[] names = { "spz_painter_bridge.py", "spz_http.py", "spz_go_autoload.py" };
+			for (int i = 0; i < names.Length; i++) {
+				if (!File.Exists(Path.Combine(shipDir, names[i]))) {
+					message = "missing ship file " + names[i];
+					return false;
+				}
+			}
+			if (!TryInstallSpzGoBridgeByCopy(
+				SpzGoHosts.PainterId, shipDir, painterPythonRoot,
+				new[] { "spz_painter_bridge.py", "spz_http.py" }, Path.Combine("modules", "SpzGo"),
+				out message, recordMarker: false))
+				return false;
+			if (!TryInstallSpzGoBridgeByCopy(
+				SpzGoHosts.PainterId, shipDir, painterPythonRoot,
+				new[] { "spz_go_autoload.py" }, "startup", out message, recordMarker: false))
+				return false;
+			foreach (var legacy in new[] { "spz_painter_plugin.py", "spz_http.py" }) {
+				try {
+					string p = Path.Combine(painterPythonRoot, "plugins", legacy);
+					if (File.Exists(p)) File.Delete(p);
+				} catch (Exception e) {
+					UnityEngine.Debug.LogWarning("[FastPath_API] could not remove legacy Painter file " + legacy + ": " + e.Message);
+				}
+			}
+			return true;
+		}
+
 		public bool TryInstallSpzGoPainterBridge(out string message) {
-			return TryInstallSpzGoBridgeByCopy(
-				SpzGoHosts.PainterId, GetSpzGoPainterBridgeShipDir(), FindPainterPluginsDir(),
-				new[] { "spz_painter_plugin.py", "spz_http.py" }, null, out message);
+			PainterLocation loc = LocatePainter();
+			if (string.IsNullOrEmpty(loc.PythonRoot)) {
+				message = string.IsNullOrEmpty(loc.InstallDir)
+					? "Substance Painter was not found on this PC (no install in the registry and no user folder). Install Painter 12.x, then Install again."
+					: "found Substance Painter at " + loc.InstallDir + " but could not pick a user folder for it";
+				return false;
+			}
+			if (!TryCopyPainterBridgeFiles(GetSpzGoPainterBridgeShipDir(), loc.PythonRoot, out message))
+				return false;
+			string moduleDir = Path.Combine(loc.PythonRoot, "modules", "SpzGo");
+			if (!SpzGoBridgeInstall.MarkInstalled(SpzGoHosts.PainterId, moduleDir)) {
+				message = "files copied to " + moduleDir + " but the install marker could not be written";
+				return false;
+			}
+			string where = (string.IsNullOrEmpty(loc.InstallDir) ? "" : " (Painter " + (loc.Version.Length > 0 ? loc.Version : "version unknown") + " at " + loc.InstallDir + ")")
+				+ (loc.TreeCreated ? " — created the user folder Painter had not made yet" : "");
+			message = "SPZ_GO_INSTALL_OK: " + moduleDir + where + " — restart Substance Painter; the SPZ GO menu loads on startup";
+			return true;
 		}
 
 		/// <summary>

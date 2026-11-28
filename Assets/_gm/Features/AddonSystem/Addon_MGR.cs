@@ -807,7 +807,8 @@ namespace spz {
 			}
 			TryParseInitPyMetadata(Path.Combine(info.path, "__init__.py"), ref ver, ref desc, ref author);
 			info.version = string.IsNullOrWhiteSpace(ver) ? null : ver.Trim();
-			info.author = string.IsNullOrWhiteSpace(author) ? null : author.Trim();
+			// Bundled catalog add-ons are first-party; zip installs can still set addon.json author.
+			info.author = string.IsNullOrWhiteSpace(author) ? "StableProjectorz" : author.Trim();
 			info.description = NormalizeSubtitleLine(desc, 220);
 			info.listSubtitle = BuildAddonListSubtitle(ver, desc, info.path);
 		}

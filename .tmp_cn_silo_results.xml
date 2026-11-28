@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="7" result="Passed" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-27 07:54:57Z" end-time="2026-09-27 07:54:58Z" duration="1.1670084">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="1239" result="Passed" start-time="2026-09-27 07:54:57Z" end-time="2026-09-27 07:54:58Z" duration="1.167008" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="2599" name="Assembly-CSharp-Editor.dll" fullname="F:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="1239" result="Passed" start-time="2026-09-27 07:54:57Z" end-time="2026-09-27 07:54:58Z" duration="0.839741" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="51388" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1971" name="NomadThemeSiloContractTests" fullname="NomadThemeSiloContractTests" classname="NomadThemeSiloContractTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-09-27 07:54:57Z" end-time="2026-09-27 07:54:58Z" duration="0.541528" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1978" name="ApplyPanelWidth_NoOpOnBuiltin" fullname="NomadThemeSiloContractTests.ApplyPanelWidth_NoOpOnBuiltin" methodname="ApplyPanelWidth_NoOpOnBuiltin" classname="NomadThemeSiloContractTests" runstate="Runnable" seed="461402409" result="Passed" start-time="2026-09-27 07:54:57Z" end-time="2026-09-27 07:54:57Z" duration="0.042669" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1972" name="BuiltinDefault_ShouldRecolorBoundChromeIsFalse" fullname="NomadThemeSiloContractTests.BuiltinDefault_ShouldRecolorBoundChromeIsFalse" methodname="BuiltinDefault_ShouldRecolorBoundChromeIsFalse" classname="NomadThemeSiloContractTests" runstate="Runnable" seed="39443300" result="Passed" start-time="2026-09-27 07:54:57Z" end-time="2026-09-27 07:54:57Z" duration="0.001549" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1976" name="ControlLineIcon_HiddenOnBuiltin" fullname="NomadThemeSiloContractTests.ControlLineIcon_HiddenOnBuiltin" methodname="ControlLineIcon_HiddenOnBuiltin" classname="NomadThemeSiloContractTests" runstate="Runnable" seed="1936666701" result="Passed" start-time="2026-09-27 07:54:57Z" end-time="2026-09-27 07:54:57Z" duration="0.091908" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1973" name="DangerousThemeOpsMethods_SourceContainsBoundChromeGate" fullname="NomadThemeSiloContractTests.DangerousThemeOpsMethods_SourceContainsBoundChromeGate" methodname="DangerousThemeOpsMethods_SourceContainsBoundChromeGate" classname="NomadThemeSiloContractTests" runstate="Runnable" seed="378994523" result="Passed" start-time="2026-09-27 07:54:57Z" end-time="2026-09-27 07:54:57Z" duration="0.009268" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1977" name="HideAuthoredGraphicAndLineIconTint_NoOpOnBuiltin" fullname="NomadThemeSiloContractTests.HideAuthoredGraphicAndLineIconTint_NoOpOnBuiltin" methodname="HideAuthoredGraphicAndLineIconTint_NoOpOnBuiltin" classname="NomadThemeSiloContractTests" runstate="Runnable" seed="1801572740" result="Passed" start-time="2026-09-27 07:54:57Z" end-time="2026-09-27 07:54:57Z" duration="0.005011" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1975" name="SolidSquareAndFlatten_NoOpOnBuiltin" fullname="NomadThemeSiloContractTests.SolidSquareAndFlatten_NoOpOnBuiltin" methodname="SolidSquareAndFlatten_NoOpOnBuiltin" classname="NomadThemeSiloContractTests" runstate="Runnable" seed="801238419" result="Passed" start-time="2026-09-27 07:54:57Z" end-time="2026-09-27 07:54:57Z" duration="0.007154" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1974" name="StackedCell_BuiltinLeave_UnwindsFontAlignLayoutAndHidesIcon" fullname="NomadThemeSiloContractTests.StackedCell_BuiltinLeave_UnwindsFontAlignLayoutAndHidesIcon" methodname="StackedCell_BuiltinLeave_UnwindsFontAlignLayoutAndHidesIcon" classname="NomadThemeSiloContractTests" runstate="Runnable" seed="948405343" result="Passed" start-time="2026-09-27 07:54:57Z" end-time="2026-09-27 07:54:58Z" duration="0.359465" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

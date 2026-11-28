@@ -44,6 +44,8 @@ namespace spz {
 		Bullseye,
 		/// <summary>Web-find / globe (prompt header image search).</summary>
 		Globe,
+		/// <summary>Close / dismiss (X). Appended last so existing icon values keep their numbering.</summary>
+		Close,
 	}
 
 	/// <summary>
@@ -450,20 +452,22 @@ namespace spz {
 					Line(tex, 38, 16, 42, 24, stroke);
 					break;
 				case StudioLineIcon.Bucket:
-					// Nomad litmus: pot trapezoid + side handle + pour tick (outline only).
-					Line(tex, 18, 18, 46, 18, paintStroke);
-					Line(tex, 46, 18, 42, 38, paintStroke);
-					Line(tex, 42, 38, 22, 38, paintStroke);
-					Line(tex, 22, 38, 18, 18, paintStroke);
-					Arc(tex, 46, 28, 9, 280, 80, paintStroke);
-					Line(tex, 30, 38, 34, 50, paintStroke);
-					Line(tex, 32, 50, 40, 50, paintStroke);
+					// Paint bucket: rim, tapered pail walls + base, wire handle arcing over the top,
+					// and a liquid line inside. The handle is what separates it from a plain square.
+					Line(tex, 16, 24, 48, 24, paintStroke);
+					Line(tex, 16, 24, 20, 48, paintStroke);
+					Line(tex, 48, 24, 44, 48, paintStroke);
+					Line(tex, 20, 48, 44, 48, paintStroke);
+					Arc(tex, 32, 24, 16, 180, 360, paintStroke);
+					Line(tex, 18, 36, 46, 36, paintStroke);
 					break;
 				case StudioLineIcon.Drop:
-					Line(tex, 32, 12, 44, 34, stroke);
-					Arc(tex, 32, 38, 12, 200, 340, stroke);
-					Line(tex, 20, 34, 32, 12, stroke);
-					Line(tex, 32, 28, 32, 48, stroke * 0.7f);
+					// Teardrop (tip up, round belly below) with a diagonal strike = "no color".
+					// Arc 20°→160° runs through 90° (belly bottom in y-down UI space).
+					Line(tex, 32, 10, 45.2f, 42.8f, paintStroke);
+					Arc(tex, 32, 38, 14, 20, 160, paintStroke);
+					Line(tex, 18.8f, 42.8f, 32, 10, paintStroke);
+					Line(tex, 12, 16, 52, 52, paintStroke);
 					break;
 				case StudioLineIcon.Eraser:
 					// Same tool strip as Brush — Nomad outline parallelogram + ferrule tick.
@@ -493,6 +497,11 @@ namespace spz {
 					Line(tex, 14, 32, 50, 32, stroke * 0.85f);
 					Arc(tex, 32, 32, 10, 200, 340, stroke * 0.8f);
 					Arc(tex, 32, 32, 10, 20, 160, stroke * 0.8f);
+					break;
+				case StudioLineIcon.Close:
+					// Clear X reads as "dismiss"; a chevron reads as "back" and confused the header Close action.
+					Line(tex, 18, 18, 46, 46, stroke + 0.4f);
+					Line(tex, 46, 18, 18, 46, stroke + 0.4f);
 					break;
 				default:
 					Line(tex, 32, 10, 51, 21, stroke);

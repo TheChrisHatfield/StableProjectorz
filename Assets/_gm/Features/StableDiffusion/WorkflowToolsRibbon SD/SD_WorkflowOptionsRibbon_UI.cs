@@ -237,10 +237,10 @@ namespace spz {
 	        bool show = DimensionMode_MGR.instance != null
 	            && DimensionMode_MGR.instance.allows_sd_viewport_paint;
 	        UiCanvasGroupModeStrip.Tick(_wholePanel_canvGrp, show, 7f);
-	        // Mini rethink dial sits beside Gen Art — same mode ownership as the workflow strip.
-	        if (_reThink_slider_mini_canvGrp != null)
-	            UiCanvasGroupModeStrip.Tick(_reThink_slider_mini_canvGrp, show, 7f);
-	    }
+        // Mini rethink dial sits beside Gen Art — same mode ownership as the workflow strip.
+        if (_reThink_slider_mini_canvGrp != null)
+            UiCanvasGroupModeStrip.Tick(_reThink_slider_mini_canvGrp, show, 7f);
+    }
     
 
 	    void UpdateSliderTexts(){
