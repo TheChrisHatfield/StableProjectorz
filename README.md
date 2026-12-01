@@ -31,6 +31,8 @@ Our Discord server: [here](https://discord.gg/aWbnX2qan2)
 5.  **Variables:** Use `[SerializeField] private` instead of `public`.
 6.  **Naming:** `_underscoreForMemberVariables`.
 
+**Forge Neo image generation:** This project uses **Forge Neo** for image generation and supports modern image model families including **SD 1.5**, **SDXL** (and refiner), **Mugen**, **FLUX.1** and **FLUX.2-klein**, **Chroma**, **Lumina**, **Z-Image-Turbo**, **Anima**, **Wan 2.1**, **Qwen-Image**, **Krea-2**, **ERNIE-Image**, and **PiD**.
+
 ---
 
 Watch the video about the codebase (as of Jan 2026) for a quick-start:
