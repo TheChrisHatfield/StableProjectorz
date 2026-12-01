@@ -260,6 +260,8 @@ class Import3DFileBody(BaseModel):
     """Absolute path to a mesh file on disk (FBX, OBJ, etc. — same as in-app Load model)."""
 
     filepath: str
+    host_id: Optional[str] = None
+    albedo_filepath: Optional[str] = None
 
 
 class Export3DToPathBody(BaseModel):
@@ -1187,6 +1189,10 @@ async def get_project_info():
         call_unity_async("spz.cmd.get_project_version", {}),
         call_unity_async("spz.cmd.get_project_data_dir", {}),
     )
+    try:
+        pending_pull = await call_unity_async("spz.cmd.get_spz_go_pending_pull", {})
+    except HTTPException:
+        pending_pull = {}
     # Version is informational — do not 502 the whole endpoint while FastPath is
     # still initializing; the Blender bridge only needs data_dir to start exchanging.
     ver = version.get("version") if version.get("success") else None
@@ -1207,6 +1213,16 @@ async def get_project_info():
         )
     dd_value = data_dir.get("data_dir") if dd_ok else None
     dd_is_session = bool(data_dir.get("data_dir_is_session")) if isinstance(data_dir, dict) else False
+    pending_host = None
+    pending_ts = 0
+    if isinstance(pending_pull, dict) and pending_pull.get("success"):
+        host_val = pending_pull.get("host")
+        if host_val:
+            pending_host = str(host_val)
+        try:
+            pending_ts = int(pending_pull.get("ts") or 0)
+        except (TypeError, ValueError):
+            pending_ts = 0
 
     return {
         "path": path_value,
@@ -1215,6 +1231,8 @@ async def get_project_info():
         "data_dir": dd_value,
         "data_dir_available": dd_ok,
         "data_dir_is_session": dd_is_session,
+        "pending_spz_go_pull": pending_host,
+        "pending_spz_go_pull_ts": pending_ts,
     }
 
 
@@ -1283,7 +1301,12 @@ async def export_mesh_stream(body: MeshStreamBody):
 @app.post("/api/v1/meshes/import", tags=["meshes"])
 async def import_3d_model(body: Import3DFileBody):
     """Load a 3D model from an absolute file path (no OS dialog; same Assimp path as the app)."""
-    return await call_unity_async("spz.cmd.import_3d_model", {"filepath": body.filepath})
+    rpc = {"filepath": body.filepath}
+    if body.host_id:
+        rpc["host_id"] = body.host_id
+    if body.albedo_filepath:
+        rpc["albedo_filepath"] = body.albedo_filepath
+    return await call_unity_async("spz.cmd.import_3d_model", rpc)
 
 
 @app.post("/api/v1/export/3d_to_path", tags=["export"])

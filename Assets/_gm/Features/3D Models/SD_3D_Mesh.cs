@@ -49,6 +49,12 @@ namespace spz {
 	    public List<UDIM_Sector> _udimSectors { get; private set; } = new List<UDIM_Sector>();
 	    public void InitUDIMs(List<UDIM_Sector> sectors) => _udimSectors = sectors;
 
+	    /// <summary>
+	    /// UV tile this mesh was shifted onto when several 0–1 albedos arrived in one import.
+	    /// Subtracted again on FBX export so Blender still sees authored 0–1 UVs.
+	    /// </summary>
+	    public Vector2 exchangeUvTileOffset { get; set; }
+
 	    public Bounds bounds => _meshRenderer.bounds;
 	    public bool _isSelected { get; private set; } = false;
 	    public bool _isVisible => _meshRenderer.enabled;
@@ -61,6 +67,17 @@ namespace spz {
 
 
 	    public void ToggleRender(bool isOn) => _meshRenderer.enabled = isOn;
+
+	    /// <summary>Swap the runtime mesh when a multi-part import must offset UVs without moving a sibling that still shares the asset.</summary>
+	    public void ReplaceSharedMesh(Mesh mesh) {
+		    if (mesh == null) return;
+		    _sharedMesh = mesh;
+		    var mf = GetComponent<MeshFilter>();
+		    if (mf != null) mf.sharedMesh = mesh;
+		    var smr = GetComponent<SkinnedMeshRenderer>();
+		    if (smr != null) smr.sharedMesh = mesh;
+		    if (_meshCollider != null) _meshCollider.sharedMesh = mesh;
+	    }
 
 
 	    List<Material> _matsList;//to avoid re-creating it several times a frame.

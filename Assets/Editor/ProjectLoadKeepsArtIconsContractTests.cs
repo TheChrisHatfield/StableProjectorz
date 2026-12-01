@@ -64,4 +64,62 @@ public sealed class ProjectLoadKeepsArtIconsContractTests {
 		Assert.That(create, Is.GreaterThan(complete));
 		Assert.That(body, Does.Contain("if (!isProjectRestore)"));
 	}
+
+	[Test]
+	public void FileImportLoadsSiblingExchangeAlbedoWhenFbxHasNoMainTex() {
+		string src = Read("Assets", "_gm", "Features", "3D Models", "ModelsHandler3D_ImportHelper.cs");
+		Assert.That(src, Does.Contain("TryLoadSiblingExchangeAlbedo"));
+		Assert.That(src, Does.Contain("_path_recentlyImported"));
+		Assert.That(src, Does.Contain(".fbm"));
+		Assert.That(src, Does.Contain("_BaseMap"));
+		Assert.That(src, Does.Contain("IsPlaceholderAssimpTexture"));
+		Assert.That(src, Does.Contain("_path_pendingAlbedo"));
+		Assert.That(src, Does.Contain("_albedoForThisImport"));
+		Assert.That(src, Does.Contain("SetPendingExchangeAlbedo"));
+		Assert.That(src, Does.Contain("ApplyAlbedoToImportedRenderers"));
+		Assert.That(src, Does.Contain("TryLoadImageFileAsAlbedo"));
+		Assert.That(src, Does.Contain("IsPlaceholderAssimpTexture(tex)"));
+	}
+
+	[Test]
+	public void EachImportConsumesPendingAlbedoSoTheNextMeshStartsClean() {
+		string src = Read("Assets", "_gm", "Features", "3D Models", "ModelsHandler3D_ImportHelper.cs");
+		int i = src.IndexOf("public void ImportModel_via_Filepath(", StringComparison.Ordinal);
+		int end = src.IndexOf("IEnumerator ImportRoutine(", i, StringComparison.Ordinal);
+		Assert.That(i, Is.GreaterThan(0));
+		Assert.That(end, Is.GreaterThan(i));
+		string entry = src.Substring(i, end - i);
+		Assert.That(entry, Does.Contain("BeginImportTextureState();"),
+			"handshake PNG must be captured at import start, then pending cleared");
+		Assert.That(src, Does.Contain("void BeginImportTextureState()"));
+		Assert.That(src, Does.Contain("void ClearImportTextureState()"));
+		int bind = src.IndexOf("void BindExchangeAlbedosBeforeUdimScan(", StringComparison.Ordinal);
+		int create = src.IndexOf("void CreateImportedTextures(", StringComparison.Ordinal);
+		Assert.That(bind, Is.GreaterThan(0));
+		Assert.That(create, Is.GreaterThan(bind));
+		string bindBody = src.Substring(bind, create - bind);
+		Assert.That(bindBody, Does.Contain("TryLoadAllSiblingExchangeAlbedos(_albedoForThisImport"),
+			"UDIM bind must use this import's albedo, not leftover pending");
+		Assert.That(bindBody, Does.Not.Contain("TryLoadAllSiblingExchangeAlbedos(_path_pendingAlbedo"));
+		string createBody = src.Substring(create, Math.Min(900, src.Length - create));
+		Assert.That(createBody, Does.Contain("TryLoadAllSiblingExchangeAlbedos(_albedoForThisImport"));
+		int progress = src.IndexOf("void OnUDIMsProgress01(", StringComparison.Ordinal);
+		int progressEnd = src.IndexOf("void OnImportComplete()", progress, StringComparison.Ordinal);
+		string progressBody = src.Substring(progress, progressEnd - progress);
+		Assert.That(progressBody, Does.Contain("finally"));
+		Assert.That(progressBody, Does.Contain("ClearImportTextureState();"),
+			"a throw while applying this mesh's albedo must not leave it for the next import");
+	}
+
+	[Test]
+	public void GoFileImportWipesPriorArtUvMaps() {
+		string src = Read("Assets", "_gm", "Features", "3D Models", "ModelsHandler_3D.cs");
+		int i = src.IndexOf("public bool TryImportModelFromFile(", StringComparison.Ordinal);
+		int end = src.IndexOf("public void SetPendingExchangeAlbedo(", i, StringComparison.Ordinal);
+		Assert.That(i, Is.GreaterThan(0));
+		Assert.That(end, Is.GreaterThan(i));
+		string body = src.Substring(i, end - i);
+		Assert.That(body, Does.Contain("ImportModel_via_Filepath( absolutePath, keep_art_icons: false )"),
+			"sequential GO/FBX imports must not keep the previous mesh's UV/ART maps");
+	}
 }

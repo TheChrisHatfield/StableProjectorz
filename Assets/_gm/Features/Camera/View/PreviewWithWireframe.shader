@@ -68,6 +68,7 @@ Shader "Custom/PreviewWithWireframe (Unlit Texture)"
                 float4 projectionSpaceVertex : SV_POSITION;
                 float2 uv : TEXCOORD0;
                 float4 dist : TEXCOORD1;
+                float sliceIx : TEXCOORD2;
                 uint renderIx : SV_RenderTargetArrayIndex;
             };
 
@@ -93,10 +94,14 @@ Shader "Custom/PreviewWithWireframe (Unlit Texture)"
             {
                 uint renderIx = max(0, uv_to_renderTargIX(IN[0].uv)); //determine UDIM sector, before doing loopUV(uv).
 
+                float2 rawUv[3];
+                float2 loopedUv[3];
                 float2 p[3];
                 for(int i=0; i<3; ++i){
-                    float2 loopedUV = loopUV(IN[i].uv);//so that UDIMs can sample textures like usual, in [0,1] space.
-                    IN[i].uv =  _GLOBAL_WarpIntoUVSpace01>0? IN[i].uv : loopedUV;
+                    rawUv[i] = IN[i].uv;
+                    // Sample the slice in [0,1]. Layout clip still uses raw UDIM UV so islands sit on
+                    // 1002/1003 in UV Edit. Raw 1.x into Clamp read empty on extra tiles.
+                    loopedUv[i] = loopUV(rawUv[i]);
                     p[i] = IN[i].projectionSpaceVertex.xy / IN[i].projectionSpaceVertex.w;
                 }
                 float2 edge[3] =  { p[2]-p[1],  p[2]-p[0],  p[1]-p[0] };
@@ -112,33 +117,36 @@ Shader "Custom/PreviewWithWireframe (Unlit Texture)"
 
                 g2f o;
                 //first vertex:
-                float4 uv_pos = get_uv_pos(IN[0].uv);
+                float4 uv_pos = get_uv_pos(rawUv[0]);
                 o.projectionSpaceVertex = lerp(IN[0].projectionSpaceVertex, uv_pos, _GLOBAL_WarpIntoUVSpace01);
 
                 o.dist.xyz = float3( (area / length(edge[0])), 0.0, 0.0) * o.projectionSpaceVertex.w * wireThickness;
                 o.dist.w = 1.0 / o.projectionSpaceVertex.w;
-                o.uv = IN[0].uv;
-                o.renderIx = renderIx;
+                o.uv = loopedUv[0];
+                o.sliceIx = renderIx;
+                o.renderIx = _GLOBAL_WarpIntoUVSpace01 > 0.5 ? 0 : renderIx;
                 triangleStream.Append(o);
 
                 //second vertex:
-                uv_pos = get_uv_pos(IN[1].uv);
+                uv_pos = get_uv_pos(rawUv[1]);
                 o.projectionSpaceVertex = lerp(IN[1].projectionSpaceVertex, uv_pos, _GLOBAL_WarpIntoUVSpace01);
 
                 o.dist.xyz = float3(0.0, (area / length(edge[1])), 0.0) * o.projectionSpaceVertex.w * wireThickness;
                 o.dist.w = 1.0 / o.projectionSpaceVertex.w;
-                o.uv = IN[1].uv;
-                o.renderIx = renderIx;
+                o.uv = loopedUv[1];
+                o.sliceIx = renderIx;
+                o.renderIx = _GLOBAL_WarpIntoUVSpace01 > 0.5 ? 0 : renderIx;
                 triangleStream.Append(o);
 
                 //third vertex:
-                uv_pos = get_uv_pos(IN[2].uv);
+                uv_pos = get_uv_pos(rawUv[2]);
                 o.projectionSpaceVertex = lerp(IN[2].projectionSpaceVertex, uv_pos, _GLOBAL_WarpIntoUVSpace01);
 
                 o.dist.xyz = float3(0.0, 0.0, (area / length(edge[2]))) * o.projectionSpaceVertex.w * wireThickness;
                 o.dist.w = 1.0 / o.projectionSpaceVertex.w;
-                o.uv = IN[2].uv;
-                o.renderIx = renderIx;
+                o.uv = loopedUv[2];
+                o.sliceIx = renderIx;
+                o.renderIx = _GLOBAL_WarpIntoUVSpace01 > 0.5 ? 0 : renderIx;
                 triangleStream.Append(o);
                 triangleStream.RestartStrip();
             }
@@ -149,9 +157,9 @@ Shader "Custom/PreviewWithWireframe (Unlit Texture)"
                 float minDistanceToEdge = min(i.dist[0], min(i.dist[1], i.dist[2])) * i.dist[3];
 
                 #ifdef SAMPLER_POINT 
-                  float4 texCol =   SAMPLE_TEXTURE2D_OR_ARRAY_SAMPLER(_MainTex, float3(i.uv.xy, i.renderIx), _PointClamp);
+                  float4 texCol =   SAMPLE_TEXTURE2D_OR_ARRAY_SAMPLER(_MainTex, float3(i.uv.xy, i.sliceIx), _PointClamp);
                 #else
-                  float4 texCol =   SAMPLE_TEXTURE2D_OR_ARRAY_SAMPLER(_MainTex, float3(i.uv.xy, i.renderIx), _LinearClamp);
+                  float4 texCol =   SAMPLE_TEXTURE2D_OR_ARRAY_SAMPLER(_MainTex, float3(i.uv.xy, i.sliceIx), _LinearClamp);
                 #endif
 
                 // Smooth our line out 

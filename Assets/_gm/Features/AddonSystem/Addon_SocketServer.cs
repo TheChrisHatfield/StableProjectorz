@@ -1058,6 +1058,7 @@ namespace spz {
 				"spz.cmd.get_paint_layers", "spz.cmd.get_positive_prompt", "spz.cmd.get_projection_camera_count",
 				"spz.cmd.get_projection_camera_pos", "spz.cmd.get_projection_camera_rot",
 				"spz.cmd.get_project_data_dir", "spz.cmd.get_project_path", "spz.cmd.get_project_version",
+				"spz.cmd.get_spz_go_pending_pull",
 				"spz.cmd.get_sd_workflow_options", "spz.cmd.get_selected_mesh_count", "spz.cmd.get_selected_meshes",
 				"spz.cmd.get_selected_meshes_bounds", "spz.cmd.get_skybox_bottom_color", "spz.cmd.get_skybox_top_color",
 				"spz.cmd.get_total_mesh_count", 				"spz.cmd.get_ui_scale", "spz.cmd.get_ui_target_active",
@@ -3049,8 +3050,12 @@ namespace spz {
 						string imPath = @params["filepath"]?.ToString() ?? "";
 						string imHost = @params["host_id"]?.ToString()
 							?? @params["hostId"]?.ToString();
-						bool imOk = fastPath.Import3DModelFromFile(imPath, imHost);
+						string imAlbedo = @params["albedo_filepath"]?.ToString()
+							?? @params["albedoFilepath"]?.ToString();
+						bool imOk = fastPath.Import3DModelFromFile(imPath, imHost, imAlbedo);
 						result["success"] = imOk;
+						if (imOk)
+							AddonUI_MGR.ClearSpzGoPendingPull();
 						if (!imOk) {
 							result["error"] = "import failed (invalid path, file missing, or import busy)";
 						}
@@ -3412,6 +3417,14 @@ namespace spz {
 						} else {
 							result["success"] = false;
 						}
+						break;
+
+					case "spz.cmd.get_spz_go_pending_pull":
+						result["success"] = true;
+						result["host"] = string.IsNullOrEmpty(AddonUI_MGR.SpzGoPendingPullHost)
+							? null
+							: AddonUI_MGR.SpzGoPendingPullHost;
+						result["ts"] = AddonUI_MGR.SpzGoPendingPullTs;
 						break;
 						
 					case "spz.cmd.is_project_operation_in_progress":

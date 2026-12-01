@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace spz {
@@ -84,6 +85,51 @@ namespace spz {
 			return local;
 		}
 
+		/// <summary>
+		/// Same AABB as <c>RenderUdims.Init_Udim_shaderCoords</c> / <c>uv_to_renderTargIX</c>:
+		/// overlapping integer seams take the highest slice (U=1.0 → 1002 when that tile exists).
+		/// </summary>
+		public static int ShaderUvToSlice(Vector2 uv, IReadOnlyList<UDIM_Sector> sectors) {
+			if (sectors == null || sectors.Count == 0) return -1;
+			const float eps = 0.00001f;
+			int index = -1;
+			int found = 0;
+			for (int i = 0; i < sectors.Count; i++) {
+				var s = sectors[i];
+				int x = s.isNonDefault ? s.x : 0;
+				int y = s.isNonDefault ? s.y : 0;
+				if (uv.x + 1e-8f < x - eps || uv.x > x + 1 + eps) continue;
+				if (uv.y + 1e-8f < y - eps || uv.y > y + 1 + eps) continue;
+				found++;
+				if (i > index) index = i;
+			}
+			return found > 0 ? index : -1;
+		}
+
+		/// <summary>
+		/// Mirrors <c>loopUV</c> in UDIM_AutoDefines.cginc: sample with the matched tile origin
+		/// (1002 → subtract (1,0)), not frac() which is offset (0,0) at U=1.0.
+		/// </summary>
+		public static Vector2 ShaderLoopUv(Vector2 uv, IReadOnlyList<UDIM_Sector> sectors) {
+			int ix = ShaderUvToSlice(uv, sectors);
+			if (ix < 0) {
+				float x = uv.x < 0f ? RepeatNeg(uv.x) : FracEps(uv.x);
+				float y = uv.y < 0f ? RepeatNeg(uv.y) : FracEps(uv.y);
+				return new Vector2(x, y);
+			}
+			var s = sectors[ix];
+			int ox = s.isNonDefault ? s.x : 0;
+			int oy = s.isNonDefault ? s.y : 0;
+			return new Vector2(Mathf.Clamp01(uv.x - ox), Mathf.Clamp01(uv.y - oy));
+		}
+
+		static float FracEps(float t) => t - Mathf.Floor(Mathf.Max(0f, t - 0.000001f));
+
+		static float RepeatNeg(float t) {
+			float u = Mathf.Min(t + 0.000001f, 0f);
+			return u - Mathf.Floor(u);
+		}
+
 		/// <summary>Inverse of <see cref="MeshUvRawToViewport01"/> for cursor → texel under UV inspect.</summary>
 		public static bool TryViewport01ToMeshUvRaw(Vector2 viewport01, out Vector2 meshUvRaw) {
 			meshUvRaw = default;
@@ -114,42 +160,28 @@ namespace spz {
 			if (RoutesBrushThroughUvLayoutSpace && GetWarp01() >= FullUvLayoutWarpThreshold) {
 				if (!TryViewport01ToMeshUvRaw(viewport01, out Vector2 meshUv))
 					return false;
-				int sx = Mathf.Max(0, Mathf.CeilToInt(meshUv.x) - 1);
-				int sy = Mathf.Max(0, Mathf.CeilToInt(meshUv.y) - 1);
-				float uLoc = UdimLocal01(meshUv.x, sx);
-				float vLoc = UdimLocal01(meshUv.y, sy);
-				var targetSector = new UDIM_Sector(sx, sy);
-				for (int i = 0; i < accum.udims_sectors.Count; i++) {
-					var sec = accum.udims_sectors[i];
-					if (sec.x == targetSector.x && sec.y == targetSector.y) {
-						slice = i;
-						px = Mathf.Clamp((int)(uLoc * accum.width), 0, accum.width - 1);
-						py = Mathf.Clamp((int)(vLoc * accum.height), 0, accum.height - 1);
-						return slice >= 0 && slice < accum.texArray.volumeDepth;
-					}
-				}
-				return false;
+				return TryMeshUvToAccumTexel(meshUv, accum, out slice, out px, out py);
 			}
 
 			var cam = UserCameras_MGR.instance?._curr_viewCamera?.myCamera;
 			if (cam == null) return false;
 			if (!PaintSymmetryMesh.TryPreferredRaycast(cam, viewport01, out RaycastHit hit)) return false;
-			Vector2 uv = hit.textureCoord;
-			int sxR = Mathf.Max(0, Mathf.CeilToInt(uv.x) - 1);
-			int syR = Mathf.Max(0, Mathf.CeilToInt(uv.y) - 1);
-			float uLocR = UdimLocal01(uv.x, sxR);
-			float vLocR = UdimLocal01(uv.y, syR);
-			var sectorR = new UDIM_Sector(sxR, syR);
-			for (int i = 0; i < accum.udims_sectors.Count; i++) {
-				var sec = accum.udims_sectors[i];
-				if (sec.x == sectorR.x && sec.y == sectorR.y) {
-					slice = i;
-					px = Mathf.Clamp((int)(uLocR * accum.width), 0, accum.width - 1);
-					py = Mathf.Clamp((int)(vLocR * accum.height), 0, accum.height - 1);
-					return slice >= 0 && slice < accum.texArray.volumeDepth;
-				}
-			}
-			return false;
+			return TryMeshUvToAccumTexel(hit.textureCoord, accum, out slice, out px, out py);
+		}
+
+		public static bool TryMeshUvToAccumTexel(Vector2 meshUv, RenderUdims accum, out int slice, out int px, out int py) {
+			slice = 0;
+			px = py = 0;
+			if (accum == null || accum.texArray == null || accum.udims_sectors == null || accum.udims_sectors.Count == 0)
+				return false;
+			if (accum.width < 1 || accum.height < 1)
+				return false;
+			slice = ShaderUvToSlice(meshUv, accum.udims_sectors);
+			if (slice < 0) return false;
+			Vector2 local = ShaderLoopUv(meshUv, accum.udims_sectors);
+			px = Mathf.Clamp((int)(local.x * accum.width), 0, accum.width - 1);
+			py = Mathf.Clamp((int)(local.y * accum.height), 0, accum.height - 1);
+			return slice < accum.texArray.volumeDepth;
 		}
 	}
 }

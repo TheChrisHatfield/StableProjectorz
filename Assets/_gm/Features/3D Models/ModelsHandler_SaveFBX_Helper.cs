@@ -384,9 +384,14 @@ namespace spz {
 	            // Cache once: mesh.UV allocates a full Vector2[] copy every property access.
 	            Vector2[] uvs = mesh.UV;
 	            if (uvs == null) return;
+	            Vector2 tile = Vector2.zero;
+	            if (mesh.unityObject != null) {
+		            var sm = mesh.unityObject.GetComponent<SD_3D_Mesh>();
+		            if (sm != null) tile = sm.exchangeUvTileOffset;
+	            }
 	            for (int i = 0; i < uvs.Length; i++)
 	            {
-	                fbxElementArray.Add(new FbxVector2(uvs[i].x, uvs[i].y));
+	                fbxElementArray.Add(new FbxVector2(uvs[i].x - tile.x, uvs[i].y - tile.y));
 	            }
 
 	            fbxLayer.SetUVs(fbxLayerElement, FbxLayerElement.EType.eTextureDiffuse);

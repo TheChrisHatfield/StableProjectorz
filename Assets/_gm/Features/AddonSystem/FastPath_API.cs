@@ -1390,7 +1390,7 @@ namespace spz {
 		/// <summary>
 		/// Load a 3D file from an absolute path (DCC / automation; same as Load model, no file dialog).
 		/// </summary>
-		public bool Import3DModelFromFile(string absolutePath, string hostIdHint = null) {
+		public bool Import3DModelFromFile(string absolutePath, string hostIdHint = null, string albedoFilepath = null) {
 			if (!_isInitialized) {
 				UnityEngine.Debug.LogWarning("[FastPath_API] Import3DModelFromFile: API not initialized yet.");
 				return false;
@@ -1410,8 +1410,27 @@ namespace spz {
 			}
 			// Assimp snapshots the shared basis at load. A ZBrush OBJ must not come in on Blender's
 			// last orientation just because that host exported more recently.
+			string hostId = SpzGoHostPrefs.ResolveHostIdForExport(absolutePath, hostIdHint);
 			SpzGoHostPrefs.TryApplyExportBasisForPath(absolutePath, hostIdHint);
-			return mh.TryImportModelFromFile(absolutePath);
+			bool applyExportAxisBasis = SpzGoHostPrefs.ShouldApplyExportAxisBasisOnImport(hostId);
+			string albedo = albedoFilepath;
+			if (string.IsNullOrEmpty(albedo) || !File.Exists(albedo)) {
+				try {
+					string sibling = Path.ChangeExtension(absolutePath, ".png");
+					if (!string.IsNullOrEmpty(sibling) && File.Exists(sibling))
+						albedo = sibling;
+				} catch {
+					albedo = albedoFilepath;
+				}
+			}
+			// Always reset first: a previous GO/FBX handshake PNG must not stamp this mesh.
+			mh.SetPendingExchangeAlbedo(null);
+			if (!string.IsNullOrEmpty(albedo) && File.Exists(albedo))
+				mh.SetPendingExchangeAlbedo(albedo);
+			bool started = mh.TryImportModelFromFile(absolutePath, applyExportAxisBasis);
+			if (!started)
+				mh.SetPendingExchangeAlbedo(null);
+			return started;
 		}
 		
 		/// <summary>

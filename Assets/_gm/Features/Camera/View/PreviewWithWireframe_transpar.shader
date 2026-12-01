@@ -101,8 +101,6 @@ Shader "Custom/PreviewWithWireframe_transpar (Unlit Texture)"
 
                 float2 p[3];
                 for(int i=0; i<3; ++i){
-                    float2 loopedUV = loopUV(IN[i].uv);//so that UDIMs can sample textures like usual, in [0,1] space.
-                    IN[i].uv =  _GLOBAL_WarpIntoUVSpace01>0? IN[i].uv : loopedUV;
                     p[i] = IN[i].projectionSpaceVertex.xy / IN[i].projectionSpaceVertex.w;
                 }
                 float2 edge[3] =  { p[2]-p[1],  p[2]-p[0],  p[1]-p[0] };
@@ -124,7 +122,7 @@ Shader "Custom/PreviewWithWireframe_transpar (Unlit Texture)"
                 o.dist.xyz = float3( (area / length(edge[0])), 0.0, 0.0) * o.projectionSpaceVertex.w * wireThickness;
                 o.dist.w = 1.0 / o.projectionSpaceVertex.w;
                 o.uv = IN[0].uv;
-                o.renderIx = renderIx;
+                o.renderIx = _GLOBAL_WarpIntoUVSpace01 > 0.5 ? 0 : renderIx;
                 triangleStream.Append(o);
 
                 //second vertex:
@@ -134,7 +132,7 @@ Shader "Custom/PreviewWithWireframe_transpar (Unlit Texture)"
                 o.dist.xyz = float3(0.0, (area / length(edge[1])), 0.0) * o.projectionSpaceVertex.w * wireThickness;
                 o.dist.w = 1.0 / o.projectionSpaceVertex.w;
                 o.uv = IN[1].uv;
-                o.renderIx = renderIx;
+                o.renderIx = _GLOBAL_WarpIntoUVSpace01 > 0.5 ? 0 : renderIx;
                 triangleStream.Append(o);
 
                 //third vertex:
@@ -144,7 +142,7 @@ Shader "Custom/PreviewWithWireframe_transpar (Unlit Texture)"
                 o.dist.xyz = float3(0.0, 0.0, (area / length(edge[2]))) * o.projectionSpaceVertex.w * wireThickness;
                 o.dist.w = 1.0 / o.projectionSpaceVertex.w;
                 o.uv = IN[2].uv;
-                o.renderIx = renderIx;
+                o.renderIx = _GLOBAL_WarpIntoUVSpace01 > 0.5 ? 0 : renderIx;
                 triangleStream.Append(o);
                 triangleStream.RestartStrip();
             }

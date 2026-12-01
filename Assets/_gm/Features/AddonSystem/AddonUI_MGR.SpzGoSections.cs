@@ -712,6 +712,18 @@ namespace spz {
 		public const string SpzGoPullRequestFileName = "spz_go_pull_request.json";
 
 		/// <summary>
+		/// Host id SPZ Import is waiting on. Blender reads this from GET /api/v1/project/info so a
+		/// pull still works when the exchange-folder marker is missed (spz-go-multi-dcc R9).
+		/// </summary>
+		internal static string SpzGoPendingPullHost { get; private set; }
+		internal static long SpzGoPendingPullTs { get; private set; }
+
+		internal static void ClearSpzGoPendingPull() {
+			SpzGoPendingPullHost = null;
+			SpzGoPendingPullTs = 0;
+		}
+
+		/// <summary>
 		/// Import is "that application hands SPZ its current model" (R9) — it is not a file load. SPZ
 		/// drops a request marker in the host's exchange folder; the host bridge's watcher pushes its
 		/// live selection back over the existing import endpoint. Nothing is imported here, and the
@@ -730,20 +742,25 @@ namespace spz {
 				SpzGoStatusLine("Could not resolve " + host.DisplayName + " exchange folder", false);
 				return;
 			}
+			long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+			string markerPath = Path.Combine(exchangeDir, SpzGoPullRequestFileName);
 			try {
 				Directory.CreateDirectory(exchangeDir);
-				string payload = "{\"ts\":" + DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+				string payload = "{\"ts\":" + ts
 					+ ",\"host\":\"" + JsonEscape(host.Id) + "\"}";
-				File.WriteAllText(Path.Combine(exchangeDir, SpzGoPullRequestFileName), payload);
+				File.WriteAllText(markerPath, payload);
 			} catch (Exception e) {
 				UnityEngine.Debug.LogWarning("[AddonUI_MGR] SPZ GO pull request write failed: " + e.Message);
 				SpzGoStatusLine("Could not write import request for " + host.DisplayName, false);
 				return;
 			}
+			SpzGoPendingPullHost = host.Id;
+			SpzGoPendingPullTs = ts;
 			if (host.AnswersPullAutomatically) {
 				SpzGoStatusLine(
-					$"Requested current model from {host.DisplayName} — it pushes when {host.DisplayName} is open with SPZ GO",
-					true);
+					"Waiting for " + host.DisplayName + " to push the current mesh…",
+					true, 12f);
+				StartCoroutine(CoSpzGoWaitForHostPull(host, markerPath));
 			} else {
 				// ZBrush has no exchange watcher: the pull sits until the user presses Answer SPZ in
 				// Tool:SPZ GO or ZPlugin:SPZ GO. Claiming "it pushes when open" here was a false success.
@@ -751,6 +768,36 @@ namespace spz {
 					$"Requested from {host.DisplayName} — press Answer SPZ request in Tool:SPZ GO or ZPlugin:SPZ GO",
 					true);
 			}
+		}
+
+		IEnumerator CoSpzGoWaitForHostPull(SpzGoHost host, string markerPath) {
+			const float timeoutSec = 90f;
+			float elapsed = 0f;
+			float lastStatusAt = -10f;
+			while (elapsed < timeoutSec) {
+				var mh = ModelsHandler_3D.instance;
+				if (mh != null && mh._isImportingModel) {
+					yield return StartCoroutine(CoSpzGoFinishImportWhenIdle());
+					ClearSpzGoPendingPull();
+					yield break;
+				}
+				if (string.IsNullOrEmpty(SpzGoPendingPullHost)) {
+					SpzGoStatusLine("Import OK", true);
+					yield break;
+				}
+				if (elapsed - lastStatusAt >= 8f) {
+					SpzGoStatusLine(
+						"Waiting for " + host.DisplayName + " — enable SPZ GO and select a mesh",
+						true, 10f);
+					lastStatusAt = elapsed;
+				}
+				elapsed += Time.unscaledDeltaTime;
+				yield return null;
+			}
+			ClearSpzGoPendingPull();
+			SpzGoStatusLine(
+				host.DisplayName + " did not push — enable SPZ GO, select a mesh, HTTP http://127.0.0.1:5557",
+				false, 8f);
 		}
 
 		static string ResolveDataDirOrNull() {

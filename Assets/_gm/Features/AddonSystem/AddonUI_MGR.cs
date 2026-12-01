@@ -2360,9 +2360,11 @@ namespace spz {
 			SpzGoStatusLine(ok ? "Import OK" : "Import failed (see log)", ok);
 		}
 		
-		void SpzGoStatusLine(string text, bool ok) {
-			if (Viewport_StatusText.instance != null)
-				Viewport_StatusText.instance?.ShowStatusText(text, false, ok ? 4f : 5f, false);
+		void SpzGoStatusLine(string text, bool ok, float durationSec = -1f) {
+			if (Viewport_StatusText.instance != null) {
+				float dur = durationSec > 0f ? durationSec : (ok ? 4f : 5f);
+				Viewport_StatusText.instance?.ShowStatusText(text, false, dur, false);
+			}
 		}
 		
 		/// <summary>

@@ -391,9 +391,12 @@ namespace spz {
 				if (method == "POST" && body?["filepath"] != null) {
 					string hostId = body["host_id"]?.ToString()
 						?? body["hostId"]?.ToString();
+					string albedoPath = body["albedo_filepath"]?.ToString()
+						?? body["albedoFilepath"]?.ToString();
 					var started = ExecuteJsonRpcSync("spz.cmd.import_3d_model", new JObject {
 						["filepath"] = body["filepath"],
-						["host_id"] = hostId ?? ""
+						["host_id"] = hostId ?? "",
+						["albedo_filepath"] = albedoPath ?? ""
 					});
 					bool ok = started?["success"]?.ToObject<bool>() ?? false;
 					if (!ok) {
@@ -618,6 +621,7 @@ namespace spz {
 					bool ddOk = (ddR?["success"]?.ToObject<bool>() ?? false)
 						&& ddR["data_dir"] != null && ddR["data_dir"].Type != JTokenType.Null
 						&& !string.IsNullOrEmpty(ddR["data_dir"].ToString());
+					string pendingHost = AddonUI_MGR.SpzGoPendingPullHost;
 					return new JObject {
 						["path"] = pathOk ? pathR["path"] : null,
 						["path_available"] = pathOk,
@@ -625,6 +629,8 @@ namespace spz {
 						["data_dir"] = ddOk ? ddR["data_dir"] : null,
 						["data_dir_available"] = ddOk,
 						["data_dir_is_session"] = ddR?["data_dir_is_session"] ?? false,
+						["pending_spz_go_pull"] = string.IsNullOrEmpty(pendingHost) ? null : pendingHost,
+						["pending_spz_go_pull_ts"] = AddonUI_MGR.SpzGoPendingPullTs,
 					};
 				}
 			}

@@ -23,6 +23,12 @@ public sealed class ViewportUvInspectPaintCoordsContractTests {
 		string preview = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "Camera", "View", "PreviewWithWireframe.shader"));
 		Assert.That(preview, Does.Contain("return SpvUvInspectLayoutClipPos(uv)"));
+		Assert.That(preview, Does.Contain("get_uv_pos(rawUv[0])"));
+		Assert.That(preview, Does.Contain("o.uv = loopedUv[0];"));
+		Assert.That(preview, Does.Contain("float3(i.uv.xy, i.sliceIx)"));
+		Assert.That(preview, Does.Contain("o.renderIx = _GLOBAL_WarpIntoUVSpace01 > 0.5 ? 0 : renderIx"));
+		Assert.That(preview, Does.Not.Contain("_GLOBAL_WarpIntoUVSpace01>0? IN[i].uv : loopedUV"),
+			"UV Edit must sample looped 0–1 UVs; raw 1.x Clamp reads empty on extra UDIM tiles");
 	}
 
 	[Test]

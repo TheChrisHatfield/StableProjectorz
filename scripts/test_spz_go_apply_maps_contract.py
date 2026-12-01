@@ -10,11 +10,15 @@ HTTP = ROOT / "External" / "Blender_SpzBridge" / "spz_http.py"
 class SpzGoApplyMapsContractTests(unittest.TestCase):
 	def test_apply_maps_only_requires_mesh_before_poll(self):
 		src = BRIDGE.read_text(encoding="utf-8")
-		self.assertIn("def _auto_apply_exchange_texture_after_import(fbx_path: str) -> bool:", src)
+		self.assertIn("def _auto_apply_exchange_texture_after_import(fbx_path: str, targets=None) -> bool:", src)
 		self.assertIn("def _mesh_targets_for_maps", src)
 		self.assertIn("Select a mesh object before Apply SPZ maps only", src)
-		self.assertIn("_find_best_exchange_texture_for_fbx(fbx)", src)
-		self.assertIn('self.report({"INFO"}, "SPZ maps applied to selected mesh(es).")', src)
+		self.assertIn("_find_exchange_texture_for_object", src)
+		self.assertIn("_find_best_exchange_texture_for_fbx(fbx_path)", src)
+		self.assertIn(
+			'self.report({"INFO"}, "SPZ is writing textures; they apply to the selected mesh(es) when ready")',
+			src,
+		)
 
 	def test_go_import_imports_immediately_after_http_ok(self):
 		src = BRIDGE.read_text(encoding="utf-8")

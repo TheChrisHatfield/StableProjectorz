@@ -20,12 +20,13 @@ BRIDGE = REPO / "External" / "Blender_SpzBridge"
 def _load_picker():
     """Import _find_best_exchange_texture_for_fbx without pulling in bpy."""
     src = (BRIDGE / "__init__.py").read_text(encoding="utf-8")
-    start = src.index("def _find_best_exchange_texture_for_fbx")
+    start = src.index("_EXCHANGE_TEX_EXTS")
     end = src.index("def _ensure_image_to_principled_basecolor")
+    # _rank_texture_paths sits between list/find and _ensure.
     mod = types.ModuleType("spz_picker")
     mod.__dict__.update({"os": os, "Path": Path, "Optional": Optional})
     exec(compile(src[start:end], "picker", "exec"), mod.__dict__)
-    return mod._find_best_exchange_texture_for_fbx
+    return mod
 
 
 class TexturePickPrefersNewest(unittest.TestCase):
@@ -36,7 +37,8 @@ class TexturePickPrefersNewest(unittest.TestCase):
         self.folder = Path(self.tmp.name)
         self.fbx = self.folder / "from_spz.fbx"
         self.fbx.write_bytes(b"")
-        self.pick = _load_picker()
+        self.mod = _load_picker()
+        self.pick = self.mod._find_best_exchange_texture_for_fbx
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -64,6 +66,23 @@ class TexturePickPrefersNewest(unittest.TestCase):
         self._write("from_spz_AO.png", age_seconds=0)
         albedo = self._write("from_spz.png", age_seconds=300)
         self.assertEqual(os.path.normpath(self.pick(str(self.fbx))), os.path.normpath(str(albedo)))
+
+    def test_object_sidecar_outranks_shared_handshake(self):
+        self._write("from_spz.png", age_seconds=0)
+        cube = self._write("from_spz__Cube.png", age_seconds=30)
+        picked = self.mod._rank_texture_paths(
+            [str(self.folder / "from_spz.png"), str(cube)],
+            "from_spz",
+            object_name="Cube",
+        )
+        self.assertEqual(os.path.normpath(picked), os.path.normpath(str(cube)))
+
+    def test_fbm_copy_folder_is_searched(self):
+        fbm = self.folder / "from_spz.fbm"
+        fbm.mkdir()
+        p = fbm / "albedo.png"
+        p.write_bytes(b"x")
+        self.assertEqual(os.path.normpath(self.pick(str(self.fbx))), os.path.normpath(str(p)))
 
 
 if __name__ == "__main__":

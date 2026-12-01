@@ -24,9 +24,10 @@ namespace spz {
 
 	public class AssimpLoader
 	{
-	    private Dictionary<string, UnityMat> _loadedMaterials;
+	    private Dictionary<int, UnityMat> _loadedMaterials;
 	    private Dictionary<string, Texture2D> _loadedTextures;
 	    private string _baseDirectory;
+	    private string _sourceFilePath;
 
 	    // The user's axis basis describes their external tool's convention, so it applies in BOTH
 	    // directions: the writers map outgoing geometry into it, and import maps incoming geometry back
@@ -70,8 +71,9 @@ namespace spz {
 	        _axisBasis = applyExportAxisBasis
 	            ? ExportAxisSettings.Snapshot()
 	            : new ExportAxisSettings.Basis(ExportAxisSettings.AxisOrder.XYZ, false, false, false);
+	        _sourceFilePath = filePath;
 	        _baseDirectory = Path.GetDirectoryName(filePath);
-	        _loadedMaterials = new Dictionary<string, UnityMat>();
+	        _loadedMaterials = new Dictionary<int, UnityMat>();
 	        _loadedTextures = new Dictionary<string, Texture2D>();
 
 	        var importer = new AssimpContext();
@@ -198,6 +200,10 @@ namespace spz {
 	            importer.SetConfig(new FBXImportCamerasConfig(false));
 	            importer.SetConfig(new FBXImportLightsConfig(false));
 	            importer.SetConfig(new FBXImportAnimationsConfig(false));
+	            // Blender writes rotation/scaling offsets as extra pivot nodes. Leaving them on
+	            // (Assimp default) stacked those offsets on top of the object TRS, so multi-select
+	            // imports landed sibling meshes away from each other.
+	            importer.SetConfig(new FBXPreservePivotsConfig(false));
 	        }
 	    }
 
@@ -237,21 +243,15 @@ namespace spz {
 	        GameObject nodeObject = new GameObject(node.Name);
 	        nodeObject.transform.SetParent(parentTransform, false);
 
-	        // Handle System.Numerics Matrix Decomposition
-	        SysMatrix4x4 sysMat = node.Transform;
-	        sysMat = SysMatrix4x4.Transpose(sysMat); // Fix for memory layout mismatch (Row-Major vs Column-Vector)
-    
-	        SysVector3 sysScale;
-	        SysQuaternion sysRot;
-	        SysVector3 sysPos;
+        // Handle System.Numerics Matrix Decomposition
+        SysMatrix4x4 sysMat = node.Transform;
+        sysMat = SysMatrix4x4.Transpose(sysMat); // Fix for memory layout mismatch (Row-Major vs Column-Vector)
 
-	        // System.Numerics.Matrix4x4.Decompose is a STATIC method
-	        if (SysMatrix4x4.Decompose(sysMat, out sysScale, out sysRot, out sysPos))
-	        {
-	            nodeObject.transform.localPosition = new UnityVec3(sysPos.X, sysPos.Y, sysPos.Z);
-	            nodeObject.transform.localRotation = new UnityQuat(sysRot.X, sysRot.Y, sysRot.Z, sysRot.W);
-	            nodeObject.transform.localScale    = new UnityVec3(sysScale.X, sysScale.Y, sysScale.Z);
-	        }
+        ApplyNodeTransform(nodeObject.transform, sysMat);
+        // Vertices go through MapImportedUnityVertex. Node TRS used to stay in Assimp/Unity space,
+        // so two Blender objects that were rotated relative to each other came in on the wrong axes
+        // whenever the GO basis was not identity.
+        ApplyImportedAxisBasisToLocalTransform(nodeObject.transform, _axisBasis);
 
 	        if (node.HasMeshes)
 	        {
@@ -275,7 +275,8 @@ namespace spz {
 
 	                if (assimpMesh.MaterialIndex >= 0 && assimpMesh.MaterialIndex < scene.MaterialCount)
 	                {
-	                    mr.sharedMaterial = ConvertMaterial(scene.Materials[assimpMesh.MaterialIndex], scene);
+	                    mr.sharedMaterial = ConvertMaterial(
+		                    scene.Materials[assimpMesh.MaterialIndex], scene, assimpMesh.MaterialIndex);
 	                }
 
 	                if (assimpMesh.HasNormals && assimpMesh.HasTextureCoords(0)) {
@@ -301,7 +302,108 @@ namespace spz {
 	        }
 	    }
 
-	    private UnityMesh ConvertMesh(Assimp.Mesh aMesh, bool tangents = true)
+	    /// <summary>
+    /// Apply an Assimp node matrix (already transposed into the System.Numerics row convention)
+    /// to a Unity transform. Matrix4x4.Decompose returns false on some legal node matrices —
+    /// mirrored parts (negative determinant, how DCCs express "mirrored duplicate" geometry) and
+    /// degenerate axes — and previously NOTHING was applied then, stranding that part at the
+    /// origin while its siblings placed correctly (multi-object imports looking misaligned).
+    /// On failure we extract TRS manually: translation is always honoured, and a mirrored basis
+    /// keeps a negative scale so the part still mirrors instead of collapsing to identity.
+    /// </summary>
+    public static void ApplyNodeTransform(Transform nodeTransform, SysMatrix4x4 m)
+    {
+        if (SysMatrix4x4.Decompose(m, out SysVector3 s, out SysQuaternion r, out SysVector3 p))
+        {
+            nodeTransform.localPosition = new UnityVec3(p.X, p.Y, p.Z);
+            nodeTransform.localRotation = new UnityQuat(r.X, r.Y, r.Z, r.W);
+            nodeTransform.localScale    = new UnityVec3(s.X, s.Y, s.Z);
+            return;
+        }
+        DecomposeNodeMatrixManual(m, out UnityVec3 pos, out UnityQuat rot, out UnityVec3 scale);
+        nodeTransform.localPosition = pos;
+        nodeTransform.localRotation = rot;
+        nodeTransform.localScale    = scale;
+    }
+
+    /// <summary>
+    /// Apply the same import-axis map used on vertices to a node's local TRS. Assimp already
+    /// converted FBX (right-handed Y-up) to Unity (left-handed Y-up) via MakeLeftHanded; this
+    /// undoes the user's GO export basis so object locations/rotations stay consistent with
+    /// the remapped mesh.
+    /// </summary>
+    /// <remarks>
+    /// The map P must be applied as a conjugate on each local matrix (P L P^-1). Mapping
+    /// translation with P and rebuilding rotation via LookRotation(P*fwd, P*up) is not
+    /// equivalent when P reflects (odd axis order). LookRotation forces a right-handed frame
+    /// and breaks parent∘child, so a second selected object lands offset while the first
+    /// stays put.
+    /// </remarks>
+    public static void ApplyImportedAxisBasisToLocalTransform(Transform nodeTransform, ExportAxisSettings.Basis basis)
+    {
+        if (nodeTransform == null || basis.IsDefault) return;
+
+        Matrix4x4 P = LinearMapOfImportedBasis(basis);
+        Matrix4x4 Pinv = P.inverse;
+        nodeTransform.localPosition = P.MultiplyPoint3x4(nodeTransform.localPosition);
+        nodeTransform.localScale = basis.MapImportedUnityVertex(nodeTransform.localScale);
+
+        Matrix4x4 R = Matrix4x4.Rotate(nodeTransform.localRotation);
+        Matrix4x4 Rp = P * R * Pinv;
+        nodeTransform.localRotation = Rp.rotation;
+    }
+
+    /// <summary>3×3 of <see cref="ExportAxisSettings.Basis.MapImportedUnityVertex"/> as a Unity matrix.</summary>
+    public static Matrix4x4 LinearMapOfImportedBasis(ExportAxisSettings.Basis basis) {
+        UnityVec3 x = basis.MapImportedUnityVertex(UnityVec3.right);
+        UnityVec3 y = basis.MapImportedUnityVertex(UnityVec3.up);
+        UnityVec3 z = basis.MapImportedUnityVertex(UnityVec3.forward);
+        var m = Matrix4x4.identity;
+        m.SetColumn(0, new Vector4(x.x, x.y, x.z, 0f));
+        m.SetColumn(1, new Vector4(y.x, y.y, y.z, 0f));
+        m.SetColumn(2, new Vector4(z.x, z.y, z.z, 0f));
+        return m;
+    }
+
+    /// <summary>
+    /// Deterministic TRS extraction for node matrices Decompose refuses. In the System.Numerics
+    /// row convention the basis images are the ROWS and translation is M41..M43; Unity uses the
+    /// column convention where basis images are COLUMNS — so Unity's local X/Y/Z axes equal these
+    /// rows. Deterministic across Mono/CoreCLR/IL2CPP (Decompose differs between them).
+    /// </summary>
+    public static void DecomposeNodeMatrixManual(SysMatrix4x4 m,
+        out UnityVec3 pos, out UnityQuat rot, out UnityVec3 scale)
+    {
+        pos = new UnityVec3(m.M41, m.M42, m.M43);
+
+        var xAxis = new UnityVec3(m.M11, m.M12, m.M13);
+        var yAxis = new UnityVec3(m.M21, m.M22, m.M23);
+        var zAxis = new UnityVec3(m.M31, m.M32, m.M33);
+
+        float sx = xAxis.magnitude;
+        float sy = yAxis.magnitude;
+        float sz = zAxis.magnitude;
+
+        // det < 0 means a mirrored node. Keep the mirror on one axis (Unity renders negative-scale
+        // objects with reversed winding, so the part mirrors instead of jumping to the origin).
+        float det = UnityVec3.Dot(xAxis, UnityVec3.Cross(yAxis, zAxis));
+        if (det < 0f) { sx = -sx; xAxis = -xAxis; }
+
+        scale = new UnityVec3(sx, sy, sz);
+
+        const float eps = 1e-12f;
+        if (sx*sx > eps && sy*sy > eps && sz*sz > eps)
+        {
+            // Unity rotation columns are the basis images; those are our rows.
+            rot = UnityQuat.LookRotation(zAxis / sz, yAxis / sy);
+        }
+        else
+        {
+            rot = UnityQuat.identity;
+        }
+    }
+
+    private UnityMesh ConvertMesh(Assimp.Mesh aMesh, bool tangents = true)
 	    {
 	        UnityMesh uMesh = new UnityMesh();
 	        uMesh.name = aMesh.Name;
@@ -390,30 +492,34 @@ namespace spz {
 	        return Shader.Find("Hidden/InternalErrorShader"); // Unity built-in, always present
 	    }
 
-	    private UnityMat ConvertMaterial(Assimp.Material aMat, Scene scene)
+	    private UnityMat ConvertMaterial(Assimp.Material aMat, Scene scene, int materialIndex)
 	    {
-	        if (_loadedMaterials.ContainsKey(aMat.Name)) return _loadedMaterials[aMat.Name];
+	        // Key by index, not name: Blender multi-select often exports several materials all
+	        // called "Material" (or empty). Caching by name made every part share the first texture.
+	        if (_loadedMaterials.TryGetValue(materialIndex, out UnityMat existing) && existing != null)
+		        return existing;
 
 	        Shader shader = GetDefaultLitShader();
 	        UnityMat mat = new UnityMat(shader);
-	        mat.name = aMat.Name;
+	        mat.name = string.IsNullOrEmpty(aMat.Name) ? ("mat_" + materialIndex) : aMat.Name;
 
 	        // Albedo
 	        if (aMat.HasTextureDiffuse)
-	            AssignTexture(mat, "_MainTex", aMat.TextureDiffuse, scene);
+	            AssignTexture(mat, "_MainTex", aMat.TextureDiffuse, scene, allowAlbedoSiblingFallback: true, materialName: mat.name);
 
 	        // Bump/Normal
 	        if (aMat.HasTextureNormal)
 	        {
-	            AssignTexture(mat, "_BumpMap", aMat.TextureNormal, scene);
+	            AssignTexture(mat, "_BumpMap", aMat.TextureNormal, scene, allowAlbedoSiblingFallback: false, materialName: mat.name);
 	            mat.EnableKeyword("_NORMALMAP");
 	        }
 
-	        _loadedMaterials[aMat.Name] = mat;
+	        _loadedMaterials[materialIndex] = mat;
 	        return mat;
 	    }
 
-	    private void AssignTexture(UnityMat mat, string property, TextureSlot texSlot, Scene scene)
+	    private void AssignTexture(UnityMat mat, string property, TextureSlot texSlot, Scene scene,
+		    bool allowAlbedoSiblingFallback = false, string materialName = null)
 	    {
 	        string path = texSlot.FilePath;
 	        Texture2D tex = null;
@@ -444,30 +550,60 @@ namespace spz {
 	        else
 	        {
 	            // Handle External textures
-	            tex = LoadExternalTexture(path);
+	            tex = LoadExternalTexture(path, allowAlbedoSiblingFallback, materialName);
 	        }
 
 	        if (tex != null)
 	        {
-	            tex.name = Path.GetFileName(path);
+	            if (string.IsNullOrEmpty(tex.name))
+		            tex.name = Path.GetFileNameWithoutExtension(path);
 	            mat.SetTexture(property, tex);
-	            if(!string.IsNullOrEmpty(path)) _loadedTextures[path] = tex; 
 	        }
 	    }
 
-	    private Texture2D LoadExternalTexture(string relativePath)
+	    private Texture2D LoadExternalTexture(string relativePath, bool allowAlbedoSiblingFallback = false,
+		    string materialName = null)
 	    {
 	        if (string.IsNullOrEmpty(relativePath)) return null;
-	        if (_loadedTextures.ContainsKey(relativePath)) return _loadedTextures[relativePath];
-
+	        string fname = Path.GetFileName(relativePath);
 	        string fullPath = Path.Combine(_baseDirectory, relativePath);
+	        // Cache by the resolved file, not the FBX-relative string: two materials both named
+	        // "Image.png" in different .fbm paths used to share the first object's pixels.
         
 	        // Try to fix path separators
 	        if (!File.Exists(fullPath)) 
-	            fullPath = Path.Combine(_baseDirectory, Path.GetFileName(relativePath));
+	            fullPath = Path.Combine(_baseDirectory, fname);
+	        if (!File.Exists(fullPath) && !string.IsNullOrEmpty(_sourceFilePath)) {
+		        string stem = Path.GetFileNameWithoutExtension(_sourceFilePath);
+		        string fbm = Path.Combine(_baseDirectory, stem + ".fbm");
+		        if (Directory.Exists(fbm))
+			        fullPath = Path.Combine(fbm, fname);
+		        // Only albedo may fall back to a sibling PNG — bump/normal must not steal it.
+		        // Prefer a per-object sidecar (<stem>__<name>.png) so multi-select parts do not all
+		        // inherit the first mesh's handshake map.
+		        if (!File.Exists(fullPath) && allowAlbedoSiblingFallback) {
+			        string named = ModelsHandler3D_ImportHelper.FindNamedExchangeAlbedo(
+				        _baseDirectory, stem, materialName);
+			        if (!string.IsNullOrEmpty(named) && File.Exists(named))
+				        fullPath = named;
+			        else if (!ModelsHandler3D_ImportHelper.HasPerObjectExchangeSidecars(_baseDirectory, stem)) {
+				        string[] exts = { ".png", ".jpg", ".jpeg", ".tga" };
+				        foreach (string ext in exts) {
+					        string sib = Path.Combine(_baseDirectory, stem + ext);
+					        if (File.Exists(sib)) {
+						        fullPath = sib;
+						        break;
+					        }
+				        }
+			        }
+		        }
+	        }
 
 	        if (File.Exists(fullPath))
 	        {
+		        string cacheKey = Path.GetFullPath(fullPath);
+		        if (_loadedTextures.TryGetValue(cacheKey, out Texture2D cached) && cached != null)
+			        return cached;
 	            byte[] bytes;
 	            try { bytes = File.ReadAllBytes(fullPath); }
 	            catch { return null; }
@@ -476,6 +612,8 @@ namespace spz {
 	                UnityEngine.Object.DestroyImmediate(t);
 	                return null;
 	            }
+		        t.name = Path.GetFileNameWithoutExtension(fullPath);
+		        _loadedTextures[cacheKey] = t;
 	            return t;
 	        }
 	        return null;
