@@ -142,7 +142,23 @@ Managed by `UserCameras_MGR`. Culling Planes are fixed (0.25–1000) for float p
 *   **The Loop:** Clear Black → Bake Projections (respecting depth) → Dilate (Anti-Seam) → Display on Mesh.
 
 ## 🧠 5. AI Integration
-*   **Pipeline:** `StableDiffusion_Hub` → `SD_Generate_PayloadMaker` → `SD_Generate_NetworkSender` (Talks to A1111/Forge via JSON).
+*   **Image generation backend:** Powered by **Forge Neo** (`sd-webui-forge-neo`), which supports modern image models (families defined in Neo’s `huggingface_guess` model list / diffusion engines).
+*   **Forge Neo–supported image models** (from `sd-webui-forge-neo/modules_forge/packages/huggingface_guess/model_list.py` and matching `backend/huggingface` configs):
+    *   **Stable Diffusion 1.5** (`runwayml/stable-diffusion-v1-5`)
+    *   **Stable Diffusion XL** base (`stabilityai/stable-diffusion-xl-base-1.0`) and **SDXL Refiner** (`stabilityai/stable-diffusion-xl-refiner-1.0`)
+    *   **Mugen** (`CabalResearch/Mugen`)
+    *   **FLUX.1-dev** and **FLUX.1-schnell** (`black-forest-labs/FLUX.1-dev`, `FLUX.1-schnell`)
+    *   **FLUX.2-klein** 4B / 9B (`black-forest-labs/FLUX.2-klein-4B`, `FLUX.2-klein-9B`)
+    *   **Chroma** (`Chroma`)
+    *   **Lumina / Neta-Lumina** (`neta-art/Neta-Lumina`)
+    *   **Z-Image-Turbo** (`Tongyi-MAI/Z-Image-Turbo`)
+    *   **Anima** (`circlestone-labs/Anima`)
+    *   **Wan 2.1** T2V / I2V 14B (`Wan-AI/Wan2.1-T2V-14B`, `Wan-AI/Wan2.1-I2V-14B`)
+    *   **Qwen-Image** (`Qwen/Qwen-Image`)
+    *   **Krea-2** (`krea/Krea-2-Raw`)
+    *   **ERNIE-Image** (`baidu/ERNIE-Image`)
+    *   **PiD** (`nvidia/PiD`)
+*   **Pipeline:** `StableDiffusion_Hub` → `SD_Generate_PayloadMaker` → `SD_Generate_NetworkSender` (Talks to Forge Neo / Forge via JSON).
 *   **Storage:** `GenData2D_Archive` stores **Information Objects**, not loose files.
     *   **`GenData2D`**: Remembers the Camera-params (POV), Prompts, Result Textures, and User Masks.
     *   This allows "Reloading" the exact state of a generation later.
