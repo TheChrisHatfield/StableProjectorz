@@ -144,6 +144,31 @@ $Unity = "${env:ProgramFiles}\Unity\Hub\Editor\6000.3.6f1\Editor\Unity.exe"
 - **Build Time:** First build may take 10-30 minutes depending on your system
 - **Subsequent Builds:** Will be faster due to caching
 
+## Portable GitHub Release zip (end users)
+
+The release zip **mirrors the local Build_IL2CPP layout** the app expects at runtime: the player exe with **`sd-webui-forge-neo` as a sibling folder** (same Neo-first discovery in `LaunchWebUIBatFile`). Forge Neo is required in the zip so end users get the same out-of-box WebUI integration.
+
+After a successful IL2CPP build:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\package_portable_release.ps1
+```
+
+Output (default): `dist\StableProjectorz-Win64-IL2CPP-portable.zip`
+
+**Included (relative paths only):**
+- Player: `StableProjectorz.exe`, `UnityPlayer.dll`, `GameAssembly.dll`, `baselib.dll`, `UnityCrashHandler64.exe`, `D3D12\`, `StableProjectorz_Data\`
+- Forge Neo: `sd-webui-forge-neo\` (clean portable tree with `launch.py` + `webui-user.bat` / `webui.bat`)
+
+**Made agnostic / excluded:**
+- No Python `venv` (venv embeds absolute paths from the build PC — first run creates one on the user’s machine)
+- No `.git` / `.github`, `__pycache__`, `*.pyc`
+- No classic `stable-diffusion-webui-forge` / reForge trees (often 100GB+ with machine-local models)
+- No `*_BackUpThisFolder_ButDontShipItWithYourGame`, `*_BurstDebugInformation_DoNotShip`, `AddonDebug.log`
+- Packaging refuses to finish if text files contain this machine’s drive/username path strings
+
+Neo source preference: full tree under `Build_IL2CPP\sd-webui-forge-neo` if it has `launch.py`; otherwise the repo-root `sd-webui-forge-neo` checkout.
+
 ---
 
 **Ready to build!** On Windows, double-click **`build_for_testing.bat`**, or open Unity and press `Ctrl + Shift + B`.

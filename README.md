@@ -15,10 +15,87 @@ Our Discord server: [here](https://discord.gg/aWbnX2qan2)
   <img src="Assets/_gm/Art/Previews/Github-title.png" width="100%" alt="StableProjectorz Banner" />
 </p>
 
-## 🛠️ Setup & Building
+## Download & install (regular users — recommended)
+
+You do **not** need Unity and you do **not** need to compile anything. Use the prebuilt Windows release.
+
+### 1. Download the prebuilt zip
+
+1. Open this repo’s **[Releases](https://github.com/TheChrisHatfield/StableProjectorz/releases)** page.
+2. Open the latest release.
+3. Download **`StableProjectorz-Win64-IL2CPP-portable.zip`**.
+
+### 2. Extract it
+
+1. Right-click the zip → **Extract All…** (or unzip with 7-Zip / WinRAR).
+2. Choose a simple folder you can find again, for example:  
+   `C:\StableProjectorz\`
+3. After extracting you should see a folder named **`StableProjectorz-Win64`**.
+
+**Do not** move files out of that folder or rename the inner pieces. The layout must stay like this (same idea as a local `Build_IL2CPP` install):
+
+```text
+StableProjectorz-Win64\
+  StableProjectorz.exe          ← the app
+  UnityPlayer.dll
+  GameAssembly.dll
+  … other player files …
+  StableProjectorz_Data\
+  D3D12\
+  sd-webui-forge-neo\           ← Forge Neo (required; sits next to the exe)
+    webui-user.bat
+    webui.bat
+    launch.py
+    models\
+    …
+```
+
+StableProjectorz finds **Forge Neo** automatically because `sd-webui-forge-neo` lives **next to** `StableProjectorz.exe`. If you separate those folders, the diffusion backend will not start.
+
+### 3. Install / first-time setup
+
+1. **Windows 64-bit PC** with a recent **NVIDIA GPU** and up-to-date GPU drivers (Forge Neo / Stable Diffusion need this for generation).
+2. **Internet** on the first launch so Forge Neo can create its Python environment and download runtime packages.
+3. **Git for Windows** is recommended (Forge Neo’s installer may call `git`). Install from [https://git-scm.com/download/win](https://git-scm.com/download/win) if you do not have it.
+4. Add at least one Stable Diffusion **checkpoint** model:  
+   put a `.safetensors` (or `.ckpt`) file into  
+   `StableProjectorz-Win64\sd-webui-forge-neo\models\Stable-diffusion\`  
+   (that folder is empty in the zip on purpose — models are large and you choose your own).
+5. Optional: add LoRAs under `sd-webui-forge-neo\models\Lora\`, VAEs under `models\VAE\`, and so on.
+
+No Unity Editor install is required for the prebuilt.
+
+### 4. Launch and run
+
+1. Open `StableProjectorz-Win64`.
+2. Double-click **`StableProjectorz.exe`**.
+3. On startup the app looks for Forge Neo beside the exe and launches it (same flow as a local build). The first WebUI start can take **several minutes** while it creates a local `venv` and installs dependencies — leave it alone until it finishes.
+4. When Forge is ready it listens on port **7860** (default). In StableProjectorz, use the **SERV** / connection UI to connect to that local Forge (same machine).
+5. Import or generate a mesh, paint / mask as needed, then run generation from the normal UI.
+
+**Tips**
+* Keep the whole `StableProjectorz-Win64` folder together if you move the app to another drive.
+* Closing StableProjectorz may leave a Forge / console process running; you can close that window when you are done.
+* If generation never starts, confirm Forge Neo is running, a model is in `models\Stable-diffusion\`, and SERV shows connected on **:7860**.
+
+### 5. What this zip is (and is not)
+
+* **Is:** a portable Windows player + a clean **Forge Neo** tree, laid out like a working local install, with **no** build-machine usernames or drive letters baked in.
+* **Is not:** a copy of a giant local Forge with your personal models / Python `venv` (those are created on *your* PC on first run).
+
+Full packaging notes for maintainers: **[BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)** → *Portable GitHub Release zip*.
+
+---
+
+## Build from source (developers)
+
+Use this path only if you want to change the code or build your own exe. Regular users should use the **Download & install** section above.
+
 *   **Requirements:** Unity 6 (6000.x). Unity Personal is free and includes the full Editor. Install the **Windows Build Support (IL2CPP)** module in Unity Hub for the same editor version as `ProjectSettings/ProjectVersion.txt`.
 *   **Codebase:** Located entirely in `Assets/_gm`.
-*   **Windows one-click build:** Double-click **`build_for_testing.bat`** in the repo root (same folder as `Assets`). First run often takes 10–30 minutes. Output: `Build_IL2CPP\StableProjectorz.exe`. Full steps and troubleshooting: **[BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)**.
+*   **Windows one-click build:** Double-click **`build_for_testing.bat`** in the repo root (same folder as `Assets`). First run often takes 10–30 minutes. Output: `Build_IL2CPP\StableProjectorz.exe` (keep `sd-webui-forge-neo` next to that exe, same layout as the release zip). Full steps and troubleshooting: **[BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)**.
+*   **Package a portable zip** (player + clean Neo):  
+    `powershell -ExecutionPolicy Bypass -File .\scripts\package_portable_release.ps1`
 *   **Build in the Editor:** Open the project in Unity Hub → `Ctrl + Shift + B` → **Build and Run**.
 *   **Note:** Keep "Development Build" unchecked for performance.
 *   **License:** If you see "No valid Unity Editor license found", open this project once in Unity (Hub → Open), let it load, then close. That activates your free Personal license so `build_for_testing.bat` and other builds work.

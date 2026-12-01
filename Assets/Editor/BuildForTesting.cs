@@ -13,6 +13,10 @@ using Debug = UnityEngine.Debug;
 /// WebUI (forge-neo-swap R6 D1): Prefer true Forge Neo (Haoming02 neo branch) as the SD brain.
 /// Official folder name: sd-webui-forge-neo. An existing checkout can be selected with SPZ_WEBUI_RUN_PATH.
 /// Clean step preserves Neo + classic + legacy reForge folders under Build_IL2CPP.
+///
+/// Portable GitHub Releases: zip the player + a clean sd-webui-forge-neo sibling (mirrors local
+/// Build_IL2CPP layout / LaunchWebUIBatFile Neo-first discovery). Do NOT ship classic Forge trees
+/// or any Neo venv (absolute paths). Use scripts/package_portable_release.ps1.
 /// </summary>
 public static class BuildForTesting
 {
