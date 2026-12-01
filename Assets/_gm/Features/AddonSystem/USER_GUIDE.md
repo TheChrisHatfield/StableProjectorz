@@ -43,11 +43,12 @@ The StableProjectorz Add-on System is like having a remote control for StablePro
 - Get all mesh IDs
 - Get combined bounds
 
-### Stable Diffusion
+### Stable Diffusion / Forge Neo
 - Set positive and negative prompts
-- Trigger texture generation
+- Trigger texture generation (Forge Neo backend)
 - Check generation status
 - Check if SD service is connected
+- Supported modern image model families via Forge Neo: **SD 1.5**, **SDXL** (and refiner), **Mugen**, **FLUX.1** and **FLUX.2-klein**, **Chroma**, **Lumina**, **Z-Image-Turbo**, **Anima**, **Wan 2.1**, **Qwen-Image**, **Krea-2**, **ERNIE-Image**, and **PiD**
 
 ### Project Management
 - Save projects programmatically

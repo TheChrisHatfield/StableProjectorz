@@ -104,6 +104,8 @@ Use this path only if you want to change the code or build your own player / ins
 5.  **Variables:** Use `[SerializeField] private` instead of `public`.
 6.  **Naming:** `_underscoreForMemberVariables`.
 
+**Forge Neo image generation:** This project uses **Forge Neo** for image generation and supports modern image model families including **SD 1.5**, **SDXL** (and refiner), **Mugen**, **FLUX.1** and **FLUX.2-klein**, **Chroma**, **Lumina**, **Z-Image-Turbo**, **Anima**, **Wan 2.1**, **Qwen-Image**, **Krea-2**, **ERNIE-Image**, and **PiD**.
+
 ---
 
 Watch the video about the codebase (as of Jan 2026) for a quick-start:
@@ -215,7 +217,7 @@ The add-on system provides programmatic access to:
 *   **Camera Control** - Move, rotate, adjust FOV, get all camera info
 *   **Mesh Operations** - Position, rotation, scale, visibility, selection (with batch operations)
 *   **Scene Information** - Mesh counts, IDs, bounds, selection status
-*   **Stable Diffusion** - Set prompts, trigger generation, check status, stop generation
+*   **Stable Diffusion / Forge Neo** - Set prompts, trigger generation, check status, stop generation. Image generation runs through **Forge Neo** and supports modern model families: **SD 1.5**, **SDXL** (and refiner), **Mugen**, **FLUX.1** and **FLUX.2-klein**, **Chroma**, **Lumina**, **Z-Image-Turbo**, **Anima**, **Wan 2.1**, **Qwen-Image**, **Krea-2**, **ERNIE-Image**, and **PiD**
 *   **3D Generation** - Trigger 3D model generation, check status
 *   **Projection Cameras** - Control projection camera positions and rotations
 *   **Project Management** - Save/load projects, get project info (path, version, data directory)
