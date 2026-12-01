@@ -88,7 +88,9 @@ Managed by `UserCameras_MGR`. Culling Planes are fixed (0.25–1000) for float p
 *   **The Loop:** Clear Black → Bake Projections (respecting depth) → Dilate (Anti-Seam) → Display on Mesh.
 
 ## 🧠 5. AI Integration
-*   **Pipeline:** `StableDiffusion_Hub` → `SD_Generate_PayloadMaker` → `SD_Generate_NetworkSender` (Talks to A1111/Forge via JSON).
+*   **Image generation backend:** Powered by **Forge Neo** (see **Forge Neo Image Generation** above for supported model families).
+*   **Agent / MCP control add-on:** For LLM agents and external tools, enable the bundled **SPZ MCP** add-on (`SpzMcpSPZ`) in the Add-on Manager — it opts into the local loopback agent-bridge socket (port/token) used by **spz-mcp**. That is the supported path for posting agent / MCP control into the running app (not a separate undocumented endpoint).
+*   **Pipeline:** `StableDiffusion_Hub` → `SD_Generate_PayloadMaker` → `SD_Generate_NetworkSender` (Talks to Forge Neo / Forge via JSON).
 *   **Storage:** `GenData2D_Archive` stores **Information Objects**, not loose files.
     *   **`GenData2D`**: Remembers the Camera-params (POV), Prompts, Result Textures, and User Masks.
     *   This allows "Reloading" the exact state of a generation later.
@@ -117,52 +119,60 @@ The **Paint tab** lets you paint on your model’s UV layout (masks for inpainti
 *   **Abstraction:** Unifies Mouse clicks and Tablet Pen pressure into a single API.
 *   **Coords:** Tracks cursor in Screen Pixels and Viewport Space (0–1).
 
-## 🔌 9. Add-on System (Fully Fleshed Out!)
+## 🔌 9. Add-on System
 
-StableProjectorz includes a **comprehensive add-on system** with two powerful capabilities:
+StableProjectorz ships a **Blender-style Add-on Manager** plus a production **external control API**. You can install zip add-ons (drag-and-drop or Install from File), enable/disable them in the manager, and automate the app from Python or HTTP.
 
-**External Control API** - Control and automate StableProjectorz from external programs, scripts, and web applications via Python API or HTTP REST API. This is a production-ready API system with extensive capabilities.
+This tree currently bundles **13 managed add-ons** under `Assets/StreamingAssets/Addons/` (each with an `addon.json`). They fall into these types:
 
-**Internal Add-ons** - Install and manage add-ons that work within StableProjectorz itself (Blender-style). Simply drag-and-drop zip files to install, or use the Add-on Manager panel. Enable/disable add-ons, create custom tools, and extend functionality directly within the application.
+*   **Viewport & camera** — Camera Tools, Multiview Manager, Multi View Z (static-subject orbit), Viewport Axis Gizmo, FULL/SRN Viewport
+*   **Mesh & scene** — Mesh Tools
+*   **Theme / chrome** — Nomad Theme (BoundChrome / ribbon icon-only; theme API rpc 1.18)
+*   **Texture & generation helpers** — Texture Synthesis (SDXL LoRA + PBR pack), Gen Complete Audio
+*   **DCC bridges** — **SPZ GO** (Blender exchange + auto-install bridge; includes Painter and ZBrush bridge packages under the same add-on)
+*   **AI / agents / cloud** — **SPZ MCP** (agent bridge for spz-mcp), Cloud Inference (remote Forge / fal / tunnel shim)
+*   **Performance** — GPU Flow (adaptive GPU pacing + `/api/v1/gpu-flow/*`)
 
-### 🚀 Two Ways to Connect
+### Bundled add-ons (by `displayName`)
 
-**Python API (TCP JSON-RPC)** - Port 5555
-*   Fast, efficient for Python scripts and automation
-*   Persistent connections with full bidirectional communication
-*   Use the included `spz.py` library - no installation needed!
+| Add-on | Role |
+| --- | --- |
+| **Camera Tools** | Advanced 3D viewport camera controls |
+| **SPZ Multiview Manager** | Solo a multiview column, bookmark poses, save/load layout presets |
+| **Multi View Z** | Orbit existing view cameras around selection bounds (subject stays still) |
+| **Viewport Axis Gizmo** | On-viewport orientation gizmo; click an axis to snap the camera |
+| **FULL/SRN Viewport** | On-screen FULL/SRN next to Gen Art for fullscreen / screen view |
+| **Mesh Tools** | Mesh selection, bounds, and scene helpers with SD hooks |
+| **Nomad Theme** | Nomad palette, scales, strip icons, CommandRibbon icon-only |
+| **Texture Synthesis (SDXL LoRA)** | Albedo / normal / roughness / height / specular / AO / metallic map buttons, UV export, DCC PBR pack |
+| **Gen Complete Audio** | Plays a custom sound when SD generation finishes |
+| **SPZ GO** | Blender import/export paths, auto-install Blender bridge, exchange folder; Painter + ZBrush bridges included |
+| **SPZ MCP** | Opt-in loopback socket for **spz-mcp** / external agents (Listen, port, token, Apply Settings) |
+| **Cloud Inference** | Run Generate against cloud GPUs via a local Forge-compatible shim (SERV follows) |
+| **GPU Flow (adaptive pacing)** | Optional NVML-based pacing for the Python add-on server |
 
-**HTTP REST API** - Port 5557
-*   Standard HTTP protocol - works with any language or tool
-*   Perfect for web dashboards, JavaScript, and remote control
-*   CORS enabled for web applications
-*   No library needed - just make HTTP requests!
+### AI agents: SPZ MCP (call out)
 
-### ✨ Complete Feature Set
+When an AI client or MCP host needs to **control StableProjectorz**, enable **SPZ MCP** (`SpzMcpSPZ`) in the Add-on Manager. That add-on turns on the host **agent bridge** (loopback JSON socket). External **spz-mcp** then connects (typically `127.0.0.1`) and republishes the app’s live tool catalogue to the LLM — the supported way to post agent/MCP control into the running session. See also §5 AI Integration and `External/spz-mcp/`.
 
-The add-on system provides programmatic access to:
+### External control API (updates)
 
-*   **Camera Control** - Move, rotate, adjust FOV, get all camera info
-*   **Mesh Operations** - Position, rotation, scale, visibility, selection (with batch operations)
-*   **Scene Information** - Mesh counts, IDs, bounds, selection status
-*   **Stable Diffusion** - Set prompts, trigger generation, check status, stop generation
-*   **3D Generation** - Trigger 3D model generation, check status
-*   **Projection Cameras** - Control projection camera positions and rotations
-*   **Project Management** - Save/load projects, get project info (path, version, data directory)
-*   **ControlNet** - Enable/disable units, set weights, get/set models
-*   **Background/Skybox** - Set/get skybox colors, check gradient status
-*   **Export Operations** - Export 3D models with textures, projection textures, view textures
-*   **Workflow Control** - Get/set workflow mode
-*   **Dynamic UI Creation** - Create panels, sliders, text inputs, dropdowns from add-ons
+Two built-in transports (no separate install for the servers themselves):
 
-### 📚 Comprehensive Documentation
+*   **Python API (TCP JSON-RPC)** — port **5555**, `spz.py` client (`Assets/StreamingAssets/AddonSystem/spz.py`)
+*   **HTTP REST API** — port **5557**, CORS enabled (`/api/v1/...`)
 
-*   **[Getting Started Guide](Assets/_gm/Features/AddonSystem/GETTING_STARTED.md)** - Beginner-friendly 5-minute quick start
-*   **[User Guide](Assets/_gm/Features/AddonSystem/USER_GUIDE.md)** - Complete guide with examples and troubleshooting
-*   **[Quick Reference](Assets/_gm/Features/AddonSystem/QUICK_REFERENCE.md)** - Cheat sheet for common commands
-*   **[REST API Documentation](Assets/_gm/Features/AddonSystem/REST_API_DOCUMENTATION.md)** - Complete HTTP API reference
+Programmatic surface includes cameras, meshes/scene, **Forge Neo / SD** generate + stop (modern model families listed under **Forge Neo Image Generation**), 3D generation, projection cameras, projects, ControlNet, background/skybox, export, workflow mode, and dynamic UI creation from add-ons. Recent system work also covers hybrid FastPath commands, agent-bridge settings RPCs used by SPZ MCP, ribbon/dock chrome bridging, and GPU Flow REST hooks when that add-on is enabled.
 
-### 💡 Quick Examples
+### Install & manage
+
+1. Open **Add-on Manager**.
+2. Drag a `.zip` onto the window, or use **Install from File**.
+3. Enable / disable / remove add-ons from the list (same idea as Blender).
+
+Docs: [Getting Started](Assets/_gm/Features/AddonSystem/GETTING_STARTED.md) · [User Guide](Assets/_gm/Features/AddonSystem/USER_GUIDE.md) · [Quick Reference](Assets/_gm/Features/AddonSystem/QUICK_REFERENCE.md) · [REST API](Assets/_gm/Features/AddonSystem/REST_API_DOCUMENTATION.md) · [Add-on System README](Assets/_gm/Features/AddonSystem/README.md)
+
+### Quick examples
 
 **Python:**
 ```python
@@ -172,41 +182,7 @@ api.cameras.set_pos(0, 1.0, 2.0, 3.0)
 api.sd.trigger_generation()
 ```
 
-**HTTP/JavaScript:**
-```javascript
-fetch('http://localhost:5557/api/v1/scene/info')
-  .then(r => r.json())
-  .then(console.log);
-```
-
-**cURL:**
+**HTTP:**
 ```bash
 curl http://localhost:5557/api/v1/scene/info
 ```
-
-### 🎯 Use Cases
-
-**External Control:**
-*   **Automation** - Automate repetitive workflows and batch operations
-*   **Custom Tools** - Build your own control panels and dashboards
-*   **Integration** - Connect StableProjectorz with other tools and pipelines
-*   **Remote Control** - Control StableProjectorz from another computer or device
-*   **Scripting** - Write Python scripts for complex multi-step operations
-
-**Internal Add-ons:**
-*   **Extend Functionality** - Install add-ons that add new features directly to StableProjectorz
-*   **Custom Workflows** - Create add-ons for specialized workflows
-*   **UI Extensions** - Add custom panels, buttons, and tools within the application
-*   **Easy Installation** - Drag-and-drop zip files or use the Add-on Manager (just like Blender!)
-
-### 📦 What's Included
-
-*   **Python Client Library** (`Assets/StreamingAssets/AddonSystem/spz.py`) - Ready to use
-*   **HTTP REST API Server** - Built-in web server for remote access
-*   **Add-on Installation System** - Drag-and-drop zip installation (Blender-style)
-*   **Add-on Manager UI** - Manage, enable/disable, and remove add-ons
-*   **Example Add-ons** (`Assets/StreamingAssets/Addons/`) - Learn from working examples
-*   **Full Documentation** - Multiple guides for all skill levels
-*   **Production Ready** - Validated, error-handled, and performance-optimized
-
-**See [Add-on System Documentation](Assets/_gm/Features/AddonSystem/README.md) for complete details!**
