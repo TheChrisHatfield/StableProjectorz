@@ -87,15 +87,37 @@ Full packaging notes for maintainers: **[BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIO
 
 ---
 
-## Build from source (developers)
+## Setup & building
 
-Use this path only if you want to change the code or build your own exe. Regular users should use the **Download & install** section above.
+### Portable executable (no Unity required)
+
+Most people should run the prebuilt Windows player — you do not need to compile.
+
+**Where to find it**
+*   **GitHub Releases (main portable app):** open **[Releases](https://github.com/TheChrisHatfield/StableProjectorz/releases)** on this repo (`download-manager-2` / latest). Download **`StableProjectorz-Win64-IL2CPP-portable.zip`** (for example from release `win64-portable-2026-12-01`).
+*   **After you unpack / build locally:** the executable is `StableProjectorz.exe` inside `StableProjectorz-Win64\` (release zip) or `Build_IL2CPP\StableProjectorz.exe` (dev build). Forge Neo must sit beside it as `sd-webui-forge-neo\`.
+*   **In-app Download Manager 2:** used for **Gen3D catalog packs** and related installers once the app is running — it is **not** where the portable `StableProjectorz.exe` zip is published. Get the app zip from **Releases** (full steps above under **Download & install**).
+
+**How to use the portable executable**
+1. Download `StableProjectorz-Win64-IL2CPP-portable.zip` from **Releases**.
+2. Extract the zip to a folder you can find later (for example `C:\StableProjectorz\`).
+3. Open the extracted **`StableProjectorz-Win64`** folder. Keep every file together — especially `StableProjectorz.exe` and `sd-webui-forge-neo\`.
+4. Put at least one Stable Diffusion checkpoint into  
+   `StableProjectorz-Win64\sd-webui-forge-neo\models\Stable-diffusion\`.
+5. Double-click **`StableProjectorz.exe`**.
+6. Wait for Forge Neo on first launch (it may create a local Python environment; this can take several minutes).
+7. In the app, connect **SERV** to local Forge on port **7860**, then import or generate a mesh and run texturing as usual.
+
+### Build from source (developers)
+
+Use this path only if you want to change the code or build your own exe. Regular users should use the portable executable steps above (or **Download & install**).
 
 *   **Requirements:** Unity 6 (6000.x). Unity Personal is free and includes the full Editor. Install the **Windows Build Support (IL2CPP)** module in Unity Hub for the same editor version as `ProjectSettings/ProjectVersion.txt`.
 *   **Codebase:** Located entirely in `Assets/_gm`.
 *   **Windows one-click build:** Double-click **`build_for_testing.bat`** in the repo root (same folder as `Assets`). First run often takes 10–30 minutes. Output: `Build_IL2CPP\StableProjectorz.exe` (keep `sd-webui-forge-neo` next to that exe, same layout as the release zip). Full steps and troubleshooting: **[BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)**.
 *   **Package a portable zip** (player + clean Neo):  
-    `powershell -ExecutionPolicy Bypass -File .\scripts\package_portable_release.ps1`
+    `powershell -ExecutionPolicy Bypass -File .\scripts\package_portable_release.ps1`  
+    → writes `dist\StableProjectorz-Win64-IL2CPP-portable.zip` (same layout as the GitHub Release asset).
 *   **Build in the Editor:** Open the project in Unity Hub → `Ctrl + Shift + B` → **Build and Run**.
 *   **Note:** Keep "Development Build" unchecked for performance.
 *   **License:** If you see "No valid Unity Editor license found", open this project once in Unity (Hub → Open), let it load, then close. That activates your free Personal license so `build_for_testing.bat` and other builds work.
