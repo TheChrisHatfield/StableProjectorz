@@ -17,107 +17,81 @@ Our Discord server: [here](https://discord.gg/aWbnX2qan2)
 
 ## Download & install (regular users — recommended)
 
-You do **not** need Unity and you do **not** need to compile anything. Use the prebuilt Windows release.
+You do **not** need Unity and you do **not** need to compile. Use the **full Windows installer**.
 
-### 1. Download the prebuilt zip
+The installer puts StableProjectorz under Program Files like a normal app and bundles:
 
-1. Open this repo’s **[Releases](https://github.com/TheChrisHatfield/StableProjectorz/releases)** page.
-2. Open the latest release.
-3. Download **`StableProjectorz-Win64-IL2CPP-portable.zip`**.
+* the StableProjectorz player  
+* **Forge Neo** (`sd-webui-forge-neo`)  
+* **classic Forge** (`stable-diffusion-webui-forge`), including the **models** and Python environment from the release build  
 
-### 2. Extract it
+Post-install wiring relocates machine-local venv paths and points Neo at the bundled classic models/venv so you should **not** need manual model downloads or a first-run “create environment” step for what was bundled.
 
-1. Right-click the zip → **Extract All…** (or unzip with 7-Zip / WinRAR).
-2. Choose a simple folder you can find again, for example:  
-   `C:\StableProjectorz\`
-3. After extracting you should see a folder named **`StableProjectorz-Win64`**.
+### 1. Download the installer
 
-**Do not** move files out of that folder or rename the inner pieces. The layout must stay like this (same idea as a local `Build_IL2CPP` install):
+1. Open this repo’s **[Releases](https://github.com/TheChrisHatfield/StableProjectorz/releases)** page (branch work lands on `download-manager-2`).
+2. Open the latest **full installer** release.
+3. Download **`StableProjectorz-Win64-Setup.exe`** and every matching disk volume (`Setup-*.bin` / spanned parts) listed for that release.
 
-```text
-StableProjectorz-Win64\
-  StableProjectorz.exe          ← the app
-  UnityPlayer.dll
-  GameAssembly.dll
-  … other player files …
-  StableProjectorz_Data\
-  D3D12\
-  sd-webui-forge-neo\           ← Forge Neo (required; sits next to the exe)
-    webui-user.bat
-    webui.bat
-    launch.py
-    models\
-    …
-```
+**Size note:** A complete bundle is typically **200+ GB** (mostly Stable Diffusion models). GitHub’s per-file limit is ~2 GB, so the installer is published as **disk-spanned volumes** (or linked from an external host named in the release notes). Download **all** parts into the **same folder** before running Setup.
 
-StableProjectorz finds **Forge Neo** automatically because `sd-webui-forge-neo` lives **next to** `StableProjectorz.exe`. If you separate those folders, the diffusion backend will not start.
+### 2. Install
 
-### 3. Install / first-time setup
+1. Make sure you have enough free disk space (plan for **220+ GB** free).
+2. Run **`StableProjectorz-Win64-Setup.exe`** (keep the other volume files beside it).
+3. Accept the license and choose the install folder (default: `C:\Program Files\StableProjectorz`). Prefer a path **without spaces**.
+4. Finish the wizard. The last step rewrites Forge paths for *your* PC and wires Neo to the bundled models/venv.
+5. Launch from the Start Menu shortcut, or from  
+   `C:\Program Files\StableProjectorz\StableProjectorz.exe`.
 
-1. **Windows 64-bit PC** with a recent **NVIDIA GPU** and up-to-date GPU drivers (Forge Neo / Stable Diffusion need this for generation).
-2. **Internet** on the first launch so Forge Neo can create its Python environment and download runtime packages.
-3. **Git for Windows** is recommended (Forge Neo’s installer may call `git`). Install from [https://git-scm.com/download/win](https://git-scm.com/download/win) if you do not have it.
-4. Add at least one Stable Diffusion **checkpoint** model:  
-   put a `.safetensors` (or `.ckpt`) file into  
-   `StableProjectorz-Win64\sd-webui-forge-neo\models\Stable-diffusion\`  
-   (that folder is empty in the zip on purpose — models are large and you choose your own).
-5. Optional: add LoRAs under `sd-webui-forge-neo\models\Lora\`, VAEs under `models\VAE\`, and so on.
+### 3. Run
 
-No Unity Editor install is required for the prebuilt.
-
-### 4. Launch and run
-
-1. Open `StableProjectorz-Win64`.
-2. Double-click **`StableProjectorz.exe`**.
-3. On startup the app looks for Forge Neo beside the exe and launches it (same flow as a local build). The first WebUI start can take **several minutes** while it creates a local `venv` and installs dependencies — leave it alone until it finishes.
-4. When Forge is ready it listens on port **7860** (default). In StableProjectorz, use the **SERV** / connection UI to connect to that local Forge (same machine).
-5. Import or generate a mesh, paint / mask as needed, then run generation from the normal UI.
+1. Start **StableProjectorz**. It auto-finds Forge Neo next to the exe.
+2. Wait until Forge is up (port **7860** by default). Bundled checkpoints are already present — you should not need to fetch models or create a venv by hand for the bundled set.
+3. In the app, use **SERV** to connect to local Forge on **:7860**.
+4. Import or generate a mesh, paint / mask, and run generation.
 
 **Tips**
-* Keep the whole `StableProjectorz-Win64` folder together if you move the app to another drive.
-* Closing StableProjectorz may leave a Forge / console process running; you can close that window when you are done.
-* If generation never starts, confirm Forge Neo is running, a model is in `models\Stable-diffusion\`, and SERV shows connected on **:7860**.
+* Use **Add or Remove Programs** to uninstall.
+* Closing the app may leave a Forge process running; you can close that window when finished.
+* In-app **Download Manager 2** is for **Gen3D catalog packs**, not for installing StableProjectorz itself.
 
-### 5. What this zip is (and is not)
+### What the installer includes
 
-* **Is:** a portable Windows player + a clean **Forge Neo** tree, laid out like a working local install, with **no** build-machine usernames or drive letters baked in.
-* **Is not:** a copy of a giant local Forge with your personal models / Python `venv` (those are created on *your* PC on first run).
+```text
+C:\Program Files\StableProjectorz\
+  StableProjectorz.exe
+  StableProjectorz_Data\
+  D3D12\
+  sd-webui-forge-neo\                 ← Forge Neo (models junction → classic)
+  stable-diffusion-webui-forge\       ← classic Forge + system Python + venv + models
+  installer\Finalize-SpzInstall.ps1   ← run once by Setup
+```
 
-Full packaging notes for maintainers: **[BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)** → *Portable GitHub Release zip*.
+Maintainer build notes: **[BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)** → *Full Windows installer*.
 
 ---
 
 ## Setup & building
 
-### Portable executable (no Unity required)
+### Full installer (end users — no Unity)
 
-Most people should run the prebuilt Windows player — you do not need to compile.
+1. Get **`StableProjectorz-Win64-Setup`** (+ all volume parts) from **[Releases](https://github.com/TheChrisHatfield/StableProjectorz/releases)** or the host listed in the release notes.
+2. Run Setup → install to Program Files → launch from the Start Menu.
+3. Connect **SERV** to Forge on **:7860** and work as usual.
 
-**Where to find it**
-*   **GitHub Releases (main portable app):** open **[Releases](https://github.com/TheChrisHatfield/StableProjectorz/releases)** on this repo (`download-manager-2` / latest). Download **`StableProjectorz-Win64-IL2CPP-portable.zip`** (for example from release `win64-portable-2026-12-01`).
-*   **After you unpack / build locally:** the executable is `StableProjectorz.exe` inside `StableProjectorz-Win64\` (release zip) or `Build_IL2CPP\StableProjectorz.exe` (dev build). Forge Neo must sit beside it as `sd-webui-forge-neo\`.
-*   **In-app Download Manager 2:** used for **Gen3D catalog packs** and related installers once the app is running — it is **not** where the portable `StableProjectorz.exe` zip is published. Get the app zip from **Releases** (full steps above under **Download & install**).
-
-**How to use the portable executable**
-1. Download `StableProjectorz-Win64-IL2CPP-portable.zip` from **Releases**.
-2. Extract the zip to a folder you can find later (for example `C:\StableProjectorz\`).
-3. Open the extracted **`StableProjectorz-Win64`** folder. Keep every file together — especially `StableProjectorz.exe` and `sd-webui-forge-neo\`.
-4. Put at least one Stable Diffusion checkpoint into  
-   `StableProjectorz-Win64\sd-webui-forge-neo\models\Stable-diffusion\`.
-5. Double-click **`StableProjectorz.exe`**.
-6. Wait for Forge Neo on first launch (it may create a local Python environment; this can take several minutes).
-7. In the app, connect **SERV** to local Forge on port **7860**, then import or generate a mesh and run texturing as usual.
+No zip extract, no manual checkpoint copy, and no separate Forge install for the bundled model set.
 
 ### Build from source (developers)
 
-Use this path only if you want to change the code or build your own exe. Regular users should use the portable executable steps above (or **Download & install**).
+Use this path only if you want to change the code or build your own player / installer.
 
 *   **Requirements:** Unity 6 (6000.x). Unity Personal is free and includes the full Editor. Install the **Windows Build Support (IL2CPP)** module in Unity Hub for the same editor version as `ProjectSettings/ProjectVersion.txt`.
 *   **Codebase:** Located entirely in `Assets/_gm`.
-*   **Windows one-click build:** Double-click **`build_for_testing.bat`** in the repo root (same folder as `Assets`). First run often takes 10–30 minutes. Output: `Build_IL2CPP\StableProjectorz.exe` (keep `sd-webui-forge-neo` next to that exe, same layout as the release zip). Full steps and troubleshooting: **[BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)**.
-*   **Package a portable zip** (player + clean Neo):  
-    `powershell -ExecutionPolicy Bypass -File .\scripts\package_portable_release.ps1`  
-    → writes `dist\StableProjectorz-Win64-IL2CPP-portable.zip` (same layout as the GitHub Release asset).
+*   **Windows one-click player build:** Double-click **`build_for_testing.bat`** in the repo root (same folder as `Assets`). First run often takes 10–30 minutes. Output: `Build_IL2CPP\StableProjectorz.exe`. Keep classic Forge under `Build_IL2CPP\stable-diffusion-webui-forge` (models/venv) and Forge Neo at repo-root `sd-webui-forge-neo` for the full installer. Details: **[BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)**.
+*   **Build the full installer** (Inno Setup 6; expects the local classic Forge tree with models — often **200+ GB**):  
+    `powershell -ExecutionPolicy Bypass -File .\scripts\build_full_installer.ps1`  
+    → writes disk-spanned output under `dist\installer\` (`StableProjectorz-Win64-Setup.exe` + volumes).
 *   **Build in the Editor:** Open the project in Unity Hub → `Ctrl + Shift + B` → **Build and Run**.
 *   **Note:** Keep "Development Build" unchecked for performance.
 *   **License:** If you see "No valid Unity Editor license found", open this project once in Unity (Hub → Open), let it load, then close. That activates your free Personal license so `build_for_testing.bat` and other builds work.
