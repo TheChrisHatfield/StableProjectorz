@@ -104,7 +104,24 @@ Use this path only if you want to change the code or build your own player / ins
 5.  **Variables:** Use `[SerializeField] private` instead of `public`.
 6.  **Naming:** `_underscoreForMemberVariables`.
 
-**Forge Neo image generation:** This project uses **Forge Neo** for image generation and supports modern image model families including **SD 1.5**, **SDXL** (and refiner), **Mugen**, **FLUX.1** and **FLUX.2-klein**, **Chroma**, **Lumina**, **Z-Image-Turbo**, **Anima**, **Wan 2.1**, **Qwen-Image**, **Krea-2**, **ERNIE-Image**, and **PiD**.
+## 🖼️ Forge Neo Image Generation
+
+Image generation in this project is powered by **Forge Neo** (`sd-webui-forge-neo`). The families below are the ones Neo’s model guesser / diffusion engines recognize in this workspace (`modules_forge/packages/huggingface_guess/model_list.py` and matching `backend/huggingface` configs). Load a matching checkpoint (and modules) in Forge Neo, then generate from StableProjectorz as usual.
+
+*   **SD 1.5** (`runwayml/stable-diffusion-v1-5`) — Classic Stable Diffusion 1.5 text-to-image, img2img, and inpainting workflows (including ControlNet-style SD1.5 pipelines).
+*   **SDXL** (`stabilityai/stable-diffusion-xl-base-1.0`) **and SDXL Refiner** (`stabilityai/stable-diffusion-xl-refiner-1.0`) — Higher-resolution SDXL generation; use the refiner as a second pass for detail. Advanced SDXL checkpoints may use v-prediction, zero-terminal SNR, or rectified-flow variants when tagged in the checkpoint / path.
+*   **Mugen** (`CabalResearch/Mugen`) — SDXL-based flow model; Neo exposes a **Shift** control on the XL preset for this family.
+*   **FLUX.1** — **FLUX.1-dev** (`black-forest-labs/FLUX.1-dev`) for guided high-quality Flux generation, and **FLUX.1-schnell** (`black-forest-labs/FLUX.1-schnell`) for faster few-step Flux-style flow. Path names containing `kontext` are treated as **Flux Kontext** edit / multi-image workflows.
+*   **FLUX.2-klein** — **4B** and **9B** (`black-forest-labs/FLUX.2-klein-4B`, `FLUX.2-klein-9B`). Modern Flux.2 image models; enable Neo’s Flux.2-Klein img2img setting for regular img2img, and use ImageStitch-style multi-image inputs where supported. (Not FLUX.2-Dev.)
+*   **Chroma** (`Chroma` / Chroma1-HD family) — Flux-schnell–related image model path for Chroma checkpoints.
+*   **Lumina** (`neta-art/Neta-Lumina`) — Lumina-Image-2.0 / Neta-Lumina (and related NetaYume-Lumina) text-to-image transformers.
+*   **Z-Image-Turbo** (`Tongyi-MAI/Z-Image-Turbo`) — Fast Lumina2-family turbo image generation (`z-image` / `z-image-turbo` style checkpoints).
+*   **Anima** (`circlestone-labs/Anima`) — Anima image generation; **Anima Edit** is available with the dedicated edit LoRA (enable in Neo Settings → Stable Diffusion).
+*   **Wan 2.1** — **T2V** and **I2V** 14B (`Wan-AI/Wan2.1-T2V-14B`, `Wan-AI/Wan2.1-I2V-14B`) for text-to-video and image-to-video. Neo also documents Wan 2.2 14B workflows (refiner high/low-noise switching; FFmpeg needed to export video).
+*   **Qwen-Image** (`Qwen/Qwen-Image`) — Qwen text-to-image; paths containing both `qwen` and `edit` are detected as **Qwen-Image-Edit** for image editing / multi-image edit flows.
+*   **Krea-2** (`krea/Krea-2-Raw`) — Krea 2 image generation (`Turbo` / `Raw` variants).
+*   **ERNIE-Image** (`baidu/ERNIE-Image`) — ERNIE image generation (`ernie-image` / `ernie-image-turbo`).
+*   **PiD** (`nvidia/PiD`) — Pixel / detail upscaler model family (`sdxl` / `qwen` / `flux1` / `flux2` variants — not PixelDiT). Use **PiD Integrated** in Neo to upscale automatically after generation.
 
 ---
 
