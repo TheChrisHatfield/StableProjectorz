@@ -148,19 +148,12 @@ namespace spz {
 		        return;
 	        }
 	        // ensure our recttransform has the same placement as defined by the ui-skeleton:
-	        if (ViewportFullViewOnScreen_Driver.ShouldUseBetweenRibbonsMainViewportPlacement()) {
-		        // "Between ribbons" matches the HORIZ block to the inner mainViewportRect. When the paint / right
-		        // column is also open (OPEN RIGHT from full view), that can leave the block mis-sized vs. the
-		        // skeleton main cell — the inner right workflow strip sits on the wrong (far) edge. The skeleton
-		        // main slot is authoritative when both edges of the center row are defined by layout.
-		        if (sk.TryGetSidePanelVisibility(out _, out bool rightOpen) && rightOpen) {
-			        sk.Place_onto_MainViewport(_container_rectTransf);
-		        } else {
-			        sk.Place_onto_MainViewport_between_ribbons(_container_rectTransf);
-		        }
-	        } else {
-		        sk.Place_onto_MainViewport(_container_rectTransf);
-	        }
+	        // Skeleton main cell is authoritative. Do not Place_onto_MainViewport_between_ribbons:
+	        // that copies mainViewportRect onto its ancestor (circular) and sticks ~1k square in FULL SRN.
+	        sk.Place_onto_MainViewport(_container_rectTransf);
+	        // Overlay width can settle after the toggle's ForceLayoutRefresh; only nudge the
+	        // right-edge ribbon's anchoredPosition (do not rewrite holder offsets every frame).
+	        ApplyOpenRightInnerRibbonInset();
 
 	        //refresh our cursor pos, so that others can query (reuse) our cursor pos during their Update()
 	        if (Application.isFocused){//only if focused, else bothers people who work in other windows.
@@ -264,6 +257,9 @@ namespace spz {
 	    void OnSettings_VerticalRibbonsSwapped(bool isSwapped){
 	        RectTransform leftRect  = _viewport_LeftVerticalRibbon_rect;
 	        RectTransform rightRect = _viewport_RightVerticalRibbon_rect;
+	        if (leftRect == null || rightRect == null) {
+		        return;
+	        }
 	        if (isSwapped){
 	            leftRect.anchorMin = new Vector2(1, 0);
 	            leftRect.anchorMax = new Vector2(1, 1);
@@ -277,6 +273,7 @@ namespace spz {
 
 	            _viewport_holder_rect.offsetMin = new Vector2(rightRect.sizeDelta.x, 0);
 	            _viewport_holder_rect.offsetMax = new Vector2(-leftRect.sizeDelta.x, 0);
+	            ApplyOpenRightInnerRibbonInset();
 	            return;
 	        }//else not swapped:
 
@@ -292,6 +289,31 @@ namespace spz {
 
 	        _viewport_initial_offset_min = _viewport_holder_rect.offsetMin = new Vector2(leftRect.sizeDelta.x, 0);
 	        _viewport_initial_offset_max = _viewport_holder_rect.offsetMax = new Vector2(-rightRect.sizeDelta.x, 0);
+	        ApplyOpenRightInnerRibbonInset();
+	    }
+
+	    /// <summary>
+	    /// OPEN RIGHT overlay: shift the inner ribbon that sits on the right edge left by the overlay
+	    /// width. Holder size is left alone so leftover aspect / view RT stay fullscreen.
+	    /// </summary>
+	    void ApplyOpenRightInnerRibbonInset() {
+		    RectTransform leftRect = _viewport_LeftVerticalRibbon_rect;
+		    RectTransform rightRect = _viewport_RightVerticalRibbon_rect;
+		    if (leftRect == null || rightRect == null) {
+			    return;
+		    }
+		    float overlayInset = 0f;
+		    var sk = Global_Skeleton_UI.instance;
+		    if (sk != null && ViewportFullViewOnScreen_Driver.IsRightDockOverlay)
+			    overlayInset = sk.GetRightDockOverlayWidth();
+		    bool swapped = Settings_MGR.instance != null && Settings_MGR.instance.get_viewport_isSwapVerticalRibbons();
+		    RectTransform edge = swapped ? leftRect : rightRect;
+		    RectTransform other = swapped ? rightRect : leftRect;
+		    Vector2 wantEdge = new Vector2(-overlayInset, 0f);
+		    if ((edge.anchoredPosition - wantEdge).sqrMagnitude > 0.01f)
+			    edge.anchoredPosition = wantEdge;
+		    if (other.anchoredPosition.sqrMagnitude > 0.01f)
+			    other.anchoredPosition = Vector2.zero;
 	    }
 
 	    /// <summary>
@@ -319,7 +341,7 @@ namespace spz {
 
 	    void Start(){
 	        if (EarlyUpdate_callbacks_MGR.instance != null)
-		        EarlyUpdate_callbacks_MGR.instance.onEarlyUpdate3 += OnEarlyUpdate;
+		        EarlyUpdate_callbacks_MGR.instance.onEarlyUpdate2 += OnEarlyUpdate;
 	        if (Settings_MGR.instance != null)
 		        ReapplyInnerRibbonLayoutFromSettings();
 	    }
@@ -329,7 +351,7 @@ namespace spz {
 	        Settings_MGR._Act_verticalRibbonsSwapped -= OnSettings_VerticalRibbonsSwapped;
 	        if (instance == this) instance = null;
 	        if (EarlyUpdate_callbacks_MGR.instance != null){
-	            EarlyUpdate_callbacks_MGR.instance.onEarlyUpdate3 -= OnEarlyUpdate;
+	            EarlyUpdate_callbacks_MGR.instance.onEarlyUpdate2 -= OnEarlyUpdate;
 	        }
 	    }
 	#endregion

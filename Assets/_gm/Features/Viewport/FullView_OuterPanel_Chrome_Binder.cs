@@ -50,9 +50,12 @@ namespace spz {
 		/// mirrored left-column chrome, otherwise it snaps back to alpha=1 and reads as blank/phantom UI.
 		/// </summary>
 		static void ApplyOuterPanelChromeForSideState(bool leftVisible, bool rightVisible) {
-			bool hideRightColumn = !rightVisible;
+			bool overlayRight = ViewportFullViewOnScreen_Driver.IsRightDockOverlay;
+			bool hideRightColumn = !rightVisible && !overlayRight;
 			bool hideLeftMirror = !leftVisible;
-			bool hideTopAndConnection = !leftVisible && !rightVisible;
+			// Center-only FULL SRN, or OPEN RIGHT overlay: keep SAVE 2K / connection hidden so
+			// the main cell keeps fullscreen height. Layout-open-right (JSON-RPC) still shows them.
+			bool hideTopAndConnection = (!leftVisible && !rightVisible) || overlayRight;
 			// Free-floating command strip (not parented under the right column): show only when the left SD column
 			// is visible (default layout). When the left column is collapsed (!left) — center full view, or OPEN RIGHT
 			// with the paint column — the docked ribbon in RightColumn is canonical; the duplicate floater was on
@@ -66,6 +69,11 @@ namespace spz {
 					continue;
 				}
 				ApplyCanvasGroupHide(col.gameObject, hideRightColumn);
+				if (!hideRightColumn && overlayRight) {
+					var rt = col.transform as RectTransform;
+					if (rt != null)
+						Global_Skeleton_UI.instance?.Place_onto_RightColumn(rt);
+				}
 			}
 
 			var leftSd = Object.FindObjectsByType<Left_Column_SD_Placement_UI>(FindObjectsInactive.Include, FindObjectsSortMode.None);

@@ -1263,10 +1263,7 @@ namespace spz {
 			ApplyDockFaceChrome(_dockButton != null ? _dockButton.transform as RectTransform : null,
 				ref _fullSrnLineIcon, ResolveFullViewDockIcon(), sculpt, t, forceFullSrnLabel: true);
 
-			bool rightOpen = false;
-			var sk = Global_Skeleton_UI.instance;
-			if (sk != null && sk.TryGetSidePanelVisibility(out bool left, out bool right))
-				rightOpen = !left && right;
+			bool rightOpen = ViewportFullViewOnScreen_Driver.IsRightPaintDockOpen();
 			StudioLineIcon openGlyph = ResolveOpenRightDockIcon(rightOpen);
 
 			if (_fullViewMenuRt != null) {
@@ -1865,14 +1862,8 @@ namespace spz {
 						EnsureDockLineIcon(face as RectTransform, ResolveOpenRightDockIcon(false), out _openRightLineIcon);
 				}
 			}
-			bool rightOpen = false;
-			string label = "OPEN\nRIGHT";
-			var sk = Global_Skeleton_UI.instance;
-			if (sk != null && sk.TryGetSidePanelVisibility(out bool left, out bool right)) {
-				rightOpen = !left && right;
-				if (rightOpen)
-					label = "HIDE\nRIGHT";
-			}
+			bool rightOpen = ViewportFullViewOnScreen_Driver.IsRightPaintDockOpen();
+			string label = rightOpen ? "HIDE\nRIGHT" : "OPEN\nRIGHT";
 			if (_openRightDockLabel != null)
 				_openRightDockLabel.text = label;
 			// Under Nomad, ApplyDockFaceChrome keeps the line glyph hidden (text-only OPEN/HIDE RIGHT).
@@ -1907,10 +1898,7 @@ namespace spz {
 				// Driver.ActiveChanged only fires when center-only IsActive flips. OPEN RIGHT → restore left
 				// keeps IsActive false, so poll session/right and refresh fill + secondary row.
 				bool sessionOn = IsInOnScreenFullViewSession();
-				bool rightOpen = false;
-				var sk = Global_Skeleton_UI.instance;
-				if (sk != null && sk.TryGetSidePanelVisibility(out bool left, out bool right))
-					rightOpen = !left && right;
+				bool rightOpen = ViewportFullViewOnScreen_Driver.IsRightPaintDockOpen();
 				if (!_haveLastFullViewSessionUi
 				    || sessionOn != _lastFullViewSessionOn
 				    || rightOpen != _lastFullViewRightOpen) {
@@ -2129,26 +2117,14 @@ namespace spz {
 		}
 
 		void OnFullViewMenuOpenRightDockClicked() {
+			if (!ViewportFullViewOnScreen_Driver.TryToggleOpenRightDock()) {
+				return;
+			}
 			var sk = Global_Skeleton_UI.instance;
-			if (sk == null || !sk.TryGetSidePanelVisibility(out bool left, out bool right)) {
-				return;
-			}
-			bool changed = false;
-			if (!left && !right) {
-				changed = sk.SetSidePanelVisibility(false, true);
-			} else if (!left && right) {
-				// Return to center-only on-screen full view (both outer columns from skeleton: no left, close right).
-				changed = sk.SetSidePanelVisibility(false, false);
-			} else {
-				return;
-			}
-			if (!changed) {
-				return;
-			}
 			FullView_OuterPanel_Chrome_Binder.SyncChromeToDriver();
-			sk.ForceLayoutRefreshAfterPanelResize();
+			sk?.ForceLayoutRefreshAfterPanelResize();
 			ViewportFullViewOnScreen_Driver.SyncFromCurrentSkeleton();
-			// Single adaptive lane: resolve from current side state after toggle, then run a deferred settle pass.
+			// Overlay keeps skeleton both-collapsed; SD W/H stay at the FULL SRN monitor capture.
 			ViewportFullViewOnScreen_Driver.ApplyAdaptiveResolutionToSdInputsForCurrentSideState();
 			ViewportFullViewOnScreen_Driver.ScheduleAdaptiveResolutionToSdInputsNextFrame();
 			RefreshActiveFill();
