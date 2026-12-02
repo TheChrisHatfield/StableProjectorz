@@ -2158,7 +2158,7 @@ namespace spz {
 		/// <summary>
 		/// Typing-association search: every whitespace-separated query token must associate with the
 		/// add-on's text bag (id tokens, displayName, subtitle, description, author, version).
-		/// CamelCase / underscore ids contribute split tokens so "mesh tools" matches MeshTools.
+		/// CamelCase / underscore ids contribute split tokens so "gpu flow" matches GpuFlowSPZ.
 		/// Empty query matches everything.
 		/// </summary>
 		public static bool AddonMatchesSearch(string addonId, Addon_MGR.AddonInfo info, string query) {

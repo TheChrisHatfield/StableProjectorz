@@ -62,4 +62,4 @@
 - Convenience functions: scene(), sd(), projection()
 
 ### Example Add-ons
-- MeshTools: Comprehensive mesh manipulation and SD integration
+- GpuFlowSPZ: Adaptive GPU pacing for the Python add-on server

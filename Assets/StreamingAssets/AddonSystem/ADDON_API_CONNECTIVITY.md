@@ -13,7 +13,7 @@ This document traces connectivity and correlation between addons, the Python API
 | 3 | **addon_server.py** | 197–201 | `set_load_addon_callback(lambda addon_id: load_addon_by_id(addon_id, addons_dir))` (201). So HTTP callback → `load_addon_by_id`. |
 | 4 | **addon_server.py** | 108–114 | `load_addon_by_id(addon_id, addons_dir)` discovers addons, finds match, calls `load_addon(info)` (113). |
 | 5 | **addon_server.py** | 68–89 | `load_addon(addon_info)` loads module (74–81), stores in `_loaded_addon_modules[addon_id]` (84), calls `module.register()` (89). |
-| 6 | **MeshTools/__init__.py** | 167–172 | `register()` gets `api = spz.get_api()` (169), then `panel = api.ui.create_panel("MeshTools", "Mesh Tools")` (172). |
+| 6 | **GpuFlowSPZ/__init__.py** | `register()` | `register()` gets `api = spz.get_api()`, then `panel = api.ui.create_panel(ADDON_ID, ADDON_TITLE)`. |
 | 7 | **spz.py** | 1105–1110, 938–947 | `get_api()` returns global `_api` (SPZAPI). `api.ui` → UIAPI. `create_panel(addon_id, title)` (938) calls `self._client._send_request("spz.ui.create_panel", {"addon_id": addon_id, "title": title})` (940–942). |
 | 8 | **spz.py** | 41–73 | `_send_request(method, params)` builds JSON-RPC request (44–49), sends over **socket** (55), reads response (58–67), returns `response.get("result", {})` (72). |
 | 9 | **Addon_SocketServer.cs** | 209–220 | Listener receives message → `ProcessMessage` → `ProcessRequest(request)` (220) → returns `response`. |
@@ -22,7 +22,7 @@ This document traces connectivity and correlation between addons, the Python API
 | 12 | **Addon_SocketServer.cs** | 1005–1015 | `ExecuteUICommand`: case `"spz.ui.create_panel"` (1006). Reads `addon_id`, `title` from `@params` (1007–1008). Calls `uiMgr.CreatePanel(addonId, title)` (1009). Sets `result["success"]`, `result["panel_id"]` (1010–1012). |
 | 13 | **AddonUI_MGR.cs** | 42–152 | `CreatePanel(addonId, title)`: gets ribbon via `CommandRibbon_UI.instance` or `FindObjectOfType<CommandRibbon_UI>(true)` (45–49), `commandRibbon.GetOrCreatePanelForAddon(addonId, title)` (51), creates panel under that parent (99–148), returns `panelObj.GetInstanceID().ToString()` (148). |
 | 14 | **spz.py** | 943–946 | Python receives socket response; `result` = `response.get("result", {})` so `result.get("success")`, `result.get("panel_id")`. UIAPI stores `Panel(self._client, panel_id, addon_id)` and returns it (945–946). |
-| 15 | **MeshTools/__init__.py** | 173–178 | `panel.add_button("Center Selected", "center_selected_meshes")` etc. Each call → Path B (add_button over socket). |
+| 15 | **GpuFlowSPZ/__init__.py** | `register()` | Panel widgets (`add_text_input`, `add_slider`, mode buttons) each call Path B (add_* over socket). |
 
 **Correlation:** Unity HTTP POST `/load_addon` → Python `load_addon_callback` → `load_addon` → `module.register()` → `api.ui.create_panel` (socket) → Unity socket → `ExecuteUICommand` → `AddonUI_MGR.CreatePanel` → ribbon tab + panel. Then `panel.add_button` uses same socket path (Path B).
 
@@ -50,7 +50,7 @@ This document traces connectivity and correlation between addons, the Python API
 | 3 | **Addon_MGR.cs** | 341–343 | `GetHttpServerPort()` returns `_httpServerPort` (same as Python FastAPI port, default 5557). |
 | 4 | **http_server.py** | 359–368 | `POST /invoke_callback` receives `InvokeCallbackRequest` (85–87: `addon_id`, `callback`). Calls `_invoke_callback(req.addon_id, req.callback)` (365). |
 | 5 | **addon_server.py** | 202, 118–134 | `set_invoke_callback(invoke_addon_callback)` (202). `invoke_addon_callback(addon_id, callback_name)`: gets module from `_loaded_addon_modules.get(addon_id)` (120), `getattr(module, callback_name, None)` (124), calls `func()` (128). |
-| 6 | **MeshTools/__init__.py** | e.g. 29–52 | `callback_name` e.g. `"center_selected_meshes"` → module-level `center_selected_meshes()` runs; uses `spz.get_api()` for scene/models. |
+| 6 | **GpuFlowSPZ/__init__.py** | callbacks | `callback_name` from the panel widget → module-level handler runs (e.g. pacing mode / ceiling). |
 
 **Correlation:** Unity button uses same `addonId` and `callbackName` that Python passed to `add_button`. HTTP body matches `InvokeCallbackRequest`. Python looks up the same module stored in `load_addon` and invokes the same name used in `panel.add_button(..., callback)`.
 

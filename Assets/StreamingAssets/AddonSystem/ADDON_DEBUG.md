@@ -38,9 +38,9 @@ python addon_server.py --port 5555 --http-port 5557 --addons-dir "../Addons"
 
 Watch for:
 
-- **`[Addon Server] load_addon_by_id requested: MeshTools`** (or your addon id)
-- **`[Addon Server] Calling register() for MeshTools ...`**
-- **`[Addon Server] Registered add-on: MeshTools`**
+- **`[Addon Server] load_addon_by_id requested: GpuFlowSPZ`** (or your addon id)
+- **`[Addon Server] Calling register() for GpuFlowSPZ ...`**
+- **`[Addon Server] Registered add-on: GpuFlowSPZ`**
 - Any **traceback** or **Error registering** → addon’s `register()` or `create_panel` failed on the Python side.
 
 If Unity starts the Python process for you, these prints may go to the Unity log or be hidden; the Unity `[Addon_MGR]` and `[Addon_SocketServer]` logs are then the main source of truth.

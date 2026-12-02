@@ -5,7 +5,7 @@ namespace spz {
 	/// <summary>
 	/// <para><b>Add-on ribbon paradigm (single contract)</b></para>
 	/// <list type="number">
-	/// <item><description>Each installed add-on folder name is the canonical <c>addonId</c> (e.g. <c>MeshTools</c>).</description></item>
+	/// <item><description>Each installed add-on folder name is the canonical <c>addonId</c> (e.g. <c>GpuFlowSPZ</c>).</description></item>
 	/// <item><description>Python <c>register()</c> calls <c>api.ui.create_panel(addon_id, title)</c> — <c>title</c> is the tab label; <c>addon_id</c> must match the folder id.</description></item>
 	/// <item><description>Unity handles <c>spz.ui.create_panel</c> in <see cref="Addon_SocketServer"/> → <see cref="AddonUI_MGR.CreatePanel"/>.</description></item>
 	/// <item><description><see cref="AddonUI_MGR.CreatePanel"/> routes the shell through <see cref="CommandRibbon_UI.GetOrCreatePanelForAddon"/> when <see cref="CommandRibbon_UI"/> exists: one runtime tab + one content panel per <c>addonId</c>. Add-ons are not part of the paint feature; they only share the command ribbon tab strip and body stack with Art, ControlNet, Paint, etc. The shell <see cref="UnityEngine.RectTransform"/> matches built-in tab bodies when possible. Strip tab cells use the same hierarchy as the runtime Paint tab button (TabBg + active slice + label, no root Image) for layout only.</description></item>

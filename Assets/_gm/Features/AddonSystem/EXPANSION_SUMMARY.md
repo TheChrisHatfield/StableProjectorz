@@ -88,7 +88,7 @@ pos = api.projection.get_pos(0)
 
 ## Example Add-Ons
 
-1. **MeshTools** - Comprehensive mesh manipulation and SD integration
+1. **GpuFlowSPZ** - Adaptive GPU pacing for the Python add-on server
 
 ## Limitations & Future Work
 

@@ -867,7 +867,7 @@ public sealed class ViewportAxisGizmoContractTests {
 		Assert.That(Addon_MGR.IsViewportOnlyAddon(Addon_MGR.ViewportAxisGizmoAddonId), Is.True,
 			"The gizmo lives on the viewport and must never create a Command Ribbon tab.");
 		Assert.That(Addon_MGR.IsViewportOnlyAddon(Addon_MGR.RibbonOnlyFullscreenAddonId), Is.True);
-		Assert.That(Addon_MGR.IsViewportOnlyAddon("MeshTools"), Is.False);
+		Assert.That(Addon_MGR.IsViewportOnlyAddon("GpuFlowSPZ"), Is.False);
 		Assert.That(Addon_MGR.ViewportAxisGizmoAddonId, Is.EqualTo(ViewportAxisGizmo_AddonBridge.AddonId));
 	}
 
