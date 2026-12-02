@@ -116,6 +116,9 @@ namespace spz {
 	            _featuresText.text = "CURRENT FEATURES:";
 	            _versionText.text =  $"(VERSION {CheckForUpdates_MGR.CURRENT_VERSION_HERE})";
 	            _checkingText.text = "You are up-to-date :)";
+	            // Installed-build feature inventory (not a changelog). Prefab text is only a fallback.
+	            if (_descriptionText != null)
+	                _descriptionText.text = VersionPopup_CurrentFeatures.RichText;
 	        }
 	        else { 
 	            _openURL_button.gameObject.SetActive(true);
