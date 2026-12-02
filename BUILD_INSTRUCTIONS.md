@@ -161,7 +161,7 @@ Output: `dist\StableProjectorz-Win64-IL2CPP-portable.zip` containing:
 
 Put your checkpoints into `stable-diffusion-webui-forge\webui\models\...` (same as a local compile without shipping the ~200 GB weights).
 
-**Size note:** classic venv + system Python is still multi-GB; GitHub Releases may need an external host for this zip.
+**GitHub upload:** the zip is often **~7 GB**. Split with 7-Zip (`-v1900m`) and upload **all** `…portable.7z.001`–`.00N` parts. Users extract **from `.001`**. End-user steps: root **[README.md](README.md)** path **B**.
 
 ## Full Windows installer (end users)
 
