@@ -2,7 +2,7 @@ using System.IO;
 using NUnit.Framework;
 using UnityEngine;
 
-/// <summary>Multiview Manager addon RPCs: POV snapshot, isolate, restore, per-slot apply.</summary>
+/// <summary>View-camera POV snapshot / isolate / restore / per-slot apply RPCs (core FastPath).</summary>
 public sealed class FastPathViewCameraPovsContractTests {
 
 	[Test]
@@ -43,24 +43,5 @@ public sealed class FastPathViewCameraPovsContractTests {
 		Assert.That(src, Does.Contain("spz.cmd.isolate_view_camera"));
 		Assert.That(src, Does.Contain("spz.cmd.restore_view_camera_povs"));
 		Assert.That(src, Does.Contain("spz.cmd.apply_view_camera_slot_pov"));
-	}
-
-	[Test]
-	public void MultiviewManagerAddon_IsRegisteredUnderStreamingAssets() {
-		string initPy = Path.GetFullPath(Path.Combine(
-			Application.dataPath, "StreamingAssets", "Addons", "MultiviewManagerSPZ", "__init__.py"));
-		Assert.That(File.Exists(initPy), Is.True, initPy);
-		string src = File.ReadAllText(initPy);
-		Assert.That(src, Does.Contain("MultiviewManagerSPZ"));
-		Assert.That(src, Does.Contain("SPZ Multiview Manager"));
-		Assert.That(src, Does.Contain("focus_dial"));
-		Assert.That(src, Does.Contain("solo_focused_view"));
-		Assert.That(src, Does.Contain("save_focused_bookmark"));
-		Assert.That(src, Does.Contain("slot_bookmarks.json"));
-		Assert.That(src, Does.Contain("presets.json"));
-		Assert.That(src, Does.Contain("add_foldout(\"Layout presets\", start_open=True)"));
-		Assert.That(src, Does.Contain("collapse_foldout(lay)"));
-		Assert.That(src, Does.Not.Contain("Apply count"));
-		Assert.That(src, Does.Not.Contain("isolate_view_1"));
 	}
 }
