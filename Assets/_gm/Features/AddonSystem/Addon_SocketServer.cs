@@ -3160,7 +3160,7 @@ namespace spz {
 						result["count"] = fastPath.GetActiveControlNetUnitCount();
 						break;
 						
-					case "spz.cmd.set_skybox_color":
+					case "spz.cmd.set_skybox_color": {
 						JToken isTopTok = @params?["is_top"];
 						if (isTopTok == null) {
 							result["success"] = false;
@@ -3184,6 +3184,7 @@ namespace spz {
 						}
 						result["success"] = fastPath.SetSkyboxColor(isTop, r, g, b, a);
 						break;
+					}
 						
 					case "spz.cmd.is_skybox_gradient_clear":
 						result["success"] = true;
@@ -3542,15 +3543,16 @@ namespace spz {
 						break;
 
 					case "spz.cmd.set_brush_color": {
-						float r = @params["r"]?.ToObject<float>()
+						// Names must not collide with skybox case out float r/g/b/a in this switch scope (CS0136).
+						float brushR = @params["r"]?.ToObject<float>()
 						          ?? @params["color"]?["r"]?.ToObject<float>() ?? float.NaN;
-						float g = @params["g"]?.ToObject<float>()
+						float brushG = @params["g"]?.ToObject<float>()
 						          ?? @params["color"]?["g"]?.ToObject<float>() ?? float.NaN;
-						float b = @params["b"]?.ToObject<float>()
+						float brushB = @params["b"]?.ToObject<float>()
 						          ?? @params["color"]?["b"]?.ToObject<float>() ?? float.NaN;
-						float a = @params["a"]?.ToObject<float>()
+						float brushA = @params["a"]?.ToObject<float>()
 						          ?? @params["color"]?["a"]?.ToObject<float>() ?? 1f;
-						result["success"] = fastPath.SetBrushColorFromApi(r, g, b, a);
+						result["success"] = fastPath.SetBrushColorFromApi(brushR, brushG, brushB, brushA);
 						break;
 					}
 

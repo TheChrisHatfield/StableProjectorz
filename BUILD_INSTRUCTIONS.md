@@ -144,6 +144,25 @@ $Unity = "${env:ProgramFiles}\Unity\Hub\Editor\6000.3.6f1\Editor\Unity.exe"
 - **Build Time:** First build may take 10-30 minutes depending on your system
 - **Subsequent Builds:** Will be faster due to caching
 
+## Portable zip (player + both Forges, no model weights)
+
+After `build_for_testing.bat` succeeds:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\package_portable_release.ps1
+```
+
+Output: `dist\StableProjectorz-Win64-IL2CPP-portable.zip` containing:
+
+- IL2CPP player (`StableProjectorz.exe` + Data — includes **10 add-ons** and **Value Assist MLP** under StreamingAssets)
+- **Classic Forge** `stable-diffusion-webui-forge\` with **`system\python`** + **`webui\venv`** (model weight files stripped; placeholder folders only)
+- **Forge Neo** `sd-webui-forge-neo\` full tree (`launch.py`); `webui-user.bat` uses classic PYTHON/VENV
+- `START_PORTABLE.bat` + `Finalize-SpzPortable.ps1` — **run START_PORTABLE.bat once after unzip** (rewrites venv paths for this folder and junctions Neo `models` → classic `models`)
+
+Put your checkpoints into `stable-diffusion-webui-forge\webui\models\...` (same as a local compile without shipping the ~200 GB weights).
+
+**Size note:** classic venv + system Python is still multi-GB; GitHub Releases may need an external host for this zip.
+
 ## Full Windows installer (end users)
 
 End users install with **`StableProjectorz-Win64-Setup.exe`** (Inno Setup), not a portable zip. Setup installs into Program Files and bundles:

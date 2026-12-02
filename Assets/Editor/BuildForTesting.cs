@@ -14,9 +14,9 @@ using Debug = UnityEngine.Debug;
 /// Official folder name: sd-webui-forge-neo. An existing checkout can be selected with SPZ_WEBUI_RUN_PATH.
 /// Clean step preserves Neo + classic + legacy reForge folders under Build_IL2CPP.
 ///
-/// Portable GitHub Releases: zip the player + a clean sd-webui-forge-neo sibling (mirrors local
-/// Build_IL2CPP layout / LaunchWebUIBatFile Neo-first discovery). Do NOT ship classic Forge trees
-/// or any Neo venv (absolute paths). Use scripts/package_portable_release.ps1.
+/// Portable releases: scripts/package_portable_release.ps1 zips the player + classic Forge
+/// (system Python + webui\venv; model weights stripped) + full Forge Neo (launch.py).
+/// START_PORTABLE.bat / Finalize-SpzPortable.ps1 rewrite venv paths and junction Neo models.
 /// </summary>
 public static class BuildForTesting
 {
@@ -341,7 +341,11 @@ public static class BuildForTesting
 		return null;
 	}
 
-	/// <summary>Copy preferred WebUI (Neo first, else classic) into build output. Never overwrite existing dest venv/models — only refresh launcher bat.</summary>
+	/// <summary>
+	/// Copy preferred WebUI (Neo first) into build output. Classic Forge with venv/models is preserved
+	/// beside it. If dest Neo is a stub (bat only, no launch.py), replace it with the full repo Neo tree
+	/// and install neo-webui-user.bat so PYTHON/VENV_DIR point at sibling classic Forge.
+	/// </summary>
 	static void CopyWebuiForgeFolderIntoBuild(string projectRoot, string buildOutputDir)
 	{
 		string folderName;
@@ -363,8 +367,22 @@ public static class BuildForTesting
 			Debug.LogWarning($"[BuildForTesting] {folderName} exists but no run_noQuickEdit.bat / webui-user.bat / run.bat / webui.bat found.");
 		try
 		{
+			bool isNeo = string.Equals(folderName, WebuiForgeNeoFolderName, System.StringComparison.OrdinalIgnoreCase);
+			bool destHasLaunchPy = File.Exists(Path.Combine(destForge, "launch.py"));
+			bool sourceHasLaunchPy = File.Exists(Path.Combine(sourceForge, "launch.py"));
+
 			if (Directory.Exists(destForge))
 			{
+				// Stub Neo (bat only) must not block a full Neo tree from the repo checkout.
+				if (isNeo && sourceHasLaunchPy && !destHasLaunchPy)
+				{
+					Debug.Log($"[BuildForTesting] Replacing stub Neo at {destForge} with full tree from {sourceForge}");
+					Directory.Delete(destForge, true);
+					FileUtil.CopyFileOrDirectory(sourceForge, destForge);
+					InstallNeoUserBatWiredToClassic(projectRoot, buildOutputDir, destForge);
+					Debug.Log($"[BuildForTesting] Copied full Neo → {destForge}");
+					return;
+				}
 				if (File.Exists(sourceBat))
 				{
 					string destBat = Path.Combine(destForge, Path.GetFileName(sourceBat));
@@ -373,14 +391,37 @@ public static class BuildForTesting
 				}
 				else
 					Debug.Log($"[BuildForTesting] Build WebUI folder already exists at {destForge}; no bat to copy (data preserved).");
+				if (isNeo && destHasLaunchPy)
+					InstallNeoUserBatWiredToClassic(projectRoot, buildOutputDir, destForge);
 				return;
 			}
 			FileUtil.CopyFileOrDirectory(sourceForge, destForge);
 			Debug.Log($"[BuildForTesting] Copied {folderName} → {destForge}");
+			if (isNeo)
+				InstallNeoUserBatWiredToClassic(projectRoot, buildOutputDir, destForge);
 		}
 		catch (System.Exception e)
 		{
 			Debug.LogWarning("[BuildForTesting] Copy WebUI into build failed: " + e.Message);
+		}
+	}
+
+	/// <summary>Point Neo webui-user.bat at sibling classic system Python + venv (installer/portable contract).</summary>
+	static void InstallNeoUserBatWiredToClassic(string projectRoot, string buildOutputDir, string destNeo)
+	{
+		string template = Path.Combine(projectRoot, "installer", "postinstall", "neo-webui-user.bat");
+		string destBat = Path.Combine(destNeo, "webui-user.bat");
+		try
+		{
+			if (File.Exists(template))
+			{
+				File.Copy(template, destBat, overwrite: true);
+				Debug.Log("[BuildForTesting] Installed Neo webui-user.bat wired to classic Forge python/venv.");
+			}
+		}
+		catch (System.Exception e)
+		{
+			Debug.LogWarning("[BuildForTesting] Could not install Neo webui-user.bat: " + e.Message);
 		}
 	}
 }
