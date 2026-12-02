@@ -40,7 +40,7 @@ namespace spz {
 	        set_useVSync(PlayerPrefs.GetInt("UseVSync", 1) == 1);
 	    }
 
-	    /// <summary>Opt-in unlock for dragging CommandRibbon tabs (ControlNet, Art, add-ons). Locked by default so tabs cannot move by accident.</summary>
+	    /// <summary>Unlock for dragging CommandRibbon tabs (ControlNet, Art, add-ons). On for new installs; existing PlayerPrefs values are kept.</summary>
 	    bool _ui_dynamicTabMovement = false;
 	    public bool get_ui_dynamicTabMovement() => _ui_dynamicTabMovement;
 	    public void set_ui_dynamicTabMovement(bool unlocked) {
@@ -496,7 +496,7 @@ namespace spz {
 	    void tryLoad_paintUndo_enabled()
 		    => set_paintUndo_enabled(PlayerPrefs.GetInt("paintUndo_enabled", 1) == 1);
 
-	    int _paintUndo_maxDepth = 8;
+	    int _paintUndo_maxDepth = PAINT_UNDO_DEPTH_MAX;
 	    public int get_paintUndo_maxDepth() => _paintUndo_maxDepth;
 	    public void set_paintUndo_maxDepth(int depth) {
 		    _paintUndo_maxDepth = Mathf.Clamp(depth, 1, PAINT_UNDO_DEPTH_MAX);
@@ -508,7 +508,7 @@ namespace spz {
 			    PaintUndo_MGR.instance?.ApplyMaxDepthFromSettings();
 	    }
 	    void tryLoad_paintUndo_maxDepth() {
-		    int raw = PlayerPrefs.GetInt("paintUndo_maxDepth", 8);
+		    int raw = PlayerPrefs.GetInt("paintUndo_maxDepth", PAINT_UNDO_DEPTH_MAX);
 		    set_paintUndo_maxDepth(Mathf.Clamp(raw, 1, PAINT_UNDO_DEPTH_MAX));
 	    }
 
@@ -668,7 +668,7 @@ namespace spz {
 	            set_showExternalProcessWindows(false);
 	            set_webUiOpenBrowserOnStartup(false);
 	            set_paintUndo_enabled(true);
-	            set_paintUndo_maxDepth(8);
+	            set_paintUndo_maxDepth(PAINT_UNDO_DEPTH_MAX);
 	        }
 	        void OnNo() { }
 	    }

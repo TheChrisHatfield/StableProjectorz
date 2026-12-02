@@ -6,7 +6,7 @@ namespace spz {
 
 	/// <summary>
 	/// Persistence for user-reordered CommandRibbon tabs (Art / Mesh / ControlNet / Paint / add-ons).
-	/// Dragging is opt-in: <see cref="IsDynamicTabMovementEnabled"/> is false until the user unlocks it in Settings.
+	/// Dragging defaults on for new installs (missing prefs key); existing installs keep the stored value.
 	/// Order is stored as lowercase <see cref="TabsGroupElem_UI.title"/> keys so add-on tabs (<c>addon_&lt;id&gt;</c>) survive restarts.
 	/// </summary>
 	public static class RibbonTabOrder_Prefs {
@@ -14,9 +14,9 @@ namespace spz {
 		public const string PREF_TAB_ORDER = "ui_ribbonTabOrder";
 		public const char ORDER_SEPARATOR = '|';
 
-		/// <summary>Locked by default: tabs only become draggable after the Settings toggle is on.</summary>
+		/// <summary>On for new installs (missing PlayerPrefs key). Existing installs keep the stored 0/1.</summary>
 		public static bool IsDynamicTabMovementEnabled()
-			=> PlayerPrefs.GetInt(PREF_DYNAMIC_TAB_MOVEMENT, 0) == 1;
+			=> PlayerPrefs.GetInt(PREF_DYNAMIC_TAB_MOVEMENT, 1) == 1;
 
 		public static void SetDynamicTabMovementEnabled(bool enabled) {
 			PlayerPrefs.SetInt(PREF_DYNAMIC_TAB_MOVEMENT, enabled ? 1 : 0);

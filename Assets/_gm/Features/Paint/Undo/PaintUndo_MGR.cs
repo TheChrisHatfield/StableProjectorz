@@ -184,7 +184,7 @@ namespace spz {
 		}
 
 		void RefreshSettingsDepth() {
-			int d = Settings_MGR.instance != null ? Settings_MGR.instance.get_paintUndo_maxDepth() : 8;
+			int d = Settings_MGR.instance != null ? Settings_MGR.instance.get_paintUndo_maxDepth() : Settings_MGR.PAINT_UNDO_DEPTH_MAX;
 			_storage.SetMaxDepth(d);
 		}
 
