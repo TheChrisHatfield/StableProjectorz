@@ -27,16 +27,16 @@ public class AddonManagerSearchContractTests {
 			"Must associate with author.");
 		Assert.That(AddonManager_UI.AddonMatchesSearch("StableProjectorzGO", info, "dcc"), Is.True,
 			"Must associate with subtitle.");
-		Assert.That(AddonManager_UI.AddonMatchesSearch("CameraTools", null, "camera tools"), Is.True,
+		Assert.That(AddonManager_UI.AddonMatchesSearch("MeshTools", null, "mesh tools"), Is.True,
 			"CamelCase id must tokenize so multi-word typing associates.");
 		Assert.That(AddonManager_UI.AddonMatchesSearch("StableProjectorzGO", info, "blender missing"), Is.False,
 			"Every query token must associate (AND).");
-		Assert.That(AddonManager_UI.AddonMatchesSearch("CameraTools", null, "lens"), Is.False);
+		Assert.That(AddonManager_UI.AddonMatchesSearch("MeshTools", null, "lens"), Is.False);
 	}
 
 	[Test]
 	public void SplitIdentifierTokens_SplitsCamelAndSnake() {
-		Assert.That(AddonManager_UI.SplitIdentifierTokens("CameraTools"), Does.Contain("Camera").And.Contain("Tools"));
+		Assert.That(AddonManager_UI.SplitIdentifierTokens("MeshTools"), Does.Contain("Mesh").And.Contain("Tools"));
 		Assert.That(AddonManager_UI.SplitIdentifierTokens("ribbon_only_fullscreen"),
 			Does.Contain("ribbon").And.Contain("only").And.Contain("fullscreen"));
 	}

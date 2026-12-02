@@ -503,7 +503,7 @@ namespace spz {
 
 		/// <summary>
 		/// Hidden off-screen parking for panels created before the command ribbon exists.
-		/// Must never use center anchors (legacy AddonPanelsRoot put Camera Tools mid-viewport).
+		/// Must never use center anchors (legacy AddonPanelsRoot put add-on panels mid-viewport).
 		/// </summary>
 		RectTransform EnsureHiddenAddonPanelsParking() {
 			if (_addonPanelsParent != null
@@ -568,7 +568,7 @@ namespace spz {
 		void QuarantineLegacyMidScreenFallbackRoot() {
 			var legacy = GameObject.Find("AddonPanelsRoot");
 			if (legacy == null) return;
-			UnityEngine.Debug.LogWarning("[AddonUI_MGR] Quarantining legacy mid-screen AddonPanelsRoot (Camera Tools overlay).");
+			UnityEngine.Debug.LogWarning("[AddonUI_MGR] Quarantining legacy mid-screen AddonPanelsRoot (add-on overlay).");
 			var parking = EnsureHiddenAddonPanelsParking();
 			for (int i = legacy.transform.childCount - 1; i >= 0; i--) {
 				var child = legacy.transform.GetChild(i);

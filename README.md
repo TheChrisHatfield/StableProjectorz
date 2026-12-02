@@ -218,9 +218,9 @@ The **Paint tab** lets you paint on your model’s UV layout (masks for inpainti
 
 StableProjectorz ships a **Blender-style Add-on Manager** plus a production **external control API**. You can install zip add-ons (drag-and-drop or Install from File), enable/disable them in the manager, and automate the app from Python or HTTP.
 
-This tree currently bundles **12 managed add-ons** under `Assets/StreamingAssets/Addons/` (each with an `addon.json`). They fall into these types:
+This tree currently bundles **11 managed add-ons** under `Assets/StreamingAssets/Addons/` (each with an `addon.json`). They fall into these types:
 
-*   **Viewport & camera** — Camera Tools, Multi View Z (static-subject orbit), Viewport Axis Gizmo, FULL/SRN Viewport
+*   **Viewport & camera** — Multi View Z (static-subject orbit), Viewport Axis Gizmo, FULL/SRN Viewport
 *   **Mesh & scene** — Mesh Tools
 *   **Theme / chrome** — Nomad Theme (BoundChrome / ribbon icon-only; theme API rpc 1.18)
 *   **Texture & generation helpers** — Texture Synthesis (SDXL LoRA + PBR pack), Gen Complete Audio
@@ -232,7 +232,6 @@ This tree currently bundles **12 managed add-ons** under `Assets/StreamingAssets
 
 | Add-on | Role |
 | --- | --- |
-| **Camera Tools** | Advanced 3D viewport camera controls |
 | **Multi View Z** | Orbit existing view cameras around selection bounds (subject stays still) |
 | **Viewport Axis Gizmo** | On-viewport orientation gizmo; click an axis to snap the camera |
 | **FULL/SRN Viewport** | On-screen FULL/SRN next to Gen Art for fullscreen / screen view |

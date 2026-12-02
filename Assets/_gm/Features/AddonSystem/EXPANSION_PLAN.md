@@ -62,5 +62,4 @@
 - Convenience functions: scene(), sd(), projection()
 
 ### Example Add-ons
-- CameraTools: Basic camera control (existing)
-- MeshTools: Comprehensive mesh manipulation and SD integration (new)
+- MeshTools: Comprehensive mesh manipulation and SD integration
