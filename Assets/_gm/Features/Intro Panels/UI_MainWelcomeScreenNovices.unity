@@ -2316,7 +2316,12 @@ MonoBehaviour:
     img2img capabilities.</b></indent>\r\n<b>\u2022</b> <indent=2%>StableProjectorz
     was created by Igor Aherne and is maintained by the Github community.</indent>\r\n<size=1%>\_</size>\r\n<align=\"right\"><indent=45%>Consider
     supporting the project :)    <size=0%>.</size></indent></align></size>\r\n<size=50%>
-    </size>\r\n<b>Version 2.4.5:</b>\r\n<b>\u2022</b> <indent=2%>3D: Added ability
+    </size>\r\n<b>Version 2.5:</b>\r\n<b>\u2022</b> <indent=2%>Application version
+    updated to 2.5</indent>\r\n<b>\u2022</b> <indent=2%>Add-on UX: generation-done audio
+    alert and GPU Flow mode controls</indent>\r\n<b>\u2022</b> <indent=2%>No-Color /
+    inpaint mask behavior aligned with OG; optional strict mask isolation</indent>\r\n<b>\u2022</b>
+    <indent=2%>File browser input focus lock so viewport orbit/scroll stays usable</indent>\r\n\r\n<b>Version
+    2.4.5:</b>\r\n<b>\u2022</b> <indent=2%>3D: Added ability
     to Re-Texture an existing mesh, if the chosen 3D generator supports this</indent>\r\n<b>\u2022</b>
     <indent=2%>Corrected the thickness of a brush when erasing the projection mask
     </indent>\r\n<b>\u2022</b> <indent=2%>Bugfixes related to mesh deletion</indent>\r\n<b>\u2022</b>

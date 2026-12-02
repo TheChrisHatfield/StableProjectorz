@@ -15,6 +15,13 @@ Our Discord server: [here](https://discord.gg/aWbnX2qan2)
   <img src="Assets/_gm/Art/Previews/Github-title.png" width="100%" alt="StableProjectorz Banner" />
 </p>
 
+## Built artifacts (download)
+
+- **Full installer:** `dist/installer/StableProjectorz-Win64-Setup.exe` (keep matching `StableProjectorz-Win64-Setup-*.bin` volumes beside it)
+- **Portable zip:** `dist/StableProjectorz-Win64-IL2CPP-portable.zip`
+
+The installer is the recommended way to install; the portable zip is for running without installation.
+
 ## 🛠️ Setup & Building
 *   **Requirements:** Unity 6 (6000.x). Unity Personal is free and includes the full Editor. Install the **Windows Build Support (IL2CPP)** module in Unity Hub for the same editor version as `ProjectSettings/ProjectVersion.txt`.
 *   **Codebase:** Located entirely in `Assets/_gm`.

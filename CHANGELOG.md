@@ -1,6 +1,6 @@
 # StableProjectorz — Changelog
 
-**Unity Player Settings version:** `2.4.5`  
+**Unity Player Settings version:** `2.5`  
 This file tracks changes on top of that baseline until the next release bump.
 
 ---

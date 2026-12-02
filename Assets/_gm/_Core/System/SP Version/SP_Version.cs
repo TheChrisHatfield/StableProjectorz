@@ -14,7 +14,7 @@ namespace spz {
 	// where it mentions the special keword. That way we don't have to manually edit each text.
 	public class SP_Version : MonoBehaviour{
 	    public static SP_Version instance { get; private set; } = null;
-	    public static readonly string currVersion = "2.4.5";
+	    public static readonly string currVersion = "2.5";
 	    public static readonly string currDate = "January 2025";
 	    public static readonly string versionKeyword = "<sp_version>";
 	    public static readonly string versionAndDateKeyword = "<sp_version_and_date>";
@@ -79,10 +79,12 @@ namespace spz {
 	    }
 
 	    private static int GetAndroidBundleVersionCode(string version){
-	        // Implement your logic to convert the ven stringrsion string to an integer bundle version code for Android
-	        // For example, you can split the versio by '.' and combine the parts as an integer
+	        // major.minor.patch → integer; missing parts (e.g. "2.5") treat as 0.
 	        string[] parts = version.Split('.');
-	        return int.Parse(parts[0]) * 10000 + int.Parse(parts[1]) * 100 + int.Parse(parts[2]);
+	        int major = parts.Length > 0 && int.TryParse(parts[0], out var maj) ? maj : 0;
+	        int minor = parts.Length > 1 && int.TryParse(parts[1], out var min) ? min : 0;
+	        int patch = parts.Length > 2 && int.TryParse(parts[2], out var pat) ? pat : 0;
+	        return major * 10000 + minor * 100 + patch;
 	    }
 	#endif
 
