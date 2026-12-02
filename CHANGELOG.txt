@@ -1,7 +1,7 @@
 StableProjectorz — Change log
 ==============================
 
-Project version (Unity Player Settings): 2.4.5
+Project version (Unity Player Settings): 2.5
 This file tracks changes on top of that baseline until the next release bump.
 
 -------------------------------------------------------------------------------

@@ -305,7 +305,7 @@ GET /api/v1/project/info
 ```json
 {
   "path": "C:/Projects/myproject.spz",
-  "version": "2.4.5"
+  "version": "2.5"
 }
 ```
 

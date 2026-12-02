@@ -129,7 +129,7 @@ api.project.save()  # Save as new project
 ```python
 # Check compatibility
 version = api.project.get_version()
-if version != "2.4.5":
+if version != "2.5":
     print("Warning: Project version mismatch")
 
 # Access project resources

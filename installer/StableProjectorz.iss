@@ -4,16 +4,25 @@
 ; so first launch does not need a separate environment bootstrap.
 ;
 ; Build: scripts\build_full_installer.ps1
-; Payload size is typically ~200+ GB — not publishable as a single GitHub Release asset.
+; That script SUBST's short drive letters so deep Python paths stay under MAX_PATH.
 
 #define MyAppName "StableProjectorz"
-#define MyAppVersion "2.4.5"
+#define MyAppVersion "2.5"
 #define MyAppPublisher "StableProjectorz Contributors"
 #define MyAppExeName "StableProjectorz.exe"
 #define MyAppURL "https://github.com/TheChrisHatfield/StableProjectorz"
 
 #ifndef SpzRepoRoot
   #define SpzRepoRoot ".."
+#endif
+#ifndef SpzPlayerRoot
+  #define SpzPlayerRoot "{#SpzRepoRoot}\Build_IL2CPP"
+#endif
+#ifndef SpzForgeRoot
+  #define SpzForgeRoot "{#SpzRepoRoot}\Build_IL2CPP\stable-diffusion-webui-forge"
+#endif
+#ifndef SpzNeoRoot
+  #define SpzNeoRoot "{#SpzRepoRoot}\sd-webui-forge-neo"
 #endif
 
 [Setup]
@@ -49,20 +58,20 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-; --- Unity IL2CPP player (exclude local WebUI / DoNotShip / logs) ---
-Source: "{#SpzRepoRoot}\Build_IL2CPP\StableProjectorz.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SpzRepoRoot}\Build_IL2CPP\UnityPlayer.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SpzRepoRoot}\Build_IL2CPP\GameAssembly.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SpzRepoRoot}\Build_IL2CPP\baselib.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SpzRepoRoot}\Build_IL2CPP\UnityCrashHandler64.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SpzRepoRoot}\Build_IL2CPP\D3D12\*"; DestDir: "{app}\D3D12"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#SpzRepoRoot}\Build_IL2CPP\StableProjectorz_Data\*"; DestDir: "{app}\StableProjectorz_Data"; Flags: ignoreversion recursesubdirs createallsubdirs
+; --- Unity IL2CPP player ---
+Source: "{#SpzPlayerRoot}\StableProjectorz.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SpzPlayerRoot}\UnityPlayer.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SpzPlayerRoot}\GameAssembly.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SpzPlayerRoot}\baselib.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SpzPlayerRoot}\UnityCrashHandler64.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SpzPlayerRoot}\D3D12\*"; DestDir: "{app}\D3D12"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SpzPlayerRoot}\StableProjectorz_Data\*"; DestDir: "{app}\StableProjectorz_Data"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-; --- Forge Neo (repo-root clean tree; .git excluded via Excludes) ---
-Source: "{#SpzRepoRoot}\sd-webui-forge-neo\*"; DestDir: "{app}\sd-webui-forge-neo"; Excludes: ".git,.github,__pycache__,*.pyc,venv,.venv"; Flags: ignoreversion recursesubdirs createallsubdirs
+; --- Forge Neo ---
+Source: "{#SpzNeoRoot}\*"; DestDir: "{app}\sd-webui-forge-neo"; Excludes: ".git,.github,__pycache__,*.pyc,venv,.venv"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-; --- Classic Forge as present under Build_IL2CPP (models + system python + venv) ---
-Source: "{#SpzRepoRoot}\Build_IL2CPP\stable-diffusion-webui-forge\*"; DestDir: "{app}\stable-diffusion-webui-forge"; Excludes: "webui\.git,webui\tmp\*,webui\cache\*"; Flags: ignoreversion recursesubdirs createallsubdirs
+; --- Classic Forge (models + system python + venv). Short SUBST root required for deep site-packages. ---
+Source: "{#SpzForgeRoot}\*"; DestDir: "{app}\stable-diffusion-webui-forge"; Excludes: "webui\.git,webui\tmp\*,webui\cache\*,*\__pycache__\*,*.pyc"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 ; Post-install helpers
 Source: "{#SpzRepoRoot}\installer\postinstall\Finalize-SpzInstall.ps1"; DestDir: "{app}\installer"; Flags: ignoreversion

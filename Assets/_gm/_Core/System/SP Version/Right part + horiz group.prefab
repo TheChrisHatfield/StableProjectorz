@@ -1486,7 +1486,20 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>Version 2.3.0:</b>\r\n<b>\u2022</b> <indent=2%>Added Shadow_R integration,
+  m_text: "<b>Version 2.5:</b>\r\n<b>\u2022</b> <indent=2%>Application version updated
+    to 2.5</indent>\r\n<b>\u2022</b> <indent=2%>Add-on UX: generation-done audio alert
+    and GPU Flow mode controls</indent>\r\n<b>\u2022</b> <indent=2%>No-Color / inpaint
+    mask behavior aligned with OG; optional strict mask isolation</indent>\r\n<b>\u2022</b>
+    <indent=2%>File browser input focus lock so viewport orbit/scroll stays usable</indent>\r\n\r\n<b>Version
+    2.4.5:</b>\r\n<b>\u2022</b> <indent=2%>3D: Added ability to Re-Texture an existing
+    mesh, if the chosen 3D generator supports this</indent>\r\n<b>\u2022</b> <indent=2%>Corrected
+    the thickness of a brush when erasing the projection mask</indent>\r\n<b>\u2022</b>
+    <indent=2%>Bugfixes related to mesh deletion, icon texture loading, and Background-image
+    vs Color-Gradient selection</indent>\r\n\r\n<b>Version 2.4.3:</b>\r\n<b>\u2022</b>
+    <indent=2%>3D Mode for generating models from prompts and images (Trellis catalogue,
+    rembg, export/import mesh workflows)</indent>\r\n<b>\u2022</b> <indent=2%>Depth
+    Brightness + automatic Depth-Noise-Dithering; dual WebUI launch buttons</indent>\r\n\r\n<b>Version
+    2.3.0:</b>\r\n<b>\u2022</b> <indent=2%>Added Shadow_R integration,
     to reduce shadows, for Delighting ('Shadow Refiner', Wei Dong et al. 2024)</indent>\r\n<b>\u2022</b>
     <indent=2%>Displaying camera rotation / position (enable in Settings)</indent>\r\n<b>\u2022</b>
     <indent=2%>Button to relaunch Webui if you closed it to save memory.</indent>\r\n<b>\u2022</b>

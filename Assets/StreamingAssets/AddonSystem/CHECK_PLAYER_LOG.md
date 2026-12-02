@@ -10,7 +10,7 @@ When the **game** (StableProjectorz.exe) runs, Unity writes a log file. Use it t
    - or in the same folder as `StableProjectorz.exe`
 
 2. **Windows AppData**  
-   - `%USERPROFILE%\AppData\LocalLow\StableProjectorz\Stable Projectorz 2.4.5\Player.log`  
+   - `%USERPROFILE%\AppData\LocalLow\StableProjectorz\Stable Projectorz 2.5\Player.log`  
    - (Company Name and Product Name from ProjectSettings; version may vary.)
 
 ## What to search for
