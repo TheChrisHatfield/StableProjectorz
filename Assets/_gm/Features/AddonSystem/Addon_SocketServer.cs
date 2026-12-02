@@ -1070,8 +1070,18 @@ namespace spz {
 				"spz.cmd.mark_sd_disconnected",
 				"spz.cmd.is_skybox_gradient_clear", "spz.cmd.list_ui_targets", "spz.cmd.load_project", "spz.cmd.save_project",
 				"spz.cmd.select_all_meshes", "spz.cmd.select_mesh", "spz.cmd.set_active_paint_layer",
-				"spz.cmd.set_brush_angle", "spz.cmd.set_brush_opacity", "spz.cmd.set_brush_roundness",
-				"spz.cmd.set_brush_size", "spz.cmd.set_brush_spacing", "spz.cmd.set_brush_stamp_index",
+				"spz.cmd.add_paint_layer", "spz.cmd.remove_paint_layer", "spz.cmd.move_paint_layer",
+				"spz.cmd.set_paint_layer_visible", "spz.cmd.set_paint_layer_opacity", "spz.cmd.set_paint_layer_name",
+				"spz.cmd.list_brushes", "spz.cmd.list_palettes", "spz.cmd.get_palette",
+				"spz.cmd.load_palette", "spz.cmd.set_swatch_color", "spz.cmd.add_swatch",
+				"spz.cmd.remove_swatch", "spz.cmd.apply_swatch_to_brush",
+				"spz.cmd.paint_viewport_stroke",
+				"spz.cmd.set_brush_angle", "spz.cmd.set_brush_color", "spz.cmd.set_brush_depth_limit",
+				"spz.cmd.set_brush_opacity", "spz.cmd.set_brush_roundness",
+				"spz.cmd.set_brush_scatter_mode", "spz.cmd.set_brush_size", "spz.cmd.set_brush_spacing",
+				"spz.cmd.set_brush_stamp_index", "spz.cmd.set_brush_stamp_name",
+				"spz.cmd.set_brush_symmetry_x", "spz.cmd.set_brush_tip_follows_stroke",
+				"spz.cmd.set_brush_tool_mode",
 				"spz.cmd.set_camera_fov", "spz.cmd.set_camera_pos", "spz.cmd.set_camera_rot",
 				"spz.cmd.set_current_view_camera", "spz.cmd.set_orbit_auto_blend", "spz.cmd.exit_orbit_to_station", "spz.cmd.orbit_free_look", "spz.cmd.set_controlnet_unit_enabled", "spz.cmd.set_controlnet_unit_weight",
 				"spz.cmd.set_cursor_state",
@@ -1105,11 +1115,11 @@ namespace spz {
 			};
 			return new JObject {
 				["success"] = true,
-				["addon_rpc_version"] = "1.18",
+				["addon_rpc_version"] = "1.19",
 				["spz_cmd"] = cmd,
 				["spz_ui"] = ui,
 				["context_command"] = "spz.cmd.get_addon_context",
-				["note"] = "get_api_capabilities, editor/display/chrome UI helpers are available before FastPath; get_addon_context requires FastPath ready.",
+				["note"] = "get_api_capabilities, editor/display/chrome UI helpers are available before FastPath; get_addon_context requires FastPath ready. rpc 1.19 adds paint stroke, palette/swatch R/W, layer manage, brush catalog/color/tool.",
 			};
 		}
 
@@ -3494,6 +3504,10 @@ namespace spz {
 						fastPath.PopulateBrushSettings(result);
 						break;
 
+					case "spz.cmd.list_brushes":
+						fastPath.PopulateBrushCatalog(result);
+						break;
+
 					case "spz.cmd.get_paint_layers":
 						fastPath.PopulatePaintLayers(result);
 						break;
@@ -3522,9 +3536,160 @@ namespace spz {
 						result["success"] = fastPath.SetBrushStampIndex(@params["index"]?.ToObject<int>() ?? -1);
 						break;
 
+					case "spz.cmd.set_brush_stamp_name":
+						result["success"] = fastPath.SetBrushStampByName(
+							@params["name"]?.ToString() ?? @params["brush_name"]?.ToString());
+						break;
+
+					case "spz.cmd.set_brush_color": {
+						float r = @params["r"]?.ToObject<float>()
+						          ?? @params["color"]?["r"]?.ToObject<float>() ?? float.NaN;
+						float g = @params["g"]?.ToObject<float>()
+						          ?? @params["color"]?["g"]?.ToObject<float>() ?? float.NaN;
+						float b = @params["b"]?.ToObject<float>()
+						          ?? @params["color"]?["b"]?.ToObject<float>() ?? float.NaN;
+						float a = @params["a"]?.ToObject<float>()
+						          ?? @params["color"]?["a"]?.ToObject<float>() ?? 1f;
+						result["success"] = fastPath.SetBrushColorFromApi(r, g, b, a);
+						break;
+					}
+
+					case "spz.cmd.set_brush_tool_mode":
+						result["success"] = fastPath.SetBrushToolModeFromApi(
+							@params["mode"]?.ToObject<int>() ?? @params["value"]?.ToObject<int>() ?? -1);
+						break;
+
+					case "spz.cmd.set_brush_symmetry_x":
+						if (TryReadBoolParam(@params, out bool symOn, out string symErr))
+							result["success"] = fastPath.SetBrushSymmetryX(symOn);
+						else
+							result["error"] = symErr;
+						break;
+
+					case "spz.cmd.set_brush_scatter_mode":
+						result["success"] = fastPath.SetBrushScatterMode(
+							@params["mode"]?.ToObject<int>() ?? @params["value"]?.ToObject<int>() ?? -1);
+						break;
+
+					case "spz.cmd.set_brush_tip_follows_stroke":
+						if (TryReadBoolParam(@params, out bool tipOn, out string tipErr))
+							result["success"] = fastPath.SetBrushTipFollowsStroke(tipOn);
+						else
+							result["error"] = tipErr;
+						break;
+
+					case "spz.cmd.set_brush_depth_limit":
+						result["success"] = fastPath.SetBrushDepthLimitSlider01(
+							@params["value"]?.ToObject<float>() ?? @params["slider01"]?.ToObject<float>() ?? -1f);
+						break;
+
 					case "spz.cmd.set_active_paint_layer":
 						result["success"] = fastPath.SetActivePaintLayerIndex(@params["index"]?.ToObject<int>() ?? -1);
 						break;
+
+					case "spz.cmd.set_paint_layer_visible": {
+						int visIx = @params["index"]?.ToObject<int>() ?? -1;
+						bool visOk;
+						bool visOn;
+						string visErr;
+						if (@params?["visible"] != null)
+							visOk = TryReadNamedBool(@params, "visible", out visOn, out visErr);
+						else
+							visOk = TryReadBoolParam(@params, out visOn, out visErr);
+						if (visOk)
+							result["success"] = fastPath.SetPaintLayerVisible(visIx, visOn);
+						else
+							result["error"] = visErr;
+						break;
+					}
+
+					case "spz.cmd.set_paint_layer_opacity":
+						result["success"] = fastPath.SetPaintLayerOpacity01(
+							@params["index"]?.ToObject<int>() ?? -1,
+							@params["value"]?.ToObject<float>() ?? @params["opacity"]?.ToObject<float>() ?? -1f);
+						break;
+
+					case "spz.cmd.set_paint_layer_name":
+						result["success"] = fastPath.SetPaintLayerName(
+							@params["index"]?.ToObject<int>() ?? -1,
+							@params["name"]?.ToString());
+						break;
+
+					case "spz.cmd.add_paint_layer": {
+						bool added = fastPath.AddPaintLayer(@params["name"]?.ToString(), out int addedIx);
+						result["success"] = added;
+						if (added) result["index"] = addedIx;
+						break;
+					}
+
+					case "spz.cmd.remove_paint_layer":
+						result["success"] = fastPath.RemovePaintLayer(@params["index"]?.ToObject<int>() ?? -1);
+						break;
+
+					case "spz.cmd.move_paint_layer":
+						result["success"] = fastPath.MovePaintLayer(
+							@params["from"]?.ToObject<int>() ?? @params["from_index"]?.ToObject<int>() ?? -1,
+							@params["to"]?.ToObject<int>() ?? @params["to_index"]?.ToObject<int>() ?? -1);
+						break;
+
+					case "spz.cmd.get_palette":
+						fastPath.PopulatePalette(result);
+						break;
+
+					case "spz.cmd.list_palettes":
+						fastPath.PopulatePaletteFileList(result);
+						break;
+
+					case "spz.cmd.load_palette":
+						result["success"] = fastPath.LoadPaletteFromApi(
+							@params["path"]?.ToString() ?? @params["name"]?.ToString());
+						break;
+
+					case "spz.cmd.set_swatch_color": {
+						float sr = @params["r"]?.ToObject<float>()
+						           ?? @params["color"]?["r"]?.ToObject<float>() ?? float.NaN;
+						float sg = @params["g"]?.ToObject<float>()
+						           ?? @params["color"]?["g"]?.ToObject<float>() ?? float.NaN;
+						float sb = @params["b"]?.ToObject<float>()
+						           ?? @params["color"]?["b"]?.ToObject<float>() ?? float.NaN;
+						float sa = @params["a"]?.ToObject<float>()
+						           ?? @params["color"]?["a"]?.ToObject<float>() ?? 1f;
+						result["success"] = fastPath.SetPaletteSwatchColor(
+							@params["index"]?.ToObject<int>() ?? -1, sr, sg, sb, sa);
+						break;
+					}
+
+					case "spz.cmd.add_swatch": {
+						float ar = @params["r"]?.ToObject<float>()
+						           ?? @params["color"]?["r"]?.ToObject<float>() ?? float.NaN;
+						float ag = @params["g"]?.ToObject<float>()
+						           ?? @params["color"]?["g"]?.ToObject<float>() ?? float.NaN;
+						float ab = @params["b"]?.ToObject<float>()
+						           ?? @params["color"]?["b"]?.ToObject<float>() ?? float.NaN;
+						float aa = @params["a"]?.ToObject<float>()
+						           ?? @params["color"]?["a"]?.ToObject<float>() ?? 1f;
+						result["success"] = fastPath.AddPaletteSwatch(ar, ag, ab, aa);
+						break;
+					}
+
+					case "spz.cmd.remove_swatch":
+						result["success"] = fastPath.RemovePaletteSwatch(@params["index"]?.ToObject<int>() ?? -1);
+						break;
+
+					case "spz.cmd.apply_swatch_to_brush":
+						result["success"] = fastPath.ApplyPaletteSwatchToBrush(
+							@params["index"]?.ToObject<int>() ?? -1);
+						break;
+
+					case "spz.cmd.paint_viewport_stroke": {
+						JArray pts = @params["points"] as JArray;
+						bool painted = fastPath.PaintViewportStroke(
+							pts, @params["painter"]?.ToString(), out string paintErr, out string painterUsed);
+						result["success"] = painted;
+						if (!string.IsNullOrEmpty(painterUsed)) result["painter"] = painterUsed;
+						if (!painted && !string.IsNullOrEmpty(paintErr)) result["error"] = paintErr;
+						break;
+					}
 
 					case "spz.cmd.get_sd_workflow_options":
 						fastPath.PopulateSdWorkflowOptions(result);

@@ -143,6 +143,43 @@ public sealed class AgentBridgeAddonContractTests {
 	}
 
 	[Test]
+	public void Tools_ExposePaintPaletteLayerStrokeSurface() {
+		string tools = File.ReadAllText(RepoPath("Assets", "_gm", "Features", "AgentBridge", "SPZ_Agent_Tools.cs"));
+		Assert.That(tools, Does.Contain("\"get_brush_settings\""));
+		Assert.That(tools, Does.Contain("\"list_brushes\""));
+		Assert.That(tools, Does.Contain("\"set_brush\""));
+		Assert.That(tools, Does.Contain("\"get_paint_layers\""));
+		Assert.That(tools, Does.Contain("\"manage_paint_layer\""));
+		Assert.That(tools, Does.Contain("\"get_palette\""));
+		Assert.That(tools, Does.Contain("\"list_palettes\""));
+		Assert.That(tools, Does.Contain("\"load_palette\""));
+		Assert.That(tools, Does.Contain("\"set_swatch\""));
+		Assert.That(tools, Does.Contain("\"paint_stroke\""));
+		Assert.That(tools, Does.Contain("Tool_PaintStroke"));
+		Assert.That(tools, Does.Contain("spz.cmd.paint_viewport_stroke"));
+
+		string socket = File.ReadAllText(RepoPath("Assets", "_gm", "Features", "AddonSystem", "Addon_SocketServer.cs"));
+		Assert.That(socket, Does.Contain("[\"addon_rpc_version\"] = \"1.19\""));
+		Assert.That(socket, Does.Contain("spz.cmd.list_brushes"));
+		Assert.That(socket, Does.Contain("spz.cmd.set_brush_color"));
+		Assert.That(socket, Does.Contain("spz.cmd.set_brush_stamp_name"));
+		Assert.That(socket, Does.Contain("spz.cmd.add_paint_layer"));
+		Assert.That(socket, Does.Contain("spz.cmd.get_palette"));
+		Assert.That(socket, Does.Contain("spz.cmd.apply_swatch_to_brush"));
+		Assert.That(socket, Does.Contain("spz.cmd.paint_viewport_stroke"));
+
+		string fast = File.ReadAllText(RepoPath("Assets", "_gm", "Features", "AddonSystem", "FastPath_API.cs"));
+		Assert.That(fast, Does.Contain("PaintViewportStroke"));
+		Assert.That(fast, Does.Contain("PopulateBrushCatalog"));
+		Assert.That(fast, Does.Contain("PopulatePalette"));
+		Assert.That(fast, Does.Contain("AddPaintLayer"));
+
+		string painter = File.ReadAllText(RepoPath("Assets", "_gm", "Features", "Paint", "MaskPainter.cs"));
+		Assert.That(painter, Does.Contain("TryApiPaintStroke"));
+		Assert.That(painter, Does.Contain("_apiStrokeActive"));
+	}
+
+	[Test]
 	public void Klein_CoOptsControlNetImageAsImg2ImgInit() {
 		string list = File.ReadAllText(RepoPath(
 			"Assets", "_gm", "Features", "StableDiffusion", "Controlnet", "SD_ControlNetsList_UI.cs"));

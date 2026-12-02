@@ -108,7 +108,7 @@ public sealed class TextureSynthesisArtIconRibbonContractTests {
 		Assert.That(sock, Does.Contain("\"cell_width\""));
 		Assert.That(sock, Does.Contain("spz.ui.set_art_icon_image"));
 		Assert.That(sock, Does.Contain("spz.ui.collapse_foldout"));
-		Assert.That(sock, Does.Contain("[\"addon_rpc_version\"] = \"1.18\""));
+		Assert.That(sock, Does.Contain("[\"addon_rpc_version\"] = \"1.19\""));
 		string ribbon = Read("Assets", "_gm", "Layouts", "RightPanel", "CommandRibbon_UI.cs");
 		Assert.That(ribbon, Does.Contain("RefreshAddonPanelLayoutWhenShown(addonId)"),
 			"Every add-on tab show must refill layout, not only StableProjectorz GO.");

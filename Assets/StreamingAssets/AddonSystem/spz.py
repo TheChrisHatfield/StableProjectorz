@@ -1698,9 +1698,97 @@ class PaintAPI:
         r = self._client._send_request("spz.cmd.set_brush_stamp_index", {"index": int(index)})
         return r.get("success", False)
 
+    def set_brush_stamp_name(self, name):
+        r = self._client._send_request("spz.cmd.set_brush_stamp_name", {"name": name})
+        return r.get("success", False)
+
+    def list_brushes(self):
+        return self._client._send_request("spz.cmd.list_brushes", {})
+
+    def set_brush_color(self, r, g, b, a=1.0):
+        res = self._client._send_request("spz.cmd.set_brush_color", {
+            "r": float(r), "g": float(g), "b": float(b), "a": float(a),
+        })
+        return res.get("success", False)
+
+    def set_brush_tool_mode(self, mode):
+        r = self._client._send_request("spz.cmd.set_brush_tool_mode", {"mode": int(mode)})
+        return r.get("success", False)
+
     def set_active_layer(self, index):
         r = self._client._send_request("spz.cmd.set_active_paint_layer", {"index": int(index)})
         return r.get("success", False)
+
+    def set_layer_visible(self, index, visible):
+        r = self._client._send_request("spz.cmd.set_paint_layer_visible", {
+            "index": int(index), "visible": bool(visible),
+        })
+        return r.get("success", False)
+
+    def set_layer_opacity(self, index, opacity01):
+        r = self._client._send_request("spz.cmd.set_paint_layer_opacity", {
+            "index": int(index), "value": float(opacity01),
+        })
+        return r.get("success", False)
+
+    def set_layer_name(self, index, name):
+        r = self._client._send_request("spz.cmd.set_paint_layer_name", {
+            "index": int(index), "name": name,
+        })
+        return r.get("success", False)
+
+    def add_layer(self, name=None):
+        params = {}
+        if name:
+            params["name"] = name
+        return self._client._send_request("spz.cmd.add_paint_layer", params)
+
+    def remove_layer(self, index):
+        r = self._client._send_request("spz.cmd.remove_paint_layer", {"index": int(index)})
+        return r.get("success", False)
+
+    def move_layer(self, from_index, to_index):
+        r = self._client._send_request("spz.cmd.move_paint_layer", {
+            "from": int(from_index), "to": int(to_index),
+        })
+        return r.get("success", False)
+
+    def get_palette(self):
+        return self._client._send_request("spz.cmd.get_palette", {})
+
+    def list_palettes(self):
+        return self._client._send_request("spz.cmd.list_palettes", {})
+
+    def load_palette(self, path_or_name):
+        r = self._client._send_request("spz.cmd.load_palette", {"path": path_or_name})
+        return r.get("success", False)
+
+    def set_swatch_color(self, index, r, g, b, a=1.0):
+        res = self._client._send_request("spz.cmd.set_swatch_color", {
+            "index": int(index), "r": float(r), "g": float(g), "b": float(b), "a": float(a),
+        })
+        return res.get("success", False)
+
+    def add_swatch(self, r, g, b, a=1.0):
+        res = self._client._send_request("spz.cmd.add_swatch", {
+            "r": float(r), "g": float(g), "b": float(b), "a": float(a),
+        })
+        return res.get("success", False)
+
+    def remove_swatch(self, index):
+        r = self._client._send_request("spz.cmd.remove_swatch", {"index": int(index)})
+        return r.get("success", False)
+
+    def apply_swatch_to_brush(self, index):
+        r = self._client._send_request("spz.cmd.apply_swatch_to_brush", {"index": int(index)})
+        return r.get("success", False)
+
+    def paint_stroke(self, points, painter=None):
+        """Paint a viewport polyline. ``points`` is a list of {x,y} or [x,y] in viewport 01."""
+        params = {"points": points}
+        if painter:
+            params["painter"] = painter
+        return self._client._send_request("spz.cmd.paint_viewport_stroke", params)
 
 
 # ============================================

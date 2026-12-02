@@ -3128,5 +3128,234 @@ namespace spz {
 			sd.SetBrushDepthLimitFromSlider01(Mathf.Clamp01(slider01));
 			return true;
 		}
+
+		/// <summary> Fill brush alpha catalogue for spz.cmd.list_brushes. </summary>
+		public void PopulateBrushCatalog(JObject result) {
+			var mgr = BrushAlphas_MGR.instance;
+			if (mgr == null) {
+				result["success"] = false;
+				result["error"] = "BrushAlphas_MGR not available";
+				return;
+			}
+			result["success"] = true;
+			result["current_index"] = mgr.CurrentIndex;
+			var arr = new JArray();
+			for (int i = 0; i < mgr.AllEntries.Count; i++) {
+				var e = mgr.AllEntries[i];
+				arr.Add(new JObject {
+					["index"] = i,
+					["name"] = e.name ?? "",
+					["is_builtin"] = e.isBuiltIn,
+					["group"] = e.uiGroupIndex,
+				});
+			}
+			result["brushes"] = arr;
+			result["brush_count"] = arr.Count;
+		}
+
+		public bool SetBrushStampByName(string name) {
+			if (string.IsNullOrEmpty(name) || BrushAlphas_MGR.instance == null) return false;
+			var entries = BrushAlphas_MGR.instance.AllEntries;
+			int found = -1;
+			for (int i = 0; i < entries.Count; i++) {
+				if (string.Equals(entries[i].name, name, System.StringComparison.Ordinal)) {
+					found = i;
+					break;
+				}
+			}
+			if (found < 0) {
+				for (int i = 0; i < entries.Count; i++) {
+					if (string.Equals(entries[i].name, name, System.StringComparison.OrdinalIgnoreCase)) {
+						found = i;
+						break;
+					}
+				}
+			}
+			if (found < 0) {
+				for (int i = 0; i < entries.Count; i++) {
+					string n = entries[i].name ?? "";
+					if (n.IndexOf(name, System.StringComparison.OrdinalIgnoreCase) >= 0) {
+						found = i;
+						break;
+					}
+				}
+			}
+			return found >= 0 && SetBrushStampIndex(found);
+		}
+
+		public bool AddPaintLayer(string name, out int index) {
+			index = -1;
+			var stack = PaintLayerStack_MGR.instance;
+			if (stack == null) return false;
+			var layer = stack.AddLayer(string.IsNullOrWhiteSpace(name) ? null : name);
+			if (layer == null) return false;
+			index = stack.ActiveLayerIndex;
+			return index >= 0;
+		}
+
+		public bool RemovePaintLayer(int index) {
+			var stack = PaintLayerStack_MGR.instance;
+			if (stack == null) return false;
+			if (index < 0 || index >= stack.Layers.Count) return false;
+			stack.RemoveLayer(index);
+			return true;
+		}
+
+		public bool MovePaintLayer(int fromIndex, int toIndex) {
+			var stack = PaintLayerStack_MGR.instance;
+			if (stack == null) return false;
+			if (fromIndex < 0 || fromIndex >= stack.Layers.Count) return false;
+			if (toIndex < 0 || toIndex >= stack.Layers.Count) return false;
+			if (fromIndex == toIndex) return true;
+			stack.MoveLayer(fromIndex, toIndex);
+			return true;
+		}
+
+		/// <summary> Current palette swatches for spz.cmd.get_palette. </summary>
+		public void PopulatePalette(JObject result) {
+			var mgr = ColorPalette_MGR.instance;
+			if (mgr == null) {
+				result["success"] = false;
+				result["error"] = "ColorPalette_MGR not available";
+				return;
+			}
+			result["success"] = true;
+			result["name"] = mgr.CurrentPaletteName ?? "";
+			result["has_palette"] = mgr.HasPalette;
+			var arr = new JArray();
+			var colors = mgr.CurrentPalette;
+			for (int i = 0; i < colors.Count; i++) {
+				var c = colors[i];
+				arr.Add(new JObject {
+					["index"] = i,
+					["r"] = c.r, ["g"] = c.g, ["b"] = c.b, ["a"] = c.a,
+				});
+			}
+			result["swatches"] = arr;
+			result["swatch_count"] = arr.Count;
+		}
+
+		/// <summary> Palette files under the user Palettes folder. </summary>
+		public void PopulatePaletteFileList(JObject result) {
+			result["success"] = true;
+			result["folder"] = PaletteLoader.PalettesFolderPath ?? "";
+			var arr = new JArray();
+			var paths = ColorPalette_MGR.GetPalettePathsInFolder();
+			for (int i = 0; i < paths.Count; i++) {
+				string p = paths[i];
+				arr.Add(new JObject {
+					["path"] = p,
+					["name"] = System.IO.Path.GetFileName(p),
+				});
+			}
+			result["palettes"] = arr;
+			result["count"] = arr.Count;
+		}
+
+		public bool LoadPaletteFromApi(string pathOrName) {
+			if (string.IsNullOrEmpty(pathOrName) || ColorPalette_MGR.instance == null) return false;
+			return ColorPalette_MGR.instance.LoadPalette(pathOrName);
+		}
+
+		public bool SetPaletteSwatchColor(int index, float r, float g, float b, float a) {
+			if (!IsValidFloat(r) || !IsValidFloat(g) || !IsValidFloat(b) || !IsValidFloat(a)) return false;
+			var mgr = ColorPalette_MGR.instance;
+			if (mgr == null) return false;
+			return mgr.SetColorAt(index, new Color(r, g, b, Mathf.Clamp01(a)));
+		}
+
+		public bool AddPaletteSwatch(float r, float g, float b, float a) {
+			if (!IsValidFloat(r) || !IsValidFloat(g) || !IsValidFloat(b) || !IsValidFloat(a)) return false;
+			var mgr = ColorPalette_MGR.instance;
+			if (mgr == null) return false;
+			mgr.EnsureDefaultPaletteIfEmpty();
+			mgr.AddSwatch(new Color(r, g, b, Mathf.Clamp01(a)));
+			return true;
+		}
+
+		public bool RemovePaletteSwatch(int index) {
+			var mgr = ColorPalette_MGR.instance;
+			if (mgr == null) return false;
+			return mgr.RemoveSwatchAt(index);
+		}
+
+		public bool ApplyPaletteSwatchToBrush(int index) {
+			var mgr = ColorPalette_MGR.instance;
+			if (mgr == null || !mgr.HasPalette) return false;
+			if (index < 0 || index >= mgr.CurrentPalette.Count) return false;
+			Color c = mgr.GetColor(index);
+			return SetBrushColorFromApi(c.r, c.g, c.b, c.a);
+		}
+
+		MaskPainter ResolvePainterForApi(string painterHint) {
+			if (!string.IsNullOrEmpty(painterHint)) {
+				if (string.Equals(painterHint, "background", System.StringComparison.OrdinalIgnoreCase)
+				    || string.Equals(painterHint, "bg", System.StringComparison.OrdinalIgnoreCase))
+					return Background_Painter.instance;
+				if (string.Equals(painterHint, "projections", System.StringComparison.OrdinalIgnoreCase)
+				    || string.Equals(painterHint, "projection", System.StringComparison.OrdinalIgnoreCase)
+				    || string.Equals(painterHint, "mask", System.StringComparison.OrdinalIgnoreCase))
+					return Projections_MaskPainter.instance;
+				if (string.Equals(painterHint, "inpaint", System.StringComparison.OrdinalIgnoreCase)
+				    || string.Equals(painterHint, "paint", System.StringComparison.OrdinalIgnoreCase)
+				    || string.Equals(painterHint, "color", System.StringComparison.OrdinalIgnoreCase))
+					return Inpaint_MaskPainter.instance;
+			}
+			var wf = WorkflowRibbon_UI.instance;
+			if (wf != null) {
+				if (wf.currentMode() == WorkflowRibbon_CurrMode.ProjectionsMasking)
+					return Projections_MaskPainter.instance as MaskPainter;
+				if (wf.isMode_using_img2img())
+					return Inpaint_MaskPainter.instance as MaskPainter;
+			}
+			if (Inpaint_MaskPainter.instance != null) return Inpaint_MaskPainter.instance;
+			if (Background_Painter.instance != null) return Background_Painter.instance;
+			return Projections_MaskPainter.instance;
+		}
+
+		static bool TryParseViewportPoint(JToken tok, out Vector2 point) {
+			point = default;
+			if (tok == null) return false;
+			if (tok is JObject jo) {
+				float x = jo["x"]?.ToObject<float>() ?? jo["X"]?.ToObject<float>() ?? float.NaN;
+				float y = jo["y"]?.ToObject<float>() ?? jo["Y"]?.ToObject<float>() ?? float.NaN;
+				if (!IsValidFloat(x) || !IsValidFloat(y)) return false;
+				point = new Vector2(x, y);
+				return true;
+			}
+			if (tok is JArray ja && ja.Count >= 2) {
+				float x = ja[0]?.ToObject<float>() ?? float.NaN;
+				float y = ja[1]?.ToObject<float>() ?? float.NaN;
+				if (!IsValidFloat(x) || !IsValidFloat(y)) return false;
+				point = new Vector2(x, y);
+				return true;
+			}
+			return false;
+		}
+
+		/// <summary> Paint a viewport polyline via MaskPainter.TryApiPaintStroke (spz.cmd.paint_viewport_stroke). </summary>
+		public bool PaintViewportStroke(JArray pointsTok, string painterHint, out string error, out string painterUsed) {
+			error = null;
+			painterUsed = null;
+			if (pointsTok == null || pointsTok.Count < 1) {
+				error = "points array required";
+				return false;
+			}
+			var pts = new System.Collections.Generic.List<Vector2>(pointsTok.Count);
+			for (int i = 0; i < pointsTok.Count; i++) {
+				if (!TryParseViewportPoint(pointsTok[i], out Vector2 p)) {
+					error = "invalid point at index " + i + " (expect {x,y} or [x,y])";
+					return false;
+				}
+				pts.Add(p);
+			}
+			MaskPainter painter = ResolvePainterForApi(painterHint);
+			if (painter == null) {
+				error = "no MaskPainter available";
+				return false;
+			}
+			painterUsed = painter.GetType().Name;
+			return painter.TryApiPaintStroke(pts, out error);
+		}
 	}
 }
