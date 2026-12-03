@@ -22,7 +22,7 @@ Our Discord server: [here](https://discord.gg/aWbnX2qan2)
 
 ## How to get StableProjectorz 2.5
 
-[Install StableProjectorz 2.5 with Pinokio](pinokio://?mode=download&url=https://github.com/TheChrisHatfield/StableProjectorz.git)
+[![Install StableProjectorz 2.5 with Pinokio](https://badges.pinokio.co/install.svg)](pinokio://?mode=download&url=https://github.com/TheChrisHatfield/StableProjectorz.git)
 
 ---
 
