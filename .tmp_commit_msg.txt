@@ -1,1 +1,0 @@
-Keep 3D generate from sending a blank image or throwing when an input control is missing.

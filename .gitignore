@@ -156,3 +156,7 @@ build_for_testing.local.ps1
 .hive/bug-hunt/place-local.pending.json
 .hive/bug-hunt/donors.json
 !.hive/bug-hunt/slope-windows.json
+
+# Agent/test scratch at repo root
+.tmp_*
+

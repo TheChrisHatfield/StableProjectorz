@@ -1,9 +1,0 @@
-{
-  "ckpt": "flux-2-klein-4b",
-  "cn": [
-    "FLUX.2-dev-Fun-Controlnet-Union",
-    "None",
-    "None"
-  ],
-  "params_mtime": 1785633099.0679374
-}

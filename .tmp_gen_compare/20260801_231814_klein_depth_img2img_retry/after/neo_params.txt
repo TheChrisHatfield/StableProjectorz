@@ -1,3 +1,0 @@
-close-up portrait face only, head and neck fill the frame, bald male face, colormap albedo, muted realistic skin tones, painterly NPR texture, no full body, no torso, no legs, front-facing face matching depth silhouette
-Negative prompt: full body, standing figure, legs, feet, arms outstretched, wide shot, multiple people, background, shadows, photorealistic, hair, facial hair
-Steps: 4, Sampler: Euler, Schedule type: Flux2, CFG scale: 1.0, Seed: 1629913797, Size: 512x512, Model: flux-2-klein-4b, Model hash: ec3d4e733a, Module 1: flux2_klein_4b_vae, Module 2: qwen3_4b_flux2_klein, Denoising strength: 0.45, RNG: CPU, Version: neo-2.27
