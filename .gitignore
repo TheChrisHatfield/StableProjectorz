@@ -160,3 +160,10 @@ build_for_testing.local.ps1
 # Agent/test scratch at repo root
 .tmp_*
 
+
+# Unity EditMode / bug-hunt scratch at repo root (not product)
+editmode_*
+TestResults_*
+pkg_probe_log.txt
+pkg_resolve_log.txt
+tmp_gen_compare/

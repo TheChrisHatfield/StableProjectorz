@@ -1,7 +1,0 @@
-MlpDecimaconBatchSmoke 2026-07-26T16:58:46.2357294Z
-OK routing max_nodes=1 max_stages=2
-OK body warm-start=True
-OK forward L=5 stages=1 hasValue=True q=0.89
-factory=MlpDecimaconPaintAssist
-OK propose [ValuePaintProposal] lum=0.500 Midtone→Light role=BlockIn blend=0.64 edgeSoft=0.50 w=0.55 op=0.62 src=mlp_decimacon/L5/n1
-SMOKE PASS

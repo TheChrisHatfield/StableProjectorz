@@ -1,4 +1,0 @@
-ThemeSuiteBatchRunner 2026-07-31T05:13:55.3385508Z
-groups=.*ForgeNeoSwap.*
-RunStarted leafTests≈24 name=Stable Projectorz 2.4.5
-RunFinished result=Passed pass=24 fail=0 skip=0 inconcl=0
