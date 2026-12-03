@@ -10,11 +10,6 @@ Official page: [StableProjectorz](https://stableprojectorz.com/) <br>
 Our Discord server: [here](https://discord.gg/aWbnX2qan2)  
 **License:** [AGPL-3.0](LICENSE)
 
-## Contributors
-
-* **Chris Hatfield**
-* **Igor Aherne** — original developer
-
 <p align="center">
   <img src="Assets/_gm/Art/Previews/Github-title.png" width="100%" alt="StableProjectorz Banner" />
 </p>
@@ -25,6 +20,13 @@ Our Discord server: [here](https://discord.gg/aWbnX2qan2)
 - **Portable zip:** `dist/StableProjectorz-Win64-IL2CPP-portable.zip`
 
 The installer is the recommended way to install; the portable zip is for running without installation.
+
+GitHub **[Releases](https://github.com/TheChrisHatfield/StableProjectorz/releases)** hosts those installer and portable packs.
+
+## Contributors
+
+* **Chris Hatfield**
+* **Igor Aherne** — original developer
 
 ## 🛠️ Setup & Building
 *   **Requirements:** Unity 6 (6000.x). Unity Personal is free and includes the full Editor. Install the **Windows Build Support (IL2CPP)** module in Unity Hub for the same editor version as `ProjectSettings/ProjectVersion.txt`.
