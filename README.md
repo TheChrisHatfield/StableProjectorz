@@ -22,14 +22,25 @@ Our Discord server: [here](https://discord.gg/aWbnX2qan2)
 
 ## How to get StableProjectorz (pick one)
 
-You do **not** need Unity unless you want to **compile from source** (path C).
+You do **not** need Unity unless you want to **compile from source** (path B).
 
 | Path | Who it is for | What you download |
 | --- | --- | --- |
-| **A. Installer** (recommended) | Normal Windows install (Program Files) | **[StableProjectorz 2.5 Windows Installer](https://github.com/TheChrisHatfield/StableProjectorz/releases/tag/win64-installer-2026-12-02)**: `StableProjectorz-Win64-Setup.exe` **and every** `StableProjectorz-Win64-Setup-*.bin` |
+| **A. Installer** (recommended) | Normal Windows install (Program Files) | **[Hugging Face: ChristopherCandide/stableprojectorz_2_5](https://huggingface.co/ChristopherCandide/stableprojectorz_2_5)** — `StableProjectorz-Win64-Setup.exe` **and every** `StableProjectorz-Win64-Setup-*.bin` |
+| **Pinokio** | One-click in [Pinokio](https://docs.pinokio.computer/) | This GitHub repo URL → `install.js` pulls those files from Hugging Face, then runs Setup |
 | **B. Compile** | Developers | This git repo |
 
-**Download:** [**Get the installer →**](https://github.com/TheChrisHatfield/StableProjectorz/releases/tag/win64-installer-2026-12-02). The installer is split into volumes because GitHub caps each file at ~2 GB, so download the `.exe` and **every** `.bin` into the **same folder**.
+**Download (main):** [**Hugging Face installer pack →**](https://huggingface.co/ChristopherCandide/stableprojectorz_2_5)
+
+```bash
+hf download ChristopherCandide/stableprojectorz_2_5 --local-dir StableProjectorz-Win64-Setup
+```
+
+Put the `.exe` and **all 85** `.bin` files in **one folder**, then run `StableProjectorz-Win64-Setup.exe`. Plan **220+ GB** free disk.
+
+**Backup:** the same volumes are still on GitHub Releases: [win64-installer-2026-12-02](https://github.com/TheChrisHatfield/StableProjectorz/releases/tag/win64-installer-2026-12-02) (`Setup.exe` + 85 `.bin` files). Use Hugging Face unless that host is down.
+
+**Pinokio:** Discover / **Download from URL** → `https://github.com/TheChrisHatfield/StableProjectorz` (branch `download-manager-2` or `main` once this launcher is on it). Pinokio only clones the git scripts; the 165 GB payload comes from Hugging Face via `hf.download`.
 
 ---
 
@@ -37,8 +48,8 @@ You do **not** need Unity unless you want to **compile from source** (path C).
 
 Puts the app under Program Files. Bundles the player, **Forge Neo**, and **classic Forge** (`system` Python + `venv`), plus the bundled models.
 
-1. Open the **[installer release](https://github.com/TheChrisHatfield/StableProjectorz/releases/tag/win64-installer-2026-12-02)**.
-2. Download **`StableProjectorz-Win64-Setup.exe` and every `StableProjectorz-Win64-Setup-*.bin`** into **one folder**. Missing a volume = Setup cannot finish.
+1. Download the pack from **[Hugging Face](https://huggingface.co/ChristopherCandide/stableprojectorz_2_5)** (or Pinokio Install, or the [GitHub backup release](https://github.com/TheChrisHatfield/StableProjectorz/releases/tag/win64-installer-2026-12-02)).
+2. Keep **`StableProjectorz-Win64-Setup.exe` and every `StableProjectorz-Win64-Setup-*.bin`** in **one folder**. Missing a volume = Setup cannot finish.
 3. Plan **220+ GB** free disk space.
 4. Run **`StableProjectorz-Win64-Setup.exe`**. Keep the `.bin` files beside it. Inno Setup will ask for the remaining disks in order. Prefer an install path **without spaces** (default `C:\Program Files\StableProjectorz`).
 5. Finish the wizard (it rewrites Forge paths for *this* PC and wires Neo to classic models/venv).

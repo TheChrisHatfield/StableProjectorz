@@ -1,0 +1,5 @@
+{
+  "title": "StableProjectorz 2.5",
+  "description": "Windows installer for StableProjectorz. Downloads Setup.exe and all 85 disk volumes from Hugging Face, then runs the installer. Needs about 220 GB free. AGPL-3.0.",
+  "icon": "Assets/_gm/Art/Previews/StableProjectorz-opensource-preview-wide.png"
+}
