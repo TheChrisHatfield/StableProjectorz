@@ -16,9 +16,7 @@ Our Discord server: [here](https://discord.gg/aWbnX2qan2)
 
 ## How to get StableProjectorz 2.5
 
-<p align="center">
-  <a href="pinokio://?mode=download&url=https://github.com/TheChrisHatfield/StableProjectorz.git"><img src="https://img.shields.io/badge/Install_StableProjectorz_2.5_with-Pinokio-6C5CE7?style=for-the-badge" alt="Install StableProjectorz 2.5 with Pinokio"></a>
-</p>
+[Install StableProjectorz 2.5 with Pinokio](pinokio://?mode=download&url=https://github.com/TheChrisHatfield/StableProjectorz.git)
 
 ## 🛠️ Setup & Building
 *   **Requirements:** Unity 6 (6000.x). Unity Personal is free and includes the full Editor. Install the **Windows Build Support (IL2CPP)** module in Unity Hub for the same editor version as `ProjectSettings/ProjectVersion.txt`.
