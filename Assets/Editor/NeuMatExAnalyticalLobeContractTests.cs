@@ -311,6 +311,7 @@ public sealed class NeuMatExAnalyticalLobeContractTests {
 
 	[Test]
 	public void CoatSlot_Types235_Enabled_Type4DielectricOnly() {
+		// T1b: types 2/3/5 keep the coat slot; 4–5 stay dielectric-only; binary w_clear is CoatLayering_BinaryWClear.
 		Assert.That(new NeuMatExAnalyticalMaterial(2, Params()).IsLobeEnabled(NeuMatExLobe.Coat), Is.True);
 		Assert.That(new NeuMatExAnalyticalMaterial(3, Params()).IsLobeEnabled(NeuMatExLobe.Coat), Is.True);
 		Assert.That(new NeuMatExAnalyticalMaterial(5, Params()).IsLobeEnabled(NeuMatExLobe.Coat), Is.True);
