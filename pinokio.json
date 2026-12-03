@@ -1,6 +1,6 @@
 {
   "title": "StableProjectorz 2.5",
-  "description": "Open-source 3D texturing tool powered by Stable Diffusion. Paint AI textures onto meshes and generate 3D from 2D, with bundled Forge. Windows installer.",
+  "description": "Collaborative artist-driven 3D sculpture tool powered by neural networks.",
   "icon": "Assets/_gm/Art/Previews/StableProjectorz-opensource-preview-wide.png",
   "links": {
     "listing": "https://pinokio.computer/item?uri=https://github.com/TheChrisHatfield/StableProjectorz",
