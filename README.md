@@ -11,6 +11,11 @@ Official page: [StableProjectorz](https://stableprojectorz.com/) <br>
 Our Discord server: [here](https://discord.gg/aWbnX2qan2)  
 **License:** [AGPL-3.0](LICENSE)
 
+## Contributors
+
+* **Chris Hatfield**
+* **Igor Aherne** — original developer
+
 <p align="center">
   <img src="Assets/_gm/Art/Previews/Github-title.png" width="100%" alt="StableProjectorz Banner" />
 </p>
@@ -19,32 +24,26 @@ Our Discord server: [here](https://discord.gg/aWbnX2qan2)
 
 You do **not** need Unity unless you want to **compile from source** (path C).
 
-| Path | Who it is for | What you download | Models |
-| --- | --- | --- | --- |
-| **A. Full installer** | Normal Windows install (Program Files) | `StableProjectorz-Win64-Setup.exe` **and every** `Setup-*.bin` | Bundled when that release includes them |
-| **B. Portable** | Run from a folder, no Setup | **All four** `…portable.7z.001`–`.004` parts | **You add** checkpoints after unzip |
-| **C. Compile** | Developers | This git repo | Use your local Forge trees |
+| Path | Who it is for | What you download |
+| --- | --- | --- |
+| **A. Installer** (recommended) | Normal Windows install (Program Files) | **[StableProjectorz 2.5 Windows Installer](https://github.com/TheChrisHatfield/StableProjectorz/releases/tag/win64-installer-2026-12-02)**: `StableProjectorz-Win64-Setup.exe` **and every** `StableProjectorz-Win64-Setup-*.bin` |
+| **B. Compile** | Developers | This git repo |
 
-**Where to click:** GitHub **[Releases](https://github.com/TheChrisHatfield/StableProjectorz/releases)** (feature work is on branch `download-manager-2`). Open the release named for **portable** and/or **installer**. GitHub’s per-file cap is ~2 GB, so large packs are **split** — download **every** part into the **same folder**.
-
-Current portable release: **[win64-portable-2026-12-01](https://github.com/TheChrisHatfield/StableProjectorz/releases/tag/win64-portable-2026-12-01)** (`Windows portable + dual Forge`).
+**Download:** [**Get the installer →**](https://github.com/TheChrisHatfield/StableProjectorz/releases/tag/win64-installer-2026-12-02). The installer is split into volumes because GitHub caps each file at ~2 GB, so download the `.exe` and **every** `.bin` into the **same folder**.
 
 ---
 
-### A. Full installer (recommended when a Setup release is published)
+### A. Installer (recommended)
 
-Puts the app under Program Files. Bundles the player, **Forge Neo**, and **classic Forge** (`system` Python + `venv`). If that release also ships **models**, you should not need a first-run “create environment” or extra checkpoint hunt for the bundled set.
+Puts the app under Program Files. Bundles the player, **Forge Neo**, and **classic Forge** (`system` Python + `venv`), plus the bundled models.
 
-1. Open **[Releases](https://github.com/TheChrisHatfield/StableProjectorz/releases)**.
-2. Open the **full installer** release (files named `StableProjectorz-Win64-Setup.exe` + `StableProjectorz-Win64-Setup-*.bin`).
-3. Download **the `.exe` and every `.bin`** into **one folder**. Missing a volume = Setup cannot finish.
-4. Plan **220+ GB** free if models are included (often **200+ GB** of weights).
-5. Run **`StableProjectorz-Win64-Setup.exe`**. Keep the `.bin` files beside it. Prefer an install path **without spaces** (default `C:\Program Files\StableProjectorz`).
-6. Finish the wizard (it rewrites Forge paths for *this* PC and wires Neo to classic models/venv).
-7. Start from the Start Menu, or `C:\Program Files\StableProjectorz\StableProjectorz.exe`.
-8. Wait for Forge (**port 7860**). In the app, **SERV** → local Forge on **:7860**. Then import/generate a mesh, paint, generate.
-
-**If Releases only lists portable `.7z` parts and no `Setup.exe`:** use path **B** below, or wait for an installer release / host named in the notes.
+1. Open the **[installer release](https://github.com/TheChrisHatfield/StableProjectorz/releases/tag/win64-installer-2026-12-02)**.
+2. Download **`StableProjectorz-Win64-Setup.exe` and every `StableProjectorz-Win64-Setup-*.bin`** into **one folder**. Missing a volume = Setup cannot finish.
+3. Plan **220+ GB** free disk space.
+4. Run **`StableProjectorz-Win64-Setup.exe`**. Keep the `.bin` files beside it. Inno Setup will ask for the remaining disks in order. Prefer an install path **without spaces** (default `C:\Program Files\StableProjectorz`).
+5. Finish the wizard (it rewrites Forge paths for *this* PC and wires Neo to classic models/venv).
+6. Start from the Start Menu, or `C:\Program Files\StableProjectorz\StableProjectorz.exe`.
+7. Wait for Forge (**port 7860**). In the app, **SERV** → local Forge on **:7860**. Then import/generate a mesh, paint, generate.
 
 **Tips:** uninstall via Add or Remove Programs. Closing the app may leave a Forge window running. In-app **Download Manager 2** is for **Gen3D catalog packs**, not for installing StableProjectorz.
 
@@ -58,40 +57,15 @@ C:\Program Files\StableProjectorz\
 
 ---
 
-### B. Portable executable (no installer)
-
-Runs from a folder. Includes the player, **classic Forge venv + system Python**, and **Forge Neo** (`launch.py` wired to that venv). **Does not include SD/Flux checkpoint weights** — drop your own models in after extract.
-
-1. Open **[win64-portable-2026-12-01](https://github.com/TheChrisHatfield/StableProjectorz/releases/tag/win64-portable-2026-12-01)** (or the latest portable release).
-2. Download **all** of these into **one folder**:
-   - `StableProjectorz-Win64-IL2CPP-portable.7z.001`
-   - `StableProjectorz-Win64-IL2CPP-portable.7z.002`
-   - `StableProjectorz-Win64-IL2CPP-portable.7z.003`
-   - `StableProjectorz-Win64-IL2CPP-portable.7z.004`
-   - `README-PORTABLE.txt` (optional, same steps)
-3. Install [7-Zip](https://www.7-zip.org/) if needed. Extract **from the `.001` file** (7-Zip reads the rest automatically):
-   ```
-   "C:\Program Files\7-Zip\7z.exe" x StableProjectorz-Win64-IL2CPP-portable.7z.001
-   ```
-4. That produces `StableProjectorz-Win64-IL2CPP-portable.zip`. Unzip it to a folder **without spaces** (example: `D:\SPZ\`).
-5. Double-click **`START_PORTABLE.bat` once** (rewrites venv paths for *this* folder and junctions Neo `models` → classic `models`). Then it starts `StableProjectorz.exe`. Later you can run the exe directly.
-6. Copy your checkpoints into
-   `stable-diffusion-webui-forge\webui\models\Stable-diffusion\`
-   (and VAE / LoRA folders as needed). Placeholders only ship in those folders.
-7. **SERV** → Forge on **:7860**. Same workflow as a local compile, minus pre-bundled weights.
-
 ---
 
-### C. Compile from this repo (developers)
+### B. Compile from this repo (developers)
 
 Use this only to change the code or make your own player / packs. Full bat / IL2CPP notes: **[BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)**.
 
 1. **Unity 6** via [Unity Hub](https://unity.com/download) — exact version in `ProjectSettings/ProjectVersion.txt`. Add module **Windows Build Support (IL2CPP)**. Open this project once in the Editor (activates Personal license), then **close Unity**.
 2. Double-click **`build_for_testing.bat`** in the repo root (same folder as `Assets`). Wait for **Build succeeded**. Play from `Build_IL2CPP\StableProjectorz.exe`.
-3. **Portable pack** (after a successful bat build):
-   `powershell -ExecutionPolicy Bypass -File .\scripts\package_portable_release.ps1`
-   → `dist\StableProjectorz-Win64-IL2CPP-portable.zip` (split for GitHub with 7-Zip volumes if over ~2 GB).
-4. **Full installer pack** (Inno Setup 6; needs classic Forge **with models**, often **200+ GB**):
+3. **Installer pack** (Inno Setup 6; needs classic Forge **with models**, often **200+ GB**):
    `powershell -ExecutionPolicy Bypass -File .\scripts\build_full_installer.ps1`
    → `dist\installer\StableProjectorz-Win64-Setup.exe` + `Setup-*.bin`.
 
@@ -99,7 +73,7 @@ Use this only to change the code or make your own player / packs. Full bat / IL2
 
 ## Setup & building
 
-Maintainer detail for the packs above lives in **[BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)** (portable zip + full installer scripts). End users should use **A** or **B**; developers use **C**.
+Maintainer detail for the installer pack lives in **[BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)**. End users should use **A** (the installer); developers use **B**.
 
 ## 📝 Contribution Rules
 1.  **Nested Prefabs:** Keep UI separated in Prefabs. Don't modify prefabs externally. Save your work directly inside a deepest prefab itself, to prevent merge conflicts.
@@ -165,7 +139,7 @@ Managed by `UserCameras_MGR`. Culling Planes are fixed (0.25–1000) for float p
 *   **Texture Arrays:** The target is a **RenderUDIMs** object (Texture Array). Each slice represents one UDIM tile.
 *   **The Loop:** Clear Black → Bake Projections (respecting depth) → Dilate (Anti-Seam) → Display on Mesh.
 
-## 🧠 5. AI Integration
+## 🧠 5. Diffusion-Based Neural Network Integration
 *   **Image generation backend:** Powered by **Forge Neo** (`sd-webui-forge-neo`), which supports modern image models (families defined in Neo’s `huggingface_guess` model list / diffusion engines).
 *   **Forge Neo–supported image models** (from `sd-webui-forge-neo/modules_forge/packages/huggingface_guess/model_list.py` and matching `backend/huggingface` configs):
     *   **Stable Diffusion 1.5** (`runwayml/stable-diffusion-v1-5`)
@@ -242,7 +216,7 @@ This tree currently bundles **10 managed add-ons** under `Assets/StreamingAssets
 
 ### AI agents: SPZ MCP (call out)
 
-When an AI client or MCP host needs to **control StableProjectorz**, enable **SPZ MCP** (`SpzMcpSPZ`) in the Add-on Manager. That add-on turns on the host **agent bridge** (loopback JSON socket). External **spz-mcp** then connects (typically `127.0.0.1`) and republishes the app’s live tool catalogue to the LLM — the supported way to post agent/MCP control into the running session. See also §5 AI Integration and `External/spz-mcp/`.
+When an AI client or MCP host needs to **control StableProjectorz**, enable **SPZ MCP** (`SpzMcpSPZ`) in the Add-on Manager. That add-on turns on the host **agent bridge** (loopback JSON socket). External **spz-mcp** then connects (typically `127.0.0.1`) and republishes the app’s live tool catalogue to the LLM — the supported way to post agent/MCP control into the running session. See also §5 Diffusion-Based Neural Network Integration and `External/spz-mcp/`.
 
 ### External control API (updates)
 
