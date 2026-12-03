@@ -29,6 +29,7 @@ public sealed class NeuMatExRelightHarnessContractTests {
 
 	[Test]
 	public void Compile_BaseColor030WithCoat_PassesFurnaceAfterS5() {
+		// T1b: rho_d=0.30 + coat MUST pass the R56 unit-furnace after S.5 (or fail closed).
 		var req = NeuMatExRelightHarness.CreateSyntheticRequest();
 		req.BaseColor = new NeuMatExVec3(0.30, 0.25, 0.20);
 		NeuMatExCompileResult r = NeuMatExCompiler.Compile(req, new NeuMatExEvalDecoder(11));
