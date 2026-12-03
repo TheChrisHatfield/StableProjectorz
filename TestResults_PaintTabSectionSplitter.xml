@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="19" result="Passed" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.3805691">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="560" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.380569" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1752" name="Assembly-CSharp-Editor.dll" fullname="D:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="560" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.351244" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="43800" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1523" name="PaintTabSectionSplitterTests" fullname="PaintTabSectionSplitterTests" classname="PaintTabSectionSplitterTests" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.336594" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1526" name="ApplyDragDelta_TransfersHeight_RespectsMinHeight" fullname="PaintTabSectionSplitterTests.ApplyDragDelta_TransfersHeight_RespectsMinHeight" methodname="ApplyDragDelta_TransfersHeight_RespectsMinHeight" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="1115699077" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.033943" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1542" name="CollectPaintUI_Source_CallsEnsureSectionSplitters" fullname="PaintTabSectionSplitterTests.CollectPaintUI_Source_CallsEnsureSectionSplitters" methodname="CollectPaintUI_Source_CallsEnsureSectionSplitters" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="1146417531" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.004714" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1540" name="EnsureSectionSplitters_AddsMissingLayoutElements" fullname="PaintTabSectionSplitterTests.EnsureSectionSplitters_AddsMissingLayoutElements" methodname="EnsureSectionSplitters_AddsMissingLayoutElements" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="325477980" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.221104" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1527" name="EnsureSectionSplitters_CreatesThree_Idempotent" fullname="PaintTabSectionSplitterTests.EnsureSectionSplitters_CreatesThree_Idempotent" methodname="EnsureSectionSplitters_CreatesThree_Idempotent" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="1327085902" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.010271" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1529" name="EnsureSectionSplitters_SkipsWeightApply_WhenDragLocked" fullname="PaintTabSectionSplitterTests.EnsureSectionSplitters_SkipsWeightApply_WhenDragLocked" methodname="EnsureSectionSplitters_SkipsWeightApply_WhenDragLocked" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="229243110" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.013743" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1532" name="EnsureSectionSplitters_Source_EarlyReturnsWhileDragging" fullname="PaintTabSectionSplitterTests.EnsureSectionSplitters_Source_EarlyReturnsWhileDragging" methodname="EnsureSectionSplitters_Source_EarlyReturnsWhileDragging" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="1312055134" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.001337" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1531" name="EnsureSectionSplitters_Source_GuardsSiblingParent" fullname="PaintTabSectionSplitterTests.EnsureSectionSplitters_Source_GuardsSiblingParent" methodname="EnsureSectionSplitters_Source_GuardsSiblingParent" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="1284323521" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.001724" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1533" name="OnSplitterDragEnded_Source_AlwaysUnlocksOnFailurePaths" fullname="PaintTabSectionSplitterTests.OnSplitterDragEnded_Source_AlwaysUnlocksOnFailurePaths" methodname="OnSplitterDragEnded_Source_AlwaysUnlocksOnFailurePaths" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="1352007531" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.001176" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1524" name="ResolveSectionRoot_ScrollContent_ReturnsOuterSection" fullname="PaintTabSectionSplitterTests.ResolveSectionRoot_ScrollContent_ReturnsOuterSection" methodname="ResolveSectionRoot_ScrollContent_ReturnsOuterSection" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="388684079" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.001510" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1525" name="ResolveSectionRoot_SectionWithContentChild_ReturnsSelf" fullname="PaintTabSectionSplitterTests.ResolveSectionRoot_SectionWithContentChild_ReturnsSelf" methodname="ResolveSectionRoot_SectionWithContentChild_ReturnsSelf" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="1466573662" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.000865" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1535" name="SanitizeFlexWeights_RejectsCorruptValues" fullname="PaintTabSectionSplitterTests.SanitizeFlexWeights_RejectsCorruptValues" methodname="SanitizeFlexWeights_RejectsCorruptValues" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="1381404302" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.000564" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1536" name="SectionSplitter_HandleHeight_IsAtLeast8" fullname="PaintTabSectionSplitterTests.SectionSplitter_HandleHeight_IsAtLeast8" methodname="SectionSplitter_HandleHeight_IsAtLeast8" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="1332280284" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.000373" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1537" name="SectionSplitter_OnDisable_FinishesActiveDrag" fullname="PaintTabSectionSplitterTests.SectionSplitter_OnDisable_FinishesActiveDrag" methodname="SectionSplitter_OnDisable_FinishesActiveDrag" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="1011781989" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.000723" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1538" name="SectionSplitter_Source_ConvertsScreenDeltaByCanvasScale" fullname="PaintTabSectionSplitterTests.SectionSplitter_Source_ConvertsScreenDeltaByCanvasScale" methodname="SectionSplitter_Source_ConvertsScreenDeltaByCanvasScale" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="1791189014" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.000962" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1539" name="SectionSplitter_Source_ForceRebuildsParentOnDrag" fullname="PaintTabSectionSplitterTests.SectionSplitter_Source_ForceRebuildsParentOnDrag" methodname="SectionSplitter_Source_ForceRebuildsParentOnDrag" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="744174284" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.000963" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1534" name="SectionSplitter_Source_LocksAllSectionsOnDragBegan" fullname="PaintTabSectionSplitterTests.SectionSplitter_Source_LocksAllSectionsOnDragBegan" methodname="SectionSplitter_Source_LocksAllSectionsOnDragBegan" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="135347043" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.001130" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1530" name="SectionSplitter_Source_SkipsRebuildWhenInactive" fullname="PaintTabSectionSplitterTests.SectionSplitter_Source_SkipsRebuildWhenInactive" methodname="SectionSplitter_Source_SkipsRebuildWhenInactive" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="510587600" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.001863" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1528" name="SectionWeights_SaveLoad_RoundTrip" fullname="PaintTabSectionSplitterTests.SectionWeights_SaveLoad_RoundTrip" methodname="SectionWeights_SaveLoad_RoundTrip" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="730760863" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.009224" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1541" name="ThemeOneSplitter_Source_DoesNotUseHairlineBorderToken" fullname="PaintTabSectionSplitterTests.ThemeOneSplitter_Source_DoesNotUseHairlineBorderToken" methodname="ThemeOneSplitter_Source_DoesNotUseHairlineBorderToken" classname="PaintTabSectionSplitterTests" runstate="Runnable" seed="1419559150" result="Passed" start-time="2026-08-12 01:12:34Z" end-time="2026-08-12 01:12:34Z" duration="0.003834" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

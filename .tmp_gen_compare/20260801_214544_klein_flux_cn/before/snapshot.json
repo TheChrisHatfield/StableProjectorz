@@ -1,0 +1,189 @@
+{
+  "captured_at": "2026-08-01T21:45:44",
+  "label": "klein_flux_cn_before",
+  "app_state": {
+    "app_version": "2.4.5",
+    "sd_connected": true,
+    "gen3d_connected": false,
+    "sd_url": "http://127.0.0.1:7860",
+    "gen3d_url": "http://127.0.0.1:7960",
+    "model_loaded": true,
+    "model_name": "MAN_FINAL_MESH_BASE",
+    "is_importing": false,
+    "mesh_count": 1,
+    "selected_count": 1,
+    "udim_count": 1,
+    "is_generating": false,
+    "sd_checkpoint": "flux-2-klein-4b",
+    "sd_vae": "None",
+    "sd_sampler": "Euler",
+    "sd_scheduler": "automatic",
+    "sd_steps": 4.0,
+    "sd_cfg_scale": 1.0,
+    "sd_seed": 1629913797,
+    "sd_width": 512,
+    "sd_height": 512,
+    "positive_prompt": "close-up portrait face only, head and neck fill the frame, bald male face, colormap albedo, muted realistic skin tones, painterly NPR texture, no full body, no torso, no legs, front-facing face matching depth silhouette",
+    "negative_prompt": "full body, standing figure, legs, feet, arms outstretched, wide shot, multiple people, background, shadows, photorealistic, hair, facial hair",
+    "controlnet_models": [
+      "FLUX.2-dev-Fun-Controlnet-Union",
+      "None",
+      "None"
+    ],
+    "can_gen_art": true,
+    "can_gen_bg": true,
+    "klein_checkpoint": true,
+    "klein_gen_art_bypass": true,
+    "klein_img2img_from_cn": false
+  },
+  "sd_settings": {
+    "sd_checkpoint": "flux-2-klein-4b",
+    "sd_vae": "None",
+    "sd_sampler": "Euler",
+    "sd_scheduler": "automatic",
+    "sd_steps": 4.0,
+    "sd_cfg_scale": 1.0,
+    "sd_seed": 1629913797,
+    "sd_width": 512,
+    "sd_height": 512,
+    "positive_prompt": "close-up portrait face only, head and neck fill the frame, bald male face, colormap albedo, muted realistic skin tones, painterly NPR texture, no full body, no torso, no legs, front-facing face matching depth silhouette",
+    "negative_prompt": "full body, standing figure, legs, feet, arms outstretched, wide shot, multiple people, background, shadows, photorealistic, hair, facial hair",
+    "controlnet_models": [
+      "FLUX.2-dev-Fun-Controlnet-Union",
+      "None",
+      "None"
+    ],
+    "can_gen_art": true,
+    "can_gen_bg": true,
+    "klein_checkpoint": true,
+    "klein_gen_art_bypass": true,
+    "klein_img2img_from_cn": false
+  },
+  "gen_status": {
+    "is_generating": false,
+    "generating_what": "nothing",
+    "final_preparations": false,
+    "cooldown_seconds_left": 0.0,
+    "can_gen_art": true,
+    "can_gen_bg": true,
+    "sd_connected": true,
+    "sd_checkpoint": "flux-2-klein-4b",
+    "klein_checkpoint": true,
+    "klein_gen_art_bypass": true,
+    "is_importing": false,
+    "is_project_busy": false
+  },
+  "generations": {
+    "count_by_kind": {
+      "Unknown": 0,
+      "TemporaryDummyNoPics": 0,
+      "SD_ProjTextures": 1,
+      "SD_Backgrounds": 0,
+      "UvTextures_FromFile": 0,
+      "UvPaintedBrush": 0,
+      "UvNormals_FromFile": 0,
+      "BgNormals_FromFile": 0,
+      "AmbientOcclusion": 0
+    },
+    "latest_guid": "6aee4ee8-d5ff-41b7-bb0b-c38c6c6743a1"
+  },
+  "controlnet_units": {
+    "0": {
+      "enabled": {
+        "success": true,
+        "enabled": true
+      },
+      "model": {
+        "success": true,
+        "model": "FLUX.2-dev-Fun-Controlnet-Union"
+      },
+      "weight": {
+        "success": true,
+        "weight": 1.25
+      }
+    },
+    "1": {
+      "enabled": {
+        "success": true,
+        "enabled": false
+      },
+      "model": {
+        "success": true,
+        "model": "None"
+      },
+      "weight": {
+        "success": true,
+        "weight": 0.0
+      }
+    },
+    "2": {
+      "enabled": {
+        "success": true,
+        "enabled": false
+      },
+      "model": {
+        "success": true,
+        "model": "None"
+      },
+      "weight": {
+        "success": true,
+        "weight": 0.0
+      }
+    }
+  },
+  "workflow": {
+    "success": true,
+    "strict_mask_isolation": false,
+    "strict_mask_isolation_flip": true,
+    "inpainting_mask_invert": false,
+    "denoising_strength": 0.45,
+    "mask_blur_step01": 0.5,
+    "soft_inpaint": false,
+    "tileable_inpaint": false,
+    "ignore_depth_or_normals": false,
+    "edge_thresh": 0.5,
+    "edge_thick": 0.0,
+    "workflow_mode": "ProjectionsMasking",
+    "sd_connected": true
+  },
+  "camera_pos": {
+    "success": true,
+    "x": 0.624109,
+    "y": 1.20183051,
+    "z": 1.30122483
+  },
+  "camera_rot": {
+    "success": true,
+    "x": -0.00279766,
+    "y": -0.9756938,
+    "z": -0.0124776075,
+    "w": 0.21876502
+  },
+  "camera_fov": {
+    "success": true,
+    "fov": 22.0
+  },
+  "proj_cam_pos": {
+    "success": true,
+    "x": 0.701291144,
+    "y": 1.17836714,
+    "z": 1.45991838
+  },
+  "proj_cam_rot": {
+    "success": true,
+    "x": -0.00279765925,
+    "y": -0.9756938,
+    "z": -0.0124776075,
+    "w": 0.218765035
+  },
+  "neo_params_mtime": 1785633099.0679374,
+  "neo_params_text": "close-up portrait face only, head and neck fill the frame, bald male face, colormap albedo, muted realistic skin tones, painterly NPR texture, no full body, no torso, no legs, front-facing face matching depth silhouette\nNegative prompt: full body, standing figure, legs, feet, arms outstretched, wide shot, multiple people, background, shadows, photorealistic, hair, facial hair\nSteps: 4, Sampler: Euler, Schedule type: Flux2, CFG scale: 1.0, Seed: 1629913797, Size: 1024x1024, Model: flux-2-klein-4b, Model hash: ec3d4e733a, Module 1: flux2_klein_4b_vae, Module 2: qwen3_4b_flux2_klein, RNG: CPU, ControlNet 0: \"Module: None, Model: FLUX.2-dev-Fun-Controlnet-Union, Weight: 1.25, Resize Mode: Crop and Resize, Processor Res: 1024.0, Threshold A: 0.5, Threshold B: 0.5, Guidance Start: 0.0, Guidance End: 1.0, Pixel Perfect: False, Control Mode: Balanced, Hr Option: Both\", Version: neo-2.27",
+  "neo_params_copied": "D:\\DRIVE_DOWNLOADS\\Stable_Projectoz_Dev_Build\\StableProjectorz\\.tmp_gen_compare\\20260801_214544_klein_flux_cn\\before\\neo_params.txt",
+  "viewport": {
+    "path": "D:\\DRIVE_DOWNLOADS\\Stable_Projectoz_Dev_Build\\StableProjectorz\\.tmp_gen_compare\\20260801_214544_klein_flux_cn\\before\\viewport.png",
+    "width": 1303,
+    "height": 1303,
+    "bytes": 1067076
+  },
+  "neo_recent_files_copied": []
+}

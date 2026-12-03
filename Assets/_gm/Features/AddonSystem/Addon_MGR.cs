@@ -24,7 +24,7 @@ namespace spz {
 		public string description;
 		/// <summary>Short label in Add-on Manager (optional; else folder <c>addonId</c>).</summary>
 		public string displayName;
-		/// <summary>Optional maintainer / author shown in expanded host preferences.</summary>
+		/// <summary>Optional maintainer / author shown in expanded host preferences (comma-separated for co-credits).</summary>
 		public string author;
 	}
 
@@ -807,7 +807,8 @@ namespace spz {
 			}
 			TryParseInitPyMetadata(Path.Combine(info.path, "__init__.py"), ref ver, ref desc, ref author);
 			info.version = string.IsNullOrWhiteSpace(ver) ? null : ver.Trim();
-			info.author = string.IsNullOrWhiteSpace(author) ? null : author.Trim();
+			// Bundled catalog add-ons are first-party; zip installs can still set addon.json author.
+			info.author = string.IsNullOrWhiteSpace(author) ? "StableProjectorz" : author.Trim();
 			info.description = NormalizeSubtitleLine(desc, 220);
 			info.listSubtitle = BuildAddonListSubtitle(ver, desc, info.path);
 		}
@@ -998,13 +999,24 @@ namespace spz {
 				ApplyRememberedEnabledStateFromPlayerPrefsOnFirstDiscover();
 				if (firstDiscoverPass && !GetRememberEnabledAddonsPreference()) {
 					int forced = 0;
+					int seeded = 0;
 					foreach (var kvp in _registeredAddons) {
-						if (kvp.Value == null || !kvp.Value.isEnabled) continue;
+						if (kvp.Value == null) continue;
+						if (IsFreshInstallDefaultEnabledAddon(kvp.Key)) {
+							if (!kvp.Value.isEnabled) {
+								kvp.Value.isEnabled = true;
+								seeded++;
+							}
+							continue;
+						}
+						if (!kvp.Value.isEnabled) continue;
 						kvp.Value.isEnabled = false;
 						forced++;
 					}
 					if (forced > 0)
 						UnityEngine.Debug.Log($"[Addon_MGR] Restore-off: forced {forced} add-on(s) disabled at first discover.");
+					if (seeded > 0)
+						UnityEngine.Debug.Log($"[Addon_MGR] Fresh-install defaults: enabled {seeded} add-on(s) (SPZ GO, Viewport Axis Gizmo, Multi View Z, SPZ MCP).");
 				}
 				
 				UnityEngine.Debug.Log($"[Addon_MGR] Total addons discovered: {_registeredAddons.Count}");
@@ -1846,6 +1858,20 @@ namespace spz {
 		public const string ViewportAxisGizmoAddonId = ViewportAxisGizmo_AddonBridge.AddonId;
 		public const string StableProjectorzGoAddonId = "StableProjectorzGO";
 		public const string NomadThemeAddonId = "NomadThemeSPZ";
+		public const string SpzMcpAddonId = "SpzMcpSPZ";
+		public const string StaticSubjectOrbitAddonId = "StaticSubjectOrbitSPZ";
+
+		/// <summary>
+		/// First-discover defaults when Remember is off (typical fresh install). Existing installs that
+		/// already saved a Remembered enabled set are not touched — that restore path runs first and skips this.
+		/// </summary>
+		public static bool IsFreshInstallDefaultEnabledAddon(string addonId) {
+			if (string.IsNullOrEmpty(addonId)) return false;
+			return string.Equals(addonId, StableProjectorzGoAddonId, StringComparison.Ordinal)
+			       || string.Equals(addonId, ViewportAxisGizmoAddonId, StringComparison.Ordinal)
+			       || string.Equals(addonId, StaticSubjectOrbitAddonId, StringComparison.Ordinal)
+			       || string.Equals(addonId, SpzMcpAddonId, StringComparison.Ordinal);
+		}
 
 		/// <summary>
 		/// Add-ons whose entire UI lives on the main viewport, never on the right command-ribbon strip

@@ -121,8 +121,10 @@ def pull_request_targets_host(req_path: str, host_id: str) -> bool:
     return str(host).strip().lower() == str(host_id or "").strip().lower()
 
 
-def get_project_info(base_url: str) -> dict:
-    return request_json(base_url, "GET", "/api/v1/project/info")
+def get_project_info(base_url: str, timeout_s: float = 8.0) -> dict:
+    # Watcher / handshake polls this; the 120s REST default left Blender inflight for minutes
+    # and it never saw SPZ's pull-request marker.
+    return request_json(base_url, "GET", "/api/v1/project/info", timeout_s=timeout_s)
 
 
 def post_export_3d_with_textures(base_url: str) -> dict:
@@ -158,12 +160,20 @@ def post_export_view_textures(base_url: str) -> dict:
     return request_json(base_url, "POST", "/api/v1/export/view_textures", {}, timeout_s=300.0)
 
 
-def post_import_3d_model(base_url: str, filepath: str, host_id: Optional[str] = None) -> dict:
+def post_import_3d_model(
+    base_url: str,
+    filepath: str,
+    host_id: Optional[str] = None,
+    albedo_filepath: Optional[str] = None,
+) -> dict:
     # Assimp + UDIM scan can exceed the default 120s; match Unity long-op budget (~300s).
     # host_id selects that host's axis basis before Assimp snapshots the shared one.
+    # albedo_filepath is a sibling PNG Blender writes; Assimp often misses .fbm maps.
     body = {"filepath": str(filepath)}
     if host_id:
         body["host_id"] = str(host_id)
+    if albedo_filepath:
+        body["albedo_filepath"] = str(albedo_filepath)
     return request_json(
         base_url,
         "POST",

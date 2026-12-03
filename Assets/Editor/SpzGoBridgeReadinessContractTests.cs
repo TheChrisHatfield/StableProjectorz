@@ -75,14 +75,47 @@ namespace spz.EditorTests {
 
 		[Test]
 		public void ClearInstalled_TakesTheHostBackToNotReady() {
-			string pluginDir = Path.Combine(_tmpRoot, "installed_painter");
+			// Painter layout: python/modules/SpzGo (bridge) + python/startup (autoload hook).
+			string pyRoot = Path.Combine(_tmpRoot, "python");
+			string pluginDir = Path.Combine(pyRoot, "modules", "SpzGo");
 			Directory.CreateDirectory(pluginDir);
-			File.WriteAllText(Path.Combine(pluginDir, "spz_painter_plugin.py"), "# stub");
+			Directory.CreateDirectory(Path.Combine(pyRoot, "startup"));
+			File.WriteAllText(Path.Combine(pluginDir, "spz_painter_bridge.py"), "# stub");
+			File.WriteAllText(Path.Combine(pyRoot, "startup", "spz_go_autoload.py"), "# stub");
 			SpzGoBridgeInstall.MarkInstalled(SpzGoHosts.PainterId, pluginDir);
 			Assert.That(SpzGoHosts.IsBridgeReady(SpzGoHosts.PainterId), Is.True);
 
 			SpzGoBridgeInstall.ClearInstalled(SpzGoHosts.PainterId);
 			Assert.That(SpzGoHosts.IsBridgeReady(SpzGoHosts.PainterId), Is.False);
+		}
+
+		[Test]
+		public void PainterMarker_WithoutStartupHook_IsNotReady() {
+			// Folder marker: the bridge is present but python/startup/spz_go_autoload.py was deleted.
+			string pyRoot = Path.Combine(_tmpRoot, "python_nohook");
+			string pluginDir = Path.Combine(pyRoot, "modules", "SpzGo");
+			Directory.CreateDirectory(pluginDir);
+			File.WriteAllText(Path.Combine(pluginDir, "spz_painter_bridge.py"), "# stub");
+			SpzGoBridgeInstall.MarkInstalled(SpzGoHosts.PainterId, pluginDir);
+			Assert.That(SpzGoHosts.IsBridgeReady(SpzGoHosts.PainterId), Is.False,
+				"no startup hook means Painter never loads the bridge, so the logo must stay off");
+		}
+
+		[Test]
+		public void PainterMarker_PointingAtFile_ChecksStartupHookToo() {
+			// Older marker that records the bridge file instead of its folder.
+			string pyRoot = Path.Combine(_tmpRoot, "python_filemarker");
+			string pluginDir = Path.Combine(pyRoot, "modules", "SpzGo");
+			string entry = Path.Combine(pluginDir, "spz_painter_bridge.py");
+			Directory.CreateDirectory(pluginDir);
+			File.WriteAllText(entry, "# stub");
+			SpzGoBridgeInstall.MarkInstalled(SpzGoHosts.PainterId, entry);
+			Assert.That(SpzGoHosts.IsBridgeReady(SpzGoHosts.PainterId), Is.False,
+				"file-marker path must also require the startup hook");
+
+			Directory.CreateDirectory(Path.Combine(pyRoot, "startup"));
+			File.WriteAllText(Path.Combine(pyRoot, "startup", "spz_go_autoload.py"), "# stub");
+			Assert.That(SpzGoHosts.IsBridgeReady(SpzGoHosts.PainterId), Is.True);
 		}
 
 		[Test]
@@ -229,28 +262,58 @@ namespace spz.EditorTests {
 		}
 
 		[Test]
-		public void PainterPluginsResolver_DoesNotInventAFolderWhenPainterIsMissing() {
+		public void PainterLocator_DoesNotInventAFolderWhenPainterIsMissing() {
 			string emptyDocs = Path.Combine(_tmpRoot, "empty_docs");
 			Directory.CreateDirectory(emptyDocs);
-			Assert.That(FastPath_API.PickPainterPluginsDir(new[] { emptyDocs }), Is.Empty,
-				"must not invent Documents/Adobe/... when Painter never created its user tree");
+			var loc = PainterInstallLocator.Resolve(new PainterInstallInfo[0], "", new[] { emptyDocs },
+				new PainterDiskFileSystem());
+			Assert.That(loc.PythonRoot, Is.Empty, "must not invent a user folder when Painter is not installed");
+			Assert.That(loc.InstallDir, Is.Empty);
 		}
 
 		[Test]
-		public void PainterPluginsResolver_PicksHighestVersionAmongExistingTrees() {
+		public void PainterLocator_PicksHighestVersionAmongExistingTrees() {
 			string docs = Path.Combine(_tmpRoot, "painter_docs");
 			string legacy = Path.Combine(docs, "Adobe", "Adobe Substance 3D Painter");
 			string v10 = Path.Combine(docs, "Adobe", "Adobe Substance 3D Painter 10.1");
 			Directory.CreateDirectory(legacy);
 			Directory.CreateDirectory(v10);
-			Directory.SetLastWriteTimeUtc(legacy, System.DateTime.UtcNow);
-			Directory.SetLastWriteTimeUtc(v10, new System.DateTime(2020, 1, 1));
 
-			string picked = FastPath_API.PickPainterPluginsDir(new[] { docs });
-			Assert.That(picked, Is.EqualTo(Path.Combine(v10, "python", "plugins")),
-				"versioned Painter user tree must beat an unversioned sibling even if older on disk");
-			Assert.That(FastPath_API.ParsePainterVersionFromPath(v10).Major, Is.EqualTo(10));
-			Assert.That(FastPath_API.ParsePainterVersionFromPath(v10).Minor, Is.EqualTo(1));
+			var loc = PainterInstallLocator.Resolve(new PainterInstallInfo[0], "", new[] { docs },
+				new PainterDiskFileSystem());
+			Assert.That(loc.PythonRoot, Is.EqualTo(Path.Combine(v10, "python")),
+				"versioned Painter user tree must beat an unversioned sibling");
+			Assert.That(PainterInstallLocator.ParseFolderVersion(v10).Major, Is.EqualTo(10));
+			Assert.That(PainterInstallLocator.ParseFolderVersion(v10).Minor, Is.EqualTo(1));
+		}
+
+		[Test]
+		public void PainterLocator_FindsInstallOnAnyDriveAndCreatesTreeWhenNeverLaunched() {
+			// Painter installed on a non-C: drive (registry InstallLocation) and never launched.
+			string install = Path.Combine(_tmpRoot, "E_Tools", "Adobe Substance 3D Painter");
+			string docs = Path.Combine(_tmpRoot, "OneDrive", "Documents");
+			Directory.CreateDirectory(install);
+			Directory.CreateDirectory(docs);
+			var loc = PainterInstallLocator.Resolve(
+				new[] { new PainterInstallInfo { DisplayName = "Adobe Substance 3D Painter", DisplayVersion = "12.2.0", InstallLocation = install } },
+				"", new[] { docs }, new PainterDiskFileSystem());
+			Assert.That(loc.InstallDir, Is.EqualTo(install));
+			Assert.That(loc.Version, Is.EqualTo("12.2.0"));
+			Assert.That(loc.TreeCreated, Is.True);
+			Assert.That(loc.PythonRoot, Is.EqualTo(Path.Combine(docs, "Adobe", "Adobe Substance 3D Painter", "python")));
+		}
+
+		[Test]
+		public void PainterLocator_PrefersPainterLogFolderOverDocumentsGuess() {
+			string docs = Path.Combine(_tmpRoot, "redirected_docs");
+			string logged = Path.Combine(_tmpRoot, "logged_user", "Adobe Substance 3D Painter", "python");
+			Directory.CreateDirectory(Path.Combine(docs, "Adobe", "Adobe Substance 3D Painter"));
+			Directory.CreateDirectory(logged);
+			string log = "Plugins search path :['" + logged.Replace('\\', '/') + "', 'C:/Program Files/Adobe/x/resources/python']";
+			var loc = PainterInstallLocator.Resolve(new PainterInstallInfo[0], log, new[] { docs },
+				new PainterDiskFileSystem());
+			Assert.That(loc.PythonRoot, Is.EqualTo(logged), "the folder Painter itself scans must win");
+			Assert.That(loc.Source, Is.EqualTo("Painter log"));
 		}
 
 		[Test]

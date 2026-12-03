@@ -6,7 +6,7 @@ Durable operating guidance for agentic coding in this repo.
 
 ## Repository root
 
-`D:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz`
+`F:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz`
 
 ## Planning Rosetta Stone
 
@@ -26,17 +26,18 @@ See [`START_HERE.md`](START_HERE.md).
 
 ## Active feature
 
-**smart-value-paint** — adaptive value-scale paint assist (`docs/specs/smart-value-paint/`). **Pass D:** soil MLP Decimacon C# port under `SmartValuePaint/MlpDecimacon/` + `StreamingAssets/MlpDecimacon/` (full LAVD + RoutePlan + 5×96 body + value heads). Thin Pass B/C MultiHead path removed. Naming: `docs/specs/smart-value-paint/naming-lock.md`.
-
+**download-manager-2** — Gen3D catalog install hub (Download stays today’s row flow; click also opens a floating dock; pack-specific bats; SERV `:7960`); Spec Kit `docs/specs/download-manager-2/`. Prior **spz-go-multi-dcc**, **pbr-generation**, and **spz-go-mesh-stream** remain under `docs/specs/`.
 ## Durable Workspace Facts
 
 - Behavioral truth lives in Spec Kit (`docs/specs/`); operational truth in this file. See `docs/cl-spec-integration.md`.
 - Do not replace this entire file with a hive bootstrap template — merge operational bullets only; keep historical notes below.
 - Install Hive CLI from your Hive Code Planner repo: `py -3.11 -m pip install -e ".[dev]"`.
 - Run `py -3.11 -m hive_planner ci-check` before handoff when Hive tooling is wired.
+- Bug hunts: `py -3.11 -m hive_planner bug-hunt` installs `.cursor/commands/bug-hunt.md` and the always-on rule `.cursor/rules/bug-hunt.mdc`. Tracked copy: `scripts/bug-hunt.md`. Typing bug hunt in any project chat starts the loop. # operational
 - Runtime brush stamp source: `BrushAlphas_MGR.GetCurrentBrushStampTexOrFallback()`.
 - Code lives under `Assets/_gm`.
 - **Nomad theme silo:** never let BoundChrome mutations stick on builtin default — gate/`snapshot`/`RestoreBoundChromeUnder` (rule `.cursor/rules/nomad-theme-silo.mdc`; EditMode `NomadThemeSiloContractTests`; notes `continual-learning/nomad-theme-silo.md`).
+- **Nomad ↔ vanilla parity:** functional wiring is shared (no separate Nomad logic) — Nomad only restyles via gated `SpzUiThemeOps.ApplyBoundChrome*`. So when a default/vanilla UI element is added/renamed/relayed-out/re-behaved, mirror it into the Nomad theme-apply **and** leave/`RestoreBoundChromeUnder` path in the **same** change, else Nomad falls behind (untheme'd affordance or Restore-SPZ holdover). Validate default + Nomad-applied→Restore. Rule `.cursor/rules/nomad-vanilla-parity.mdc`. **Balance:** parity ≠ spill — satisfy parity with *more gated Nomad coverage*, never by loosening the gate or styling the default build; the silo still wins.
 - Adaptive learning loops: load `context-library/sources/imported/learning-loop-rosetta.md` (hook `learning.loop`) before mine/beacon/loop runs.
 - Learning-loop methodology lives in that Rosetta + `docs/proposals/learning-loop-*.md` — not in AGENTS.md.
 - Learning-loop handoff state: `.hive/continual-learning/learning-loop-state.json` (prior loops, gates, `recommended_next`).
@@ -68,6 +69,7 @@ See [`START_HERE.md`](START_HERE.md).
 - Treat Context_Ref and similar reference exports as read-only documentation of the original source; do not edit them when fixing the Unity project—use them only to understand legacy behavior.
 - When adjusting Unity UI padding, use `RectOffset` in the order left, right, top, bottom consistently across the paint and ribbon code.
 - After runtime creation or rebuild of brush preset sections, re-apply a single flush layout pass (VLG spacing, header `LayoutElement` heights, grid anchors) so thumbnails sit tight under the collapsible header.
+- **Response shape:** keep full technical explanations; end **every** reply with a brief **Footnote:** (2–4 lines, practical takeaway). See `continual-learning/agent-response-style.md`.
 
 ## Project Workspace Notes
 

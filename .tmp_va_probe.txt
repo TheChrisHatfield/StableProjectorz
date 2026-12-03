@@ -1,0 +1,35 @@
+ValueAssistInferenceProbe 2026-10-04T14:25:55.4677310Z
+value_heads=True err= usesBody=False
+runtime=True err= warm=True layers=5 width=96
+--- luminance sweep (raw heads vs post-processed proposal) ---
+lum=0.00 plane=AccentDark rawCur=4 rawDes=4 conf=0.95/0.97 blend=0.55 op=0.63 w=0.45 postCur=AccentDark postDes=Shadow src=mlp_decimacon/L5/n1
+lum=0.05 plane=AccentDark rawCur=4 rawDes=4 conf=0.93/0.95 blend=0.55 op=0.61 w=0.46 postCur=AccentDark postDes=Shadow src=mlp_decimacon/L3/n2
+lum=0.10 plane=AccentDark rawCur=4 rawDes=4 conf=0.89/0.93 blend=0.55 op=0.59 w=0.47 postCur=AccentDark postDes=Shadow src=mlp_decimacon/L3/n1
+lum=0.15 plane=AccentDark rawCur=4 rawDes=4 conf=0.83/0.89 blend=0.55 op=0.57 w=0.48 postCur=AccentDark postDes=Shadow src=mlp_decimacon/L1/n2
+lum=0.20 plane=Shadow rawCur=3 rawDes=4 conf=1.00/0.66 blend=0.64 op=0.74 w=0.39 postCur=Shadow postDes=AccentDark src=mlp_decimacon/L5/n1
+lum=0.25 plane=Shadow rawCur=3 rawDes=4 conf=1.00/0.55 blend=0.64 op=0.72 w=0.40 postCur=Shadow postDes=AccentDark src=mlp_decimacon/L3/n1
+lum=0.30 plane=Shadow rawCur=3 rawDes=3 conf=1.00/0.55 blend=0.63 op=0.70 w=0.42 postCur=Shadow postDes=AccentDark src=mlp_decimacon/L3/n1
+lum=0.35 plane=Shadow rawCur=3 rawDes=3 conf=1.00/0.64 blend=0.63 op=0.68 w=0.44 postCur=Shadow postDes=AccentDark src=mlp_decimacon/L3/n1
+lum=0.40 plane=Midtone rawCur=2 rawDes=3 conf=0.97/0.56 blend=0.64 op=0.67 w=0.52 postCur=Midtone postDes=Shadow src=mlp_decimacon/L3/n2
+lum=0.45 plane=Midtone rawCur=2 rawDes=2 conf=1.00/0.44 blend=0.64 op=0.65 w=0.53 postCur=Midtone postDes=Light src=mlp_decimacon/L5/n1
+lum=0.50 plane=Midtone rawCur=2 rawDes=2 conf=1.00/0.72 blend=0.64 op=0.62 w=0.55 postCur=Midtone postDes=Light src=mlp_decimacon/L5/n1
+lum=0.55 plane=Midtone rawCur=2 rawDes=2 conf=1.00/0.66 blend=0.64 op=0.60 w=0.57 postCur=Midtone postDes=Light src=mlp_decimacon/L3/n2
+lum=0.60 plane=Midtone rawCur=2 rawDes=1 conf=1.00/0.52 blend=0.64 op=0.57 w=0.58 postCur=Midtone postDes=Light src=mlp_decimacon/L5/n1
+lum=0.65 plane=Light rawCur=1 rawDes=1 conf=0.89/0.66 blend=0.63 op=0.60 w=0.57 postCur=Light postDes=Highlight src=mlp_decimacon/L5/n1
+lum=0.70 plane=Light rawCur=1 rawDes=1 conf=0.99/0.66 blend=0.63 op=0.58 w=0.58 postCur=Light postDes=Highlight src=mlp_decimacon/L3/n1
+lum=0.75 plane=Light rawCur=1 rawDes=1 conf=1.00/0.59 blend=0.63 op=0.56 w=0.59 postCur=Light postDes=Highlight src=mlp_decimacon/L5/n1
+lum=0.80 plane=Light rawCur=1 rawDes=1 conf=1.00/0.51 blend=0.63 op=0.55 w=0.60 postCur=Light postDes=Highlight src=mlp_decimacon/L5/n1
+lum=0.85 plane=Highlight rawCur=0 rawDes=0 conf=0.63/0.88 blend=0.55 op=0.51 w=0.49 postCur=Highlight postDes=Light src=mlp_decimacon/L3/n1
+lum=0.90 plane=Highlight rawCur=0 rawDes=0 conf=0.68/0.92 blend=0.55 op=0.49 w=0.50 postCur=Highlight postDes=Light src=mlp_decimacon/L3/n1
+lum=0.95 plane=Highlight rawCur=0 rawDes=0 conf=0.73/0.94 blend=0.56 op=0.48 w=0.51 postCur=Highlight postDes=Light src=mlp_decimacon/L3/n2
+lum=1.00 plane=Highlight rawCur=0 rawDes=0 conf=0.78/0.96 blend=0.56 op=0.47 w=0.51 postCur=Highlight postDes=Light src=mlp_decimacon/L5/n1
+rawCollapse=17/21 postCollapse=0/21 distinctDesiredChanges=5 desiredBinsSeen=5
+--- LAVD arm sweep (same midtone features) ---
+arm=LatencyCritical depth=5 narr=Burst runForward=True skip= stages=1 nodes=1 routeConf=0.76 rawDes=2 q=0.84 bandit=beta+ (counted failure) alpha 2.00->2.00 beta 1.00->1.90
+arm=Throughput depth=3 narr=Balanced runForward=True skip= stages=1 nodes=1 routeConf=0.82 rawDes=2 q=0.86 bandit=beta+ (counted failure) alpha 1.00->1.00 beta 1.00->1.91
+arm=EnergyBalance depth=1 narr=UltraLean runForward=True skip= stages=1 nodes=1 routeConf=0.86 rawDes=2 q=0.87 bandit=beta+ (counted failure) alpha 1.00->1.00 beta 1.00->1.92
+arm=Heterogeneous depth=3 narr=Balanced runForward=True skip= stages=1 nodes=2 routeConf=0.90 rawDes=2 q=0.89 bandit=beta+ (counted failure) alpha 1.00->1.00 beta 1.00->1.92
+armChangesDesiredBin=False armChangesDepth=True
+--- hitch>16 live gate ---
+energy+hitch20 budget=8 runForward=False skip=ultra_lean_budget
+PROBE DONE

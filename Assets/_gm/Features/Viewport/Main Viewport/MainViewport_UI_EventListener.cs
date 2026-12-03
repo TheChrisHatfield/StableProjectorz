@@ -70,7 +70,7 @@ namespace spz {
 
 	        foreach (var r in results){
 	            if (r.gameObject == null) continue;
-	            if(r.gameObject.GetComponentInParent<MainViewport_RaycastBlocker>()){
+	            if(r.gameObject.GetComponentInParent<MainViewport_RaycastBlocker>(true)){
 	                _prevRaycastToSelf_rslt = false;
 	                return; //blocked by this component.
 	            }

@@ -298,18 +298,15 @@ def spz_name_stem(name: str) -> str:
 def _remove_previous_stream_objects(keep=()) -> int:
     # Both markers count as "the SPZ model currently in the scene": a stream that only cleared its
     # own objects would stack a duplicate on top of a model that arrived via FBX import.
-    # Names are consulted too, because bridges before 0.6.0 marked nothing — without that, a scene
-    # carrying copies from an older add-on keeps them forever and replacement looks broken.
-    stems = set(_SPZ_GENERATED_NODE_STEMS)
-    for obj in keep:
-        stems.add(spz_name_stem(obj.name))
+    # Ownership is marker-only. Matching by name also removed the user's own objects whenever
+    # they shared a base name with an incoming mesh (e.g. the default "Cube"). Scenes from
+    # pre-0.6.0 bridges keep their unmarked copies; those must be deleted by hand.
     removed = 0
     for obj in list(bpy.data.objects):
         try:
             if obj in keep:
                 continue
-            if not (obj.get("spz_mesh_stream") or obj.get("spz_go_import")
-                    or spz_name_stem(obj.name) in stems):
+            if not (obj.get("spz_mesh_stream") or obj.get("spz_go_import")):
                 continue
         except (ReferenceError, TypeError):
             continue

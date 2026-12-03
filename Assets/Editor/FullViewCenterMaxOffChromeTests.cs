@@ -41,6 +41,56 @@ public sealed class FullViewCenterMaxOffChromeTests {
 	}
 
 	[Test]
+	public void OpenRight_InnerViewportFitsLeftoverSlot_NotSdAspect_Source() {
+		string path = Path.Combine(Application.dataPath, "_gm", "Features", "Viewport", "Main Viewport", "InnerViewport_SizeReference.cs");
+		string src = File.ReadAllText(path);
+		Assert.That(src, Does.Contain("ShouldHideMirroredLeftColumnContent()"),
+			"OPEN RIGHT (left column hidden, right open) must use leftover-slot aspect, not SD W/H");
+		Assert.That(src, Does.Contain("leftoverParent"),
+			"Fit the aspect-fitter parent after skeleton placement, not a stale mainViewportRect");
+		Assert.That(src, Does.Not.Contain("ShouldUseBetweenRibbonsMainViewportPlacement() && mainRect"),
+			"Between-ribbons-only gate skips OPEN RIGHT and letterboxes to SD 16:9");
+	}
+
+	[Test]
+	public void OpenRight_OverlaysWithoutRestoringSkeletonRightWidth_Source() {
+		string driver = Path.Combine(Application.dataPath, "_gm", "Features", "Viewport", "ViewportFullViewOnScreen_Driver.cs");
+		string ribbon = Path.Combine(Application.dataPath, "_gm", "Features", "StableDiffusion",
+			"WorkflowToolsRibbon SD", "RibbonViewportFullViewOnScreen_Toggle_UI.cs");
+		string chrome = Path.Combine(Application.dataPath, "_gm", "Features", "Viewport", "FullView_OuterPanel_Chrome_Binder.cs");
+		string mainVp = Path.Combine(Application.dataPath, "_gm", "Features", "Viewport", "Main Viewport", "MainViewport_UI.cs");
+		string skeleton = Path.Combine(Application.dataPath, "_gm", "Layouts", "Skeleton", "Global_Skeleton_UI.cs");
+		string driverSrc = File.ReadAllText(driver);
+		string click = File.ReadAllText(ribbon);
+		int clickAt = click.IndexOf("void OnFullViewMenuOpenRightDockClicked", System.StringComparison.Ordinal);
+		Assert.That(clickAt, Is.GreaterThan(0));
+		string clickBody = click.Substring(clickAt, System.Math.Min(900, click.Length - clickAt));
+		Assert.That(clickBody, Does.Contain("TryToggleOpenRightDock()"));
+		Assert.That(clickBody, Does.Not.Contain("SetSidePanelVisibility(false, true)"),
+			"OPEN RIGHT after FULL SRN must not restore skeleton right width");
+		Assert.That(driverSrc, Does.Contain("IsRightDockOverlay"));
+		Assert.That(driverSrc, Does.Contain("IsRightPaintDockOpen"));
+		Assert.That(driverSrc, Does.Contain("TryToggleOpenRightDock"));
+		Assert.That(File.ReadAllText(skeleton), Does.Contain("PlaceRightColumnOverlay"));
+		Assert.That(File.ReadAllText(skeleton), Does.Contain("GetRightDockOverlayWidth"));
+		Assert.That(File.ReadAllText(chrome), Does.Contain("(!leftVisible && !rightVisible) || overlayRight"));
+		Assert.That(File.ReadAllText(chrome), Does.Contain("Place_onto_RightColumn(rt)"));
+		string mainVpSrc = File.ReadAllText(mainVp);
+		Assert.That(mainVpSrc, Does.Contain("onEarlyUpdate2 += OnEarlyUpdate"));
+		Assert.That(mainVpSrc, Does.Contain("GetRightDockOverlayWidth"));
+		Assert.That(mainVpSrc, Does.Contain("ApplyOpenRightInnerRibbonInset"));
+		int early = mainVpSrc.IndexOf("void OnEarlyUpdate()", System.StringComparison.Ordinal);
+		int earlyEnd = mainVpSrc.IndexOf("void Update()", early, System.StringComparison.Ordinal);
+		Assert.That(early, Is.GreaterThan(0));
+		Assert.That(earlyEnd, Is.GreaterThan(early));
+		string earlyBody = mainVpSrc.Substring(early, earlyEnd - early);
+		Assert.That(earlyBody, Does.Contain("ApplyOpenRightInnerRibbonInset()"));
+		Assert.That(earlyBody, Does.Not.Contain("OnSettings_VerticalRibbonsSwapped"),
+			"EarlyUpdate must not rewrite holder offsets every frame");
+		Assert.That(mainVpSrc, Does.Not.Contain("Place_onto_MainViewport_between_ribbons(_container_rectTransf)"));
+	}
+
+	[Test]
 	public void OuterChromeBinder_ResubscribesAfterSubsystemRegistration_Source() {
 		string path = Path.Combine(Application.dataPath, "_gm", "Features", "Viewport", "FullView_OuterPanel_Chrome_Binder.cs");
 		string src = File.ReadAllText(path);

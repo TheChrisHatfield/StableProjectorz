@@ -10,6 +10,11 @@ Official page: [StableProjectorz](https://stableprojectorz.com/) <br>
 Our Discord server: [here](https://discord.gg/aWbnX2qan2)  
 **License:** [AGPL-3.0](LICENSE)
 
+## Contributors
+
+* **Chris Hatfield**
+* **Igor Aherne** — original developer
+
 <p align="center">
   <img src="Assets/_gm/Art/Previews/Github-title.png" width="100%" alt="StableProjectorz Banner" />
 </p>

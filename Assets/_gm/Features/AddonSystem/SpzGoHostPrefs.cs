@@ -88,9 +88,23 @@ namespace spz {
 		/// Hand this host's basis to the shared export settings. Call immediately before running a
 		/// transfer for <paramref name="hostId"/> — the FBX writer and the mesh stream both snapshot the
 		/// shared basis, so without this a ZBrush export would silently reuse Blender's orientation.
+		///
+		/// Blender is the deliberate exception: its bridge hard-pins the −Z/Y FBX convention on BOTH
+		/// sides (the Blender exporter kwargs and the headless import in Blender), and import into SPZ
+		/// already skips the stored basis (<see cref="ShouldApplyExportAxisBasisOnImport"/>). Pushing a
+		/// stored non-default Blender basis here remaps the outgoing mesh (stream vertex map / FBX
+		/// SPZ_ExportAxis correction node) with NO inverse on the way back — every export or round-trip
+		/// then displaces or mirrors the geometry (e.g. a stored Flip X inherited from the legacy
+		/// shared keys). Push the default basis for Blender so both directions stay the fixed
+		/// interchange convention and the round-trip is the identity.
 		/// </summary>
 		public static void ApplyExportBasisToShared(string hostId) {
 			if (SpzGoHosts.Get(hostId) == null) return;
+			if (string.Equals(hostId, SpzGoHosts.BlenderId, StringComparison.OrdinalIgnoreCase)) {
+				ExportAxisSettings.SetAxisOrderIndex(0);
+				ExportAxisSettings.SetFlipIndex(0);
+				return;
+			}
 			ExportAxisSettings.SetAxisOrderIndex(GetAxisOrderIndex(hostId));
 			ExportAxisSettings.SetFlipIndex(GetFlipIndex(hostId));
 		}
@@ -116,6 +130,17 @@ namespace spz {
 			if (hostId == null) return false;
 			ApplyExportBasisToShared(hostId);
 			return true;
+		}
+
+		/// <summary>
+		/// Blender's FBX exporter already writes Y-up/−Z. Mapping Unity's GO axis on that file is a
+		/// second basis (the migrated pre-host axis order is often not XYZ), so sibling objects land
+		/// rotated/offset. ZBrush/Painter still need the inverse of the writer basis.
+		/// Unknown paths (Load model) keep the existing interchange default.
+		/// </summary>
+		public static bool ShouldApplyExportAxisBasisOnImport(string hostId) {
+			if (string.IsNullOrEmpty(hostId)) return true;
+			return !string.Equals(hostId, SpzGoHosts.BlenderId, StringComparison.OrdinalIgnoreCase);
 		}
 
 		/// <summary>

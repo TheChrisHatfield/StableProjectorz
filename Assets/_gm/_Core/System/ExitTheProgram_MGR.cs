@@ -19,6 +19,14 @@ namespace spz {
 	    /// <summary>Set by restart-with-addons (and similar) so <see cref="Application.Quit"/> is not blocked by the close confirm popup.</summary>
 	    static bool s_allowQuitWithoutPrompt;
 
+	    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+	    static void ResetQuitStatics() {
+		    // Enter Play Mode Options can disable domain reload — a prior Play quit would leave
+		    // the watchdog armed and skip the next close's force-exit.
+		    _forceExitArmed = false;
+		    s_allowQuitWithoutPrompt = false;
+	    }
+
 	    public static ExitTheProgram_MGR instance { get; private set; }
 
 	    void Awake(){
@@ -119,16 +127,18 @@ namespace spz {
 	    static void ArmForceExitWatchdog(){
 	        if (_forceExitArmed) return;
 	        _forceExitArmed = true;
-#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
 	        var t = new Thread(() => {
 	            try { Thread.Sleep(ForceExitGraceMs); }
 	            catch { }
 	            // If Unity hasn't exited the process by now, force it.
-	            try { System.Environment.Exit(0); }
-	            catch { }
-	            // Last resort: some shutdown deadlocks can ignore/abort Exit.
-	            try { Thread.Sleep(1200); } catch { }
+	            // Kill directly (TerminateProcess) instead of Environment.Exit first: Environment.Exit runs managed
+	            // shutdown that can block on runtime/IL2CPP locks held by the stalled main thread, so the fallback
+	            // Kill was never reached and the process hung on close.
+	            // Player-only: never Kill / Environment.Exit the Editor.
 	            try { System.Diagnostics.Process.GetCurrentProcess().Kill(); }
+	            catch { }
+	            try { System.Environment.Exit(0); }
 	            catch { }
 	        }) { IsBackground = true, Name = "SPZ_ExitWatchdog" };
 	        t.Start();

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="6" result="Passed" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-08-12 01:57:49Z" end-time="2026-08-12 01:57:50Z" duration="0.2293297">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="634" result="Passed" start-time="2026-08-12 01:57:49Z" end-time="2026-08-12 01:57:50Z" duration="0.229330" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1862" name="Assembly-CSharp-Editor.dll" fullname="D:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="634" result="Passed" start-time="2026-08-12 01:57:49Z" end-time="2026-08-12 01:57:50Z" duration="0.199636" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="54328" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1300" name="CommandRibbonBuiltinAddonIconStripTests" fullname="CommandRibbonBuiltinAddonIconStripTests" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-08-12 01:57:49Z" end-time="2026-08-12 01:57:50Z" duration="0.168181" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1301" name="ApplyThemeTokens_Source_UsesBuiltinAddonIconStrip" fullname="CommandRibbonBuiltinAddonIconStripTests.ApplyThemeTokens_Source_UsesBuiltinAddonIconStrip" methodname="ApplyThemeTokens_Source_UsesBuiltinAddonIconStrip" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" seed="864389407" result="Passed" start-time="2026-08-12 01:57:49Z" end-time="2026-08-12 01:57:49Z" duration="0.040023" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1303" name="RefreshRibbonTabStripLayout_Source_AppliesThemeBeforeHarmonize" fullname="CommandRibbonBuiltinAddonIconStripTests.RefreshRibbonTabStripLayout_Source_AppliesThemeBeforeHarmonize" methodname="RefreshRibbonTabStripLayout_Source_AppliesThemeBeforeHarmonize" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" seed="1524251757" result="Passed" start-time="2026-08-12 01:57:49Z" end-time="2026-08-12 01:57:49Z" duration="0.009629" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1302" name="StripHasEnabledAddonTabs_IgnoresInactiveAddonTabOnStrip" fullname="CommandRibbonBuiltinAddonIconStripTests.StripHasEnabledAddonTabs_IgnoresInactiveAddonTabOnStrip" methodname="StripHasEnabledAddonTabs_IgnoresInactiveAddonTabOnStrip" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" seed="1356787565" result="Passed" start-time="2026-08-12 01:57:49Z" end-time="2026-08-12 01:57:49Z" duration="0.014044" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1304" name="ThemeStripTabCell_BuiltinAddonIcon_PrefabTmpOnly_KeepsLabelHitsAndTooltip" fullname="CommandRibbonBuiltinAddonIconStripTests.ThemeStripTabCell_BuiltinAddonIcon_PrefabTmpOnly_KeepsLabelHitsAndTooltip" methodname="ThemeStripTabCell_BuiltinAddonIcon_PrefabTmpOnly_KeepsLabelHitsAndTooltip" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" seed="1660002946" result="Passed" start-time="2026-08-12 01:57:49Z" end-time="2026-08-12 01:57:49Z" duration="0.047373" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1305" name="ThemeStripTabCell_BuiltinWithAddonIcons_ShowsLineIconHidesLabelSetsTooltip" fullname="CommandRibbonBuiltinAddonIconStripTests.ThemeStripTabCell_BuiltinWithAddonIcons_ShowsLineIconHidesLabelSetsTooltip" methodname="ThemeStripTabCell_BuiltinWithAddonIcons_ShowsLineIconHidesLabelSetsTooltip" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" seed="972019755" result="Passed" start-time="2026-08-12 01:57:49Z" end-time="2026-08-12 01:57:49Z" duration="0.027171" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1306" name="ThemeStripTabCell_BuiltinWithoutAddonIcons_HidesMonolith" fullname="CommandRibbonBuiltinAddonIconStripTests.ThemeStripTabCell_BuiltinWithoutAddonIcons_HidesMonolith" methodname="ThemeStripTabCell_BuiltinWithoutAddonIcons_HidesMonolith" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" seed="1750140957" result="Passed" start-time="2026-08-12 01:57:49Z" end-time="2026-08-12 01:57:50Z" duration="0.001983" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

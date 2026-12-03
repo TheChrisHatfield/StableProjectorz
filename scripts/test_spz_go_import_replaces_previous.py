@@ -83,7 +83,7 @@ def _load_import_fn(bridge_path, bpy_stub, import_result, spawn):
 		"_FBX_AXIS_FORWARD": "-Z",
 		"_FBX_AXIS_UP": "Y",
 		"_apply_spz_export_scale_litmus": lambda path: None,
-		"_auto_apply_exchange_texture_after_import": lambda path: calls.__setitem__("texture", calls["texture"] + 1),
+		"_auto_apply_exchange_texture_after_import": lambda path, targets=None: calls.__setitem__("texture", calls["texture"] + 1),
 		"_mark_exchange_stamp_seen_for_fbx": lambda path: None,
 		"print": lambda *a, **k: None,
 	}
@@ -138,8 +138,8 @@ class SpzGoImportReplacesPreviousTests(unittest.TestCase):
 		return [o.name for o in bpy_stub.data.objects]
 
 	def test_stream_clears_unmarked_copies_from_an_older_bridge(self):
-		# Bridges before 0.6.0 marked nothing, so a scene that has been through one holds copies
-		# no marker check can ever claim. The pile has to drain on the next handoff regardless.
+		# Bridges before 0.6.0 marked nothing. Policy (user-chosen): marker-only ownership, so
+		# unmarked legacy copies stay for the user to delete and user objects are never swept by name.
 		for bridge_dir in ("External/Blender_SpzBridge",
 						   "Assets/StreamingAssets/Addons/StableProjectorzGO/BlenderBridge"):
 			with self.subTest(bridge=bridge_dir):
@@ -150,7 +150,8 @@ class SpzGoImportReplacesPreviousTests(unittest.TestCase):
 				user = FakeObj("UserCube", data=FakeMesh("UserMesh"))
 				fresh = FakeObj("MAN_FINAL_MESH_BASE.009", data=FakeMesh("FreshMesh"))
 				names = self._run_stream_cleanup(bridge_dir, legacy + [user], [fresh])
-				self.assertEqual(names, ["UserCube", "MAN_FINAL_MESH_BASE.009"])
+				self.assertEqual(names, ["MAN_FINAL_MESH_BASE", "MAN_FINAL_MESH_BASE.004",
+					"SPZ_ExportAxis", "SPZ_ExportAxis.007", "UserCube", "MAN_FINAL_MESH_BASE.009"])
 
 	def _run_import(self, bridge, existing, import_result="FINISHED", spawn_count=1):
 		bpy_stub = FakeBpy()
@@ -231,8 +232,11 @@ class SpzGoImportReplacesPreviousTests(unittest.TestCase):
 						  FakeObj("NewObj0.003", data=FakeMesh("StaleMesh3"))]
 				ok, bpy_stub, _ = self._run_import(bridge, legacy)
 				self.assertTrue(ok)
-				self.assertEqual([o.name for o in bpy_stub.data.objects], ["NewObj0"],
-					"unmarked leftovers from an older bridge must not survive the next import")
+				# Marker-only ownership (see _spz_owned_objects): name matching was removed because it
+				# deleted user objects such as the default "Cube". Unmarked legacy copies are left for
+				# the user to delete; the new import is still added.
+				self.assertEqual([o.name for o in bpy_stub.data.objects],
+					["SPZ_ExportAxis", "SPZ_ExportAxis.008", "NewObj0", "NewObj0.003", "NewObj0"])
 
 	def test_unrelated_user_objects_survive_the_name_sweep(self):
 		for bridge in BRIDGES:

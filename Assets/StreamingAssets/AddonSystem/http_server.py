@@ -7,7 +7,8 @@ Scene/control: ``/api/v1/cameras``, ``/api/v1/view-cameras/*`` (multi-slot view 
 ``projection/*``, ``meshes`` (transforms, selection, batch, import), ``scene``, ``sd``, ``project``, ``gen3d/*``,
 ``export/*`` (including non-interactive ``export/3d_to_path``) → ``spz.cmd.*``.
 
-Paint/brush: ``/api/v1/paint/*`` → ``spz.cmd.get_brush_settings``, ``get_paint_layers``, ``set_brush_*``, ``set_active_paint_layer``.
+Paint/brush: ``/api/v1/paint/*`` → ``spz.cmd.get_brush_settings``, ``list_brushes``, ``get_paint_layers``,
+layer manage, palette/swatch R/W, ``paint_viewport_stroke``, ``set_brush_*``, ``set_active_paint_layer``.
 
 SD / Forge-style: ``/api/v1/sd/workflow/*``, ``/api/v1/sd/generation/*``, ``/api/v1/sd/controlnet/*``,
 ``/api/v1/sd/skybox/*`` → workflow mode, denoise/blur/toggles, ControlNet units, skybox (same as ``spz.cmd.*``).
@@ -260,6 +261,8 @@ class Import3DFileBody(BaseModel):
     """Absolute path to a mesh file on disk (FBX, OBJ, etc. — same as in-app Load model)."""
 
     filepath: str
+    host_id: Optional[str] = None
+    albedo_filepath: Optional[str] = None
 
 
 class Export3DToPathBody(BaseModel):
@@ -382,6 +385,60 @@ class PaintAngleBody(BaseModel):
 class PaintIndexBody(BaseModel):
     """Integer index (active paint layer or brush stamp)."""
     index: int
+
+
+class PaintColorBody(BaseModel):
+    r: float
+    g: float
+    b: float
+    a: float = 1.0
+
+
+class PaintLayerVisibleBody(BaseModel):
+    index: int
+    visible: bool
+
+
+class PaintLayerOpacityBody(BaseModel):
+    index: int
+    value: float
+
+
+class PaintLayerNameBody(BaseModel):
+    index: int
+    name: str
+
+
+class PaintLayerAddBody(BaseModel):
+    name: str | None = None
+
+
+class PaintLayerMoveBody(BaseModel):
+    from_index: int
+    to_index: int
+
+
+class PaintStampNameBody(BaseModel):
+    name: str
+
+
+class PaintStrokeBody(BaseModel):
+    """Viewport-normalized polyline ((0,0) bottom-left → (1,1) top-right)."""
+    points: list
+    painter: str | None = None
+
+
+class PaintLoadPaletteBody(BaseModel):
+    path: str | None = None
+    name: str | None = None
+
+
+class PaintSwatchBody(BaseModel):
+    index: int | None = None
+    r: float | None = None
+    g: float | None = None
+    b: float | None = None
+    a: float = 1.0
 
 
 class SdWorkflowModeBody(BaseModel):
@@ -1187,6 +1244,10 @@ async def get_project_info():
         call_unity_async("spz.cmd.get_project_version", {}),
         call_unity_async("spz.cmd.get_project_data_dir", {}),
     )
+    try:
+        pending_pull = await call_unity_async("spz.cmd.get_spz_go_pending_pull", {})
+    except HTTPException:
+        pending_pull = {}
     # Version is informational — do not 502 the whole endpoint while FastPath is
     # still initializing; the Blender bridge only needs data_dir to start exchanging.
     ver = version.get("version") if version.get("success") else None
@@ -1207,6 +1268,16 @@ async def get_project_info():
         )
     dd_value = data_dir.get("data_dir") if dd_ok else None
     dd_is_session = bool(data_dir.get("data_dir_is_session")) if isinstance(data_dir, dict) else False
+    pending_host = None
+    pending_ts = 0
+    if isinstance(pending_pull, dict) and pending_pull.get("success"):
+        host_val = pending_pull.get("host")
+        if host_val:
+            pending_host = str(host_val)
+        try:
+            pending_ts = int(pending_pull.get("ts") or 0)
+        except (TypeError, ValueError):
+            pending_ts = 0
 
     return {
         "path": path_value,
@@ -1215,6 +1286,8 @@ async def get_project_info():
         "data_dir": dd_value,
         "data_dir_available": dd_ok,
         "data_dir_is_session": dd_is_session,
+        "pending_spz_go_pull": pending_host,
+        "pending_spz_go_pull_ts": pending_ts,
     }
 
 
@@ -1283,7 +1356,12 @@ async def export_mesh_stream(body: MeshStreamBody):
 @app.post("/api/v1/meshes/import", tags=["meshes"])
 async def import_3d_model(body: Import3DFileBody):
     """Load a 3D model from an absolute file path (no OS dialog; same Assimp path as the app)."""
-    return await call_unity_async("spz.cmd.import_3d_model", {"filepath": body.filepath})
+    rpc = {"filepath": body.filepath}
+    if body.host_id:
+        rpc["host_id"] = body.host_id
+    if body.albedo_filepath:
+        rpc["albedo_filepath"] = body.albedo_filepath
+    return await call_unity_async("spz.cmd.import_3d_model", rpc)
 
 
 @app.post("/api/v1/export/3d_to_path", tags=["export"])
@@ -1356,6 +1434,122 @@ async def paint_set_brush_stamp_index(body: PaintIndexBody):
 async def paint_set_active_layer(body: PaintIndexBody):
     """Set which inpaint layer receives new strokes."""
     return await call_unity_async("spz.cmd.set_active_paint_layer", {"index": body.index})
+
+
+@app.get("/api/v1/paint/brushes", tags=["paint"])
+async def paint_list_brushes():
+    return await call_unity_async("spz.cmd.list_brushes", {})
+
+
+@app.post("/api/v1/paint/brush/stamp_name", tags=["paint"])
+async def paint_set_brush_stamp_name(body: PaintStampNameBody):
+    return await call_unity_async("spz.cmd.set_brush_stamp_name", {"name": body.name})
+
+
+@app.post("/api/v1/paint/brush/color", tags=["paint"])
+async def paint_set_brush_color(body: PaintColorBody):
+    return await call_unity_async("spz.cmd.set_brush_color", {
+        "r": body.r, "g": body.g, "b": body.b, "a": body.a,
+    })
+
+
+@app.post("/api/v1/paint/brush/tool_mode", tags=["paint"])
+async def paint_set_brush_tool_mode(body: PaintIndexBody):
+    """0=Paint, 1=Smudge, 2=Erase (index reused as mode int)."""
+    return await call_unity_async("spz.cmd.set_brush_tool_mode", {"mode": body.index})
+
+
+@app.post("/api/v1/paint/layers/visible", tags=["paint"])
+async def paint_set_layer_visible(body: PaintLayerVisibleBody):
+    return await call_unity_async("spz.cmd.set_paint_layer_visible", {
+        "index": body.index, "visible": body.visible,
+    })
+
+
+@app.post("/api/v1/paint/layers/opacity", tags=["paint"])
+async def paint_set_layer_opacity(body: PaintLayerOpacityBody):
+    return await call_unity_async("spz.cmd.set_paint_layer_opacity", {
+        "index": body.index, "value": body.value,
+    })
+
+
+@app.post("/api/v1/paint/layers/name", tags=["paint"])
+async def paint_set_layer_name(body: PaintLayerNameBody):
+    return await call_unity_async("spz.cmd.set_paint_layer_name", {
+        "index": body.index, "name": body.name,
+    })
+
+
+@app.post("/api/v1/paint/layers/add", tags=["paint"])
+async def paint_add_layer(body: PaintLayerAddBody):
+    params = {}
+    if body.name:
+        params["name"] = body.name
+    return await call_unity_async("spz.cmd.add_paint_layer", params)
+
+
+@app.post("/api/v1/paint/layers/remove", tags=["paint"])
+async def paint_remove_layer(body: PaintIndexBody):
+    return await call_unity_async("spz.cmd.remove_paint_layer", {"index": body.index})
+
+
+@app.post("/api/v1/paint/layers/move", tags=["paint"])
+async def paint_move_layer(body: PaintLayerMoveBody):
+    return await call_unity_async("spz.cmd.move_paint_layer", {
+        "from": body.from_index, "to": body.to_index,
+    })
+
+
+@app.get("/api/v1/paint/palette", tags=["paint"])
+async def paint_get_palette():
+    return await call_unity_async("spz.cmd.get_palette", {})
+
+
+@app.get("/api/v1/paint/palettes", tags=["paint"])
+async def paint_list_palettes():
+    return await call_unity_async("spz.cmd.list_palettes", {})
+
+
+@app.post("/api/v1/paint/palette/load", tags=["paint"])
+async def paint_load_palette(body: PaintLoadPaletteBody):
+    params = {}
+    if body.path:
+        params["path"] = body.path
+    elif body.name:
+        params["name"] = body.name
+    return await call_unity_async("spz.cmd.load_palette", params)
+
+
+@app.post("/api/v1/paint/palette/swatch", tags=["paint"])
+async def paint_set_swatch(body: PaintSwatchBody):
+    return await call_unity_async("spz.cmd.set_swatch_color", {
+        "index": body.index, "r": body.r, "g": body.g, "b": body.b, "a": body.a,
+    })
+
+
+@app.post("/api/v1/paint/palette/swatch/add", tags=["paint"])
+async def paint_add_swatch(body: PaintColorBody):
+    return await call_unity_async("spz.cmd.add_swatch", {
+        "r": body.r, "g": body.g, "b": body.b, "a": body.a,
+    })
+
+
+@app.post("/api/v1/paint/palette/swatch/remove", tags=["paint"])
+async def paint_remove_swatch(body: PaintIndexBody):
+    return await call_unity_async("spz.cmd.remove_swatch", {"index": body.index})
+
+
+@app.post("/api/v1/paint/palette/swatch/apply", tags=["paint"])
+async def paint_apply_swatch(body: PaintIndexBody):
+    return await call_unity_async("spz.cmd.apply_swatch_to_brush", {"index": body.index})
+
+
+@app.post("/api/v1/paint/stroke", tags=["paint"])
+async def paint_viewport_stroke(body: PaintStrokeBody):
+    params = {"points": body.points}
+    if body.painter:
+        params["painter"] = body.painter
+    return await call_unity_async("spz.cmd.paint_viewport_stroke", params)
 
 # ============================================
 # Add-on UI (HTTP mirror of spz.ui.* — external tools / services without raw TCP)

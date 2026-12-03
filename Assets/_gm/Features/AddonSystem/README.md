@@ -45,7 +45,7 @@ curl -X POST http://localhost:5557/api/v1/cameras/0/position \
 - **Camera Control** - Move, rotate, adjust FOV
 - **Mesh Operations** - Position, rotation, scale, selection
 - **Scene Information** - Get mesh counts, bounds, IDs
-- **Stable Diffusion** - Set prompts, trigger generation, check status
+- **Stable Diffusion / Forge Neo** - Set prompts, trigger generation, check status. Powered by **Forge Neo** with modern image models: **SD 1.5**, **SDXL** (and refiner), **Mugen**, **FLUX.1** and **FLUX.2-klein**, **Chroma**, **Lumina**, **Z-Image-Turbo**, **Anima**, **Wan 2.1**, **Qwen-Image**, **Krea-2**, **ERNIE-Image**, and **PiD**
 - **Projection Cameras** - Control projection camera positions
 - **Project Management** - Save/load projects programmatically
 - **ControlNet** - Enable/disable units, set weights

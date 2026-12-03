@@ -393,6 +393,7 @@ namespace spz {
 			    // texture stage that bailed (no accumulation textures) hands the DCC an untextured mesh and
 			    // calls it a finished export, so leave the stamp off and say what happened instead.
 			    if( texturesWritten ){
+				    ModelsHandler3D_ImportHelper.WritePerMeshExchangeAlbedos(meshPathForStamp);
 				    // Stamp before clearing _isSaving so waiters (native UI / TCP) never race an absent sidecar.
 				    TryWriteSpzGoExchangeReadyStamp( meshPathForStamp );
 			    } else {

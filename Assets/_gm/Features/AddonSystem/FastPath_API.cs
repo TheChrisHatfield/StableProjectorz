@@ -1390,7 +1390,7 @@ namespace spz {
 		/// <summary>
 		/// Load a 3D file from an absolute path (DCC / automation; same as Load model, no file dialog).
 		/// </summary>
-		public bool Import3DModelFromFile(string absolutePath, string hostIdHint = null) {
+		public bool Import3DModelFromFile(string absolutePath, string hostIdHint = null, string albedoFilepath = null) {
 			if (!_isInitialized) {
 				UnityEngine.Debug.LogWarning("[FastPath_API] Import3DModelFromFile: API not initialized yet.");
 				return false;
@@ -1410,8 +1410,27 @@ namespace spz {
 			}
 			// Assimp snapshots the shared basis at load. A ZBrush OBJ must not come in on Blender's
 			// last orientation just because that host exported more recently.
+			string hostId = SpzGoHostPrefs.ResolveHostIdForExport(absolutePath, hostIdHint);
 			SpzGoHostPrefs.TryApplyExportBasisForPath(absolutePath, hostIdHint);
-			return mh.TryImportModelFromFile(absolutePath);
+			bool applyExportAxisBasis = SpzGoHostPrefs.ShouldApplyExportAxisBasisOnImport(hostId);
+			string albedo = albedoFilepath;
+			if (string.IsNullOrEmpty(albedo) || !File.Exists(albedo)) {
+				try {
+					string sibling = Path.ChangeExtension(absolutePath, ".png");
+					if (!string.IsNullOrEmpty(sibling) && File.Exists(sibling))
+						albedo = sibling;
+				} catch {
+					albedo = albedoFilepath;
+				}
+			}
+			// Always reset first: a previous GO/FBX handshake PNG must not stamp this mesh.
+			mh.SetPendingExchangeAlbedo(null);
+			if (!string.IsNullOrEmpty(albedo) && File.Exists(albedo))
+				mh.SetPendingExchangeAlbedo(albedo);
+			bool started = mh.TryImportModelFromFile(absolutePath, applyExportAxisBasis);
+			if (!started)
+				mh.SetPendingExchangeAlbedo(null);
+			return started;
 		}
 		
 		/// <summary>
@@ -1911,93 +1930,113 @@ namespace spz {
 		}
 
 		/// <summary>
-		/// User Substance Painter python/plugins folder (Documents; never Program Files). Empty when
-		/// Painter has never created its user tree — inventing Documents/Adobe/... and marking
-		/// installed would light the logo for a folder Painter never scans. When several Painter
-		/// user trees exist, the highest parsed version (then newest mtime) wins.
+		/// Substance Painter install records from the Uninstall keys (64-bit and 32-bit views, machine and
+		/// user) and App Paths. Read-only. Works for any install drive or folder.
 		/// </summary>
-		public static string FindPainterPluginsDir() {
+		public static List<PainterInstallInfo> ReadPainterInstallsFromRegistry() {
+			var found = new List<PainterInstallInfo>();
 			try {
-				string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-				if (string.IsNullOrEmpty(docs)) return "";
-				return PickPainterPluginsDir(new[] { docs });
+				var roots = new[] {
+					Microsoft.Win32.Registry.LocalMachine,
+					Microsoft.Win32.Registry.CurrentUser,
+				};
+				string[] uninstallPaths = {
+					@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
+					@"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall",
+				};
+				foreach (var hive in roots) {
+					foreach (var up in uninstallPaths) {
+						try {
+							using (var key = hive.OpenSubKey(up)) {
+								if (key == null) continue;
+								foreach (var sub in key.GetSubKeyNames()) {
+									using (var k = key.OpenSubKey(sub)) {
+										if (k == null) continue;
+										string name = k.GetValue("DisplayName") as string;
+										if (!PainterInstallLocator.IsPainterName(name)) continue;
+										string loc = k.GetValue("InstallLocation") as string;
+										if (string.IsNullOrEmpty(loc)) loc = k.GetValue("DisplayIcon") as string;
+										found.Add(new PainterInstallInfo {
+											DisplayName = name,
+											DisplayVersion = k.GetValue("DisplayVersion") as string ?? "",
+											InstallLocation = loc ?? "",
+										});
+									}
+								}
+							}
+						} catch { }
+					}
+				}
+				// App Paths: default value is the exe path. Used when the uninstall entry has no folder.
+				try {
+					using (var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
+						@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Adobe Substance 3D Painter.exe")) {
+						string exe = key != null ? key.GetValue(null) as string : null;
+						if (!string.IsNullOrEmpty(exe)) {
+							found.Add(new PainterInstallInfo {
+								DisplayName = "Adobe Substance 3D Painter",
+								DisplayVersion = "",
+								InstallLocation = exe,
+							});
+						}
+					}
+				} catch { }
 			} catch (Exception ex) {
-				UnityEngine.Debug.LogWarning("[FastPath_API] FindPainterPluginsDir: " + ex.Message);
+				UnityEngine.Debug.LogWarning("[FastPath_API] ReadPainterInstallsFromRegistry: " + ex.Message);
+			}
+			return found;
+		}
+
+		/// <summary>
+		/// Painter's own log (<c>%LOCALAPPDATA%\Adobe\Adobe Substance 3D Painter\log.txt</c>). Read with
+		/// shared access because a running Painter keeps it open. Empty when missing.
+		/// </summary>
+		public static string ReadPainterLogText() {
+			try {
+				string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+				string path = Path.Combine(local, "Adobe", PainterInstallLocator.DefaultUserFolderLeaf, "log.txt");
+				if (!File.Exists(path)) return "";
+				// The plugin search line is written once at Painter startup. A long session pushes it up the
+				// log, so keep a generous tail (16 MB) rather than the last 1 MB, which missed it in long
+				// sessions and fell back to a Documents guess. Still bounded, so the read stays cheap.
+				const long maxBytes = 16L * 1024 * 1024;
+				using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) {
+					if (fs.Length > maxBytes) fs.Seek(-maxBytes, SeekOrigin.End);
+					using (var sr = new StreamReader(fs)) {
+						return sr.ReadToEnd();
+					}
+				}
+			} catch (Exception ex) {
+				UnityEngine.Debug.LogWarning("[FastPath_API] ReadPainterLogText: " + ex.Message);
 				return "";
 			}
 		}
 
 		/// <summary>
-		/// Discover existing Painter user roots under Documents-style folders and return
-		/// <c>python/plugins</c> for the newest. Never invents a path when none exist.
+		/// Finds Painter's install and the user python folder the bridge should be copied into. Never
+		/// writes into Program Files. Creates the default user tree only when Painter is installed and has
+		/// never created one.
 		/// </summary>
-		public static string PickPainterPluginsDir(IEnumerable<string> documentsRoots) {
-			if (documentsRoots == null) return "";
-			var painterRoots = new List<string>();
-			foreach (var docs in documentsRoots) {
-				if (string.IsNullOrEmpty(docs) || !Directory.Exists(docs)) continue;
-				CollectPainterUserRoots(docs, painterRoots);
-			}
-			if (painterRoots.Count == 0) return "";
-			string bestRoot = painterRoots
-				.Distinct(StringComparer.OrdinalIgnoreCase)
-				.OrderByDescending(ParsePainterVersionFromPath)
-				.ThenByDescending(p => { try { return Directory.GetLastWriteTimeUtc(p); } catch { return DateTime.MinValue; } })
-				.First();
-			return Path.Combine(bestRoot, "python", "plugins");
-		}
-
-		static void CollectPainterUserRoots(string docs, List<string> into) {
-			// Fixed legacy / current layouts (must already exist — fail closed).
-			string[] fixedRoots = {
-				Path.Combine(docs, "Adobe", "Adobe Substance 3D Painter"),
-				Path.Combine(docs, "Allegorithmic", "Substance Painter"),
-				Path.Combine(docs, "Substance 3D Painter"),
-			};
-			foreach (var r in fixedRoots) {
-				if (Directory.Exists(r)) into.Add(r);
-			}
-			// Versioned siblings under Adobe / Allegorithmic (e.g. "...Painter 10.1").
-			void ScanVendor(string vendorDir) {
-				if (!Directory.Exists(vendorDir)) return;
-				foreach (var dir in Directory.GetDirectories(vendorDir)) {
-					if (IsPainterUserRootName(Path.GetFileName(dir)))
-						into.Add(dir);
-				}
-			}
-			ScanVendor(Path.Combine(docs, "Adobe"));
-			ScanVendor(Path.Combine(docs, "Allegorithmic"));
-		}
-
-		public static bool IsPainterUserRootName(string folderName) {
-			if (string.IsNullOrEmpty(folderName)) return false;
-			string low = folderName.ToLowerInvariant();
-			return low.IndexOf("painter", StringComparison.Ordinal) >= 0
-				&& (low.IndexOf("substance", StringComparison.Ordinal) >= 0
-				    || low.IndexOf("allegorithmic", StringComparison.Ordinal) >= 0);
-		}
-
-		/// <summary>
-		/// Version after <c>Painter</c> in the folder name (e.g. <c>...Painter 10.1</c>).
-		/// Ignores the <c>3</c> in <c>3D</c> so an unversioned Adobe tree does not look like v3.
-		/// </summary>
-		public static Version ParsePainterVersionFromPath(string pathOrName) {
-			if (string.IsNullOrEmpty(pathOrName)) return new Version(0, 0, 0, 0);
-			string name = Path.GetFileName(pathOrName.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-			var m = System.Text.RegularExpressions.Regex.Match(name, @"Painter\s+(\d+(?:\.\d+)*)",
-				System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-			if (!m.Success) return new Version(0, 0, 0, 0);
-			string[] parts = m.Groups[1].Value.Split('.');
-			int a = parts.Length > 0 && int.TryParse(parts[0], out int a0) ? a0 : 0;
-			int b = parts.Length > 1 && int.TryParse(parts[1], out int b0) ? b0 : 0;
-			int c = parts.Length > 2 && int.TryParse(parts[2], out int c0) ? c0 : 0;
-			int d = parts.Length > 3 && int.TryParse(parts[3], out int d0) ? d0 : 0;
+		public static PainterLocation LocatePainter() {
 			try {
-				return new Version(a, b, c, d);
-			} catch {
-				return new Version(0, 0, 0, 0);
+				var docs = new List<string>();
+				string myDocs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+				if (!string.IsNullOrEmpty(myDocs)) docs.Add(myDocs);
+				string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+				if (!string.IsNullOrEmpty(profile)) {
+					string profileDocs = Path.Combine(profile, "Documents");
+					if (!docs.Any(d => string.Equals(d, profileDocs, StringComparison.OrdinalIgnoreCase))) docs.Add(profileDocs);
+				}
+				return PainterInstallLocator.Resolve(
+					ReadPainterInstallsFromRegistry(), ReadPainterLogText(), docs, new PainterDiskFileSystem());
+			} catch (Exception ex) {
+				UnityEngine.Debug.LogWarning("[FastPath_API] LocatePainter: " + ex.Message);
+				return new PainterLocation();
 			}
 		}
+
+		/// <summary>Painter <c>python</c> folder for the bridge, or "" when Painter cannot be located.</summary>
+		public static string FindPainterPythonRoot() => LocatePainter().PythonRoot ?? "";
 
 		/// <summary>
 		/// Copy a host bridge's ship files into a user-writable target and record the install marker.
@@ -2127,10 +2166,68 @@ namespace spz {
 			return true;
 		}
 
+		/// <summary>
+		/// Mirror of <see cref="TryCopyZBrushBridgeFiles"/> for Substance Painter. Modules and the
+		/// one-file startup hook live in separate folders: Painter loads every module in
+		/// <c>python/plugins</c> as a plugin, so the bridge and HTTP helper must not sit there.
+		/// The first-generation flat files in <c>plugins/</c> are removed after a successful copy.
+		/// </summary>
+		public static bool TryCopyPainterBridgeFiles(string shipDir, string painterPythonRoot, out string message) {
+			message = null;
+			if (string.IsNullOrEmpty(shipDir) || !Directory.Exists(shipDir)) {
+				message = "bridge ship folder missing under StreamingAssets";
+				return false;
+			}
+			if (string.IsNullOrEmpty(painterPythonRoot)) {
+				message = "could not resolve a Painter user python folder";
+				return false;
+			}
+			string[] names = { "spz_painter_bridge.py", "spz_http.py", "spz_go_autoload.py" };
+			for (int i = 0; i < names.Length; i++) {
+				if (!File.Exists(Path.Combine(shipDir, names[i]))) {
+					message = "missing ship file " + names[i];
+					return false;
+				}
+			}
+			if (!TryInstallSpzGoBridgeByCopy(
+				SpzGoHosts.PainterId, shipDir, painterPythonRoot,
+				new[] { "spz_painter_bridge.py", "spz_http.py" }, Path.Combine("modules", "SpzGo"),
+				out message, recordMarker: false))
+				return false;
+			if (!TryInstallSpzGoBridgeByCopy(
+				SpzGoHosts.PainterId, shipDir, painterPythonRoot,
+				new[] { "spz_go_autoload.py" }, "startup", out message, recordMarker: false))
+				return false;
+			foreach (var legacy in new[] { "spz_painter_plugin.py", "spz_http.py" }) {
+				try {
+					string p = Path.Combine(painterPythonRoot, "plugins", legacy);
+					if (File.Exists(p)) File.Delete(p);
+				} catch (Exception e) {
+					UnityEngine.Debug.LogWarning("[FastPath_API] could not remove legacy Painter file " + legacy + ": " + e.Message);
+				}
+			}
+			return true;
+		}
+
 		public bool TryInstallSpzGoPainterBridge(out string message) {
-			return TryInstallSpzGoBridgeByCopy(
-				SpzGoHosts.PainterId, GetSpzGoPainterBridgeShipDir(), FindPainterPluginsDir(),
-				new[] { "spz_painter_plugin.py", "spz_http.py" }, null, out message);
+			PainterLocation loc = LocatePainter();
+			if (string.IsNullOrEmpty(loc.PythonRoot)) {
+				message = string.IsNullOrEmpty(loc.InstallDir)
+					? "Substance Painter was not found on this PC (no install in the registry and no user folder). Install Painter 12.x, then Install again."
+					: "found Substance Painter at " + loc.InstallDir + " but could not pick a user folder for it";
+				return false;
+			}
+			if (!TryCopyPainterBridgeFiles(GetSpzGoPainterBridgeShipDir(), loc.PythonRoot, out message))
+				return false;
+			string moduleDir = Path.Combine(loc.PythonRoot, "modules", "SpzGo");
+			if (!SpzGoBridgeInstall.MarkInstalled(SpzGoHosts.PainterId, moduleDir)) {
+				message = "files copied to " + moduleDir + " but the install marker could not be written";
+				return false;
+			}
+			string where = (string.IsNullOrEmpty(loc.InstallDir) ? "" : " (Painter " + (loc.Version.Length > 0 ? loc.Version : "version unknown") + " at " + loc.InstallDir + ")")
+				+ (loc.TreeCreated ? " — created the user folder Painter had not made yet" : "");
+			message = "SPZ_GO_INSTALL_OK: " + moduleDir + where + " — restart Substance Painter; the SPZ GO menu loads on startup";
+			return true;
 		}
 
 		/// <summary>
@@ -3030,6 +3127,235 @@ namespace spz {
 			if (sd == null) return false;
 			sd.SetBrushDepthLimitFromSlider01(Mathf.Clamp01(slider01));
 			return true;
+		}
+
+		/// <summary> Fill brush alpha catalogue for spz.cmd.list_brushes. </summary>
+		public void PopulateBrushCatalog(JObject result) {
+			var mgr = BrushAlphas_MGR.instance;
+			if (mgr == null) {
+				result["success"] = false;
+				result["error"] = "BrushAlphas_MGR not available";
+				return;
+			}
+			result["success"] = true;
+			result["current_index"] = mgr.CurrentIndex;
+			var arr = new JArray();
+			for (int i = 0; i < mgr.AllEntries.Count; i++) {
+				var e = mgr.AllEntries[i];
+				arr.Add(new JObject {
+					["index"] = i,
+					["name"] = e.name ?? "",
+					["is_builtin"] = e.isBuiltIn,
+					["group"] = e.uiGroupIndex,
+				});
+			}
+			result["brushes"] = arr;
+			result["brush_count"] = arr.Count;
+		}
+
+		public bool SetBrushStampByName(string name) {
+			if (string.IsNullOrEmpty(name) || BrushAlphas_MGR.instance == null) return false;
+			var entries = BrushAlphas_MGR.instance.AllEntries;
+			int found = -1;
+			for (int i = 0; i < entries.Count; i++) {
+				if (string.Equals(entries[i].name, name, System.StringComparison.Ordinal)) {
+					found = i;
+					break;
+				}
+			}
+			if (found < 0) {
+				for (int i = 0; i < entries.Count; i++) {
+					if (string.Equals(entries[i].name, name, System.StringComparison.OrdinalIgnoreCase)) {
+						found = i;
+						break;
+					}
+				}
+			}
+			if (found < 0) {
+				for (int i = 0; i < entries.Count; i++) {
+					string n = entries[i].name ?? "";
+					if (n.IndexOf(name, System.StringComparison.OrdinalIgnoreCase) >= 0) {
+						found = i;
+						break;
+					}
+				}
+			}
+			return found >= 0 && SetBrushStampIndex(found);
+		}
+
+		public bool AddPaintLayer(string name, out int index) {
+			index = -1;
+			var stack = PaintLayerStack_MGR.instance;
+			if (stack == null) return false;
+			var layer = stack.AddLayer(string.IsNullOrWhiteSpace(name) ? null : name);
+			if (layer == null) return false;
+			index = stack.ActiveLayerIndex;
+			return index >= 0;
+		}
+
+		public bool RemovePaintLayer(int index) {
+			var stack = PaintLayerStack_MGR.instance;
+			if (stack == null) return false;
+			if (index < 0 || index >= stack.Layers.Count) return false;
+			stack.RemoveLayer(index);
+			return true;
+		}
+
+		public bool MovePaintLayer(int fromIndex, int toIndex) {
+			var stack = PaintLayerStack_MGR.instance;
+			if (stack == null) return false;
+			if (fromIndex < 0 || fromIndex >= stack.Layers.Count) return false;
+			if (toIndex < 0 || toIndex >= stack.Layers.Count) return false;
+			if (fromIndex == toIndex) return true;
+			stack.MoveLayer(fromIndex, toIndex);
+			return true;
+		}
+
+		/// <summary> Current palette swatches for spz.cmd.get_palette. </summary>
+		public void PopulatePalette(JObject result) {
+			var mgr = ColorPalette_MGR.instance;
+			if (mgr == null) {
+				result["success"] = false;
+				result["error"] = "ColorPalette_MGR not available";
+				return;
+			}
+			result["success"] = true;
+			result["name"] = mgr.CurrentPaletteName ?? "";
+			result["has_palette"] = mgr.HasPalette;
+			var arr = new JArray();
+			var colors = mgr.CurrentPalette;
+			for (int i = 0; i < colors.Count; i++) {
+				var c = colors[i];
+				arr.Add(new JObject {
+					["index"] = i,
+					["r"] = c.r, ["g"] = c.g, ["b"] = c.b, ["a"] = c.a,
+				});
+			}
+			result["swatches"] = arr;
+			result["swatch_count"] = arr.Count;
+		}
+
+		/// <summary> Palette files under the user Palettes folder. </summary>
+		public void PopulatePaletteFileList(JObject result) {
+			result["success"] = true;
+			result["folder"] = PaletteLoader.PalettesFolderPath ?? "";
+			var arr = new JArray();
+			var paths = ColorPalette_MGR.GetPalettePathsInFolder();
+			for (int i = 0; i < paths.Count; i++) {
+				string p = paths[i];
+				arr.Add(new JObject {
+					["path"] = p,
+					["name"] = System.IO.Path.GetFileName(p),
+				});
+			}
+			result["palettes"] = arr;
+			result["count"] = arr.Count;
+		}
+
+		public bool LoadPaletteFromApi(string pathOrName) {
+			if (string.IsNullOrEmpty(pathOrName) || ColorPalette_MGR.instance == null) return false;
+			return ColorPalette_MGR.instance.LoadPalette(pathOrName);
+		}
+
+		public bool SetPaletteSwatchColor(int index, float r, float g, float b, float a) {
+			if (!IsValidFloat(r) || !IsValidFloat(g) || !IsValidFloat(b) || !IsValidFloat(a)) return false;
+			var mgr = ColorPalette_MGR.instance;
+			if (mgr == null) return false;
+			return mgr.SetColorAt(index, new Color(r, g, b, Mathf.Clamp01(a)));
+		}
+
+		public bool AddPaletteSwatch(float r, float g, float b, float a) {
+			if (!IsValidFloat(r) || !IsValidFloat(g) || !IsValidFloat(b) || !IsValidFloat(a)) return false;
+			var mgr = ColorPalette_MGR.instance;
+			if (mgr == null) return false;
+			mgr.EnsureDefaultPaletteIfEmpty();
+			mgr.AddSwatch(new Color(r, g, b, Mathf.Clamp01(a)));
+			return true;
+		}
+
+		public bool RemovePaletteSwatch(int index) {
+			var mgr = ColorPalette_MGR.instance;
+			if (mgr == null) return false;
+			return mgr.RemoveSwatchAt(index);
+		}
+
+		public bool ApplyPaletteSwatchToBrush(int index) {
+			var mgr = ColorPalette_MGR.instance;
+			if (mgr == null || !mgr.HasPalette) return false;
+			if (index < 0 || index >= mgr.CurrentPalette.Count) return false;
+			Color c = mgr.GetColor(index);
+			return SetBrushColorFromApi(c.r, c.g, c.b, c.a);
+		}
+
+		MaskPainter ResolvePainterForApi(string painterHint) {
+			if (!string.IsNullOrEmpty(painterHint)) {
+				if (string.Equals(painterHint, "background", System.StringComparison.OrdinalIgnoreCase)
+				    || string.Equals(painterHint, "bg", System.StringComparison.OrdinalIgnoreCase))
+					return Background_Painter.instance;
+				if (string.Equals(painterHint, "projections", System.StringComparison.OrdinalIgnoreCase)
+				    || string.Equals(painterHint, "projection", System.StringComparison.OrdinalIgnoreCase)
+				    || string.Equals(painterHint, "mask", System.StringComparison.OrdinalIgnoreCase))
+					return Projections_MaskPainter.instance;
+				if (string.Equals(painterHint, "inpaint", System.StringComparison.OrdinalIgnoreCase)
+				    || string.Equals(painterHint, "paint", System.StringComparison.OrdinalIgnoreCase)
+				    || string.Equals(painterHint, "color", System.StringComparison.OrdinalIgnoreCase))
+					return Inpaint_MaskPainter.instance;
+			}
+			var wf = WorkflowRibbon_UI.instance;
+			if (wf != null) {
+				if (wf.currentMode() == WorkflowRibbon_CurrMode.ProjectionsMasking)
+					return Projections_MaskPainter.instance as MaskPainter;
+				if (wf.isMode_using_img2img())
+					return Inpaint_MaskPainter.instance as MaskPainter;
+			}
+			if (Inpaint_MaskPainter.instance != null) return Inpaint_MaskPainter.instance;
+			if (Background_Painter.instance != null) return Background_Painter.instance;
+			return Projections_MaskPainter.instance;
+		}
+
+		static bool TryParseViewportPoint(JToken tok, out Vector2 point) {
+			point = default;
+			if (tok == null) return false;
+			if (tok is JObject jo) {
+				float x = jo["x"]?.ToObject<float>() ?? jo["X"]?.ToObject<float>() ?? float.NaN;
+				float y = jo["y"]?.ToObject<float>() ?? jo["Y"]?.ToObject<float>() ?? float.NaN;
+				if (!IsValidFloat(x) || !IsValidFloat(y)) return false;
+				point = new Vector2(x, y);
+				return true;
+			}
+			if (tok is JArray ja && ja.Count >= 2) {
+				float x = ja[0]?.ToObject<float>() ?? float.NaN;
+				float y = ja[1]?.ToObject<float>() ?? float.NaN;
+				if (!IsValidFloat(x) || !IsValidFloat(y)) return false;
+				point = new Vector2(x, y);
+				return true;
+			}
+			return false;
+		}
+
+		/// <summary> Paint a viewport polyline via MaskPainter.TryApiPaintStroke (spz.cmd.paint_viewport_stroke). </summary>
+		public bool PaintViewportStroke(JArray pointsTok, string painterHint, out string error, out string painterUsed) {
+			error = null;
+			painterUsed = null;
+			if (pointsTok == null || pointsTok.Count < 1) {
+				error = "points array required";
+				return false;
+			}
+			var pts = new System.Collections.Generic.List<Vector2>(pointsTok.Count);
+			for (int i = 0; i < pointsTok.Count; i++) {
+				if (!TryParseViewportPoint(pointsTok[i], out Vector2 p)) {
+					error = "invalid point at index " + i + " (expect {x,y} or [x,y])";
+					return false;
+				}
+				pts.Add(p);
+			}
+			MaskPainter painter = ResolvePainterForApi(painterHint);
+			if (painter == null) {
+				error = "no MaskPainter available";
+				return false;
+			}
+			painterUsed = painter.GetType().Name;
+			return painter.TryApiPaintStroke(pts, out error);
 		}
 	}
 }

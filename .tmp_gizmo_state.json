@@ -1,0 +1,63 @@
+{
+  "views": {
+    "id": "1",
+    "ok": true,
+    "result": {
+      "count": 6,
+      "max_count": 6,
+      "current_index": 0,
+      "num_active": 1,
+      "active": [
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "note": "Active cameras composite into one full-viewport RT.",
+      "success": true
+    }
+  },
+  "selected": {
+    "id": "1",
+    "ok": true,
+    "result": {
+      "success": true,
+      "mesh_ids": [
+        1
+      ]
+    }
+  },
+  "cam0": {
+    "id": "1",
+    "ok": true,
+    "result": {
+      "success": true,
+      "x": 0.000152437467,
+      "y": -0.999723,
+      "z": 0.0225421246,
+      "w": 0.00676230341
+    }
+  },
+  "pos0": {
+    "id": "1",
+    "ok": true,
+    "result": {
+      "success": true,
+      "x": 2.48009586,
+      "y": 8.272831,
+      "z": 183.338272
+    }
+  },
+  "ids": {
+    "id": "1",
+    "ok": true,
+    "result": {
+      "success": true,
+      "mesh_ids": [
+        1
+      ]
+    }
+  }
+}

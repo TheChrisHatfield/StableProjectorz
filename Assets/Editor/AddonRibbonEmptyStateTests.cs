@@ -23,7 +23,7 @@ public sealed class AddonRibbonEmptyStateTests {
 	public void AddonMgr_NativeCapableAddonsSurvivePythonLoadFailure() {
 		Assert.That(Addon_MGR.SupportsNativeUiWithoutPython(Addon_MGR.StableProjectorzGoAddonId), Is.True);
 		Assert.That(Addon_MGR.SupportsNativeUiWithoutPython(Addon_MGR.NomadThemeAddonId), Is.True);
-		Assert.That(Addon_MGR.SupportsNativeUiWithoutPython("MeshTools"), Is.False);
+		Assert.That(Addon_MGR.SupportsNativeUiWithoutPython("GpuFlowSPZ"), Is.False);
 		Assert.That(Addon_MGR.SupportsNativeUiWithoutPython(Addon_MGR.RibbonOnlyFullscreenAddonId), Is.False);
 	}
 

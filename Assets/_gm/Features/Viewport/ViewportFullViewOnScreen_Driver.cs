@@ -12,6 +12,13 @@ namespace spz {
 
 		public static bool IsActive { get; private set; }
 
+		/// <summary>
+		/// OPEN RIGHT from FULL SRN: the paint column is drawn over the fullscreen main cell.
+		/// Skeleton right width stays 0 so the 3D view / view RT keep FULL SRN size (monitor leftover),
+		/// instead of shrinking the center slot to ~1504×1080.
+		/// </summary>
+		public static bool IsRightDockOverlay { get; private set; }
+
 		/// <summary>True when the skeleton <b>left</b> column is collapsed (width 0): center-only full view, or right-only (paint) mode.</summary>
 		public static bool IsSkeletonLeftColumnHidden() {
 			var sk = Global_Skeleton_UI.instance;
@@ -21,14 +28,26 @@ namespace spz {
 			return false;
 		}
 
-		/// <summary>True for center-only (<see cref="IsActive"/>) or any mode where the left column is still hidden (e.g. open-right).</summary>
+		/// <summary>True for center-only (<see cref="IsActive"/>) or any mode where the left column is still hidden (e.g. open-right overlay or layout).</summary>
 		public static bool ShouldHideMirroredLeftColumnContent() {
-			return IsActive || IsSkeletonLeftColumnHidden();
+			return IsActive || IsRightDockOverlay || IsSkeletonLeftColumnHidden();
+		}
+
+		/// <summary>Paint / right dock is showing: overlay on FULL SRN, or skeleton right column restored.</summary>
+		public static bool IsRightPaintDockOpen() {
+			if (IsRightDockOverlay) {
+				return true;
+			}
+			var sk = Global_Skeleton_UI.instance;
+			if (sk != null && sk.TryGetSidePanelVisibility(out bool left, out bool right)) {
+				return !left && right;
+			}
+			return false;
 		}
 
 		/// <summary>When the left column is hidden, the main viewport should keep "between inner ribbons" fitting (not full skeleton slot).</summary>
 		public static bool ShouldUseBetweenRibbonsMainViewportPlacement() {
-			return IsActive || IsSkeletonLeftColumnHidden();
+			return IsActive || IsRightDockOverlay || IsSkeletonLeftColumnHidden();
 		}
 
 		static bool _savedLeft = true;
@@ -44,6 +63,7 @@ namespace spz {
 		static void ResetFullViewDriverStatics() {
 			// Enter Play Mode Options can disable domain reload — IsActive / captured gen W×H would stick.
 			IsActive = false;
+			IsRightDockOverlay = false;
 			_savedLeft = true;
 			_savedRight = true;
 			_capturedSave = false;
@@ -67,6 +87,10 @@ namespace spz {
 				if (_capturedGenResolution)
 					RestoreSdInputResolutionIfCaptured();
 				_capturedSave = false;
+				IsRightDockOverlay = false;
+			} else if (right && IsRightDockOverlay) {
+				// Layout restored the right column (JSON-RPC etc.) — overlay would fight CopyValsFrom.
+				IsRightDockOverlay = false;
 			}
 			if (IsActive == want) {
 				return;
@@ -89,6 +113,7 @@ namespace spz {
 			if (!sk.SetSidePanelVisibility(false, false)) {
 				return false;
 			}
+			IsRightDockOverlay = false;
 			SyncFromCurrentSkeleton();
 			return IsActive;
 		}
@@ -103,10 +128,36 @@ namespace spz {
 			if (!sk.SetSidePanelVisibility(left, right)) {
 				return false;
 			}
+			IsRightDockOverlay = false;
 			RestoreSdInputResolutionIfCaptured();
 			_capturedSave = false;
 			SyncFromCurrentSkeleton();
 			return true;
+		}
+
+		/// <summary>
+		/// OPEN RIGHT from FULL SRN: overlay the right column without restoring skeleton right width.
+		/// Toggle off returns to center-only full view. Layout (false, true) from older paths is collapsed back first.
+		/// </summary>
+		public static bool TryToggleOpenRightDock() {
+			var sk = Global_Skeleton_UI.instance;
+			if (sk == null || !sk.TryGetSidePanelVisibility(out bool left, out bool right)) {
+				return false;
+			}
+			if (IsRightDockOverlay || (!left && right)) {
+				if (!sk.SetSidePanelVisibility(false, false)) {
+					return false;
+				}
+				IsRightDockOverlay = false;
+				SyncFromCurrentSkeleton();
+				return true;
+			}
+			if (left) {
+				return false;
+			}
+			IsRightDockOverlay = true;
+			SyncFromCurrentSkeleton();
+			return IsRightDockOverlay;
 		}
 
 		static void CaptureAndApplyScreenResolutionToSdInputs() {

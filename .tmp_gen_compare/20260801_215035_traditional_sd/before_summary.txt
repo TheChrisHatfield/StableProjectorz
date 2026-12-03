@@ -1,0 +1,9 @@
+{
+  "ckpt": "juggernautXL_ragnarokBy",
+  "cn": [
+    "diffusers_xl_depth_full",
+    "ip-adapter-plus_sdxl_vit-h",
+    "ip-adapter-plus-face_sdxl_vit-h"
+  ],
+  "params_mtime": 1785635334.3719656
+}

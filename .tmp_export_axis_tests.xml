@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="22" result="Passed" total="22" passed="22" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.6700572">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="846" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.670057" total="22" passed="22" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="2131" name="Assembly-CSharp-Editor.dll" fullname="D:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="846" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.636557" total="22" passed="22" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="89784" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1155" name="AddonSpzGoNativeParityAndRememberPersistContractTests" fullname="AddonSpzGoNativeParityAndRememberPersistContractTests" classname="AddonSpzGoNativeParityAndRememberPersistContractTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.122719" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1156" name="NativeSpzGo_SeedsAutofillRefreshExportDialogPrintDataDir" fullname="AddonSpzGoNativeParityAndRememberPersistContractTests.NativeSpzGo_SeedsAutofillRefreshExportDialogPrintDataDir" methodname="NativeSpzGo_SeedsAutofillRefreshExportDialogPrintDataDir" classname="AddonSpzGoNativeParityAndRememberPersistContractTests" runstate="Runnable" seed="1280443563" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.051563" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1157" name="PersistEnabled_ClearsJsonWhenRememberOff" fullname="AddonSpzGoNativeParityAndRememberPersistContractTests.PersistEnabled_ClearsJsonWhenRememberOff" methodname="PersistEnabled_ClearsJsonWhenRememberOff" classname="AddonSpzGoNativeParityAndRememberPersistContractTests" runstate="Runnable" seed="1864445902" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.011496" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestSuite" id="2132" name="spz" fullname="spz" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.236352" total="17" passed="17" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="2133" name="EditorTests" fullname="spz.EditorTests" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.222152" total="17" passed="17" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="2111" name="ExportAxisSettingsContractTests" fullname="spz.EditorTests.ExportAxisSettingsContractTests" classname="spz.EditorTests.ExportAxisSettingsContractTests" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.121412" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-suite type="ParameterizedMethod" id="2119" name="AxisOrders_MapExpectedComponents" fullname="spz.EditorTests.ExportAxisSettingsContractTests.AxisOrders_MapExpectedComponents" classname="spz.EditorTests.ExportAxisSettingsContractTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.057453" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+              <properties />
+              <test-case id="2113" name="AxisOrders_MapExpectedComponents(XYZ,1.0f,2.0f,3.0f)" fullname="spz.EditorTests.ExportAxisSettingsContractTests.AxisOrders_MapExpectedComponents(XYZ,1.0f,2.0f,3.0f)" methodname="AxisOrders_MapExpectedComponents" classname="spz.EditorTests.ExportAxisSettingsContractTests" runstate="Runnable" seed="105753384" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.031221" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="2114" name="AxisOrders_MapExpectedComponents(XZY,1.0f,3.0f,2.0f)" fullname="spz.EditorTests.ExportAxisSettingsContractTests.AxisOrders_MapExpectedComponents(XZY,1.0f,3.0f,2.0f)" methodname="AxisOrders_MapExpectedComponents" classname="spz.EditorTests.ExportAxisSettingsContractTests" runstate="Runnable" seed="2118043541" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.002871" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="2115" name="AxisOrders_MapExpectedComponents(YXZ,2.0f,1.0f,3.0f)" fullname="spz.EditorTests.ExportAxisSettingsContractTests.AxisOrders_MapExpectedComponents(YXZ,2.0f,1.0f,3.0f)" methodname="AxisOrders_MapExpectedComponents" classname="spz.EditorTests.ExportAxisSettingsContractTests" runstate="Runnable" seed="958662657" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.002110" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="2116" name="AxisOrders_MapExpectedComponents(YZX,2.0f,3.0f,1.0f)" fullname="spz.EditorTests.ExportAxisSettingsContractTests.AxisOrders_MapExpectedComponents(YZX,2.0f,3.0f,1.0f)" methodname="AxisOrders_MapExpectedComponents" classname="spz.EditorTests.ExportAxisSettingsContractTests" runstate="Runnable" seed="1184067718" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.002038" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="2117" name="AxisOrders_MapExpectedComponents(ZXY,3.0f,1.0f,2.0f)" fullname="spz.EditorTests.ExportAxisSettingsContractTests.AxisOrders_MapExpectedComponents(ZXY,3.0f,1.0f,2.0f)" methodname="AxisOrders_MapExpectedComponents" classname="spz.EditorTests.ExportAxisSettingsContractTests" runstate="Runnable" seed="761800709" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.001750" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+              <test-case id="2118" name="AxisOrders_MapExpectedComponents(ZYX,3.0f,2.0f,1.0f)" fullname="spz.EditorTests.ExportAxisSettingsContractTests.AxisOrders_MapExpectedComponents(ZYX,3.0f,2.0f,1.0f)" methodname="AxisOrders_MapExpectedComponents" classname="spz.EditorTests.ExportAxisSettingsContractTests" runstate="Runnable" seed="1772009576" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.002009" asserts="0">
+                <properties>
+                  <property name="retryIteration" value="0" />
+                  <property name="repeatIteration" value="0" />
+                </properties>
+              </test-case>
+            </test-suite>
+            <test-case id="2112" name="Defaults_PreserveCurrentOutput" fullname="spz.EditorTests.ExportAxisSettingsContractTests.Defaults_PreserveCurrentOutput" methodname="Defaults_PreserveCurrentOutput" classname="spz.EditorTests.ExportAxisSettingsContractTests" runstate="Runnable" seed="836112435" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.004960" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2122" name="FbxCorrection_ComposesToSameBlenderOutputMapping" fullname="spz.EditorTests.ExportAxisSettingsContractTests.FbxCorrection_ComposesToSameBlenderOutputMapping" methodname="FbxCorrection_ComposesToSameBlenderOutputMapping" classname="spz.EditorTests.ExportAxisSettingsContractTests" runstate="Runnable" seed="1745451242" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.010021" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2120" name="Flips_ApplyAfterPermutation" fullname="spz.EditorTests.ExportAxisSettingsContractTests.Flips_ApplyAfterPermutation" methodname="Flips_ApplyAfterPermutation" classname="spz.EditorTests.ExportAxisSettingsContractTests" runstate="Runnable" seed="267391487" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.004616" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2121" name="Handedness_TracksPermutationAndFlipParity" fullname="spz.EditorTests.ExportAxisSettingsContractTests.Handedness_TracksPermutationAndFlipParity" methodname="Handedness_TracksPermutationAndFlipParity" classname="spz.EditorTests.ExportAxisSettingsContractTests" runstate="Runnable" seed="1847141780" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.002960" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2123" name="UiAndWriters_ConsumeSharedSettings" fullname="spz.EditorTests.ExportAxisSettingsContractTests.UiAndWriters_ConsumeSharedSettings" methodname="UiAndWriters_ConsumeSharedSettings" classname="spz.EditorTests.ExportAxisSettingsContractTests" runstate="Runnable" seed="1842713958" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.022839" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="2124" name="SpzGoMeshStreamContractTests" fullname="spz.EditorTests.SpzGoMeshStreamContractTests" classname="spz.EditorTests.SpzGoMeshStreamContractTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.095146" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="2128" name="RawPayloadSize_IsPreflightedWithoutAllocatingHugeBuffers" fullname="spz.EditorTests.SpzGoMeshStreamContractTests.RawPayloadSize_IsPreflightedWithoutAllocatingHugeBuffers" methodname="RawPayloadSize_IsPreflightedWithoutAllocatingHugeBuffers" classname="spz.EditorTests.SpzGoMeshStreamContractTests" runstate="Runnable" seed="1225197863" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.012041" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2130" name="StreamCommand_RefusesWhileTextureExportOwnsSavePipeline" fullname="spz.EditorTests.SpzGoMeshStreamContractTests.StreamCommand_RefusesWhileTextureExportOwnsSavePipeline" methodname="StreamCommand_RefusesWhileTextureExportOwnsSavePipeline" classname="spz.EditorTests.SpzGoMeshStreamContractTests" runstate="Runnable" seed="1859612093" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.005890" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2129" name="TrySendPacket_RejectsNonLoopbackHosts" fullname="spz.EditorTests.SpzGoMeshStreamContractTests.TrySendPacket_RejectsNonLoopbackHosts" methodname="TrySendPacket_RejectsNonLoopbackHosts" classname="spz.EditorTests.SpzGoMeshStreamContractTests" runstate="Runnable" seed="442798459" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.002808" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2125" name="V1Packet_GzipFramesConvertedGeometryAndReversedWinding" fullname="spz.EditorTests.SpzGoMeshStreamContractTests.V1Packet_GzipFramesConvertedGeometryAndReversedWinding" methodname="V1Packet_GzipFramesConvertedGeometryAndReversedWinding" classname="spz.EditorTests.SpzGoMeshStreamContractTests" runstate="Runnable" seed="706392356" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.047365" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2127" name="V1Packet_RejectsMissingGeometry" fullname="spz.EditorTests.SpzGoMeshStreamContractTests.V1Packet_RejectsMissingGeometry" methodname="V1Packet_RejectsMissingGeometry" classname="spz.EditorTests.SpzGoMeshStreamContractTests" runstate="Runnable" seed="1422443955" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.001014" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="2126" name="V1Packet_UserFlipMapsVerticesAndCorrectsWindingParity" fullname="spz.EditorTests.SpzGoMeshStreamContractTests.V1Packet_UserFlipMapsVerticesAndCorrectsWindingParity" methodname="V1Packet_UserFlipMapsVerticesAndCorrectsWindingParity" classname="spz.EditorTests.SpzGoMeshStreamContractTests" runstate="Runnable" seed="1937327243" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.004143" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+      <test-suite type="TestFixture" id="1954" name="SpzGoFbxSaveModelsContractTests" fullname="SpzGoFbxSaveModelsContractTests" classname="SpzGoFbxSaveModelsContractTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.039223" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1956" name="ExportMirrorsZ_MatchingImport_NoBakedRotations" fullname="SpzGoFbxSaveModelsContractTests.ExportMirrorsZ_MatchingImport_NoBakedRotations" methodname="ExportMirrorsZ_MatchingImport_NoBakedRotations" classname="SpzGoFbxSaveModelsContractTests" runstate="Runnable" seed="1353980312" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.022071" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1955" name="SaveModels_ReturnsBoolAndClearsPriorFile" fullname="SpzGoFbxSaveModelsContractTests.SaveModels_ReturnsBoolAndClearsPriorFile" methodname="SaveModels_ReturnsBoolAndClearsPriorFile" classname="SpzGoFbxSaveModelsContractTests" runstate="Runnable" seed="1346521405" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.004402" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1968" name="SpzGoNativePanelSeedContractTests" fullname="SpzGoNativePanelSeedContractTests" classname="SpzGoNativePanelSeedContractTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.016943" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1969" name="EnsureNativeSpzGoPanel_RequiresActionButtons_NotJustTextInputs" fullname="SpzGoNativePanelSeedContractTests.EnsureNativeSpzGoPanel_RequiresActionButtons_NotJustTextInputs" methodname="EnsureNativeSpzGoPanel_RequiresActionButtons_NotJustTextInputs" classname="SpzGoNativePanelSeedContractTests" runstate="Runnable" seed="978703006" result="Passed" start-time="2026-08-16 01:36:01Z" end-time="2026-08-16 01:36:01Z" duration="0.011308" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

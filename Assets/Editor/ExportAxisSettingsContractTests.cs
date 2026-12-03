@@ -205,7 +205,7 @@ namespace spz.EditorTests {
 			Assert.That(ui, Does.Not.Contain("AddToggle(StableProjectorzGoAddonId, panelId, ExportAxisSettings.FlipXLabel"),
 				"the native panel must not seed loose flip toggles any more");
 			// A panel seeded by an older session keeps its toggles unless they are explicitly pruned.
-			Assert.That(ui, Does.Contain("RemoveNamedControls(StableProjectorzGoAddonId, panel, \"Toggle_\" + ExportAxisSettings.FlipXLabel"));
+			Assert.That(ui, Does.Contain("RemovePanelRootNamedControls(StableProjectorzGoAddonId, panel, \"Toggle_\" + ExportAxisSettings.FlipXLabel"));
 		}
 
 		[Test]
@@ -287,6 +287,62 @@ namespace spz.EditorTests {
 				"imported vertices must be mapped back out of the user's external basis");
 			Assert.That(loader, Does.Contain("_axisBasis.FlipsHandedness"),
 				"a mirroring basis must flip imported winding back");
+			Assert.That(loader, Does.Contain("ApplyImportedAxisBasisToLocalTransform"),
+				"node location/rotation must use the same import map as vertices");
+			Assert.That(loader, Does.Contain("FBXPreservePivotsConfig(false)"),
+				"Blender pivot extra-nodes must not stack on object TRS during multi-select import");
+		}
+
+		[Test]
+		public void ImportAxisBasis_ConjugatesParentAndChildSoRelativeWorldIsMapped() {
+			var parent = new GameObject("axis-parent");
+			var child = new GameObject("axis-child");
+			try {
+				child.transform.SetParent(parent.transform, false);
+				// Same relative pose as the Blender two-object fixture after Assimp+Transpose:
+				// parent carries the Y-up map, child keeps Blender local (translate X, rot Z).
+				parent.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+				child.transform.localPosition = new Vector3(2f, 0f, 0f);
+				child.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+				Vector3 bOrigin = child.transform.position;
+				Vector3 bPlusX = child.transform.TransformPoint(Vector3.right);
+
+				var xzy = new ExportAxisSettings.Basis(ExportAxisSettings.AxisOrder.XZY, false, false, false);
+				AssimpLoader.ApplyImportedAxisBasisToLocalTransform(parent.transform, xzy);
+				AssimpLoader.ApplyImportedAxisBasisToLocalTransform(child.transform, xzy);
+
+				Vector3 mappedOrigin = xzy.MapImportedUnityVertex(bOrigin);
+				Vector3 mappedPlusX = xzy.MapImportedUnityVertex(bPlusX);
+				Assert.That((child.transform.position - mappedOrigin).sqrMagnitude, Is.LessThan(1e-8f),
+					"parent∘child after conjugate must equal P applied to the old world origin");
+				Assert.That((child.transform.TransformPoint(Vector3.right) - mappedPlusX).sqrMagnitude, Is.LessThan(1e-8f),
+					"parent∘child after conjugate must equal P applied to the old world +X");
+			} finally {
+				UnityEngine.Object.DestroyImmediate(child);
+				UnityEngine.Object.DestroyImmediate(parent);
+			}
+		}
+
+		[Test]
+		public void ImportAxisBasis_RemapsNodeTranslationLikeVertices() {
+			var go = new GameObject("axis-node");
+			try {
+				go.transform.localPosition = new Vector3(1f, 2f, 3f);
+				go.transform.localRotation = Quaternion.identity;
+				go.transform.localScale = Vector3.one;
+				var identity = new ExportAxisSettings.Basis(ExportAxisSettings.AxisOrder.XYZ, false, false, false);
+				AssimpLoader.ApplyImportedAxisBasisToLocalTransform(go.transform, identity);
+				Assert.That(go.transform.localPosition, Is.EqualTo(new Vector3(1f, 2f, 3f)),
+					"default Blender basis must leave Assimp/Unity TRS alone");
+
+				go.transform.localPosition = new Vector3(1f, 2f, 3f);
+				var xzy = new ExportAxisSettings.Basis(ExportAxisSettings.AxisOrder.XZY, false, false, false);
+				AssimpLoader.ApplyImportedAxisBasisToLocalTransform(go.transform, xzy);
+				Assert.That(go.transform.localPosition, Is.EqualTo(xzy.MapImportedUnityVertex(new Vector3(1f, 2f, 3f))),
+					"node translation must follow the same map as mesh vertices");
+			} finally {
+				UnityEngine.Object.DestroyImmediate(go);
+			}
 		}
 
 		[Test]

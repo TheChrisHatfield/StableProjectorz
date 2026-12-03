@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="7" result="Passed" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-08-12 02:03:47Z" end-time="2026-08-12 02:03:47Z" duration="0.265225">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="639" result="Passed" start-time="2026-08-12 02:03:47Z" end-time="2026-08-12 02:03:47Z" duration="0.265225" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1870" name="Assembly-CSharp-Editor.dll" fullname="D:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="639" result="Passed" start-time="2026-08-12 02:03:47Z" end-time="2026-08-12 02:03:47Z" duration="0.237564" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="62216" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1302" name="CommandRibbonBuiltinAddonIconStripTests" fullname="CommandRibbonBuiltinAddonIconStripTests" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-08-12 02:03:47Z" end-time="2026-08-12 02:03:47Z" duration="0.196865" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1303" name="ApplyThemeTokens_Source_UsesBuiltinAddonIconStrip" fullname="CommandRibbonBuiltinAddonIconStripTests.ApplyThemeTokens_Source_UsesBuiltinAddonIconStrip" methodname="ApplyThemeTokens_Source_UsesBuiltinAddonIconStrip" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" seed="1240175549" result="Passed" start-time="2026-08-12 02:03:47Z" end-time="2026-08-12 02:03:47Z" duration="0.043098" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1305" name="RefreshRibbonTabStripLayout_Source_AppliesThemeBeforeHarmonize" fullname="CommandRibbonBuiltinAddonIconStripTests.RefreshRibbonTabStripLayout_Source_AppliesThemeBeforeHarmonize" methodname="RefreshRibbonTabStripLayout_Source_AppliesThemeBeforeHarmonize" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" seed="438642807" result="Passed" start-time="2026-08-12 02:03:47Z" end-time="2026-08-12 02:03:47Z" duration="0.009611" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1308" name="ResolveStripTabDisplayName_AddonPrefersHeaderLabelOverFolderId" fullname="CommandRibbonBuiltinAddonIconStripTests.ResolveStripTabDisplayName_AddonPrefersHeaderLabelOverFolderId" methodname="ResolveStripTabDisplayName_AddonPrefersHeaderLabelOverFolderId" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" seed="273784656" result="Passed" start-time="2026-08-12 02:03:47Z" end-time="2026-08-12 02:03:47Z" duration="0.031354" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1304" name="StripHasEnabledAddonTabs_IgnoresInactiveAddonTabOnStrip" fullname="CommandRibbonBuiltinAddonIconStripTests.StripHasEnabledAddonTabs_IgnoresInactiveAddonTabOnStrip" methodname="StripHasEnabledAddonTabs_IgnoresInactiveAddonTabOnStrip" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" seed="1045429232" result="Passed" start-time="2026-08-12 02:03:47Z" end-time="2026-08-12 02:03:47Z" duration="0.005263" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1306" name="ThemeStripTabCell_BuiltinAddonIcon_PrefabTmpOnly_KeepsLabelHitsAndTooltip" fullname="CommandRibbonBuiltinAddonIconStripTests.ThemeStripTabCell_BuiltinAddonIcon_PrefabTmpOnly_KeepsLabelHitsAndTooltip" methodname="ThemeStripTabCell_BuiltinAddonIcon_PrefabTmpOnly_KeepsLabelHitsAndTooltip" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" seed="1320974724" result="Passed" start-time="2026-08-12 02:03:47Z" end-time="2026-08-12 02:03:47Z" duration="0.043482" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1307" name="ThemeStripTabCell_BuiltinWithAddonIcons_ShowsLineIconHidesLabelSetsTooltip" fullname="CommandRibbonBuiltinAddonIconStripTests.ThemeStripTabCell_BuiltinWithAddonIcons_ShowsLineIconHidesLabelSetsTooltip" methodname="ThemeStripTabCell_BuiltinWithAddonIcons_ShowsLineIconHidesLabelSetsTooltip" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" seed="934188394" result="Passed" start-time="2026-08-12 02:03:47Z" end-time="2026-08-12 02:03:47Z" duration="0.027862" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1309" name="ThemeStripTabCell_BuiltinWithoutAddonIcons_HidesMonolith" fullname="CommandRibbonBuiltinAddonIconStripTests.ThemeStripTabCell_BuiltinWithoutAddonIcons_HidesMonolith" methodname="ThemeStripTabCell_BuiltinWithoutAddonIcons_HidesMonolith" classname="CommandRibbonBuiltinAddonIconStripTests" runstate="Runnable" seed="400034403" result="Passed" start-time="2026-08-12 02:03:47Z" end-time="2026-08-12 02:03:47Z" duration="0.002718" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

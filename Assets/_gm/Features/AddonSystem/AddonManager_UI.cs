@@ -1015,7 +1015,7 @@ namespace spz {
 		if (string.Equals(controlName, "SaveAddonSettingsButton", StringComparison.Ordinal))
 			return StudioLineIcon.Settings;
 		if (string.Equals(controlName, "CloseButton", StringComparison.Ordinal))
-			return StudioLineIcon.ChevronLeft;
+			return StudioLineIcon.Close;
 		return StudioLineIcon.Restart;
 	}
 	
@@ -2158,7 +2158,7 @@ namespace spz {
 		/// <summary>
 		/// Typing-association search: every whitespace-separated query token must associate with the
 		/// add-on's text bag (id tokens, displayName, subtitle, description, author, version).
-		/// CamelCase / underscore ids contribute split tokens so "camera tools" matches CameraTools.
+		/// CamelCase / underscore ids contribute split tokens so "gpu flow" matches GpuFlowSPZ.
 		/// Empty query matches everything.
 		/// </summary>
 		public static bool AddonMatchesSearch(string addonId, Addon_MGR.AddonInfo info, string query) {
@@ -3760,9 +3760,11 @@ namespace spz {
 			sepImg.raycastTarget = false;
 
 			string verDisp = FormatAddonVersionDisplay(addonInfo.version);
-			string authorDisp = !string.IsNullOrWhiteSpace(addonInfo.author) ? addonInfo.author.Trim() : "—";
+			string authorDisp = !string.IsNullOrWhiteSpace(addonInfo.author) ? addonInfo.author.Trim() : "StableProjectorz";
+			bool mcpCredits = string.Equals(addonInfo.id, Addon_MGR.SpzMcpAddonId, System.StringComparison.Ordinal);
+			string creditLabel = mcpCredits ? "Contributors" : "Author";
 			AddPrefsMetaLine(prefsCard.transform, "AddonVersion", "Version:  " + verDisp, 12f, new Color(0.62f, 0.62f, 0.66f, 1f), 18f, bold: false);
-			AddPrefsMetaLine(prefsCard.transform, "AddonAuthor", "Author:  " + authorDisp, 12f, new Color(0.62f, 0.62f, 0.66f, 1f), 18f, bold: false);
+			AddPrefsMetaLine(prefsCard.transform, "AddonAuthor", creditLabel + ":  " + authorDisp, 12f, new Color(0.62f, 0.62f, 0.66f, 1f), 18f, bold: false);
 
 			var prefsHeaderObj = new GameObject("PrefsDropdownHeader");
 			prefsHeaderObj.transform.SetParent(prefsCard.transform, false);

@@ -199,6 +199,100 @@ namespace spz {
 	            },
 	            Tool_PrepareCryptomattePipeline,
 	            readOnly: false, idempotent: false, destructive: false, timeoutMs: 360000);
+
+	        // ---- Paint control (brush / layers / palette / stroke). Escape hatch remains spz_cmd. ----
+	        Add("get_brush_settings", "Read brush settings",
+	            "Current brush size/spacing/angle/roundness/opacity, stamp index+name, color, tool mode, symmetry, depth limit, workflow mode.",
+	            null, Tool_GetBrushSettings,
+	            readOnly: true, idempotent: true);
+
+	        Add("list_brushes", "List brush alphas",
+	            "Catalogue of loaded brush stamps (built-in + ABR/custom) with index and name. Use set_brush stamp_index or stamp_name to select.",
+	            null, Tool_ListBrushes,
+	            readOnly: true, idempotent: true);
+
+	        Add("set_brush", "Set brush settings / select stamp",
+	            "Update brush scalars and/or select stamp by index or name; optional color (r,g,b,a), tool_mode (0=Paint,1=Smudge,2=Erase), symmetry_x, tip_follows_stroke, scatter_mode, depth_limit.",
+	            new List<AgentParamDesc>{
+	                new AgentParamDesc("size01", "number", false, "Brush size 0..1."),
+	                new AgentParamDesc("spacing01", "number", false, "Stamp spacing 0..1."),
+	                new AgentParamDesc("angle_deg", "number", false, "Tip angle in degrees."),
+	                new AgentParamDesc("roundness01", "number", false, "Tip roundness 0..1."),
+	                new AgentParamDesc("opacity01", "number", false, "Brush opacity 0..1."),
+	                new AgentParamDesc("stamp_index", "number", false, "Brush alpha index from list_brushes."),
+	                new AgentParamDesc("stamp_name", "string", false, "Brush alpha name (exact, then case-insensitive, then substring)."),
+	                new AgentParamDesc("r", "number", false, "Brush color red 0..1."),
+	                new AgentParamDesc("g", "number", false, "Brush color green 0..1."),
+	                new AgentParamDesc("b", "number", false, "Brush color blue 0..1."),
+	                new AgentParamDesc("a", "number", false, "Brush color alpha 0..1. Default 1."),
+	                new AgentParamDesc("tool_mode", "number", false, "0=Paint, 1=Smudge, 2=Erase."),
+	                new AgentParamDesc("symmetry_x", "boolean", false, "Toggle X paint symmetry."),
+	                new AgentParamDesc("tip_follows_stroke", "boolean", false, "Rotate tip along stroke."),
+	                new AgentParamDesc("scatter_mode", "number", false, "0..2 scatter mode."),
+	                new AgentParamDesc("depth_limit", "number", false, "Depth-limit slider 0..1."),
+	            },
+	            Tool_SetBrush,
+	            readOnly: false, idempotent: true, destructive: false);
+
+	        Add("get_paint_layers", "Read paint layer stack",
+	            "Inpaint layer stack: active_index and layers[{index,name,visible,opacity}].",
+	            null, Tool_GetPaintLayers,
+	            readOnly: true, idempotent: true);
+
+	        Add("manage_paint_layer", "Add/remove/reorder/edit paint layer",
+	            "action: set_active | set_visible | set_opacity | set_name | add | remove | move. Requires index for most actions; name for add/set_name; visible/opacity/from/to as needed.",
+	            new List<AgentParamDesc>{
+	                new AgentParamDesc("action", "string", true, "set_active|set_visible|set_opacity|set_name|add|remove|move."),
+	                new AgentParamDesc("index", "number", false, "Layer index."),
+	                new AgentParamDesc("name", "string", false, "Layer name (add / set_name)."),
+	                new AgentParamDesc("visible", "boolean", false, "For set_visible."),
+	                new AgentParamDesc("opacity", "number", false, "For set_opacity (0..1)."),
+	                new AgentParamDesc("from", "number", false, "For move: source index."),
+	                new AgentParamDesc("to", "number", false, "For move: destination index."),
+	            },
+	            Tool_ManagePaintLayer,
+	            readOnly: false, idempotent: false, destructive: true);
+
+	        Add("get_palette", "Read current palette swatches",
+	            "Current in-memory palette name + swatches[{index,r,g,b,a}].",
+	            null, Tool_GetPalette,
+	            readOnly: true, idempotent: true);
+
+	        Add("list_palettes", "List palette files",
+	            "ACO/ASE/GPL files in the user Palettes folder (path + name).",
+	            null, Tool_ListPalettes,
+	            readOnly: true, idempotent: true);
+
+	        Add("load_palette", "Load a palette file",
+	            "Replace the current palette from a path or filename under the Palettes folder.",
+	            new List<AgentParamDesc>{
+	                new AgentParamDesc("path", "string", false, "Absolute path or filename in Palettes folder."),
+	                new AgentParamDesc("name", "string", false, "Alias for path/filename."),
+	            },
+	            Tool_LoadPalette,
+	            readOnly: false, idempotent: true, destructive: false);
+
+	        Add("set_swatch", "Edit / add / remove / apply palette swatch",
+	            "action: set | add | remove | apply. set/add need r,g,b[,a]; set/remove/apply need index. apply copies the swatch into the brush color.",
+	            new List<AgentParamDesc>{
+	                new AgentParamDesc("action", "string", true, "set|add|remove|apply."),
+	                new AgentParamDesc("index", "number", false, "Swatch index."),
+	                new AgentParamDesc("r", "number", false, "Red 0..1."),
+	                new AgentParamDesc("g", "number", false, "Green 0..1."),
+	                new AgentParamDesc("b", "number", false, "Blue 0..1."),
+	                new AgentParamDesc("a", "number", false, "Alpha 0..1. Default 1."),
+	            },
+	            Tool_SetSwatch,
+	            readOnly: false, idempotent: false, destructive: false);
+
+	        Add("paint_stroke", "Paint a viewport stroke",
+	            "Synthetic brush stroke as a viewport-normalized polyline ((0,0) bottom-left → (1,1) top-right). Uses the active MaskPainter for the current workflow unless painter is set (inpaint|background|projections).",
+	            new List<AgentParamDesc>{
+	                new AgentParamDesc("points", "array", true, "Polyline of {x,y} or [x,y] in viewport 01."),
+	                new AgentParamDesc("painter", "string", false, "inpaint|background|projections. Default: resolve from workflow mode."),
+	            },
+	            Tool_PaintStroke,
+	            readOnly: false, idempotent: false, destructive: true);
 	    }
 
 
@@ -740,6 +834,173 @@ namespace spz {
 	        }, fail);
 	    }
 
+
+	    static void Tool_GetBrushSettings(JObject prms, Action<object> ok, Action<string> fail){
+	        DispatchSpzCmd("spz.cmd.get_brush_settings", new JObject(), ok, fail);
+	    }
+
+	    static void Tool_ListBrushes(JObject prms, Action<object> ok, Action<string> fail){
+	        DispatchSpzCmd("spz.cmd.list_brushes", new JObject(), ok, fail);
+	    }
+
+	    static void Tool_SetBrush(JObject prms, Action<object> ok, Action<string> fail){
+	        if (prms == null){ fail("Missing parameters."); return; }
+	        var applied = new Dictionary<string, object>();
+	        var errors = new List<string>();
+
+	        void Run(string method, JObject callParams, string label){
+	            DispatchSpzCmd(method, callParams, result => {
+	                applied[label] = result;
+	            }, err => {
+	                errors.Add(label + ": " + err);
+	            });
+	        }
+
+	        // DispatchSpzCmd is sync for these FastPath cmds (ok/fail called inline).
+	        if (HasNum(prms, "size01"))
+	            Run("spz.cmd.set_brush_size", new JObject{ ["value"] = prms["size01"] }, "size01");
+	        if (HasNum(prms, "spacing01"))
+	            Run("spz.cmd.set_brush_spacing", new JObject{ ["value"] = prms["spacing01"] }, "spacing01");
+	        if (HasNum(prms, "angle_deg"))
+	            Run("spz.cmd.set_brush_angle", new JObject{ ["value"] = prms["angle_deg"] }, "angle_deg");
+	        if (HasNum(prms, "roundness01"))
+	            Run("spz.cmd.set_brush_roundness", new JObject{ ["value"] = prms["roundness01"] }, "roundness01");
+	        if (HasNum(prms, "opacity01"))
+	            Run("spz.cmd.set_brush_opacity", new JObject{ ["value"] = prms["opacity01"] }, "opacity01");
+	        if (HasNum(prms, "stamp_index"))
+	            Run("spz.cmd.set_brush_stamp_index", new JObject{ ["index"] = prms["stamp_index"] }, "stamp_index");
+	        string stampName = prms.Value<string>("stamp_name");
+	        if (!string.IsNullOrEmpty(stampName))
+	            Run("spz.cmd.set_brush_stamp_name", new JObject{ ["name"] = stampName }, "stamp_name");
+	        if (HasNum(prms, "r") && HasNum(prms, "g") && HasNum(prms, "b")) {
+	            var colorParams = new JObject{
+	                ["r"] = prms["r"], ["g"] = prms["g"], ["b"] = prms["b"],
+	                ["a"] = HasNum(prms, "a") ? prms["a"] : 1f,
+	            };
+	            Run("spz.cmd.set_brush_color", colorParams, "color");
+	        }
+	        if (HasNum(prms, "tool_mode"))
+	            Run("spz.cmd.set_brush_tool_mode", new JObject{ ["mode"] = prms["tool_mode"] }, "tool_mode");
+	        if (prms["symmetry_x"] != null)
+	            Run("spz.cmd.set_brush_symmetry_x", new JObject{ ["value"] = prms["symmetry_x"] }, "symmetry_x");
+	        if (prms["tip_follows_stroke"] != null)
+	            Run("spz.cmd.set_brush_tip_follows_stroke", new JObject{ ["value"] = prms["tip_follows_stroke"] }, "tip_follows_stroke");
+	        if (HasNum(prms, "scatter_mode"))
+	            Run("spz.cmd.set_brush_scatter_mode", new JObject{ ["mode"] = prms["scatter_mode"] }, "scatter_mode");
+	        if (HasNum(prms, "depth_limit"))
+	            Run("spz.cmd.set_brush_depth_limit", new JObject{ ["value"] = prms["depth_limit"] }, "depth_limit");
+
+	        if (applied.Count == 0 && errors.Count == 0){
+	            fail("No brush fields provided.");
+	            return;
+	        }
+	        if (applied.Count == 0){
+	            fail(string.Join("; ", errors));
+	            return;
+	        }
+	        ok(new Dictionary<string, object>{
+	            { "success", errors.Count == 0 },
+	            { "applied", applied },
+	            { "errors", errors },
+	        });
+	    }
+
+	    static void Tool_GetPaintLayers(JObject prms, Action<object> ok, Action<string> fail){
+	        DispatchSpzCmd("spz.cmd.get_paint_layers", new JObject(), ok, fail);
+	    }
+
+	    static void Tool_ManagePaintLayer(JObject prms, Action<object> ok, Action<string> fail){
+	        string action = prms?.Value<string>("action");
+	        if (string.IsNullOrEmpty(action)){ fail("Missing required parameter 'action'."); return; }
+	        action = action.Trim().ToLowerInvariant();
+	        switch (action) {
+	            case "set_active":
+	                DispatchSpzCmd("spz.cmd.set_active_paint_layer",
+	                    new JObject{ ["index"] = prms["index"] }, ok, fail);
+	                break;
+	            case "set_visible":
+	                DispatchSpzCmd("spz.cmd.set_paint_layer_visible",
+	                    new JObject{ ["index"] = prms["index"], ["visible"] = prms["visible"] }, ok, fail);
+	                break;
+	            case "set_opacity":
+	                DispatchSpzCmd("spz.cmd.set_paint_layer_opacity",
+	                    new JObject{ ["index"] = prms["index"], ["opacity"] = prms["opacity"] ?? prms["value"] }, ok, fail);
+	                break;
+	            case "set_name":
+	                DispatchSpzCmd("spz.cmd.set_paint_layer_name",
+	                    new JObject{ ["index"] = prms["index"], ["name"] = prms["name"] }, ok, fail);
+	                break;
+	            case "add":
+	                DispatchSpzCmd("spz.cmd.add_paint_layer",
+	                    new JObject{ ["name"] = prms["name"] }, ok, fail);
+	                break;
+	            case "remove":
+	                DispatchSpzCmd("spz.cmd.remove_paint_layer",
+	                    new JObject{ ["index"] = prms["index"] }, ok, fail);
+	                break;
+	            case "move":
+	                DispatchSpzCmd("spz.cmd.move_paint_layer",
+	                    new JObject{ ["from"] = prms["from"], ["to"] = prms["to"] }, ok, fail);
+	                break;
+	            default:
+	                fail("Unknown action '" + action + "'. Use set_active|set_visible|set_opacity|set_name|add|remove|move.");
+	                break;
+	        }
+	    }
+
+	    static void Tool_GetPalette(JObject prms, Action<object> ok, Action<string> fail){
+	        DispatchSpzCmd("spz.cmd.get_palette", new JObject(), ok, fail);
+	    }
+
+	    static void Tool_ListPalettes(JObject prms, Action<object> ok, Action<string> fail){
+	        DispatchSpzCmd("spz.cmd.list_palettes", new JObject(), ok, fail);
+	    }
+
+	    static void Tool_LoadPalette(JObject prms, Action<object> ok, Action<string> fail){
+	        string path = prms?.Value<string>("path") ?? prms?.Value<string>("name");
+	        if (string.IsNullOrEmpty(path)){ fail("Missing path or name."); return; }
+	        DispatchSpzCmd("spz.cmd.load_palette", new JObject{ ["path"] = path }, ok, fail);
+	    }
+
+	    static void Tool_SetSwatch(JObject prms, Action<object> ok, Action<string> fail){
+	        string action = prms?.Value<string>("action");
+	        if (string.IsNullOrEmpty(action)){ fail("Missing required parameter 'action'."); return; }
+	        action = action.Trim().ToLowerInvariant();
+	        switch (action) {
+	            case "set":
+	                DispatchSpzCmd("spz.cmd.set_swatch_color", new JObject{
+	                    ["index"] = prms["index"],
+	                    ["r"] = prms["r"], ["g"] = prms["g"], ["b"] = prms["b"],
+	                    ["a"] = prms["a"] ?? 1f,
+	                }, ok, fail);
+	                break;
+	            case "add":
+	                DispatchSpzCmd("spz.cmd.add_swatch", new JObject{
+	                    ["r"] = prms["r"], ["g"] = prms["g"], ["b"] = prms["b"],
+	                    ["a"] = prms["a"] ?? 1f,
+	                }, ok, fail);
+	                break;
+	            case "remove":
+	                DispatchSpzCmd("spz.cmd.remove_swatch",
+	                    new JObject{ ["index"] = prms["index"] }, ok, fail);
+	                break;
+	            case "apply":
+	                DispatchSpzCmd("spz.cmd.apply_swatch_to_brush",
+	                    new JObject{ ["index"] = prms["index"] }, ok, fail);
+	                break;
+	            default:
+	                fail("Unknown action '" + action + "'. Use set|add|remove|apply.");
+	                break;
+	        }
+	    }
+
+	    static void Tool_PaintStroke(JObject prms, Action<object> ok, Action<string> fail){
+	        if (prms?["points"] == null){ fail("Missing required parameter 'points'."); return; }
+	        var call = new JObject{ ["points"] = prms["points"] };
+	        string painter = prms.Value<string>("painter");
+	        if (!string.IsNullOrEmpty(painter)) call["painter"] = painter;
+	        DispatchSpzCmd("spz.cmd.paint_viewport_stroke", call, ok, fail);
+	    }
 
 	    static void Tool_ListSpzCommands(JObject prms, Action<object> ok, Action<string> fail){
 	        DispatchSpzCmd("spz.cmd.get_api_capabilities", new JObject(), ok, fail);

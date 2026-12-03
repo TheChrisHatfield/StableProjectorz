@@ -85,8 +85,8 @@ namespace spz.EditorTests {
 				RestorePref(ExportAxisSettings.FlipXPrefKey, hadX, oldX);
 				RestorePref(ExportAxisSettings.FlipYPrefKey, hadY, oldY);
 				RestorePref(ExportAxisSettings.FlipZPrefKey, hadZ, oldZ);
-				Object.DestroyImmediate(mesh);
-				Object.DestroyImmediate(root);
+				UnityEngine.Object.DestroyImmediate(mesh);
+				UnityEngine.Object.DestroyImmediate(root);
 			}
 		}
 
@@ -141,8 +141,8 @@ namespace spz.EditorTests {
 				RestorePref(ExportAxisSettings.FlipXPrefKey, hadX, oldX);
 				RestorePref(ExportAxisSettings.FlipYPrefKey, hadY, oldY);
 				RestorePref(ExportAxisSettings.FlipZPrefKey, hadZ, oldZ);
-				Object.DestroyImmediate(mesh);
-				Object.DestroyImmediate(root);
+				UnityEngine.Object.DestroyImmediate(mesh);
+				UnityEngine.Object.DestroyImmediate(root);
 			}
 		}
 
@@ -155,7 +155,7 @@ namespace spz.EditorTests {
 					Is.False);
 				Assert.That(error, Does.Contain("no visible readable"));
 			} finally {
-				Object.DestroyImmediate(root);
+				UnityEngine.Object.DestroyImmediate(root);
 			}
 		}
 
@@ -216,8 +216,8 @@ namespace spz.EditorTests {
 				Assert.That(error, Does.Contain("in progress"));
 			} finally {
 				instanceField.SetValue(null, previousSave);
-				Object.DestroyImmediate(fastGo);
-				Object.DestroyImmediate(saveGo);
+				UnityEngine.Object.DestroyImmediate(fastGo);
+				UnityEngine.Object.DestroyImmediate(saveGo);
 			}
 		}
 

@@ -51,6 +51,40 @@ public sealed class UiCanvasGroupModeStripTests {
 	}
 
 	[Test]
+	public void Tick_Show_FadesTowardOneWithoutResettingAlphaEachCall() {
+		var go = new GameObject("ModeStripFadeOnce", typeof(CanvasGroup));
+		try {
+			var cg = go.GetComponent<CanvasGroup>();
+			cg.alpha = 0.4f;
+			UiCanvasGroupModeStrip.Tick(cg, show: true, fadeInSpeed: 0.05f);
+			float afterFirst = cg.alpha;
+			Assert.That(afterFirst, Is.GreaterThanOrEqualTo(0.4f));
+			Assert.That(afterFirst, Is.LessThanOrEqualTo(1f));
+			UiCanvasGroupModeStrip.Tick(cg, show: true, fadeInSpeed: 0.05f);
+			Assert.That(cg.alpha, Is.GreaterThanOrEqualTo(afterFirst));
+		}
+		finally {
+			Object.DestroyImmediate(go);
+		}
+	}
+
+	[Test]
+	public void Tick_Show_FromInactiveFullAlpha_StartsFadeFromZero() {
+		var go = new GameObject("ModeStripPopIn", typeof(CanvasGroup));
+		go.SetActive(false);
+		try {
+			var cg = go.GetComponent<CanvasGroup>();
+			cg.alpha = 1f;
+			UiCanvasGroupModeStrip.Tick(cg, show: true, fadeInSpeed: 0.05f);
+			Assert.That(go.activeSelf, Is.True);
+			Assert.That(cg.alpha, Is.LessThan(0.999f));
+		}
+		finally {
+			Object.DestroyImmediate(go);
+		}
+	}
+
+	[Test]
 	public void Tick_HideThenShow_UnblocksImmediately() {
 		var go = new GameObject("ModeStripRoundTrip", typeof(CanvasGroup));
 		try {

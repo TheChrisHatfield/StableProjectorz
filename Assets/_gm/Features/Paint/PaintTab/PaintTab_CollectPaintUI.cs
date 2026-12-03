@@ -429,12 +429,18 @@ namespace spz {
 			var tag = tmp.gameObject.GetComponent<PaintTab_ThemeDesignFontPt>();
 			if (tag == null) {
 				tag = tmp.gameObject.AddComponent<PaintTab_ThemeDesignFontPt>();
-				float scale = SpzUiThemeOps.Active.fontScale;
-				float current = tmp.fontSize > 0.05f ? tmp.fontSize : kPaintLabelDesignBasePt;
-				// First sight: undo active scale if TMP was already theme-sized; else treat as design size.
-				tag.designPt = (scale > 0.05f && Mathf.Abs(scale - 1f) > 0.001f)
-					? current / scale
-					: current;
+				// Prefer the BoundChrome design point: Restore SPZ writes THAT value back, so using it
+				// keeps the Paint base in lockstep with the restore target (no size holdover on leave).
+				var bcTag = tmp.gameObject.GetComponent<SpzUiThemeDesignFontPt>();
+				if (bcTag != null && bcTag.designPt > 0.05f) {
+					tag.designPt = bcTag.designPt;
+				} else {
+					// Do NOT divide by Active.fontScale here: an authored label on first sight is still at
+					// design size, so dividing shrinks/grows the base and the holdover survives Restore SPZ.
+					// Same rule as SpzUiThemeOps.ResolveOrCaptureDesignFontPt.
+					float current = tmp.fontSize > 0.05f ? tmp.fontSize : kPaintLabelDesignBasePt;
+					tag.designPt = current;
+				}
 				if (tag.designPt < 0.05f)
 					tag.designPt = kPaintLabelDesignBasePt;
 			}

@@ -293,6 +293,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _wholePanel_canvGrp: {fileID: 3112665788251016295}
+  _sharedSlotBg: {fileID: 1074741907492505782}
   _rembg_backgroundThresh: {fileID: 8206744214695199629}
   _rembg_backgroundTxt: {fileID: 6090626164608227970}
   _rembg_foregroundThresh: {fileID: 8118419471543516366}

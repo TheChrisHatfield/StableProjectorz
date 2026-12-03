@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-27 19:03:45Z" end-time="2026-09-27 19:03:45Z" duration="0.1072414">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="1281" result="Passed" start-time="2026-09-27 19:03:45Z" end-time="2026-09-27 19:03:45Z" duration="0.107241" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="2663" name="Assembly-CSharp-Editor.dll" fullname="F:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="1281" result="Passed" start-time="2026-09-27 19:03:45Z" end-time="2026-09-27 19:03:45Z" duration="0.070347" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="41960" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1837" name="HuntLoop70ContractTests" fullname="HuntLoop70ContractTests" classname="HuntLoop70ContractTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-09-27 19:03:45Z" end-time="2026-09-27 19:03:45Z" duration="0.042317" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1838" name="MeshPanel_SkipsMissingPopupHandlerAndMesh" fullname="HuntLoop70ContractTests.MeshPanel_SkipsMissingPopupHandlerAndMesh" methodname="MeshPanel_SkipsMissingPopupHandlerAndMesh" classname="HuntLoop70ContractTests" runstate="Runnable" seed="220548099" result="Passed" start-time="2026-09-27 19:03:45Z" end-time="2026-09-27 19:03:45Z" duration="0.020957" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -24,8 +24,13 @@ namespace spz {
 	        if (_aspectFitter == null) return;
 	        float aspect;
 	        var mainRect = MainViewport_UI.instance != null ? MainViewport_UI.instance.mainViewportRect : null;
-	        if (ViewportFullViewOnScreen_Driver.ShouldUseBetweenRibbonsMainViewportPlacement() && mainRect != null) {
-		        var r = mainRect.rect;
+	        var leftoverParent = _myRectTransf != null ? _myRectTransf.parent as RectTransform : null;
+	        var leftover = leftoverParent != null ? leftoverParent : mainRect;
+	        // FULL SRN and OPEN RIGHT overlay: fit the leftover parent (after MainViewport EarlyUpdate2
+	        // placed the container on the skeleton cell). SD W/H stays at monitor size; using that 16:9
+	        // here letterboxes (e.g. 1504×1080) inside the leftover slot.
+	        if (ViewportFullViewOnScreen_Driver.ShouldHideMirroredLeftColumnContent() && leftover != null) {
+		        var r = leftover.rect;
 		        aspect = r.height > 1e-4f ? r.width / r.height : 1f;
 	        } else {
 		        Vector2 sd_widthHeight = SD_InputPanel_UI.instance?.widthHeight() ?? new Vector2Int(512, 512);

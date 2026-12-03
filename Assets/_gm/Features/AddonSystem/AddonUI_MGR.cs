@@ -49,10 +49,10 @@ namespace spz {
 			return new JObject {
 				["panel_bg"] = "#1E1F23F2",
 				["control_bg"] = "#292A2EFF",
-				["field_bg"] = "#121317FF",
+				["field_bg"] = "#545454FF",
 				["accent"] = "#F2CA50FF",
-				["text_primary"] = "#E3E2E7FF",
-				["text_muted"] = "#D0C5AFFF",
+				["text_primary"] = "#F4F3F7FF",
+				["text_muted"] = "#E9DFC8FF",
 				["handle"] = "#C8C5CBFF",
 				["success"] = "#7BC96FFF",
 				["danger"] = "#FFB4ABFF",
@@ -503,7 +503,7 @@ namespace spz {
 
 		/// <summary>
 		/// Hidden off-screen parking for panels created before the command ribbon exists.
-		/// Must never use center anchors (legacy AddonPanelsRoot put Camera Tools mid-viewport).
+		/// Must never use center anchors (legacy AddonPanelsRoot put add-on panels mid-viewport).
 		/// </summary>
 		RectTransform EnsureHiddenAddonPanelsParking() {
 			if (_addonPanelsParent != null
@@ -568,7 +568,7 @@ namespace spz {
 		void QuarantineLegacyMidScreenFallbackRoot() {
 			var legacy = GameObject.Find("AddonPanelsRoot");
 			if (legacy == null) return;
-			UnityEngine.Debug.LogWarning("[AddonUI_MGR] Quarantining legacy mid-screen AddonPanelsRoot (Camera Tools overlay).");
+			UnityEngine.Debug.LogWarning("[AddonUI_MGR] Quarantining legacy mid-screen AddonPanelsRoot (add-on overlay).");
 			var parking = EnsureHiddenAddonPanelsParking();
 			for (int i = legacy.transform.childCount - 1; i >= 0; i--) {
 				var child = legacy.transform.GetChild(i);
@@ -2360,9 +2360,11 @@ namespace spz {
 			SpzGoStatusLine(ok ? "Import OK" : "Import failed (see log)", ok);
 		}
 		
-		void SpzGoStatusLine(string text, bool ok) {
-			if (Viewport_StatusText.instance != null)
-				Viewport_StatusText.instance?.ShowStatusText(text, false, ok ? 4f : 5f, false);
+		void SpzGoStatusLine(string text, bool ok, float durationSec = -1f) {
+			if (Viewport_StatusText.instance != null) {
+				float dur = durationSec > 0f ? durationSec : (ok ? 4f : 5f);
+				Viewport_StatusText.instance?.ShowStatusText(text, false, dur, false);
+			}
 		}
 		
 		/// <summary>

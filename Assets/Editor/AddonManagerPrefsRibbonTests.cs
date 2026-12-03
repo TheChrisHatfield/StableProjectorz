@@ -17,7 +17,7 @@ public sealed class AddonManagerPrefsRibbonTests {
 
 	[Test]
 	public void AddonMgr_ShouldShowInCommandRibbon_DefaultTrueWhenNoInstance() {
-		Assert.That(Addon_MGR.ShouldShowInCommandRibbonStatic("MeshTools"), Is.True);
+		Assert.That(Addon_MGR.ShouldShowInCommandRibbonStatic("GpuFlowSPZ"), Is.True);
 	}
 
 	[Test]

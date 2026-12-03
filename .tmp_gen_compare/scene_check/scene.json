@@ -1,0 +1,110 @@
+{
+  "app": {
+    "app_version": "2.4.5",
+    "sd_connected": true,
+    "model_name": "MAN_FINAL_MESH_BASE",
+    "mesh_count": 1,
+    "selected_count": 1,
+    "udim_count": 1,
+    "is_generating": false,
+    "sd_checkpoint": "flux-2-klein-4b",
+    "sd_width": 512,
+    "sd_height": 512,
+    "positive_prompt": "close-up portrait face only, head and neck fill the frame, bald male face, colormap albedo, muted realistic skin tones, painterly NPR texture, no full body, no torso, no legs, front-facing face matching depth silhouette"
+  },
+  "gen_status": {
+    "is_generating": false,
+    "generating_what": "nothing",
+    "final_preparations": false,
+    "cooldown_seconds_left": 0.0,
+    "can_gen_art": true,
+    "can_gen_bg": true,
+    "sd_connected": true,
+    "sd_checkpoint": "flux-2-klein-4b",
+    "klein_checkpoint": true,
+    "klein_gen_art_bypass": true,
+    "klein_img2img_from_cn": true,
+    "is_importing": false,
+    "is_project_busy": false
+  },
+  "sd": {
+    "sd_checkpoint": "flux-2-klein-4b",
+    "sd_sampler": "Euler",
+    "sd_steps": 4.0,
+    "sd_cfg_scale": 1.0,
+    "sd_width": 512,
+    "sd_height": 512,
+    "controlnet_models": [
+      "None",
+      "None",
+      "None"
+    ],
+    "can_gen_art": true,
+    "klein_checkpoint": true,
+    "klein_img2img_from_cn": true,
+    "klein_gen_art_bypass": true
+  },
+  "controlnet": {
+    "0": {
+      "model": {
+        "success": true,
+        "model": "None"
+      },
+      "enabled": {
+        "success": true,
+        "enabled": true
+      },
+      "weight": {
+        "success": true,
+        "weight": 1.25
+      }
+    },
+    "1": {
+      "model": {
+        "success": true,
+        "model": "None"
+      },
+      "enabled": {
+        "success": true,
+        "enabled": true
+      },
+      "weight": {
+        "success": true,
+        "weight": 1.25
+      }
+    },
+    "2": {
+      "model": {
+        "success": true,
+        "model": "None"
+      },
+      "enabled": {
+        "success": true,
+        "enabled": true
+      },
+      "weight": {
+        "success": true,
+        "weight": 1.25
+      }
+    }
+  },
+  "generations": {
+    "count_by_kind": {
+      "Unknown": 0,
+      "TemporaryDummyNoPics": 0,
+      "SD_ProjTextures": 1,
+      "SD_Backgrounds": 0,
+      "UvTextures_FromFile": 0,
+      "UvPaintedBrush": 0,
+      "UvNormals_FromFile": 0,
+      "BgNormals_FromFile": 0,
+      "AmbientOcclusion": 0
+    },
+    "latest_guid": "570fcc78-d454-4df9-990d-b9420273d460"
+  },
+  "viewport": {
+    "path": "D:\\DRIVE_DOWNLOADS\\Stable_Projectoz_Dev_Build\\StableProjectorz\\.tmp_gen_compare\\scene_check\\viewport.png",
+    "w": 1303,
+    "h": 1303
+  }
+}

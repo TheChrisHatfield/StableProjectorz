@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="19" result="Passed" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-04 16:22:37Z" end-time="2026-10-04 16:22:39Z" duration="2.6476058">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="1922" result="Passed" start-time="2026-10-04 16:22:37Z" end-time="2026-10-04 16:22:39Z" duration="2.647606" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="3815" name="Assembly-CSharp-Editor.dll" fullname="F:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="1922" result="Passed" start-time="2026-10-04 16:22:37Z" end-time="2026-10-04 16:22:39Z" duration="2.582701" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="66668" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="3614" name="ValueAssistLiveStepContractTests" fullname="ValueAssistLiveStepContractTests" classname="ValueAssistLiveStepContractTests" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-10-04 16:22:37Z" end-time="2026-10-04 16:22:39Z" duration="2.532206" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="3616" name="AdjacentStepFallback_NeverReturnsSameBand" fullname="ValueAssistLiveStepContractTests.AdjacentStepFallback_NeverReturnsSameBand" methodname="AdjacentStepFallback_NeverReturnsSameBand" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1841556157" result="Passed" start-time="2026-10-04 16:22:37Z" end-time="2026-10-04 16:22:37Z" duration="0.027568" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3623" name="AssistColorWrite_DoesNotSubscribeForcePaintMode_Source" fullname="ValueAssistLiveStepContractTests.AssistColorWrite_DoesNotSubscribeForcePaintMode_Source" methodname="AssistColorWrite_DoesNotSubscribeForcePaintMode_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1390335770" result="Passed" start-time="2026-10-04 16:22:37Z" end-time="2026-10-04 16:22:37Z" duration="0.004362" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3624" name="ClearLiveUiState_DropsProposalKeepsAssistReady" fullname="ValueAssistLiveStepContractTests.ClearLiveUiState_DropsProposalKeepsAssistReady" methodname="ClearLiveUiState_DropsProposalKeepsAssistReady" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="165546495" result="Passed" start-time="2026-10-04 16:22:37Z" end-time="2026-10-04 16:22:37Z" duration="0.002835" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3615" name="DecimaconHeads_TrackPlaneAndKeepHeadDesired" fullname="ValueAssistLiveStepContractTests.DecimaconHeads_TrackPlaneAndKeepHeadDesired" methodname="DecimaconHeads_TrackPlaneAndKeepHeadDesired" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="636426287" result="Passed" start-time="2026-10-04 16:22:37Z" end-time="2026-10-04 16:22:38Z" duration="1.663333" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3627" name="EmptyTexel_KeepsAlpha_SmudgeRingStaysOpaque" fullname="ValueAssistLiveStepContractTests.EmptyTexel_KeepsAlpha_SmudgeRingStaysOpaque" methodname="EmptyTexel_KeepsAlpha_SmudgeRingStaysOpaque" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="935858328" result="Passed" start-time="2026-10-04 16:22:38Z" end-time="2026-10-04 16:22:38Z" duration="0.005748" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3618" name="InvalidateAssist_ClearsRefusalReason" fullname="ValueAssistLiveStepContractTests.InvalidateAssist_ClearsRefusalReason" methodname="InvalidateAssist_ClearsRefusalReason" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1416423872" result="Passed" start-time="2026-10-04 16:22:38Z" end-time="2026-10-04 16:22:38Z" duration="0.000699" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3632" name="LiveHardnessTracker_ResetsOnNewSnapshot_Source" fullname="ValueAssistLiveStepContractTests.LiveHardnessTracker_ResetsOnNewSnapshot_Source" methodname="LiveHardnessTracker_ResetsOnNewSnapshot_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1087358224" result="Passed" start-time="2026-10-04 16:22:38Z" end-time="2026-10-04 16:22:38Z" duration="0.004385" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3633" name="LiveOpacitySoftArm_StopsAfterUserEdit_Source" fullname="ValueAssistLiveStepContractTests.LiveOpacitySoftArm_StopsAfterUserEdit_Source" methodname="LiveOpacitySoftArm_StopsAfterUserEdit_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="233390863" result="Passed" start-time="2026-10-04 16:22:38Z" end-time="2026-10-04 16:22:38Z" duration="0.005112" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3617" name="LiveRefusal_PublishesReason" fullname="ValueAssistLiveStepContractTests.LiveRefusal_PublishesReason" methodname="LiveRefusal_PublishesReason" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1852516044" result="Passed" start-time="2026-10-04 16:22:38Z" end-time="2026-10-04 16:22:38Z" duration="0.000595" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3625" name="LiveSizeSoftArm_StopsAfterUserEdit_Source" fullname="ValueAssistLiveStepContractTests.LiveSizeSoftArm_StopsAfterUserEdit_Source" methodname="LiveSizeSoftArm_StopsAfterUserEdit_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1205768678" result="Passed" start-time="2026-10-04 16:22:38Z" end-time="2026-10-04 16:22:38Z" duration="0.012124" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3628" name="LiveUltraLeanSkip_DecaysHitchWithoutScoringBandit" fullname="ValueAssistLiveStepContractTests.LiveUltraLeanSkip_DecaysHitchWithoutScoringBandit" methodname="LiveUltraLeanSkip_DecaysHitchWithoutScoringBandit" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1425641940" result="Passed" start-time="2026-10-04 16:22:38Z" end-time="2026-10-04 16:22:38Z" duration="0.002545" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3629" name="PatchFeatures_IgnoreTransparentTexels" fullname="ValueAssistLiveStepContractTests.PatchFeatures_IgnoreTransparentTexels" methodname="PatchFeatures_IgnoreTransparentTexels" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="137218545" result="Passed" start-time="2026-10-04 16:22:38Z" end-time="2026-10-04 16:22:38Z" duration="0.001649" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3630" name="RestoreKeepsSnapshotUntilRibbonAcceptsColor_Source" fullname="ValueAssistLiveStepContractTests.RestoreKeepsSnapshotUntilRibbonAcceptsColor_Source" methodname="RestoreKeepsSnapshotUntilRibbonAcceptsColor_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1247515998" result="Passed" start-time="2026-10-04 16:22:38Z" end-time="2026-10-04 16:22:38Z" duration="0.002606" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3626" name="SamplerSkip_PublishesRefusalWithoutClearingAssist" fullname="ValueAssistLiveStepContractTests.SamplerSkip_PublishesRefusalWithoutClearingAssist" methodname="SamplerSkip_PublishesRefusalWithoutClearingAssist" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1884714625" result="Passed" start-time="2026-10-04 16:22:38Z" end-time="2026-10-04 16:22:38Z" duration="0.000691" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3631" name="SamplerSkip_WiringFromMaskPainter_Source" fullname="ValueAssistLiveStepContractTests.SamplerSkip_WiringFromMaskPainter_Source" methodname="SamplerSkip_WiringFromMaskPainter_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="478944298" result="Passed" start-time="2026-10-04 16:22:38Z" end-time="2026-10-04 16:22:38Z" duration="0.013922" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3620" name="SaturatedRedHighlight_AppliedBandUndershootsDesired" fullname="ValueAssistLiveStepContractTests.SaturatedRedHighlight_AppliedBandUndershootsDesired" methodname="SaturatedRedHighlight_AppliedBandUndershootsDesired" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1435810474" result="Passed" start-time="2026-10-04 16:22:38Z" end-time="2026-10-04 16:22:38Z" duration="0.001604" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3621" name="SelfReadHold_AlsoMatchesAppliedBand_Source" fullname="ValueAssistLiveStepContractTests.SelfReadHold_AlsoMatchesAppliedBand_Source" methodname="SelfReadHold_AlsoMatchesAppliedBand_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1574578975" result="Passed" start-time="2026-10-04 16:22:38Z" end-time="2026-10-04 16:22:38Z" duration="0.002046" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3619" name="SelfReadHold_DoesNotEngageWithoutPriorProposal" fullname="ValueAssistLiveStepContractTests.SelfReadHold_DoesNotEngageWithoutPriorProposal" methodname="SelfReadHold_DoesNotEngageWithoutPriorProposal" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="192620406" result="Passed" start-time="2026-10-04 16:22:38Z" end-time="2026-10-04 16:22:39Z" duration="0.745422" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3622" name="ToolLeave_WiringRestoresLiveSoftArm_Source" fullname="ValueAssistLiveStepContractTests.ToolLeave_WiringRestoresLiveSoftArm_Source" methodname="ToolLeave_WiringRestoresLiveSoftArm_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1494619502" result="Passed" start-time="2026-10-04 16:22:39Z" end-time="2026-10-04 16:22:39Z" duration="0.004426" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

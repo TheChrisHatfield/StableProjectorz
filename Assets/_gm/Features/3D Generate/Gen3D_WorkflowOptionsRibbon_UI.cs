@@ -12,6 +12,9 @@ namespace spz {
 
 	    [Space(10)]
 	    [SerializeField] CanvasGroup _wholePanel_canvGrp;
+	    [SerializeField] GameObject _sharedSlotBg;
+	    RightRibbonModeSlotChrome.AuthoredRect _stripAuthored;
+	    bool _stripAuthoredCaptured;
 	    [Space(10)]
 	    [SerializeField] CircleSlider_Snapping_UI _rembg_backgroundThresh;
 	    [SerializeField] TextMeshProUGUI _rembg_backgroundTxt;
@@ -108,8 +111,24 @@ namespace spz {
 	    void FadeWholePanel(){
 	        bool show = DimensionMode_MGR.instance != null
 	            && DimensionMode_MGR.instance._dimensionMode == DimensionMode.dim_gen_3d;
+	        var stripRt = _wholePanel_canvGrp != null
+	            ? _wholePanel_canvGrp.transform as RectTransform
+	            : null;
+	        // Snapshot stretch geometry while the GO is still active — Tick may deactivate it.
+	        RightRibbonModeSlotChrome.CaptureAuthoredIfNeeded(
+	            stripRt, ref _stripAuthored, ref _stripAuthoredCaptured);
 	        UiCanvasGroupModeStrip.Tick(_wholePanel_canvGrp, show, 7f);
-        
+	        if (_sharedSlotBg == null)
+	            _sharedSlotBg = RightRibbonModeSlotChrome.FindSharedSlotBackground(transform);
+	        RightRibbonModeSlotChrome.TickSharedSlotBackground(_sharedSlotBg, show);
+	        // Do not pin/hug the strip — that skipped the 2D↔3D layout fade and mis-placed sliders.
+	        // Hide the leftover SD-height inner plate only; leave restores stretch if an older hug stuck.
+	        if (show)
+	            RightRibbonModeSlotChrome.SetInnerFullBleedPlates(stripRt, visible: false);
+	        else
+	            RightRibbonModeSlotChrome.HugStripToTopContent(
+	                stripRt, hug: false, ref _stripAuthored, ref _stripAuthoredCaptured);
+
 	        if(_showAlphaOnly_toggle != null && _showAlphaOnly_toggle.isOn
 	           && (_wholePanel_canvGrp == null || !_wholePanel_canvGrp.gameObject.activeSelf)){
 	            _showAlphaOnly_toggle.isOn = false;
@@ -167,8 +186,26 @@ namespace spz {
 
 
 	    void OnSomeScreenshotTaken(bool isBecauseMouseDragged) {
-	        if (_takeScreenshots_toggleAnim != null)
-	            _takeScreenshots_toggleAnim.Play(); //little bouncing animation, so that user can remember that they are still painting.
+	        PlayAttentionOnce(_takeScreenshots_toggleAnim);
+	    }
+
+	    static void PlayAttentionOnce(Animation anim) {
+	        if (anim == null) return;
+	        bool wasLooping = IsLoopingUiAnim(anim);
+	        anim.playAutomatically = false;
+	        anim.wrapMode = WrapMode.Once;
+	        if (wasLooping && anim.isPlaying)
+	            anim.Stop();
+	        if (anim.isPlaying) return;
+	        anim.Play();
+	    }
+
+	    static bool IsLoopingUiAnim(Animation anim) {
+	        if (anim.wrapMode == WrapMode.Loop || anim.wrapMode == WrapMode.PingPong)
+	            return true;
+	        if (anim.wrapMode != WrapMode.Default || anim.clip == null)
+	            return false;
+	        return anim.clip.wrapMode == WrapMode.Loop || anim.clip.wrapMode == WrapMode.PingPong;
 	    }
 
 
@@ -251,8 +288,17 @@ namespace spz {
 	            if (_makeScreenshots_toggle != null) _makeScreenshots_toggle.onValueChanged.RemoveListener(OnOptionToggleChromeChanged);
 	        Screenshot_MGR._Act_OnScreenshot -= OnSomeScreenshotTaken;
 	        DestroyImmediate(_rgba_to_a_mat);
-	        if (instance == this)
+	        // Duplicate Awake DestroyImmediate(this) must not un-hide the plate for the live instance.
+	        if (instance == this) {
+	            RightRibbonModeSlotChrome.TickSharedSlotBackground(_sharedSlotBg, showGen3dStrip: false);
+	            var stripRt = _wholePanel_canvGrp != null
+	                ? _wholePanel_canvGrp.transform as RectTransform
+	                : null;
+	            if (_stripAuthoredCaptured && stripRt != null)
+	                RightRibbonModeSlotChrome.HugStripToTopContent(
+	                    stripRt, hug: false, ref _stripAuthored, ref _stripAuthoredCaptured);
 	            instance = null;
+	        }
 	    }
 
 	    void ApplyThemeTokens() {

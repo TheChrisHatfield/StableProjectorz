@@ -72,9 +72,9 @@ public sealed class RibbonDynamicTabOrderContractTests {
 	}
 
 	[Test]
-	public void DynamicTabMovement_IsLockedByDefault() {
-		Assert.That(RibbonTabOrder_Prefs.IsDynamicTabMovementEnabled(), Is.False,
-			"tabs must not be draggable until the user unlocks dynamic tab movement in Settings");
+	public void DynamicTabMovement_IsOnByDefaultWhenPrefsKeyMissing() {
+		Assert.That(RibbonTabOrder_Prefs.IsDynamicTabMovementEnabled(), Is.True,
+			"new installs (no PlayerPrefs key) unlock drag-reorder of ribbon tabs");
 		Assert.That(RibbonTabOrder_Prefs.HasSavedOrder(), Is.False);
 	}
 

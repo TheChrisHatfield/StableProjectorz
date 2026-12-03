@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using UnityEngine;
 
 namespace SimpleFileBrowser
@@ -9,14 +9,25 @@ namespace SimpleFileBrowser
 		public readonly string Name;
 		public readonly string Extension;
 		public readonly FileAttributes Attributes;
+		/// <summary>Byte length for files. -1 when unknown or for folders (Explorer leaves Size blank).</summary>
+		public readonly long SizeBytes;
+		/// <summary>Local <see cref="DateTime.Ticks"/> of last write. 0 when unknown.</summary>
+		public readonly long LastWriteTimeTicks;
 		public readonly bool IsDirectory { get { return ( Attributes & FileAttributes.Directory ) == FileAttributes.Directory; } }
 
 		public FileSystemEntry( string path, string name, string extension, bool isDirectory )
+			: this( path, name, extension, isDirectory, -1L, 0L )
+		{
+		}
+
+		public FileSystemEntry( string path, string name, string extension, bool isDirectory, long sizeBytes, long lastWriteTimeTicks )
 		{
 			Path = path;
 			Name = name;
 			Extension = extension;
 			Attributes = isDirectory ? FileAttributes.Directory : FileAttributes.Normal;
+			SizeBytes = sizeBytes;
+			LastWriteTimeTicks = lastWriteTimeTicks;
 		}
 
 		public FileSystemEntry( FileSystemInfo fileInfo, string extension )
@@ -33,6 +44,23 @@ namespace SimpleFileBrowser
 				/// I've encountered UnauthorizedAccessException while accessing <see cref="FileSystemInfo.Attributes"/> on iOS.
 				Attributes = ( fileInfo is DirectoryInfo ) ? FileAttributes.Directory : 0;
 			}
+
+			long size = -1L;
+			long ticks = 0L;
+			try
+			{
+				ticks = fileInfo.LastWriteTime.Ticks;
+				if( fileInfo is FileInfo file )
+					size = file.Length;
+			}
+			catch
+			{
+				size = -1L;
+				ticks = 0L;
+			}
+
+			SizeBytes = size;
+			LastWriteTimeTicks = ticks;
 		}
 	}
 

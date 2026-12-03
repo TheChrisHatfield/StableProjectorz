@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -24,6 +25,10 @@ namespace spz {
 	    Vector2 _prevPaintPosition;//only updated during painting
 	    float _lastBrushSize;
 	    bool _isFirstFrameOfStroke = true;
+
+	    /// <summary>When set, brush sampling uses this viewport 01 point instead of the live cursor (Agent / JSON-RPC stroke).</summary>
+	    Vector2? _apiCursorOverride01;
+	    bool _apiStrokeActive;
 
 	    /// <summary>Linear01 depth at the click point. Used for depth-distance brush falloff so paint doesn't bleed to far surfaces. </summary>
 	    float _clickDepth01 = 0f;
@@ -58,11 +63,93 @@ namespace spz {
 	    public abstract Vector2 getViewportCursorPos01(bool forceMainViewport=false);
 	    public abstract Vector2 getViewportSize();
 
+	    Vector2 ResolveCursor01(bool forceMainViewport = false) {
+		    if (_apiCursorOverride01.HasValue) return _apiCursorOverride01.Value;
+		    return getViewportCursorPos01(forceMainViewport);
+	    }
+
 	    /// <summary>Aspect passed to brush shaders (<c>_ScreenAspectRatio</c>): full game window so stamps stay circular when the Game view is non-square (viewport rect alone can mismatch clip-space UVs).</summary>
 	    public static float GetGameWindowAspectForBrushShader()
 	    {
 		    float h = Screen.height;
 		    return h > 1e-6f ? Mathf.Max(0.0001f, Screen.width) / h : 1f;
+	    }
+
+	    /// <summary>
+	    /// Agent/API paint stroke: polyline in viewport-normalized coords ((0,0) bottom-left → (1,1) top-right),
+	    /// same space as <see cref="getViewportCursorPos01"/>. Commits through the normal EndStroke path.
+	    /// </summary>
+	    public bool TryApiPaintStroke(IReadOnlyList<Vector2> points01, out string error) {
+		    error = null;
+		    if (points01 == null || points01.Count < 1) {
+			    error = "points required (viewport 01 polyline)";
+			    return false;
+		    }
+		    if (_isPainting) {
+			    error = "painter already has an active stroke";
+			    return false;
+		    }
+		    if (isDoingSomethingElse()) {
+			    error = "painter not ready for current workflow/mode (or UI busy)";
+			    return false;
+		    }
+		    if (!isAllowedToPaintNow(also_check_viewportHovered: false)) {
+			    error = "paint not allowed now";
+			    return false;
+		    }
+
+		    Vector3Int textureRes = maskResolution();
+		    if (textureRes.z <= 0) {
+			    error = "mask resolution not ready";
+			    return false;
+		    }
+
+		    _apiStrokeActive = true;
+		    try {
+			    _isPainting = true;
+			    initTextures_Maybe(textureRes.x, textureRes.y, textureRes.z);
+			    if (_currBrushPath_R8 == null) {
+				    _isPainting = false;
+				    error = "brush path RT null after init";
+				    return false;
+			    }
+
+			    float brushSize = EvalBrushSizeScale();
+			    brushSize = Mathf.Max(0.001f, brushSize);
+
+			    Vector2 p0 = points01[0];
+			    p0.x = Mathf.Clamp01(p0.x);
+			    p0.y = Mathf.Clamp01(p0.y);
+			    _apiCursorOverride01 = p0;
+			    _isFirstFrameOfStroke = true;
+			    _prevPaintPosition = p0;
+			    _lastBrushSize = brushSize;
+			    TextureTools_SPZ.ClearRenderTexture(_prevBrushPath_R8, Color.black);
+			    TextureTools_SPZ.ClearRenderTexture(_currBrushPath_R8, Color.black);
+			    _clickDepth01 = SampleDepthAtCursor(p0);
+
+			    PaintOnTexture();
+
+			    for (int i = 1; i < points01.Count; i++) {
+				    if (_currBrushPath_R8 != null)
+					    Graphics.Blit(_currBrushPath_R8, _prevBrushPath_R8);
+				    Vector2 pi = points01[i];
+				    pi.x = Mathf.Clamp01(pi.x);
+				    pi.y = Mathf.Clamp01(pi.y);
+				    _apiCursorOverride01 = pi;
+				    PaintOnTexture();
+			    }
+
+			    EndStroke();
+			    return true;
+		    } finally {
+			    _apiCursorOverride01 = null;
+			    _apiStrokeActive = false;
+			    if (_isPainting) {
+				    _isPainting = false;
+				    _isFirstFrameOfStroke = true;
+			    }
+		    }
 	    }
 
 	    // scale the brush additionally. It's based on the % of main viewport:
@@ -104,7 +191,8 @@ namespace spz {
 	        OnPointerUp_maybe();
 	        // Focus loss / Alt-Tab can skip the LMB-released-this-frame edge; without this, _isPainting
 	        // stays true and Direction Add/Erase/Smudge refuse until a later release frame.
-	        if (_isPainting && !KeyMousePenInput.isLMBpressed())
+	        // API strokes do not hold LMB — skip this guard while TryApiPaintStroke owns the stroke.
+	        if (_isPainting && !_apiStrokeActive && !KeyMousePenInput.isLMBpressed())
 	            EndStroke();
 
 	        OnUpdateChildren();
@@ -163,7 +251,7 @@ namespace spz {
 	        // NOTICE: don't clear if User holds Shift, to continue drawing a straight line.
 	        // Had we cleared here, there would be spots on the joints (between the old and the new brush stroke).
 	        // So we will only clear in PaintOnTexture().
-	        Vector2 pointInViewport01 = getViewportCursorPos01();
+	        Vector2 pointInViewport01 = ResolveCursor01();
 
 	        bool shift = KeyMousePenInput.isKey_Shift_pressed();
 	             shift = false;//DISABLE FOR NOW (Jan 2025) - doesn't look good, and on the other hand, might mess up someone's paiting.
@@ -303,7 +391,7 @@ namespace spz {
 	        AffectByPressure(ref brushSize, ref suggested_brushOpacity);
 
 	        // Raw cursor only for stroke direction, spacing path, and symmetry — scatter jitter applies to stamp positions only.
-	        Vector2 cursorRaw01 = getViewportCursorPos01();
+	        Vector2 cursorRaw01 = ResolveCursor01();
 	        Vector2 prevForStroke = _prevPaintPosition;
 	        ViewportUvInspectPaintCoords.PrepareBrushStrokeCoords(ref prevForStroke, ref cursorRaw01);
 	        float scale = getBrushExtraScaling_due_viewport();

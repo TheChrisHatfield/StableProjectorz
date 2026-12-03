@@ -166,7 +166,61 @@ namespace spz {
 
 	    public void Place_onto_RightColumn(RectTransform place_me){
 	        if (place_me == null || _rightColumn_rTransf == null){ return; }
+	        if (ViewportFullViewOnScreen_Driver.IsRightDockOverlay) {
+		        PlaceRightColumnOverlay(place_me);
+		        return;
+	        }
 	        place_me.CopyValsFrom(_rightColumn_rTransf);
+	    }
+
+	    /// <summary>
+	    /// Width of the OPEN RIGHT overlay strip (Awake snapshot, 400px floor). 0 when overlay is off.
+	    /// Inner-viewport right ribbon uses this to sit on the overlay's inner edge, not the screen edge.
+	    /// </summary>
+	    public float GetRightDockOverlayWidth() {
+		    if (!ViewportFullViewOnScreen_Driver.IsRightDockOverlay) {
+			    return 0f;
+		    }
+		    EnsureSceneWidthsCaptured();
+		    float w = Mathf.Max(_sceneRightWidths.preferredWidth, _sceneRightWidths.minWidth);
+		    return w < 64f ? 400f : w;
+	    }
+
+	    /// <summary>
+	    /// OPEN RIGHT overlay: skeleton right width stays 0 (fullscreen main cell). Pin the paint column
+	    /// to the right edge of the skeleton row using the Awake snapshot width.
+	    /// </summary>
+	    void PlaceRightColumnOverlay(RectTransform place_me) {
+		    var row = _leftColumn_rTransf != null ? _leftColumn_rTransf.parent as RectTransform : null;
+		    if (row == null) {
+			    place_me.CopyValsFrom(_rightColumn_rTransf);
+			    return;
+		    }
+		    float w = GetRightDockOverlayWidth();
+		    if (w < 1f) {
+			    w = 400f;
+		    }
+		    Rect rowRect = row.rect;
+		    Vector3 wantBL = row.TransformPoint(new Vector3(rowRect.xMax - w, rowRect.yMin, 0f));
+		    Vector3 wantTR = row.TransformPoint(new Vector3(rowRect.xMax, rowRect.yMax, 0f));
+		    Vector3[] have = new Vector3[4];
+		    place_me.GetWorldCorners(have);
+		    // Skip the SetParent dance when the column is already on the overlay strip (resize / first apply only).
+		    if ((have[0] - wantBL).sqrMagnitude < 1f && (have[2] - wantTR).sqrMagnitude < 1f) {
+			    return;
+		    }
+		    Transform originalParent = place_me.parent;
+		    int originalSiblingIndex = place_me.GetSiblingIndex();
+		    place_me.SetParent(row, false);
+		    place_me.anchorMin = new Vector2(1f, 0f);
+		    place_me.anchorMax = new Vector2(1f, 1f);
+		    place_me.pivot = new Vector2(1f, 0.5f);
+		    place_me.anchoredPosition = Vector2.zero;
+		    place_me.sizeDelta = new Vector2(w, 0f);
+		    if (originalParent != null) {
+			    place_me.SetParent(originalParent, true);
+			    place_me.SetSiblingIndex(originalSiblingIndex);
+		    }
 	    }
 
 

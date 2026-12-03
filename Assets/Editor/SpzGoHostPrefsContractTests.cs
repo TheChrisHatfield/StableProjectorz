@@ -216,12 +216,12 @@ namespace spz.EditorTests {
 		public void ActivatingAHost_PushesItsOwnBasisIntoTheExportPipeline() {
 			// The writers snapshot the shared basis, so a host transfer that skipped this step would
 			// silently reuse whichever host ran last.
-			SpzGoHostPrefs.SetAxisOrderIndex(SpzGoHosts.BlenderId, (int)ExportAxisSettings.AxisOrder.XZY);
-			SpzGoHostPrefs.SetFlipIndex(SpzGoHosts.BlenderId, 1);
+			SpzGoHostPrefs.SetAxisOrderIndex(SpzGoHosts.ZBrushId, (int)ExportAxisSettings.AxisOrder.XZY);
+			SpzGoHostPrefs.SetFlipIndex(SpzGoHosts.ZBrushId, 1);
 			SpzGoHostPrefs.SetAxisOrderIndex(SpzGoHosts.PainterId, (int)ExportAxisSettings.AxisOrder.YZX);
 			SpzGoHostPrefs.SetFlipIndex(SpzGoHosts.PainterId, 3);
 
-			SpzGoHostPrefs.ApplyExportBasisToShared(SpzGoHosts.BlenderId);
+			SpzGoHostPrefs.ApplyExportBasisToShared(SpzGoHosts.ZBrushId);
 			Assert.That(ExportAxisSettings.Snapshot().Order, Is.EqualTo(ExportAxisSettings.AxisOrder.XZY));
 			Assert.That(ExportAxisSettings.FlipIndex, Is.EqualTo(1));
 
@@ -229,9 +229,39 @@ namespace spz.EditorTests {
 			Assert.That(ExportAxisSettings.Snapshot().Order, Is.EqualTo(ExportAxisSettings.AxisOrder.YZX));
 			Assert.That(ExportAxisSettings.FlipIndex, Is.EqualTo(3));
 
-			Assert.That(SpzGoHostPrefs.GetAxisOrderIndex(SpzGoHosts.BlenderId),
+			Assert.That(SpzGoHostPrefs.GetAxisOrderIndex(SpzGoHosts.ZBrushId),
 				Is.EqualTo((int)ExportAxisSettings.AxisOrder.XZY),
-				"pushing Painter's basis must not rewrite Blender's stored one");
+				"pushing Painter's basis must not rewrite ZBrush's stored one");
+		}
+
+		[Test]
+		public void ActivatingBlender_PushesDefaultBasisSoRoundTripStaysIdentity() {
+			// Regression guard for the reported "geometry offset after Blender <-> SPZ" bug:
+			// import from Blender deliberately skips the stored axis basis
+			// (ShouldApplyExportAxisBasisOnImport), so the export side must not apply one either.
+			// A stored non-default Blender basis (e.g. Flip X migrated from the legacy shared keys)
+			// otherwise mirrored the mesh on every SPZ->Blender export with no inverse on return,
+			// permanently displacing round-tripped geometry.
+			SpzGoHostPrefs.SetAxisOrderIndex(SpzGoHosts.BlenderId, (int)ExportAxisSettings.AxisOrder.XZY);
+			SpzGoHostPrefs.SetFlipIndex(SpzGoHosts.BlenderId, 1); // "X" — value seen in live player prefs
+			try {
+				SpzGoHostPrefs.ApplyExportBasisToShared(SpzGoHosts.BlenderId);
+				var pushed = ExportAxisSettings.Snapshot();
+				Assert.That(pushed.IsDefault, Is.True,
+					"Blender transfers must use the fixed -Z/Y convention, not the stored pref");
+				Assert.That(pushed.MapOutput(new Vector3(1f, 2f, 3f)), Is.EqualTo(new Vector3(1f, 2f, 3f)),
+					"the pushed Blender basis must be the identity map on outgoing geometry");
+
+				Assert.That(SpzGoHostPrefs.GetAxisOrderIndex(SpzGoHosts.BlenderId),
+					Is.EqualTo((int)ExportAxisSettings.AxisOrder.XZY),
+					"the stored pref stays untouched — only the transfer path ignores it");
+				Assert.That(SpzGoHostPrefs.GetFlipIndex(SpzGoHosts.BlenderId), Is.EqualTo(1));
+			} finally {
+				SpzGoHostPrefs.SetAxisOrderIndex(SpzGoHosts.BlenderId, 0);
+				SpzGoHostPrefs.SetFlipIndex(SpzGoHosts.BlenderId, 0);
+				ExportAxisSettings.SetAxisOrderIndex(0);
+				ExportAxisSettings.SetFlipIndex(0);
+			}
 		}
 
 		[Test]
@@ -287,7 +317,7 @@ namespace spz.EditorTests {
 				System.IO.Path.GetFullPath("Assets/_gm/Features/AddonSystem/FastPath_API.cs"));
 			int idx = src.IndexOf("public bool Import3DModelFromFile", System.StringComparison.Ordinal);
 			Assert.That(idx, Is.GreaterThanOrEqualTo(0));
-			string body = src.Substring(idx, System.Math.Min(1400, src.Length - idx));
+			string body = src.Substring(idx, System.Math.Min(2200, src.Length - idx));
 			int apply = body.IndexOf("TryApplyExportBasisForPath", System.StringComparison.Ordinal);
 			int load = body.IndexOf("TryImportModelFromFile", System.StringComparison.Ordinal);
 			Assert.That(apply, Is.GreaterThanOrEqualTo(0));
@@ -297,6 +327,32 @@ namespace spz.EditorTests {
 			int mesh = http.IndexOf("spz.cmd.import_3d_model", System.StringComparison.Ordinal);
 			Assert.That(mesh, Is.GreaterThanOrEqualTo(0));
 			Assert.That(http.Substring(mesh, System.Math.Min(400, http.Length - mesh)), Does.Contain("host_id"));
+			Assert.That(http.Substring(mesh, System.Math.Min(800, http.Length - mesh)), Does.Contain("albedo_filepath"));
+			string sock = System.IO.File.ReadAllText(
+				System.IO.Path.GetFullPath("Assets/_gm/Features/AddonSystem/Addon_SocketServer.cs"));
+			int rpc = sock.IndexOf("case \"spz.cmd.import_3d_model\":", System.StringComparison.Ordinal);
+			Assert.That(rpc, Is.GreaterThanOrEqualTo(0));
+			// The case label first appears in the long-running-command switch; anchor on the handler
+			// call so the window can't stop inside that list before the albedo read.
+			int handler = sock.IndexOf("Import3DModelFromFile(imPath", rpc, System.StringComparison.Ordinal);
+			Assert.That(handler, Is.GreaterThanOrEqualTo(0), "the RPC handler must forward the import to the fast path");
+			Assert.That(sock.Substring(rpc, handler - rpc), Does.Contain("albedo_filepath"));
+			Assert.That(body, Does.Contain("SetPendingExchangeAlbedo"));
+			int resetPending = body.IndexOf("SetPendingExchangeAlbedo(null)", System.StringComparison.Ordinal);
+			Assert.That(resetPending, Is.GreaterThanOrEqualTo(0));
+			Assert.That(resetPending, Is.LessThan(load),
+				"a previous handshake PNG must be cleared before this mesh import starts");
+			Assert.That(body, Does.Contain("ShouldApplyExportAxisBasisOnImport"),
+				"Blender-authored FBX must not be remapped by the GO axis pref");
+			Assert.That(body, Does.Contain("TryImportModelFromFile(absolutePath, applyExportAxisBasis)"),
+				"the blender opt-out must reach Assimp, not stop at a comment");
+		}
+
+		[Test]
+		public void BlenderHostImport_DoesNotApplyGoAxisBasis() {
+			Assert.That(SpzGoHostPrefs.ShouldApplyExportAxisBasisOnImport(SpzGoHosts.BlenderId), Is.False);
+			Assert.That(SpzGoHostPrefs.ShouldApplyExportAxisBasisOnImport(SpzGoHosts.ZBrushId), Is.True);
+			Assert.That(SpzGoHostPrefs.ShouldApplyExportAxisBasisOnImport(null), Is.True);
 		}
 
 		[Test]

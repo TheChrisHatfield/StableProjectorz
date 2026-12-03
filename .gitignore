@@ -152,3 +152,7 @@ build_for_testing.local.ps1
 # Python bytecode (addon scripts under StreamingAssets)
 **/__pycache__/
 *.pyc
+.hive/bug-hunt/place-local.json
+.hive/bug-hunt/place-local.pending.json
+.hive/bug-hunt/donors.json
+!.hive/bug-hunt/slope-windows.json

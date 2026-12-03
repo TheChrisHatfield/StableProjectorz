@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="4" result="Passed" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-08-20 14:22:42Z" end-time="2026-08-20 14:22:42Z" duration="0.1642651">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="1174" result="Passed" start-time="2026-08-20 14:22:42Z" end-time="2026-08-20 14:22:42Z" duration="0.164265" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="2526" name="Assembly-CSharp-Editor.dll" fullname="D:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="1174" result="Passed" start-time="2026-08-20 14:22:42Z" end-time="2026-08-20 14:22:42Z" duration="0.132202" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="12824" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1504" name="DimensionModeDiscContrastContractTests" fullname="DimensionModeDiscContrastContractTests" classname="DimensionModeDiscContrastContractTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-08-20 14:22:42Z" end-time="2026-08-20 14:22:42Z" duration="0.044833" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1505" name="FlatDisc_LocalIdleLiftOnly_NotGlobalBrightScheme" fullname="DimensionModeDiscContrastContractTests.FlatDisc_LocalIdleLiftOnly_NotGlobalBrightScheme" methodname="FlatDisc_LocalIdleLiftOnly_NotGlobalBrightScheme" classname="DimensionModeDiscContrastContractTests" runstate="Runnable" seed="1234856486" result="Passed" start-time="2026-08-20 14:22:42Z" end-time="2026-08-20 14:22:42Z" duration="0.023478" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1923" name="NomadThemeComposeTests" fullname="NomadThemeComposeTests" classname="NomadThemeComposeTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-08-20 14:22:42Z" end-time="2026-08-20 14:22:42Z" duration="0.053910" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1924" name="BuildNomadThemeTokensIncludesScalesMatchingPythonDefaults" fullname="NomadThemeComposeTests.BuildNomadThemeTokensIncludesScalesMatchingPythonDefaults" methodname="BuildNomadThemeTokensIncludesScalesMatchingPythonDefaults" classname="NomadThemeComposeTests" runstate="Runnable" seed="558399102" result="Passed" start-time="2026-08-20 14:22:42Z" end-time="2026-08-20 14:22:42Z" duration="0.045275" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1926" name="GetThemeComposesWithSkyboxAndKeepsUiScaleOnChrome" fullname="NomadThemeComposeTests.GetThemeComposesWithSkyboxAndKeepsUiScaleOnChrome" methodname="GetThemeComposesWithSkyboxAndKeepsUiScaleOnChrome" classname="NomadThemeComposeTests" runstate="Runnable" seed="1075737340" result="Passed" start-time="2026-08-20 14:22:42Z" end-time="2026-08-20 14:22:42Z" duration="0.004381" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1925" name="NomadStripIconMapParsesKnownStudioLineIcons" fullname="NomadThemeComposeTests.NomadStripIconMapParsesKnownStudioLineIcons" methodname="NomadStripIconMapParsesKnownStudioLineIcons" classname="NomadThemeComposeTests" runstate="Runnable" seed="162264638" result="Passed" start-time="2026-08-20 14:22:42Z" end-time="2026-08-20 14:22:42Z" duration="0.000955" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

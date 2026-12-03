@@ -1,0 +1,11 @@
+spz.Update_callbacks_MGR.content_depthRender?.Invoke();
+var cams = spz.UserCameras_MGR.instance != null ? spz.UserCameras_MGR.instance.camTextures : null;
+if (cams == null) return "no camTextures";
+var d = cams.GetDisposable_DepthTexture();
+if (d == null) return "depth=null";
+string path = "F:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/.tmp_live_flux_depth.png";
+var png = UnityEngine.ImageConversion.EncodeToPNG(d);
+System.IO.File.WriteAllBytes(path, png);
+string r = "depth=" + d.width + "x" + d.height + " bytes=" + png.Length;
+UnityEngine.Object.Destroy(d);
+return r;

@@ -61,7 +61,7 @@ class SpzGoBidirectionalAutoimportContractTests(unittest.TestCase):
 	def test_project_switch_rereads_exchange_dir_and_keeps_a_live_stamp(self):
 		src = EXTERNAL.read_text(encoding="utf-8")
 		self.assertNotIn("_HTTP_RESOLVE_CACHE_S", src)
-		self.assertIn("if now < _watch_http_fail_until:", src)
+		self.assertIn("if _exchange_refresh_inflight or now < _watch_http_fail_until:", src)
 		self.assertIn("ready_stamp_predates_enable(stamp, switched_from)", src)
 		self.assertIn("ready_stamp_predates_enable(req, stale_before)", src)
 		self.assertLess(src.find("switched_from = None"), src.find("_consume_spz_pull_request(exdir)"))
@@ -69,6 +69,16 @@ class SpzGoBidirectionalAutoimportContractTests(unittest.TestCase):
 			src.find("_consume_spz_pull_request(exdir)"),
 			src.find("ready_stamp_predates_enable(stamp, switched_from)"),
 		)
+		consume = src.find("def _consume_spz_pull_request")
+		self.assertGreater(consume, 0)
+		body = src[consume:src.find("def _clear_stale_pull_request", consume)]
+		self.assertIn("temp_override", body)
+		self.assertLess(body.find("_view3d_override_kwargs()"), body.find("no mesh selected"))
+		export = src.find("def _export_fbx_for_spz")
+		export_body = src[export:src.find("def _push_selection_to_spz", export)]
+		self.assertIn("target.matrix_world = world", export_body)
+		self.assertIn("bake_space_transform=False", export_body)
+		self.assertIn("SPZ_MultiSelectRoot", export_body)
 
 	def test_unity_writes_ready_stamp_after_textures(self):
 		src = SAVE_MGR.read_text(encoding="utf-8")

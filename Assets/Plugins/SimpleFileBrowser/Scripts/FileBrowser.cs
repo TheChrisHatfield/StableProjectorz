@@ -365,6 +365,20 @@ namespace SimpleFileBrowser
 
 		[SerializeField]
 		private bool sortFilesByName = true;
+		private int explorerSortColumn = FileBrowserExplorerDetails.ColumnName;
+		private bool explorerSortAscending = true;
+		private RectTransform explorerColumnHeader;
+		private TextMeshProUGUI[] explorerColumnLabels;
+		private Image explorerColumnHeaderBg;
+		private float explorerAppliedViewportHeight = -1f;
+		private const float ExplorerHeaderHeight = 28f;
+		private const float ExplorerScrollbarWidth = 20f;
+		private const float QuickLinksMinWidth = 120f;
+		private const float QuickLinksDefaultWidth = 240f;
+		private const string QuickLinksWidthPrefsKey = "SimpleFileBrowser_QuickLinksWidth";
+		private float quickLinksUserWidth = -1f;
+		private bool quickLinksSeparatorDragReady;
+		private RectTransform quickLinksResizeHit;
 
 		[SerializeField, UnityEngine.Serialization.FormerlySerializedAs( "excludeExtensions" )]
 		private string[] excludedExtensions;
@@ -422,6 +436,8 @@ namespace SimpleFileBrowser
 
 		[SerializeField]
 		private Image titleBackground;
+		private FileBrowserWindowChrome windowChrome;
+		internal bool WindowIsMinimized;
 
 		[SerializeField]
 		private Button backButton;
@@ -635,6 +651,7 @@ namespace SimpleFileBrowser
 
 					m_searchString = string.Empty;
 					searchInputField.text = m_searchString;
+					RememberRecentFolder( m_currentPath );
 
 					multiSelectionPivotFileEntry = 0;
 					filesScrollRect.verticalNormalizedPosition = 1;
@@ -869,6 +886,9 @@ namespace SimpleFileBrowser
 			// Refresh the skin immediately
 			m_skinVersion = m_skin.Version;
 			RefreshSkin();
+			EnsureQuickLinksResizeHandle();
+			EnsureWindowChrome();
+			ApplyQuickLinksPaneWidth( windowTR.rect.width );
 
 			if( !showResizeCursor )
 				Destroy( resizeCursorHandler );
@@ -915,6 +935,9 @@ namespace SimpleFileBrowser
 
 		private void LateUpdate()
 		{
+			ApplyExplorerHeaderLayout();
+			PlaceQuickLinksResizeHit();
+
 			if( canvasDimensionsChanged )
 			{
 				canvasDimensionsChanged = false;
@@ -1014,7 +1037,10 @@ namespace SimpleFileBrowser
 			FileBrowserItem file = (FileBrowserItem) item;
 			FileSystemEntry fileInfo = validFileEntries[item.Position];
 
-			file.SetFile( GetIconForFileEntry( fileInfo ), fileInfo.Name, fileInfo.IsDirectory );
+			file.SetFile( GetIconForFileEntry( fileInfo ), fileInfo.Name, fileInfo.IsDirectory,
+				FileBrowserExplorerDetails.DateLabel( fileInfo.LastWriteTimeTicks ),
+				FileBrowserExplorerDetails.TypeLabel( fileInfo.IsDirectory, fileInfo.Extension ),
+				FileBrowserExplorerDetails.SizeLabel( fileInfo.IsDirectory, fileInfo.SizeBytes ) );
 			file.SetSelected( selectedFileEntries.Contains( file.Position ) );
 			file.SetHidden( ( fileInfo.Attributes & FileAttributes.Hidden ) == FileAttributes.Hidden );
 		}
@@ -1072,7 +1098,7 @@ namespace SimpleFileBrowser
 					quickLinkPath = Path.Combine( quickLinkPath, "Documents" );
 #endif
 
-				AddQuickLink( quickLink.icon, quickLink.name, quickLinkPath );
+				AddQuickLink( m_skin.FolderIcon, quickLink.name, quickLinkPath );
 			}
 
 			quickLinks = null;
@@ -1096,6 +1122,10 @@ namespace SimpleFileBrowser
 				for( int i = 0; i < allQuickLinks.Count; i++ )
 					allQuickLinks[i].TransformComponent.anchoredPosition = new Vector2( 0f, -i * m_skin.FileHeight );
 			}
+
+			EnsureSidebarSections();
+			LoadRecentIntoQuickLinks();
+			RelayoutQuickLinksVertical();
 		}
 
 		private void RefreshDriveQuickLinks()
@@ -1247,6 +1277,9 @@ namespace SimpleFileBrowser
 				}
 			}
 			catch { }
+
+			EnsureSidebarSections();
+			RelayoutQuickLinksVertical();
 		}
 
 		private void RefreshSkin()
@@ -1295,20 +1328,22 @@ namespace SimpleFileBrowser
 
 			m_skin.ApplyTo( quickLinksScrollRect.verticalScrollbar );
 			m_skin.ApplyTo( filesScrollRect.verticalScrollbar );
+			EnsureWindowChrome();
 			m_skin.ApplyTo( filtersDropdown.template.GetComponent<ScrollRect>().verticalScrollbar );
 
 			for( int i = 0; i < allQuickLinks.Count; i++ )
 			{
 				allQuickLinks[i].OnSkinRefreshed( m_skin );
-				allQuickLinks[i].TransformComponent.anchoredPosition = new Vector2( 0f, allQuickLinks[i].TransformComponent.GetSiblingIndex() * -m_skin.FileHeight );
 
-				if( allQuickLinks[i].Icon.sprite == m_skinPrevDriveIcon )
+				if( allQuickLinks[i].Role == FileBrowserQuickLink.SidebarRole.Pin || allQuickLinks[i].Role == FileBrowserQuickLink.SidebarRole.Recent )
+					allQuickLinks[i].Icon.sprite = m_skin.FolderIcon;
+				else if( allQuickLinks[i].Icon.sprite == m_skinPrevDriveIcon )
 					allQuickLinks[i].Icon.sprite = m_skin.DriveIcon;
 				else if( allQuickLinks[i].Icon.sprite == m_skinPrevFolderIcon )
 					allQuickLinks[i].Icon.sprite = m_skin.FolderIcon;
 			}
 
-			quickLinksContainer.sizeDelta = new Vector2( 0f, allQuickLinks.Count * m_skin.FileHeight );
+			RelayoutQuickLinksVertical();
 
 			for( int i = 0; i < allItems.Count; i++ )
 				allItems[i].OnSkinRefreshed( m_skin );
@@ -1323,6 +1358,7 @@ namespace SimpleFileBrowser
 				RefreshFiltersDropdownWidth();
 
 			listView.OnSkinRefreshed();
+			EnsureExplorerColumnHeader();
 
 			m_skinPrevFontSize = m_skin.FontSize;
 			m_skinPrevDriveIcon = m_skin.DriveIcon;
@@ -1406,7 +1442,38 @@ namespace SimpleFileBrowser
 				}
 			}
 
-			contextMenu.Show( selectAllButtonVisible, deselectAllButtonVisible, deleteButtonVisible, renameButtonVisible, position, isMoreOptionsMenu );
+			bool sidebarPin = !string.IsNullOrEmpty( forcedPinPath );
+			if( sidebarPin )
+			{
+				selectAllButtonVisible = false;
+				deselectAllButtonVisible = false;
+				deleteButtonVisible = false;
+				renameButtonVisible = false;
+			}
+			string pinPath = forcedPinPath;
+			forcedPinPath = null;
+			if( string.IsNullOrEmpty( pinPath ) )
+				pinPath = ResolveContextPinPath();
+			contextMenu.Show( selectAllButtonVisible, deselectAllButtonVisible, deleteButtonVisible, renameButtonVisible, position, isMoreOptionsMenu, pinPath );
+		}
+
+		private string forcedPinPath;
+
+		internal void ShowSidebarPinMenu( string path, Vector2 pointerPos )
+		{
+			forcedPinPath = NormalizePathForFavoriteEntry( path );
+			OnContextMenuTriggered( pointerPos );
+		}
+
+		private string ResolveContextPinPath()
+		{
+			if( selectedFileEntries.Count == 1 )
+			{
+				int ix = selectedFileEntries[0];
+				if( ix >= 0 && ix < validFileEntries.Count && validFileEntries[ix].IsDirectory )
+					return NormalizePathForFavoriteEntry( validFileEntries[ix].Path );
+			}
+			return NormalizePathForFavoriteEntry( m_currentPath );
 		}
 
 		private void OnSubmitButtonClicked()
@@ -1667,6 +1734,18 @@ namespace SimpleFileBrowser
 		private void OnCancelButtonClicked()
 		{
 			OnOperationCanceled( true );
+		}
+
+		internal void CloseFromCaption()
+		{
+			OnCancelButtonClicked();
+		}
+
+		private void EnsureWindowChrome()
+		{
+			if( titleBackground == null || windowTR == null )
+				return;
+			windowChrome = FileBrowserWindowChrome.Ensure( this, titleBackground.rectTransform, windowTR, rectTransform, titleText );
 		}
 		#endregion
 
@@ -2018,9 +2097,12 @@ namespace SimpleFileBrowser
 			IsOpen = true;
 			Success = false;
 			Result = null;
+			if( windowChrome != null )
+				windowChrome.RestoreForShow();
 
             SetGlobalClickBlocker(true);
             gameObject.SetActive( true );
+			ApplyQuickLinksPaneWidth( windowTR.rect.width );
 
 			CurrentPath = GetInitialPath( initialPath );
 
@@ -2076,16 +2158,9 @@ namespace SimpleFileBrowser
 			{
 				if( sortFilesByName )
 				{
-					// Sort the files and folders in the following order:
-					// 1. Directories come before files
-					// 2. Directories and files are sorted by their names
-					Array.Sort( allFileEntries, ( entry1, entry2 ) =>
-					{
-						if( entry1.IsDirectory != entry2.IsDirectory )
-							return entry1.IsDirectory ? -1 : 1;
-						else
-							return entry1.Name.CompareTo( entry2.Name );
-					} );
+					int column = explorerSortColumn;
+					bool ascending = explorerSortAscending;
+					Array.Sort( allFileEntries, ( entry1, entry2 ) => FileBrowserExplorerDetails.Compare( entry1, entry2, column, ascending ) );
 				}
 
 				for( int i = 0; i < allFileEntries.Length; i++ )
@@ -2131,10 +2206,191 @@ namespace SimpleFileBrowser
 			}
 
 			listView.UpdateList();
+			if( pathChanged )
+				UpdateSearchPlaceholder();
 
 			// Prevent the case where all the content stays offscreen after changing the search string
 			EnsureScrollViewIsWithinBounds();
         }
+
+		private void UpdateSearchPlaceholder()
+		{
+			TMP_Text placeholder = searchInputField != null ? searchInputField.placeholder as TMP_Text : null;
+			if( placeholder == null )
+				return;
+
+			string label = "This PC";
+			if( !string.IsNullOrEmpty( m_currentPath ) )
+			{
+				string trimmed = m_currentPath.TrimEnd( '\\', '/' );
+				int slash = Math.Max( trimmed.LastIndexOf( '\\' ), trimmed.LastIndexOf( '/' ) );
+				label = ( slash >= 0 && slash < trimmed.Length - 1 ) ? trimmed.Substring( slash + 1 ) : trimmed;
+				if( string.IsNullOrEmpty( label ) )
+					label = m_currentPath;
+			}
+
+			placeholder.text = "Search " + label;
+		}
+
+		private void EnsureExplorerColumnHeader()
+		{
+			if( filesScrollRect == null )
+				return;
+
+			if( explorerColumnHeader == null )
+			{
+				GameObject headerGo = new GameObject( "ExplorerColumns", typeof( RectTransform ), typeof( Image ) );
+				explorerColumnHeader = headerGo.GetComponent<RectTransform>();
+				explorerColumnHeader.SetParent( filesScrollRect.transform, false );
+				explorerColumnHeader.anchorMin = new Vector2( 0f, 1f );
+				explorerColumnHeader.anchorMax = new Vector2( 1f, 1f );
+				explorerColumnHeader.pivot = new Vector2( 0f, 1f );
+				explorerColumnHeader.anchoredPosition = Vector2.zero;
+				explorerColumnHeader.sizeDelta = new Vector2( -ExplorerScrollbarWidth, ExplorerHeaderHeight );
+
+				explorerColumnHeaderBg = headerGo.GetComponent<Image>();
+				explorerColumnHeaderBg.color = new Color( 0.93f, 0.93f, 0.93f, 1f );
+				explorerColumnHeaderBg.raycastTarget = true;
+				explorerColumnHeaderBg.type = Image.Type.Sliced;
+
+				GameObject ruleGo = new GameObject( "Rule", typeof( RectTransform ), typeof( Image ) );
+				RectTransform rule = ruleGo.GetComponent<RectTransform>();
+				rule.SetParent( explorerColumnHeader, false );
+				rule.anchorMin = new Vector2( 0f, 0f );
+				rule.anchorMax = new Vector2( 1f, 0f );
+				rule.pivot = new Vector2( 0.5f, 0f );
+				rule.sizeDelta = new Vector2( 0f, 1f );
+				ruleGo.GetComponent<Image>().color = new Color( 0.78f, 0.78f, 0.78f, 1f );
+				ruleGo.GetComponent<Image>().raycastTarget = false;
+
+				string[] titles = { "Name", "Date modified", "Type", "Size" };
+				float[] starts = { 0f, 0.46f, 0.68f, 0.84f };
+				float[] ends = { 0.46f, 0.68f, 0.84f, 1f };
+				explorerColumnLabels = new TextMeshProUGUI[titles.Length];
+				for( int i = 0; i < titles.Length; i++ )
+				{
+					GameObject col = new GameObject( titles[i], typeof( RectTransform ), typeof( Image ), typeof( Button ) );
+					RectTransform colRt = col.GetComponent<RectTransform>();
+					colRt.SetParent( explorerColumnHeader, false );
+					colRt.anchorMin = new Vector2( starts[i], 0f );
+					colRt.anchorMax = new Vector2( ends[i], 1f );
+					colRt.offsetMin = new Vector2( i == 0 ? 8f : 4f, 1f );
+					colRt.offsetMax = new Vector2( -2f, 0f );
+
+					Image hit = col.GetComponent<Image>();
+					hit.color = new Color( 1f, 1f, 1f, 0f );
+					Button button = col.GetComponent<Button>();
+					button.targetGraphic = hit;
+					ColorBlock colors = button.colors;
+					colors.normalColor = new Color( 1f, 1f, 1f, 0f );
+					colors.highlightedColor = new Color( 0.85f, 0.91f, 0.97f, 1f );
+					colors.pressedColor = new Color( 0.75f, 0.84f, 0.94f, 1f );
+					colors.selectedColor = colors.normalColor;
+					button.colors = colors;
+					int captured = i;
+					button.onClick.AddListener( () => OnExplorerColumnClicked( captured ) );
+
+					GameObject labelGo = new GameObject( "Label", typeof( RectTransform ) );
+					RectTransform labelRt = labelGo.GetComponent<RectTransform>();
+					labelRt.SetParent( colRt, false );
+					labelRt.anchorMin = Vector2.zero;
+					labelRt.anchorMax = Vector2.one;
+					labelRt.offsetMin = Vector2.zero;
+					labelRt.offsetMax = Vector2.zero;
+					TextMeshProUGUI tmp = labelGo.AddComponent<TextMeshProUGUI>();
+					tmp.raycastTarget = false;
+					tmp.enableWordWrapping = false;
+					tmp.overflowMode = TextOverflowModes.Ellipsis;
+					tmp.alignment = i == FileBrowserExplorerDetails.ColumnSize ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;
+					tmp.fontSize = 12f;
+					tmp.color = new Color( 0.15f, 0.15f, 0.15f, 1f );
+					explorerColumnLabels[i] = tmp;
+				}
+			}
+
+			if( explorerColumnHeaderBg != null && m_skin != null && m_skin.InputFieldBackground != null )
+				explorerColumnHeaderBg.sprite = m_skin.InputFieldBackground;
+
+			ApplyExplorerHeaderLayout();
+			RefreshExplorerColumnHeaderLabels();
+		}
+
+		/// <summary>
+		/// Keep the column titles in a band above the file list. A one-time inset was lost
+		/// when the scroll view rebuilt, so the titles drew through the first row.
+		/// </summary>
+		private void ApplyExplorerHeaderLayout()
+		{
+			if( explorerColumnHeader == null || filesScrollRect == null || filesScrollRect.viewport == null )
+				return;
+
+			RectTransform viewport = filesScrollRect.viewport;
+			viewport.anchorMin = Vector2.zero;
+			viewport.anchorMax = Vector2.one;
+			viewport.pivot = new Vector2( 0.5f, 0.5f );
+			viewport.offsetMin = Vector2.zero;
+			viewport.offsetMax = new Vector2( -ExplorerScrollbarWidth, -ExplorerHeaderHeight );
+
+			explorerColumnHeader.anchorMin = new Vector2( 0f, 1f );
+			explorerColumnHeader.anchorMax = new Vector2( 1f, 1f );
+			explorerColumnHeader.pivot = new Vector2( 0f, 1f );
+			explorerColumnHeader.anchoredPosition = Vector2.zero;
+			explorerColumnHeader.sizeDelta = new Vector2( -ExplorerScrollbarWidth, ExplorerHeaderHeight );
+			explorerColumnHeader.SetAsLastSibling();
+
+			if( filesScrollRect.verticalScrollbar != null )
+			{
+				RectTransform scrollbar = filesScrollRect.verticalScrollbar.transform as RectTransform;
+				scrollbar.anchorMin = new Vector2( 1f, 0f );
+				scrollbar.anchorMax = new Vector2( 1f, 1f );
+				scrollbar.pivot = new Vector2( 1f, 1f );
+				scrollbar.offsetMin = new Vector2( -ExplorerScrollbarWidth, 0f );
+				scrollbar.offsetMax = new Vector2( 0f, -ExplorerHeaderHeight );
+			}
+
+			float height = viewport.rect.height;
+			if( listView != null && Mathf.Abs( height - explorerAppliedViewportHeight ) > 0.5f )
+			{
+				explorerAppliedViewportHeight = height;
+				listView.OnViewportDimensionsChanged();
+			}
+		}
+
+		private void RefreshExplorerColumnHeaderLabels()
+		{
+			if( explorerColumnLabels == null )
+				return;
+
+			string[] titles = { "Name", "Date modified", "Type", "Size" };
+			string mark = explorerSortAscending ? "  \u25B2" : "  \u25BC";
+			for( int i = 0; i < explorerColumnLabels.Length; i++ )
+			{
+				if( explorerColumnLabels[i] == null )
+					continue;
+
+				explorerColumnLabels[i].text = titles[i] + ( i == explorerSortColumn ? mark : string.Empty );
+				if( m_skin != null )
+				{
+					m_skin.ApplyTo( explorerColumnLabels[i], new Color( 0.15f, 0.15f, 0.15f, 1f ) );
+					explorerColumnLabels[i].fontSize = Mathf.Max( 12f, m_skin.FontSize - 2f );
+					explorerColumnLabels[i].alignment = i == FileBrowserExplorerDetails.ColumnSize ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;
+				}
+			}
+		}
+
+		private void OnExplorerColumnClicked( int column )
+		{
+			if( explorerSortColumn == column )
+				explorerSortAscending = !explorerSortAscending;
+			else
+			{
+				explorerSortColumn = column;
+				explorerSortAscending = column != FileBrowserExplorerDetails.ColumnDate;
+			}
+
+			RefreshExplorerColumnHeaderLabels();
+			RefreshFiles( false );
+		}
 
         private void SetGlobalClickBlocker(bool active)
         {
@@ -2405,7 +2661,7 @@ namespace SimpleFileBrowser
 			} );
 		}
 
-		private bool AddQuickLink( Sprite icon, string name, string path )
+		private bool AddQuickLink( Sprite icon, string name, string path, FileBrowserQuickLink.SidebarRole role = FileBrowserQuickLink.SidebarRole.Standard )
 		{
 			if( string.IsNullOrEmpty( path ) )
 				return false;
@@ -2424,15 +2680,18 @@ namespace SimpleFileBrowser
 				path = GetPathWithoutTrailingDirectorySeparator( path.Trim() );
 			}
 
-			// Don't add quick link if it already exists
+			// Same folder may be both a special folder and a Recent row. Only skip a second copy of the same role.
 			for( int i = 0; i < allQuickLinks.Count; i++ )
 			{
-				if( allQuickLinks[i].TargetPath == path )
+				if( allQuickLinks[i].TargetPath == path && allQuickLinks[i].Role == role )
 					return false;
 			}
 
 			FileBrowserQuickLink quickLink = (FileBrowserQuickLink) Instantiate( quickLinkPrefab, quickLinksContainer, false );
 			quickLink.SetFileBrowser( this, m_skin );
+			quickLink.Role = role;
+			if( ( role == FileBrowserQuickLink.SidebarRole.Pin || role == FileBrowserQuickLink.SidebarRole.Recent ) && m_skin != null )
+				icon = m_skin.FolderIcon;
 
 			if( icon != null )
 				quickLink.SetQuickLink( icon, name, path );
@@ -2491,7 +2750,7 @@ namespace SimpleFileBrowser
 
 			if( windowSize.x < minWidth )
 				windowSize.x = minWidth;
-			if( windowSize.y < minHeight )
+			if( !WindowIsMinimized && windowSize.y < minHeight )
 				windowSize.y = minHeight;
 
 			if( windowSize.x > canvasSize.x )
@@ -2519,19 +2778,130 @@ namespace SimpleFileBrowser
 			windowTR.sizeDelta = windowSize;
 		}
 
+		private void EnsureQuickLinksResizeHandle()
+		{
+			if( middleViewSeparator == null )
+				return;
+			if( quickLinksResizeHit != null )
+			{
+				PlaceQuickLinksResizeHit();
+				return;
+			}
+
+			quickLinksSeparatorDragReady = true;
+			RectTransform separator = middleViewSeparator.rectTransform;
+			Transform parent = separator.parent != null ? separator.parent : separator;
+			GameObject hitGo = new GameObject( "QuickLinksResizeHit", typeof( RectTransform ), typeof( Image ), typeof( FileBrowserQuickLinksResizer ) );
+			quickLinksResizeHit = hitGo.GetComponent<RectTransform>();
+			quickLinksResizeHit.SetParent( parent, false );
+
+			Image image = hitGo.GetComponent<Image>();
+			image.color = new Color( 1f, 1f, 1f, 0.01f );
+			image.raycastTarget = true;
+			hitGo.GetComponent<FileBrowserQuickLinksResizer>().Init( this );
+			PlaceQuickLinksResizeHit();
+		}
+
+		private void PlaceQuickLinksResizeHit()
+		{
+			if( quickLinksResizeHit == null || middleViewSeparator == null )
+				return;
+
+			// A 28px strip centered on the divider covered the sidebar scrollbar, so the wheel
+			// and the thumb never received the pointer. Keep a grab zone on the file side
+			// and only a 2px overlap so the scrollbar stays clickable.
+			RectTransform separator = middleViewSeparator.rectTransform;
+			RectTransform host = separator.parent as RectTransform;
+			if( host != null && quickLinksResizeHit.parent != host )
+				quickLinksResizeHit.SetParent( host, false );
+			quickLinksResizeHit.anchorMin = separator.anchorMin;
+			quickLinksResizeHit.anchorMax = separator.anchorMax;
+			quickLinksResizeHit.pivot = new Vector2( 0f, separator.pivot.y );
+			quickLinksResizeHit.anchoredPosition = separator.anchoredPosition + new Vector2( -2f, 0f );
+			quickLinksResizeHit.sizeDelta = new Vector2( 16f, separator.sizeDelta.y );
+			quickLinksResizeHit.SetAsLastSibling();
+		}
+
+		internal void ScrollBesideDivider( PointerEventData eventData )
+		{
+			if( eventData == null )
+				return;
+
+			ScrollRect sidebar = quickLinksScrollRect;
+			if( sidebar == null && middleViewQuickLinks != null )
+				sidebar = middleViewQuickLinks.GetComponent<ScrollRect>();
+			ScrollRect target = filesScrollRect;
+			if( middleViewSeparator != null && sidebar != null )
+			{
+				Camera cam = eventData.enterEventCamera != null ? eventData.enterEventCamera : eventData.pressEventCamera;
+				Vector2 seam = RectTransformUtility.WorldToScreenPoint( cam, middleViewSeparator.rectTransform.position );
+				if( eventData.position.x <= seam.x )
+					target = sidebar;
+			}
+			if( target != null )
+				target.OnScroll( eventData );
+		}
+
+		internal void SetQuickLinksWidthFromPointer( PointerEventData eventData )
+		{
+			RectTransform midParent = middleViewQuickLinks != null ? middleViewQuickLinks.parent as RectTransform : null;
+			if( midParent == null )
+				return;
+
+			Camera cam = eventData.pressEventCamera;
+			if( !RectTransformUtility.ScreenPointToLocalPointInRectangle( midParent, eventData.position, cam, out Vector2 local ) )
+				return;
+
+			quickLinksUserWidth = local.x - midParent.rect.xMin;
+			float windowWidth = windowTR != null && windowTR.rect.width > 1f ? windowTR.rect.width : midParent.rect.width;
+			ApplyQuickLinksPaneWidth( windowWidth );
+		}
+
+		internal void PersistQuickLinksWidth()
+		{
+			if( quickLinksUserWidth < 0f )
+				return;
+
+			PlayerPrefs.SetFloat( QuickLinksWidthPrefsKey, quickLinksUserWidth );
+			PlayerPrefs.Save();
+		}
+
+		private void ApplyQuickLinksPaneWidth( float windowWidth )
+		{
+			if( middleViewQuickLinks == null )
+				return;
+
+			if( quickLinksUserWidth < 0f )
+				quickLinksUserWidth = PlayerPrefs.GetFloat( QuickLinksWidthPrefsKey, QuickLinksDefaultWidth );
+
+			if( windowWidth < 1f )
+				windowWidth = QuickLinksDefaultWidth + 400f;
+
+			float maxWidth = windowWidth * Mathf.Max( quickLinksMaxWidthPercentage, 0.55f );
+			const float minFilesWidth = 240f;
+			if( windowWidth - minFilesWidth > QuickLinksMinWidth )
+				maxWidth = Mathf.Min( maxWidth, windowWidth - minFilesWidth );
+			maxWidth = Mathf.Max( maxWidth, QuickLinksMinWidth );
+
+			float width = Mathf.Clamp( quickLinksUserWidth, QuickLinksMinWidth, maxWidth );
+			// Keep the live width, not the pointer overshoot and not rect.width (layout may not have rebuilt yet).
+			quickLinksUserWidth = width;
+			middleViewQuickLinks.sizeDelta = new Vector2( width, middleViewQuickLinksOriginalSize.y );
+			if( middleViewFiles != null )
+			{
+				middleViewFiles.anchoredPosition = new Vector2( width, 0f );
+				middleViewFiles.sizeDelta = new Vector2( -width, middleViewQuickLinksOriginalSize.y );
+			}
+			if( middleViewSeparator != null )
+				middleViewSeparator.rectTransform.anchoredPosition = new Vector2( width, 0f );
+			PlaceQuickLinksResizeHit();
+		}
+
 		// Handles responsive user interface
 		internal void OnWindowDimensionsChanged( Vector2 size )
 		{
 			float windowWidth = size.x;
-			float quickLinksWidth = Mathf.Min( middleViewQuickLinksOriginalSize.x, windowWidth * quickLinksMaxWidthPercentage );
-
-			if( middleViewQuickLinks.sizeDelta.x != quickLinksWidth )
-			{
-				middleViewQuickLinks.sizeDelta = new Vector2( quickLinksWidth, middleViewQuickLinksOriginalSize.y );
-				middleViewFiles.anchoredPosition = new Vector2( quickLinksWidth, 0f );
-				middleViewFiles.sizeDelta = new Vector2( -quickLinksWidth, middleViewQuickLinksOriginalSize.y );
-				middleViewSeparator.rectTransform.anchoredPosition = new Vector2( quickLinksWidth, 0f );
-			}
+			ApplyQuickLinksPaneWidth( windowWidth );
 
 #if !UNITY_EDITOR && UNITY_ANDROID
 			// Responsive layout doesn't affect any other visible UI elements on Storage Access Framework
@@ -2984,6 +3354,17 @@ namespace SimpleFileBrowser
 		}
 
 		private const string FAVORITES_PLAYERPREFS_KEY = "SimpleFileBrowser_Favorites";
+		private const string RECENT_PLAYERPREFS_KEY = "SimpleFileBrowser_Recent";
+		private const string PINS_EXPANDED_KEY = "SimpleFileBrowser_QuickPinsExpanded";
+		private const string RECENT_EXPANDED_KEY = "SimpleFileBrowser_RecentExpanded";
+		private const int RecentFolderLimit = 8;
+
+		private FileBrowserSidebarSection quickPinsHeader;
+		private FileBrowserSidebarSection recentHeader;
+		private FileBrowserSidebarSection computerHeader;
+		private bool quickPinsExpanded = true;
+		private bool recentExpanded = true;
+		private bool rebuildingRecent;
 
 		/// <summary>Same path key as <see cref="AddQuickLink"/> / favorites file (trim + trailing separator strip).</summary>
 		private string NormalizePathForFavoriteEntry( string absolutePath )
@@ -3047,12 +3428,217 @@ namespace SimpleFileBrowser
 
 		private void RelayoutQuickLinksVertical()
 		{
-			if( m_skin == null )
+			if( m_skin == null || quickLinksContainer == null )
 				return;
+			EnsureSidebarSections();
 			float h = m_skin.FileHeight;
+			float y = 0f;
+			y = PlaceSidebarHeader( quickPinsHeader, y, h );
+			y = PlaceSidebarRole( FileBrowserQuickLink.SidebarRole.Pin, quickPinsExpanded, y, h );
+			y = PlaceSidebarHeader( recentHeader, y, h );
+			y = PlaceSidebarRole( FileBrowserQuickLink.SidebarRole.Recent, recentExpanded, y, h );
+			y = PlaceSidebarHeader( computerHeader, y, h );
+			y = PlaceSidebarRole( FileBrowserQuickLink.SidebarRole.Standard, true, y, h );
+			if( quickPinsHeader != null )
+				quickPinsHeader.transform.SetAsLastSibling();
+			if( recentHeader != null )
+				recentHeader.transform.SetAsLastSibling();
+			if( computerHeader != null )
+				computerHeader.transform.SetAsLastSibling();
+			quickLinksContainer.sizeDelta = new Vector2( 0f, y );
+		}
+
+		private float PlaceSidebarHeader( FileBrowserSidebarSection header, float y, float h )
+		{
+			if( header == null )
+				return y;
+			RectTransform rt = header.transform as RectTransform;
+			rt.anchoredPosition = new Vector2( 0f, -y );
+			rt.sizeDelta = new Vector2( 0f, h );
+			header.gameObject.SetActive( true );
+			return y + h;
+		}
+
+		private float PlaceSidebarRole( FileBrowserQuickLink.SidebarRole role, bool expanded, float y, float h )
+		{
 			for( int i = 0; i < allQuickLinks.Count; i++ )
-				allQuickLinks[i].TransformComponent.anchoredPosition = new Vector2( 0f, -i * h );
-			quickLinksContainer.sizeDelta = new Vector2( 0f, allQuickLinks.Count > 0 ? allQuickLinks.Count * h : 0f );
+			{
+				FileBrowserQuickLink link = allQuickLinks[i];
+				if( link == null || link.Role != role )
+					continue;
+				link.gameObject.SetActive( expanded );
+				if( !expanded )
+					continue;
+				link.TransformComponent.anchoredPosition = new Vector2( 0f, -y );
+				y += h;
+			}
+			return y;
+		}
+
+		private void EnsureSidebarSections()
+		{
+			if( quickLinksContainer == null || m_skin == null )
+				return;
+			if( quickPinsHeader != null && recentHeader != null && computerHeader != null )
+				return;
+
+			quickPinsExpanded = PlayerPrefs.GetInt( PINS_EXPANDED_KEY, 1 ) != 0;
+			recentExpanded = PlayerPrefs.GetInt( RECENT_EXPANDED_KEY, 1 ) != 0;
+			TMP_FontAsset font = null;
+			TextMeshProUGUI sample = quickLinkPrefab != null ? quickLinkPrefab.GetComponentInChildren<TextMeshProUGUI>( true ) : null;
+			if( sample != null )
+				font = sample.font;
+			Color textColor = m_skin.FileNormalTextColor;
+
+			if( quickPinsHeader == null )
+				quickPinsHeader = CreateSidebarSection( "Quick pins", font, textColor, ToggleQuickPins );
+			if( recentHeader == null )
+				recentHeader = CreateSidebarSection( "Recent", font, textColor, ToggleRecent );
+			if( computerHeader == null )
+			{
+				computerHeader = CreateSidebarSection( "This PC", font, textColor, null );
+				computerHeader.Collapsible = false;
+				computerHeader.SetExpanded( true );
+			}
+			quickPinsHeader.SetExpanded( quickPinsExpanded );
+			recentHeader.SetExpanded( recentExpanded );
+		}
+
+		private FileBrowserSidebarSection CreateSidebarSection( string title, TMP_FontAsset font, Color textColor, Action onToggle )
+		{
+			GameObject go = new GameObject( title, typeof( RectTransform ), typeof( CanvasRenderer ), typeof( Image ), typeof( FileBrowserSidebarSection ) );
+			go.transform.SetParent( quickLinksContainer, false );
+			FileBrowserSidebarSection section = go.GetComponent<FileBrowserSidebarSection>();
+			section.Build( title, font, textColor, m_skin.FileHeight );
+			if( quickLinkPrefab != null )
+			{
+				RectTransform sampleRt = quickLinkPrefab.TransformComponent;
+				RectTransform row = go.GetComponent<RectTransform>();
+				row.anchorMin = sampleRt.anchorMin;
+				row.anchorMax = sampleRt.anchorMax;
+				row.pivot = sampleRt.pivot;
+				row.sizeDelta = new Vector2( sampleRt.sizeDelta.x, m_skin.FileHeight );
+			}
+			section.OnToggled = onToggle;
+			return section;
+		}
+
+		private void ToggleQuickPins()
+		{
+			quickPinsExpanded = quickPinsHeader != null && quickPinsHeader.Expanded;
+			PlayerPrefs.SetInt( PINS_EXPANDED_KEY, quickPinsExpanded ? 1 : 0 );
+			PlayerPrefs.Save();
+			RelayoutQuickLinksVertical();
+		}
+
+		private void ToggleRecent()
+		{
+			recentExpanded = recentHeader != null && recentHeader.Expanded;
+			PlayerPrefs.SetInt( RECENT_EXPANDED_KEY, recentExpanded ? 1 : 0 );
+			PlayerPrefs.Save();
+			RelayoutQuickLinksVertical();
+		}
+
+		private void RememberRecentFolder( string absolutePath )
+		{
+			if( !quickLinksInitialized || rebuildingRecent || string.IsNullOrEmpty( absolutePath ) )
+				return;
+			string path = NormalizePathForFavoriteEntry( absolutePath );
+			if( string.IsNullOrEmpty( path ) || FavoritePlayerPrefsContainsPath( path ) )
+				return;
+			string leaf = Path.GetFileName( path );
+			if( string.IsNullOrEmpty( leaf ) )
+				return;
+
+			string raw = PlayerPrefs.GetString( RECENT_PLAYERPREFS_KEY, "" );
+			StringBuilder sb = new StringBuilder();
+			sb.Append( leaf ).Append( '\t' ).Append( path ).Append( '\n' );
+			int kept = 1;
+			if( !string.IsNullOrEmpty( raw ) )
+			{
+				string[] lines = raw.Split( new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries );
+				for( int i = 0; i < lines.Length && kept < RecentFolderLimit; i++ )
+				{
+					int tab = lines[i].IndexOf( '\t' );
+					if( tab <= 0 )
+						continue;
+					string existing = lines[i].Substring( tab + 1 ).Trim();
+					if( string.Equals( existing, path, StringComparison.OrdinalIgnoreCase ) )
+						continue;
+					sb.Append( lines[i] ).Append( '\n' );
+					kept++;
+				}
+			}
+			PlayerPrefs.SetString( RECENT_PLAYERPREFS_KEY, sb.ToString() );
+			PlayerPrefs.Save();
+			LoadRecentIntoQuickLinks();
+			RelayoutQuickLinksVertical();
+		}
+
+		private void RemoveRecentPath( string path )
+		{
+			string raw = PlayerPrefs.GetString( RECENT_PLAYERPREFS_KEY, "" );
+			if( string.IsNullOrEmpty( raw ) )
+				return;
+			StringBuilder sb = new StringBuilder();
+			string[] lines = raw.Split( new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries );
+			for( int i = 0; i < lines.Length; i++ )
+			{
+				int tab = lines[i].IndexOf( '\t' );
+				if( tab <= 0 )
+					continue;
+				string existing = lines[i].Substring( tab + 1 ).Trim();
+				if( string.Equals( existing, path, StringComparison.OrdinalIgnoreCase ) )
+					continue;
+				sb.Append( lines[i] ).Append( '\n' );
+			}
+			PlayerPrefs.SetString( RECENT_PLAYERPREFS_KEY, sb.ToString() );
+			PlayerPrefs.Save();
+			for( int i = allQuickLinks.Count - 1; i >= 0; i-- )
+			{
+				if( allQuickLinks[i].Role == FileBrowserQuickLink.SidebarRole.Recent
+					&& string.Equals( allQuickLinks[i].TargetPath, path, StringComparison.OrdinalIgnoreCase ) )
+				{
+					Destroy( allQuickLinks[i].gameObject );
+					allQuickLinks.RemoveAt( i );
+				}
+			}
+		}
+
+		private void LoadRecentIntoQuickLinks()
+		{
+			if( rebuildingRecent )
+				return;
+			rebuildingRecent = true;
+			try
+			{
+				for( int i = allQuickLinks.Count - 1; i >= 0; i-- )
+				{
+					if( allQuickLinks[i] == null || allQuickLinks[i].Role != FileBrowserQuickLink.SidebarRole.Recent )
+						continue;
+					Destroy( allQuickLinks[i].gameObject );
+					allQuickLinks.RemoveAt( i );
+				}
+				string raw = PlayerPrefs.GetString( RECENT_PLAYERPREFS_KEY, "" );
+				if( string.IsNullOrEmpty( raw ) )
+					return;
+				string[] lines = raw.Split( new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries );
+				for( int i = 0; i < lines.Length; i++ )
+				{
+					int tab = lines[i].IndexOf( '\t' );
+					if( tab <= 0 )
+						continue;
+					string name = lines[i].Substring( 0, tab );
+					string path = lines[i].Substring( tab + 1 ).Trim();
+					if( string.IsNullOrEmpty( path ) || FavoritePlayerPrefsContainsPath( path ) )
+						continue;
+					AddQuickLink( m_skin != null ? m_skin.FolderIcon : null, name, path, FileBrowserQuickLink.SidebarRole.Recent );
+				}
+			}
+			finally
+			{
+				rebuildingRecent = false;
+			}
 		}
 
 		private void LoadFavoritesIntoQuickLinks()
@@ -3067,20 +3653,37 @@ namespace SimpleFileBrowser
 				string name = lines[i].Substring( 0, tab );
 				string path = lines[i].Substring( tab + 1 ).Trim();
 				if( string.IsNullOrEmpty( path ) ) continue;
-				AddQuickLink( null, name, path );
+				AddQuickLink( m_skin != null ? m_skin.FolderIcon : null, name, path, FileBrowserQuickLink.SidebarRole.Pin );
 			}
 		}
 
 		/// <summary>True if the current folder is in Quick access (favorites).</summary>
 		public static bool IsCurrentFolderInFavorites()
 		{
-			if( Instance == null || string.IsNullOrEmpty( Instance.m_currentPath ) ) return false;
+			if( Instance == null ) return false;
+			return IsPathInFavorites( Instance.m_currentPath );
+		}
+
+		public static bool IsPathInFavorites( string absolutePath )
+		{
+			if( Instance == null || string.IsNullOrEmpty( absolutePath ) ) return false;
 #if !UNITY_EDITOR && UNITY_ANDROID
-			if( FileBrowserHelpers.ShouldUseSAFForPath( Instance.m_currentPath ) ) return false;
+			if( FileBrowserHelpers.ShouldUseSAFForPath( absolutePath ) ) return false;
 #endif
-			string path = Instance.NormalizePathForFavoriteEntry( Instance.m_currentPath );
+			string path = Instance.NormalizePathForFavoriteEntry( absolutePath );
 			if( string.IsNullOrEmpty( path ) ) return false;
 			return Instance.FavoritePlayerPrefsContainsPath( path );
+		}
+
+		public static void ToggleFavoritePath( string absolutePath )
+		{
+			if( Instance == null || string.IsNullOrEmpty( absolutePath ) ) return;
+			string path = Instance.NormalizePathForFavoriteEntry( absolutePath );
+			if( string.IsNullOrEmpty( path ) ) return;
+			if( Instance.FavoritePlayerPrefsContainsPath( path ) )
+				Instance.RemoveFavoritePath( path );
+			else
+				Instance.AddFavoritePath( path );
 		}
 
 		/// <summary>Remove the current folder from Quick access (favorites) and destroy its quick link if present.</summary>
@@ -3091,23 +3694,26 @@ namespace SimpleFileBrowser
 			if( FileBrowserHelpers.ShouldUseSAFForPath( Instance.m_currentPath ) ) return false;
 #endif
 			string path = Instance.NormalizePathForFavoriteEntry( Instance.m_currentPath );
-			if( string.IsNullOrEmpty( path ) ) return false;
+			return !string.IsNullOrEmpty( path ) && Instance.RemoveFavoritePath( path );
+		}
 
-			bool prefsRemoved = Instance.RemoveFavoritePathFromPlayerPrefs( path );
+		private bool RemoveFavoritePath( string path )
+		{
+			bool prefsRemoved = RemoveFavoritePathFromPlayerPrefs( path );
 			bool uiRemoved = false;
-			for( int i = 0; i < Instance.allQuickLinks.Count; i++ )
+			for( int i = 0; i < allQuickLinks.Count; i++ )
 			{
-				if( string.Equals( Instance.allQuickLinks[i].TargetPath, path, StringComparison.OrdinalIgnoreCase ) )
+				if( allQuickLinks[i].Role == FileBrowserQuickLink.SidebarRole.Pin
+					&& string.Equals( allQuickLinks[i].TargetPath, path, StringComparison.OrdinalIgnoreCase ) )
 				{
-					Destroy( Instance.allQuickLinks[i].gameObject );
-					Instance.allQuickLinks.RemoveAt( i );
+					Destroy( allQuickLinks[i].gameObject );
+					allQuickLinks.RemoveAt( i );
 					uiRemoved = true;
 					i--;
 				}
 			}
-			if( uiRemoved )
-				Instance.RelayoutQuickLinksVertical();
-
+			if( uiRemoved || prefsRemoved )
+				RelayoutQuickLinksVertical();
 			return prefsRemoved || uiRemoved;
 		}
 
@@ -3121,21 +3727,28 @@ namespace SimpleFileBrowser
 			if( !FileBrowserHelpers.DirectoryExists( Instance.m_currentPath ) ) return false;
 			string path = Instance.NormalizePathForFavoriteEntry( Instance.m_currentPath );
 			if( string.IsNullOrEmpty( path ) ) return false;
+			return Instance.AddFavoritePath( path );
+		}
+
+		private bool AddFavoritePath( string path )
+		{
+			if( !FileBrowserHelpers.DirectoryExists( path ) ) return false;
+			if( FavoritePlayerPrefsContainsPath( path ) ) return false;
 			string name = Path.GetFileName( path );
 			if( string.IsNullOrEmpty( name ) ) name = path;
-			if( Instance.FavoritePlayerPrefsContainsPath( path ) ) return false;
 			string rawBefore = PlayerPrefs.GetString( FAVORITES_PLAYERPREFS_KEY, "" );
-			string newEntry = name + "\t" + path + "\n";
-			string raw = rawBefore + newEntry;
-			PlayerPrefs.SetString( FAVORITES_PLAYERPREFS_KEY, raw );
+			PlayerPrefs.SetString( FAVORITES_PLAYERPREFS_KEY, rawBefore + name + "\t" + path + "\n" );
 			PlayerPrefs.Save();
-			bool added = Instance.AddQuickLink( Instance.m_skin != null ? Instance.m_skin.FolderIcon : null, name, path );
+			RemoveRecentPath( path );
+			bool added = AddQuickLink( m_skin != null ? m_skin.FolderIcon : null, name, path, FileBrowserQuickLink.SidebarRole.Pin );
 			if( !added )
 			{
 				PlayerPrefs.SetString( FAVORITES_PLAYERPREFS_KEY, rawBefore );
 				PlayerPrefs.Save();
+				return false;
 			}
-			return added;
+			RelayoutQuickLinksVertical();
+			return true;
 		}
 
 		public static bool AddQuickLink( string name, string path, Sprite icon = null )

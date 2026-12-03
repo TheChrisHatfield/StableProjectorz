@@ -144,6 +144,53 @@ $Unity = "${env:ProgramFiles}\Unity\Hub\Editor\6000.3.6f1\Editor\Unity.exe"
 - **Build Time:** First build may take 10-30 minutes depending on your system
 - **Subsequent Builds:** Will be faster due to caching
 
+## Portable zip (player + both Forges, no model weights)
+
+After `build_for_testing.bat` succeeds:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\package_portable_release.ps1
+```
+
+Output: `dist\StableProjectorz-Win64-IL2CPP-portable.zip` containing:
+
+- IL2CPP player (`StableProjectorz.exe` + Data — includes **10 add-ons** and **Value Assist MLP** under StreamingAssets)
+- **Classic Forge** `stable-diffusion-webui-forge\` with **`system\python`** + **`webui\venv`** (model weight files stripped; placeholder folders only)
+- **Forge Neo** `sd-webui-forge-neo\` full tree (`launch.py`); `webui-user.bat` uses classic PYTHON/VENV
+- `START_PORTABLE.bat` + `Finalize-SpzPortable.ps1` — **run START_PORTABLE.bat once after unzip** (rewrites venv paths for this folder and junctions Neo `models` → classic `models`)
+
+Put your checkpoints into `stable-diffusion-webui-forge\webui\models\...` (same as a local compile without shipping the ~200 GB weights).
+
+**GitHub upload:** the zip is often **~7 GB**. Split with 7-Zip (`-v1900m`) and upload **all** `…portable.7z.001`–`.00N` parts. Users extract **from `.001`**. End-user steps: root **[README.md](README.md)** path **B**.
+
+## Full Windows installer (end users)
+
+End users install with **`StableProjectorz-Win64-Setup.exe`** (Inno Setup), not a portable zip. Setup installs into Program Files and bundles:
+
+- IL2CPP player from `Build_IL2CPP`
+- Forge Neo from repo-root `sd-webui-forge-neo`
+- Classic Forge from `Build_IL2CPP\stable-diffusion-webui-forge` (**models + `system\python` + `webui\venv`**)
+
+`installer\postinstall\Finalize-SpzInstall.ps1` runs at the end of Setup to:
+
+1. Rewrite `webui\venv\pyvenv.cfg` / `activate.bat` to the **install** path (strip build-machine `D:\...` paths)
+2. Junction `sd-webui-forge-neo\models` → classic `webui\models`
+3. Install Neo `webui-user.bat` so `PYTHON` / `VENV_DIR` point at the classic portable Python + venv (no first-run venv create for the bundled env)
+
+### Build the installer (maintainers)
+
+Requires [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\build_full_installer.ps1
+```
+
+Output: `dist\installer\StableProjectorz-Win64-Setup.exe` plus disk-span volumes (~2 GB each).
+
+**Hosting:** the classic Forge tree is often **200+ GB**. GitHub Releases cannot hold that as one file; publish spanned volumes (or an external host) and document every part in the release notes.
+
+Script sources: `installer\StableProjectorz.iss`, `installer\postinstall\`.
+
 ---
 
 **Ready to build!** On Windows, double-click **`build_for_testing.bat`**, or open Unity and press `Ctrl + Shift + B`.

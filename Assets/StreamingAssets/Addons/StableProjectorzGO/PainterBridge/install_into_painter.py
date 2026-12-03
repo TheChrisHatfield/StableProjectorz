@@ -1,18 +1,27 @@
 # SPDX-License-Identifier: MIT
 """
-Copy the SPZ GO Substance Painter plugin into the user's Painter python/plugins folder.
+Copy the SPZ GO Substance Painter bridge into the user's Painter python folder.
 
-Standalone (does not launch Painter):
+Standalone (does not launch Painter). StableProjectorz normally copies the files itself
+(FastPath_API.TryInstallSpzGoPainterBridge); this script does the same work:
 
-  python install_into_painter.py --src <PainterBridgeDir> [--dest <PainterPluginsDir>]
+  python install_into_painter.py --src <PainterBridgeDir> [--python-root <...\\python>]
+
+Layout written (mirrors the ZBrush bridge: a startup hook plus a module folder):
+  <python>/startup/spz_go_autoload.py     - always loaded by Painter at launch
+  <python>/modules/SpzGo/spz_painter_bridge.py
+  <python>/modules/SpzGo/spz_http.py
+
+Legacy flat files from the first Painter bridge (<python>/plugins/spz_painter_plugin.py and
+<python>/plugins/spz_http.py) are removed. Painter's loader treats every module in plugins/ as a
+plugin and expects start_plugin() on each, and the old layout needed a manual enable anyway.
 
 Stdout markers:
-  SPZ_GO_INSTALL_OK: <dest>
+  SPZ_GO_INSTALL_OK: <module dir>
   SPZ_GO_INSTALL_FAIL: <reason>
 
-Targets user Documents only — never Program Files.
-When several Painter user trees exist, the highest version in the folder name wins
-(then newest mtime). Never invents a Documents/Adobe/... path Painter never created.
+Never writes to Program Files. The target is Painter's own log path first (the folder it scans), then
+the newest Painter user tree under Documents (highest version in the folder name, then newest mtime).
 """
 
 from __future__ import annotations
@@ -24,7 +33,12 @@ import shutil
 import sys
 from typing import Iterable, List, Tuple
 
-SHIP_FILES = ("spz_painter_plugin.py", "spz_http.py")
+STARTUP_FILES = ("spz_go_autoload.py",)
+MODULE_FILES = ("spz_painter_bridge.py", "spz_http.py")
+SHIP_FILES = MODULE_FILES + STARTUP_FILES
+MODULE_SUBDIR = os.path.join("modules", "SpzGo")
+STARTUP_SUBDIR = "startup"
+LEGACY_PLUGIN_FILES = ("spz_painter_plugin.py", "spz_http.py")
 
 
 def _is_painter_user_root_name(folder_name: str) -> bool:
@@ -33,7 +47,7 @@ def _is_painter_user_root_name(folder_name: str) -> bool:
 
 
 def _parse_painter_version(path_or_name: str) -> Tuple[int, ...]:
-    # Only the number after "Painter" — ignore the "3" in "3D".
+    # Only the number after "Painter" - ignore the "3" in "3D".
     name = os.path.basename(path_or_name.rstrip("\\/"))
     m = re.search(r"Painter\s+(\d+(?:\.\d+)*)", name, re.I)
     if not m:
@@ -69,13 +83,12 @@ def _collect_painter_user_roots(docs: str) -> List[str]:
     return roots
 
 
-def pick_painter_plugins_dir(documents_roots: Iterable[str]) -> str:
-    """Return python/plugins under the newest existing Painter user tree, or ''."""
+def pick_painter_python_root(documents_roots: Iterable[str]) -> str:
+    """Return the python folder under the newest existing Painter user tree, or ''."""
     painter_roots: List[str] = []
     for docs in documents_roots:
         if docs and os.path.isdir(docs):
             painter_roots.extend(_collect_painter_user_roots(docs))
-    # De-dupe while preserving paths
     seen = set()
     uniq: List[str] = []
     for r in painter_roots:
@@ -95,34 +108,73 @@ def pick_painter_plugins_dir(documents_roots: Iterable[str]) -> str:
         return (_parse_painter_version(p), mtime)
 
     best = max(uniq, key=sort_key)
-    return os.path.join(best, "python", "plugins")
+    return os.path.join(best, "python")
 
 
-def find_painter_plugins_dir() -> str:
-    """User-writable Substance Painter python/plugins folder. '' when unknown."""
-    home = os.path.expanduser("~")
-    docs = os.path.join(home, "Documents")
-    return pick_painter_plugins_dir([docs])
+PLUGIN_SEARCH_RE = re.compile(r"Plugins search path\s*:\s*\[([^\]]*)\]")
+QUOTED_RE = re.compile(r"'([^']*)'")
+PAINTER_LOG_TAIL_BYTES = 16 * 1024 * 1024  # same bound as FastPath_API.ReadPainterLogText
 
 
-def copy_ship_files(src: str, dest: str) -> str:
-    """Copy SHIP_FILES into dest. Empty string means success.
+def painter_log_python_roots(log_path: str) -> List[str]:
+    """User python folders from Painter's own log (last session wins), resources folders dropped.
 
-    dest is the user's plugins folder, so this only replaces the ship files. Every source is
-    checked first, and the new bytes land in a side file, so a missing file cannot overwrite a
-    plugin the user already has or anything else in that folder.
+    This is the folder the running Painter scans, so it works when Documents is redirected.
     """
-    for name in SHIP_FILES:
+    try:
+        size = os.path.getsize(log_path)
+        with open(log_path, "rb") as f:
+            if size > PAINTER_LOG_TAIL_BYTES:
+                f.seek(size - PAINTER_LOG_TAIL_BYTES)
+            text = f.read().decode("utf-8", errors="replace")
+    except OSError:
+        return []
+    matches = PLUGIN_SEARCH_RE.findall(text)
+    if not matches:
+        return []
+    out: List[str] = []
+    for raw in QUOTED_RE.findall(matches[-1]):
+        p = raw.replace("/", "\\").rstrip("\\")
+        if not p or "\\resources\\" in p.lower():
+            continue
+        if os.path.basename(p).lower() != "python":
+            continue
+        out.append(p)
+    return out
+
+
+def find_painter_python_root() -> str:
+    """User-writable Painter python folder. '' when Painter has never created its user tree.
+
+    Order matches FastPath_API.LocatePainter: Painter's own log first, then Documents trees.
+    """
+    local = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
+    log_path = os.path.join(local, "Adobe", "Adobe Substance 3D Painter", "log.txt")
+    for p in painter_log_python_roots(log_path):
+        if os.path.isdir(p) or os.path.isdir(os.path.dirname(p)):
+            return p
+    home = os.path.expanduser("~")
+    return pick_painter_python_root([os.path.join(home, "Documents")])
+
+
+def copy_named_files(src: str, dest: str, names) -> str:
+    """Copy names from src into dest. Returns '' on success.
+
+    Sources are checked first, and the new bytes land in side files before any live file is
+    replaced, so a missing ship file cannot leave a half-updated bridge.
+    """
+    names = tuple(names)
+    for name in names:
         if not os.path.isfile(os.path.join(src, name)):
             return "missing ship file " + name
-    staged = []
+    staged: List[str] = []
     try:
         os.makedirs(dest, exist_ok=True)
-        for name in SHIP_FILES:
+        for name in names:
             tmp = os.path.join(dest, name + ".spz_new")
             shutil.copy2(os.path.join(src, name), tmp)
             staged.append(tmp)
-        for name in SHIP_FILES:
+        for name in names:
             tmp = os.path.join(dest, name + ".spz_new")
             os.replace(tmp, os.path.join(dest, name))
             staged.remove(tmp)
@@ -138,30 +190,61 @@ def copy_ship_files(src: str, dest: str) -> str:
     return ""
 
 
+def remove_legacy_plugin_files(python_root: str) -> List[str]:
+    """Delete the flat first-generation bridge files from python/plugins/. Returns the removed paths."""
+    removed: List[str] = []
+    plugins = os.path.join(python_root, "plugins")
+    for name in LEGACY_PLUGIN_FILES:
+        path = os.path.join(plugins, name)
+        try:
+            if os.path.isfile(path):
+                os.remove(path)
+                removed.append(path)
+        except OSError:
+            pass
+    return removed
+
+
+def install(src: str, python_root: str) -> Tuple[str, str]:
+    """Install the bridge. Returns (module_dir, error). error is '' on success."""
+    module_dir = os.path.join(python_root, MODULE_SUBDIR)
+    startup_dir = os.path.join(python_root, STARTUP_SUBDIR)
+    # Prove every ship file exists before either live folder is replaced.
+    for name in SHIP_FILES:
+        if not os.path.isfile(os.path.join(src, name)):
+            return module_dir, "missing ship file " + name
+    err = copy_named_files(src, module_dir, MODULE_FILES)
+    if err:
+        return module_dir, err
+    err = copy_named_files(src, startup_dir, STARTUP_FILES)
+    if err:
+        return module_dir, err
+    remove_legacy_plugin_files(python_root)
+    return module_dir, ""
+
+
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Install SPZ GO Substance Painter plugin")
+    ap = argparse.ArgumentParser(description="Install SPZ GO Substance Painter bridge")
     ap.add_argument("--src", required=True, help="Path to shipped PainterBridge folder")
-    ap.add_argument("--dest", default="", help="Painter python/plugins dir (auto-resolved if omitted)")
+    ap.add_argument("--python-root", default="", help="Painter user python folder (auto-resolved if omitted)")
     args = ap.parse_args(argv if argv is not None else sys.argv[1:])
 
     src = os.path.abspath(args.src)
     if not os.path.isdir(src):
         print("SPZ_GO_INSTALL_FAIL: ship dir missing: " + src)
         return 1
-
-    dest = args.dest or find_painter_plugins_dir()
-    if not dest:
+    python_root = args.python_root or find_painter_python_root()
+    if not python_root:
         print(
-            "SPZ_GO_INSTALL_FAIL: could not resolve a Painter plugins folder — "
-            "open Substance Painter once (to create its Documents tree) or pass --dest"
+            "SPZ_GO_INSTALL_FAIL: could not resolve a Painter python folder - "
+            "open Substance Painter once (to create its Documents tree) or pass --python-root"
         )
         return 1
-    err = copy_ship_files(src, dest)
+    module_dir, err = install(src, python_root)
     if err:
         print("SPZ_GO_INSTALL_FAIL: " + err)
         return 1
-
-    print("SPZ_GO_INSTALL_OK: " + dest)
+    print("SPZ_GO_INSTALL_OK: " + module_dir)
     return 0
 
 

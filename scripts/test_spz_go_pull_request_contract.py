@@ -37,6 +37,14 @@ class SpzGoPullRequestContractTests(unittest.TestCase):
 		idx_consume_call = src.find("_consume_spz_pull_request(exdir)")
 		self.assertGreater(idx_timer, 0)
 		self.assertGreater(idx_consume_call, idx_timer)
+		# Watcher handshake must not sit on the 120s REST timeout or an 8s empty-folder poll,
+		# or SPZ Import's marker is written and Blender never reads it.
+		self.assertIn("timeout_s=_PROJECT_INFO_TIMEOUT_S", src)
+		self.assertIn("return _WATCH_RESOLVE_RETRY_S", src)
+		self.assertIn("def _mesh_targets_from_context", src)
+		self.assertIn("def _ops_export_scene_fbx", src)
+		self.assertIn("pending_spz_go_pull", src)
+		self.assertIn("def _answer_http_pending_pull", src)
 
 	def test_pull_waits_for_a_selected_mesh_and_ignores_other_hosts(self):
 		src = SHIP.read_text(encoding="utf-8")
@@ -78,7 +86,8 @@ class SpzGoPullRequestContractTests(unittest.TestCase):
 		self.assertIn("_clear_stale_pull_request(exdir)", src)
 		# Cleared as part of seeding so enable never fires an unrequested push.
 		idx_seed = src.find("def _seed_watch_fingerprint")
-		idx_clear = src.find("_clear_stale_pull_request(exdir)")
+		# Search from the seed function: the watcher timer also calls this helper earlier in the file.
+		idx_clear = src.find("_clear_stale_pull_request(exdir)", idx_seed)
 		self.assertGreater(idx_seed, 0)
 		self.assertGreater(idx_clear, idx_seed)
 
@@ -96,7 +105,9 @@ class SpzGoPullRequestContractTests(unittest.TestCase):
 		self.assertIn("void SpzGoRequestImportFromHost", cs)
 		# SPZ writes the marker into the host exchange folder; it does not import a file itself.
 		self.assertIn("SpzGoPullRequestFileName", cs)
-		self.assertIn("Requested current model from", cs)
+		self.assertIn("Waiting for ", cs)
+		self.assertIn("CoSpzGoWaitForHostPull", cs)
+		self.assertIn("pending_spz_go_pull", Path(ROOT / "Assets" / "_gm" / "Features" / "AddonSystem" / "Addon_HttpServer.cs").read_text(encoding="utf-8"))
 		self.assertNotIn("do_import_from_path", cs)
 
 

@@ -1,0 +1,33 @@
+{
+  "label": "traditional_sd",
+  "run_dir": "D:\\DRIVE_DOWNLOADS\\Stable_Projectoz_Dev_Build\\StableProjectorz\\.tmp_gen_compare\\20260801_215035_traditional_sd",
+  "started": true,
+  "params_changed": true,
+  "checkpoint": "juggernautXL_ragnarokBy",
+  "controlnet_models": [
+    "diffusers_xl_depth_full",
+    "ip-adapter-plus_sdxl_vit-h",
+    "ip-adapter-plus-face_sdxl_vit-h"
+  ],
+  "neo_params": "colormap, albedo map, muted realistic colors, lora:texture-synthesis-3d-base-condensed:1\n, full-body stylized hand-painted texture of a bald male character, smooth warm skin tones across head and body, subtle painterly tone variation around joints and muscles, diffuse shading to define form without directional light, no shadows, clean skin detail, consistent tone mapping across UVs, professional albedo texture for NPR rendering\nNegative prompt: (variants, multiple choice, strong lighting with hard shadoes: 1.2 ) shadows, low quality and resolution bad art, smudge, and blur. photorealistic, shadows, ambient occlusion, rim light, specular highlights, reflections, glossy surfaces, metallic skin, lighting effects, CGI, photography, sketch, lineart, cartoon, anime, cel shading, outline, exaggerated anatomy, asymmetry, baked lighting, overexposed, underexposed, texture seams, noise, blur, background, watermark, text, hair, facial hair, eyes, eyebrows\nSteps: 30, Sampler: DPM++ 2M SDE, Schedule type: Exponential, CFG scale: 7.5, Seed: 1629913797, Size: 1024x1024, Model: juggernautXL_ragnarokBy, Model hash: dd08fa32f9, RNG: CPU, ControlNet 0: \"Module: None, Model: diffusers_xl_depth_full, Weight: 1.0, Resize Mode: Crop and Resize, Processor Res: 1024.0, Threshold A: 0.5, Threshold B: 0.5, Guidance Start: 0.0, Guidance End: 1.0, Pixel Perfect: False, Control Mode: Balanced, Hr Option: Both\", ControlNet 1: \"Module: CLIP-ViT-H (IPAdapter), Model: ip-adapter-plus_sdxl_vit-h, Weight: 0.299999982, Resize Mode: Crop and Resize, Processor Res: 2048.0, Threshold A: 0.5, Threshold B: 0.5, Guidance Start: 0.0, Guidance End: 1.0, Pixel Perfect: False, Control Mode: Balanced, Hr Option: Both\", ControlNet 2: \"Module: CLIP-ViT-H (IPAdapter), Model: ip-adapter-plus-face_sdxl_vit-h, Weight: 1.09, Resize Mode: Crop and Resize, Processor Res: 1024.0, Threshold A: 0.5, Threshold B: 0.5, Guidance Start: 0.0, Guidance End: 1.0, Pixel Perfect: False, Control Mode: Balanced, Hr Option: Both\", Emphasis: Original, Version: neo-2.27",
+  "viewport": {
+    "path": "D:\\DRIVE_DOWNLOADS\\Stable_Projectoz_Dev_Build\\StableProjectorz\\.tmp_gen_compare\\20260801_215035_traditional_sd\\after\\viewport.png",
+    "width": 1303,
+    "height": 1303,
+    "bytes": 880672
+  },
+  "generations": {
+    "count_by_kind": {
+      "Unknown": 0,
+      "TemporaryDummyNoPics": 0,
+      "SD_ProjTextures": 1,
+      "SD_Backgrounds": 0,
+      "UvTextures_FromFile": 0,
+      "UvPaintedBrush": 0,
+      "UvNormals_FromFile": 0,
+      "BgNormals_FromFile": 0,
+      "AmbientOcclusion": 0
+    },
+    "latest_guid": "af4b60e2-67d4-40f1-8fba-3fd46e16d8f2"
+  }
+}

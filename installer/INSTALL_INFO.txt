@@ -1,0 +1,23 @@
+StableProjectorz full installer
+================================
+
+This setup installs:
+
+  • StableProjectorz (Windows IL2CPP player)
+  • sd-webui-forge-neo (Forge Neo)
+  • stable-diffusion-webui-forge (classic Forge, including the models and Python
+    environment from the build machine, relocated for your install folder)
+
+After installation you can launch StableProjectorz from the Start Menu.
+Forge Neo is wired to the bundled classic models and venv automatically —
+you should not need a separate first-run “create environment” step or manual
+model downloads for the checkpoints that were bundled.
+
+Requirements:
+  • Windows 10/11 64-bit
+  • NVIDIA GPU with current drivers (for Stable Diffusion)
+  • Enough free disk space for the full install (typically 200+ GB)
+
+Note: The complete installer is very large. GitHub Releases cannot host a
+single multi-hundred-gigabyte file; maintainers distribute the Setup volumes
+from a suitable host and document the link in the README.

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="11" result="Passed" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-09-27 08:01:11Z" end-time="2026-09-27 08:01:12Z" duration="0.1146713">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="1250" result="Passed" start-time="2026-09-27 08:01:11Z" end-time="2026-09-27 08:01:12Z" duration="0.114671" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="2612" name="Assembly-CSharp-Editor.dll" fullname="F:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="1250" result="Passed" start-time="2026-09-27 08:01:11Z" end-time="2026-09-27 08:01:12Z" duration="0.079702" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="59672" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1781" name="HuntLoop51HubNullContractTests" fullname="HuntLoop51HubNullContractTests" classname="HuntLoop51HubNullContractTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-09-27 08:01:12Z" end-time="2026-09-27 08:01:12Z" duration="0.044257" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1782" name="Fetchers_SkipOnlyWhenHubIsGenerating" fullname="HuntLoop51HubNullContractTests.Fetchers_SkipOnlyWhenHubIsGenerating" methodname="Fetchers_SkipOnlyWhenHubIsGenerating" classname="HuntLoop51HubNullContractTests" runstate="Runnable" seed="1051574550" result="Passed" start-time="2026-09-27 08:01:12Z" end-time="2026-09-27 08:01:12Z" duration="0.019996" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1783" name="IconDelete_DoesNotThrowWhenHubMissing" fullname="HuntLoop51HubNullContractTests.IconDelete_DoesNotThrowWhenHubMissing" methodname="IconDelete_DoesNotThrowWhenHubMissing" classname="HuntLoop51HubNullContractTests" runstate="Runnable" seed="756128995" result="Passed" start-time="2026-09-27 08:01:12Z" end-time="2026-09-27 08:01:12Z" duration="0.001393" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1784" name="HuntLoop51StaticTeardownContractTests" fullname="HuntLoop51StaticTeardownContractTests" classname="HuntLoop51StaticTeardownContractTests" runstate="Runnable" testcasecount="9" result="Passed" start-time="2026-09-27 08:01:12Z" end-time="2026-09-27 08:01:12Z" duration="0.010614" total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1791" name="Gen3DDirection_UnsubscribesStrokeEnd" fullname="HuntLoop51StaticTeardownContractTests.Gen3DDirection_UnsubscribesStrokeEnd" methodname="Gen3DDirection_UnsubscribesStrokeEnd" classname="HuntLoop51StaticTeardownContractTests" runstate="Runnable" seed="1064209618" result="Passed" start-time="2026-09-27 08:01:12Z" end-time="2026-09-27 08:01:12Z" duration="0.000703" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1793" name="IconPicture_NullGuardsHubWhileGenerating" fullname="HuntLoop51StaticTeardownContractTests.IconPicture_NullGuardsHubWhileGenerating" methodname="IconPicture_NullGuardsHubWhileGenerating" classname="HuntLoop51StaticTeardownContractTests" runstate="Runnable" seed="2008952499" result="Passed" start-time="2026-09-27 08:01:12Z" end-time="2026-09-27 08:01:12Z" duration="0.000522" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1787" name="InpaintMaskVisualizer_UnsubscribesUpdate" fullname="HuntLoop51StaticTeardownContractTests.InpaintMaskVisualizer_UnsubscribesUpdate" methodname="InpaintMaskVisualizer_UnsubscribesUpdate" classname="HuntLoop51StaticTeardownContractTests" runstate="Runnable" seed="2068057570" result="Passed" start-time="2026-09-27 08:01:12Z" end-time="2026-09-27 08:01:12Z" duration="0.000469" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1789" name="MainViewport_UnsubscribesRibbonSettings" fullname="HuntLoop51StaticTeardownContractTests.MainViewport_UnsubscribesRibbonSettings" methodname="MainViewport_UnsubscribesRibbonSettings" classname="HuntLoop51StaticTeardownContractTests" runstate="Runnable" seed="857307404" result="Passed" start-time="2026-09-27 08:01:12Z" end-time="2026-09-27 08:01:12Z" duration="0.001387" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1790" name="PressureMode_UnsubscribesRibbonSwap" fullname="HuntLoop51StaticTeardownContractTests.PressureMode_UnsubscribesRibbonSwap" methodname="PressureMode_UnsubscribesRibbonSwap" classname="HuntLoop51StaticTeardownContractTests" runstate="Runnable" seed="47311548" result="Passed" start-time="2026-09-27 08:01:12Z" end-time="2026-09-27 08:01:12Z" duration="0.000473" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1785" name="ReduceFps_UnsubscribesGenerate" fullname="HuntLoop51StaticTeardownContractTests.ReduceFps_UnsubscribesGenerate" methodname="ReduceFps_UnsubscribesGenerate" classname="HuntLoop51StaticTeardownContractTests" runstate="Runnable" seed="311827750" result="Passed" start-time="2026-09-27 08:01:12Z" end-time="2026-09-27 08:01:12Z" duration="0.000479" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1788" name="SceneResolution_UnsubscribesImg2ImgAndComposite" fullname="HuntLoop51StaticTeardownContractTests.SceneResolution_UnsubscribesImg2ImgAndComposite" methodname="SceneResolution_UnsubscribesImg2ImgAndComposite" classname="HuntLoop51StaticTeardownContractTests" runstate="Runnable" seed="1469769047" result="Passed" start-time="2026-09-27 08:01:12Z" end-time="2026-09-27 08:01:12Z" duration="0.001574" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1792" name="TextPrompts_UnsubscribesWorkbenchAndTextSize" fullname="HuntLoop51StaticTeardownContractTests.TextPrompts_UnsubscribesWorkbenchAndTextSize" methodname="TextPrompts_UnsubscribesWorkbenchAndTextSize" classname="HuntLoop51StaticTeardownContractTests" runstate="Runnable" seed="1317781816" result="Passed" start-time="2026-09-27 08:01:12Z" end-time="2026-09-27 08:01:12Z" duration="0.000752" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1786" name="Upscalers_UnsubscribesOptionsAmendAndClearsInstance" fullname="HuntLoop51StaticTeardownContractTests.Upscalers_UnsubscribesOptionsAmendAndClearsInstance" methodname="Upscalers_UnsubscribesOptionsAmendAndClearsInstance" classname="HuntLoop51StaticTeardownContractTests" runstate="Runnable" seed="575742261" result="Passed" start-time="2026-09-27 08:01:12Z" end-time="2026-09-27 08:01:12Z" duration="0.000545" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

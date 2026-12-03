@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="35" result="Passed" total="35" passed="35" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-04 18:17:47Z" end-time="2026-10-04 18:17:52Z" duration="4.7825173">
+  <test-suite type="TestSuite" id="1000" name="Stable Projectorz 2.4.5" fullname="Stable Projectorz 2.4.5" runstate="Runnable" testcasecount="1924" result="Passed" start-time="2026-10-04 18:17:47Z" end-time="2026-10-04 18:17:52Z" duration="4.782517" total="35" passed="35" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="3817" name="Assembly-CSharp-Editor.dll" fullname="F:/DRIVE_DOWNLOADS/Stable_Projectoz_Dev_Build/StableProjectorz/Library/ScriptAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="1924" result="Passed" start-time="2026-10-04 18:17:47Z" end-time="2026-10-04 18:17:52Z" duration="4.721516" total="35" passed="35" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="70948" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="3042" name="MlpDecimaconSoilSmokeTests" fullname="MlpDecimaconSoilSmokeTests" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" testcasecount="16" result="Passed" start-time="2026-10-04 18:17:47Z" end-time="2026-10-04 18:17:50Z" duration="2.665507" total="16" passed="16" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="3054" name="AcceptDismiss_PassStoredProposeElapsed_Source" fullname="MlpDecimaconSoilSmokeTests.AcceptDismiss_PassStoredProposeElapsed_Source" methodname="AcceptDismiss_PassStoredProposeElapsed_Source" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="1954725424" result="Passed" start-time="2026-10-04 18:17:47Z" end-time="2026-10-04 18:17:47Z" duration="0.017545" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3057" name="Body_Prefers_WarmStart_When_Artifact_Present" fullname="MlpDecimaconSoilSmokeTests.Body_Prefers_WarmStart_When_Artifact_Present" methodname="Body_Prefers_WarmStart_When_Artifact_Present" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="1065603145" result="Passed" start-time="2026-10-04 18:17:47Z" end-time="2026-10-04 18:17:48Z" duration="0.847607" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3048" name="Factory_Neural_Prefers_MlpDecimacon_NotMultiHead" fullname="MlpDecimaconSoilSmokeTests.Factory_Neural_Prefers_MlpDecimacon_NotMultiHead" methodname="Factory_Neural_Prefers_MlpDecimacon_NotMultiHead" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="44096462" result="Passed" start-time="2026-10-04 18:17:48Z" end-time="2026-10-04 18:17:49Z" duration="1.263248" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3046" name="Lavd_SigmaEncode_Q16_AndSaDepthTable" fullname="MlpDecimaconSoilSmokeTests.Lavd_SigmaEncode_Q16_AndSaDepthTable" methodname="Lavd_SigmaEncode_Q16_AndSaDepthTable" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="93380846" result="Passed" start-time="2026-10-04 18:17:49Z" end-time="2026-10-04 18:17:49Z" duration="0.005994" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3050" name="LiveSkip_UsesAllocatedPacketBudget" fullname="MlpDecimaconSoilSmokeTests.LiveSkip_UsesAllocatedPacketBudget" methodname="LiveSkip_UsesAllocatedPacketBudget" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="1249968805" result="Passed" start-time="2026-10-04 18:17:49Z" end-time="2026-10-04 18:17:49Z" duration="0.003995" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3058" name="NoPaintUndo_In_Decimacon_Sources" fullname="MlpDecimaconSoilSmokeTests.NoPaintUndo_In_Decimacon_Sources" methodname="NoPaintUndo_In_Decimacon_Sources" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="2043329317" result="Passed" start-time="2026-10-04 18:17:49Z" end-time="2026-10-04 18:17:49Z" duration="0.003373" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3049" name="PaintBoundary_Refuses_Dto_Fields" fullname="MlpDecimaconSoilSmokeTests.PaintBoundary_Refuses_Dto_Fields" methodname="PaintBoundary_Refuses_Dto_Fields" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="1143627479" result="Passed" start-time="2026-10-04 18:17:49Z" end-time="2026-10-04 18:17:49Z" duration="0.002493" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3052" name="ProductGate_ExplicitMiss_IncreasesBetaOnly" fullname="MlpDecimaconSoilSmokeTests.ProductGate_ExplicitMiss_IncreasesBetaOnly" methodname="ProductGate_ExplicitMiss_IncreasesBetaOnly" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="1040356076" result="Passed" start-time="2026-10-04 18:17:49Z" end-time="2026-10-04 18:17:49Z" duration="0.001709" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3051" name="ProductGate_ForwardConfidence_DoesNotPoisonBandit" fullname="MlpDecimaconSoilSmokeTests.ProductGate_ForwardConfidence_DoesNotPoisonBandit" methodname="ProductGate_ForwardConfidence_DoesNotPoisonBandit" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="55238203" result="Passed" start-time="2026-10-04 18:17:49Z" end-time="2026-10-04 18:17:49Z" duration="0.000439" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3053" name="ProductGate_UserOutcome_Updates_Bandit_Without_Hardcoded_Accuracy" fullname="MlpDecimaconSoilSmokeTests.ProductGate_UserOutcome_Updates_Bandit_Without_Hardcoded_Accuracy" methodname="ProductGate_UserOutcome_Updates_Bandit_Without_Hardcoded_Accuracy" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="1846255447" result="Passed" start-time="2026-10-04 18:17:49Z" end-time="2026-10-04 18:17:49Z" duration="0.001198" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3045" name="RoutingHead_Loads_AndEmits_RoutePlan" fullname="MlpDecimaconSoilSmokeTests.RoutingHead_Loads_AndEmits_RoutePlan" methodname="RoutingHead_Loads_AndEmits_RoutePlan" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="1713741915" result="Passed" start-time="2026-10-04 18:17:49Z" end-time="2026-10-04 18:17:49Z" duration="0.009007" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3044" name="RoutingWeights_RejectMissingMiddleLayer" fullname="MlpDecimaconSoilSmokeTests.RoutingWeights_RejectMissingMiddleLayer" methodname="RoutingWeights_RejectMissingMiddleLayer" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="385286627" result="Passed" start-time="2026-10-04 18:17:49Z" end-time="2026-10-04 18:17:49Z" duration="0.000584" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3047" name="Runtime_Forward_Produces_RoutePlan_And_Body" fullname="MlpDecimaconSoilSmokeTests.Runtime_Forward_Produces_RoutePlan_And_Body" methodname="Runtime_Forward_Produces_RoutePlan_And_Body" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="1483773596" result="Passed" start-time="2026-10-04 18:17:49Z" end-time="2026-10-04 18:17:50Z" duration="0.478049" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3043" name="Topology_Locks_5x96x4x12" fullname="MlpDecimaconSoilSmokeTests.Topology_Locks_5x96x4x12" methodname="Topology_Locks_5x96x4x12" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="2087291598" result="Passed" start-time="2026-10-04 18:17:50Z" end-time="2026-10-04 18:17:50Z" duration="0.003606" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3055" name="UserAccept_ScoresProposeElapsed_NotLaterHitchEwma" fullname="MlpDecimaconSoilSmokeTests.UserAccept_ScoresProposeElapsed_NotLaterHitchEwma" methodname="UserAccept_ScoresProposeElapsed_NotLaterHitchEwma" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="1008595493" result="Passed" start-time="2026-10-04 18:17:50Z" end-time="2026-10-04 18:17:50Z" duration="0.000754" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3056" name="UserOutcome_ScoresCapturedProposeArm_NotALaterLiveDispatch" fullname="MlpDecimaconSoilSmokeTests.UserOutcome_ScoresCapturedProposeArm_NotALaterLiveDispatch" methodname="UserOutcome_ScoresCapturedProposeArm_NotALaterLiveDispatch" classname="MlpDecimaconSoilSmokeTests" runstate="Runnable" seed="1775327361" result="Passed" start-time="2026-10-04 18:17:50Z" end-time="2026-10-04 18:17:50Z" duration="0.001846" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="3616" name="ValueAssistLiveStepContractTests" fullname="ValueAssistLiveStepContractTests" classname="ValueAssistLiveStepContractTests" runstate="Runnable" testcasecount="19" result="Passed" start-time="2026-10-04 18:17:50Z" end-time="2026-10-04 18:17:52Z" duration="1.996945" total="19" passed="19" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="3618" name="AdjacentStepFallback_NeverReturnsSameBand" fullname="ValueAssistLiveStepContractTests.AdjacentStepFallback_NeverReturnsSameBand" methodname="AdjacentStepFallback_NeverReturnsSameBand" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1693199351" result="Passed" start-time="2026-10-04 18:17:50Z" end-time="2026-10-04 18:17:50Z" duration="0.002652" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3625" name="AssistColorWrite_DoesNotSubscribeForcePaintMode_Source" fullname="ValueAssistLiveStepContractTests.AssistColorWrite_DoesNotSubscribeForcePaintMode_Source" methodname="AssistColorWrite_DoesNotSubscribeForcePaintMode_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="361128642" result="Passed" start-time="2026-10-04 18:17:50Z" end-time="2026-10-04 18:17:50Z" duration="0.001721" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3626" name="ClearLiveUiState_DropsProposalKeepsAssistReady" fullname="ValueAssistLiveStepContractTests.ClearLiveUiState_DropsProposalKeepsAssistReady" methodname="ClearLiveUiState_DropsProposalKeepsAssistReady" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1596018513" result="Passed" start-time="2026-10-04 18:17:50Z" end-time="2026-10-04 18:17:50Z" duration="0.002191" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3617" name="DecimaconHeads_TrackPlaneAndKeepHeadDesired" fullname="ValueAssistLiveStepContractTests.DecimaconHeads_TrackPlaneAndKeepHeadDesired" methodname="DecimaconHeads_TrackPlaneAndKeepHeadDesired" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="673616589" result="Passed" start-time="2026-10-04 18:17:50Z" end-time="2026-10-04 18:17:51Z" duration="1.393830" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3629" name="EmptyTexel_KeepsAlpha_SmudgeRingStaysOpaque" fullname="ValueAssistLiveStepContractTests.EmptyTexel_KeepsAlpha_SmudgeRingStaysOpaque" methodname="EmptyTexel_KeepsAlpha_SmudgeRingStaysOpaque" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1953128223" result="Passed" start-time="2026-10-04 18:17:51Z" end-time="2026-10-04 18:17:51Z" duration="0.000994" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3620" name="InvalidateAssist_ClearsRefusalReason" fullname="ValueAssistLiveStepContractTests.InvalidateAssist_ClearsRefusalReason" methodname="InvalidateAssist_ClearsRefusalReason" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="898418048" result="Passed" start-time="2026-10-04 18:17:51Z" end-time="2026-10-04 18:17:51Z" duration="0.000493" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3634" name="LiveHardnessTracker_ResetsOnNewSnapshot_Source" fullname="ValueAssistLiveStepContractTests.LiveHardnessTracker_ResetsOnNewSnapshot_Source" methodname="LiveHardnessTracker_ResetsOnNewSnapshot_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1536445766" result="Passed" start-time="2026-10-04 18:17:51Z" end-time="2026-10-04 18:17:51Z" duration="0.001319" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3635" name="LiveOpacitySoftArm_StopsAfterUserEdit_Source" fullname="ValueAssistLiveStepContractTests.LiveOpacitySoftArm_StopsAfterUserEdit_Source" methodname="LiveOpacitySoftArm_StopsAfterUserEdit_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1770749050" result="Passed" start-time="2026-10-04 18:17:51Z" end-time="2026-10-04 18:17:51Z" duration="0.002655" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3619" name="LiveRefusal_PublishesReason" fullname="ValueAssistLiveStepContractTests.LiveRefusal_PublishesReason" methodname="LiveRefusal_PublishesReason" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="958080479" result="Passed" start-time="2026-10-04 18:17:51Z" end-time="2026-10-04 18:17:51Z" duration="0.000460" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3627" name="LiveSizeSoftArm_StopsAfterUserEdit_Source" fullname="ValueAssistLiveStepContractTests.LiveSizeSoftArm_StopsAfterUserEdit_Source" methodname="LiveSizeSoftArm_StopsAfterUserEdit_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="954285678" result="Passed" start-time="2026-10-04 18:17:51Z" end-time="2026-10-04 18:17:51Z" duration="0.004979" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3630" name="LiveUltraLeanSkip_DecaysHitchWithoutScoringBandit" fullname="ValueAssistLiveStepContractTests.LiveUltraLeanSkip_DecaysHitchWithoutScoringBandit" methodname="LiveUltraLeanSkip_DecaysHitchWithoutScoringBandit" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="67800005" result="Passed" start-time="2026-10-04 18:17:51Z" end-time="2026-10-04 18:17:51Z" duration="0.001802" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3631" name="PatchFeatures_IgnoreTransparentTexels" fullname="ValueAssistLiveStepContractTests.PatchFeatures_IgnoreTransparentTexels" methodname="PatchFeatures_IgnoreTransparentTexels" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="940751320" result="Passed" start-time="2026-10-04 18:17:51Z" end-time="2026-10-04 18:17:51Z" duration="0.001401" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3632" name="RestoreKeepsSnapshotUntilRibbonAcceptsColor_Source" fullname="ValueAssistLiveStepContractTests.RestoreKeepsSnapshotUntilRibbonAcceptsColor_Source" methodname="RestoreKeepsSnapshotUntilRibbonAcceptsColor_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="2064044374" result="Passed" start-time="2026-10-04 18:17:51Z" end-time="2026-10-04 18:17:51Z" duration="0.000838" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3628" name="SamplerSkip_PublishesRefusalWithoutClearingAssist" fullname="ValueAssistLiveStepContractTests.SamplerSkip_PublishesRefusalWithoutClearingAssist" methodname="SamplerSkip_PublishesRefusalWithoutClearingAssist" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="2021180206" result="Passed" start-time="2026-10-04 18:17:51Z" end-time="2026-10-04 18:17:51Z" duration="0.000492" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3633" name="SamplerSkip_WiringFromMaskPainter_Source" fullname="ValueAssistLiveStepContractTests.SamplerSkip_WiringFromMaskPainter_Source" methodname="SamplerSkip_WiringFromMaskPainter_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="618934065" result="Passed" start-time="2026-10-04 18:17:51Z" end-time="2026-10-04 18:17:51Z" duration="0.006896" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3622" name="SaturatedRedHighlight_AppliedBandUndershootsDesired" fullname="ValueAssistLiveStepContractTests.SaturatedRedHighlight_AppliedBandUndershootsDesired" methodname="SaturatedRedHighlight_AppliedBandUndershootsDesired" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="687541224" result="Passed" start-time="2026-10-04 18:17:51Z" end-time="2026-10-04 18:17:51Z" duration="0.001482" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3623" name="SelfReadHold_AlsoMatchesAppliedBand_Source" fullname="ValueAssistLiveStepContractTests.SelfReadHold_AlsoMatchesAppliedBand_Source" methodname="SelfReadHold_AlsoMatchesAppliedBand_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="818931984" result="Passed" start-time="2026-10-04 18:17:51Z" end-time="2026-10-04 18:17:51Z" duration="0.000699" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3621" name="SelfReadHold_DoesNotEngageWithoutPriorProposal" fullname="ValueAssistLiveStepContractTests.SelfReadHold_DoesNotEngageWithoutPriorProposal" methodname="SelfReadHold_DoesNotEngageWithoutPriorProposal" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1969213292" result="Passed" start-time="2026-10-04 18:17:51Z" end-time="2026-10-04 18:17:52Z" duration="0.561544" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="3624" name="ToolLeave_WiringRestoresLiveSoftArm_Source" fullname="ValueAssistLiveStepContractTests.ToolLeave_WiringRestoresLiveSoftArm_Source" methodname="ToolLeave_WiringRestoresLiveSoftArm_Source" classname="ValueAssistLiveStepContractTests" runstate="Runnable" seed="1229904974" result="Passed" start-time="2026-10-04 18:17:52Z" end-time="2026-10-04 18:17:52Z" duration="0.004284" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: C:/Users/YoDaddy/AppData/LocalLow/StableProjectorz/Stable Projectorz 2_4_5\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

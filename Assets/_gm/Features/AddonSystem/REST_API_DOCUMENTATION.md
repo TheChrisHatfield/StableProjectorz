@@ -210,6 +210,24 @@ GET /api/v1/scene/info
 
 ### Stable Diffusion
 
+Image generation is driven by the connected **Forge Neo** backend. Through these SD endpoints you can drive texturing / image generation with the modern model families Forge Neo supports, including:
+
+- **SD 1.5**
+- **SDXL** (and refiner)
+- **Mugen**
+- **FLUX.1** and **FLUX.2-klein**
+- **Chroma**
+- **Lumina**
+- **Z-Image-Turbo**
+- **Anima**
+- **Wan 2.1**
+- **Qwen-Image**
+- **Krea-2**
+- **ERNIE-Image**
+- **PiD**
+
+(Checkpoint selection remains whatever is loaded / available in the active Forge Neo WebUI; the API triggers generation against that backend.)
+
 #### Get SD Status
 ```http
 GET /api/v1/sd/status

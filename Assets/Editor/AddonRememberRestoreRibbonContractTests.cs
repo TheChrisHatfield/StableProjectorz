@@ -17,6 +17,19 @@ public sealed class AddonRememberRestoreRibbonContractTests {
 	}
 
 	[Test]
+	public void FreshInstall_DefaultEnabledAddonIds_AreGoGizmoOrbitAndMcp() {
+		string path = Path.Combine(Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "AddonSystem", "Addon_MGR.cs");
+		string src = File.ReadAllText(path);
+		Assert.That(src, Does.Contain("IsFreshInstallDefaultEnabledAddon"));
+		Assert.That(src, Does.Contain("StableProjectorzGoAddonId"));
+		Assert.That(src, Does.Contain("ViewportAxisGizmoAddonId"));
+		Assert.That(src, Does.Contain("StaticSubjectOrbitAddonId"));
+		Assert.That(src, Does.Contain("SpzMcpAddonId"));
+		Assert.That(src, Does.Contain("if (firstDiscoverPass && !GetRememberEnabledAddonsPreference())"));
+	}
+
+	[Test]
 	public void InitWithoutHttp_StillEnsuresRibbonShells() {
 		string path = Path.Combine(Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "AddonSystem", "Addon_MGR.cs");

@@ -245,7 +245,39 @@ namespace spz {
 	    }
 
         
-	    static bool Extract_UDIM_fromPath( string fullPath,  out UDIM_Sector sector_){
+	    /// <summary>
+    /// UDIM tag carried in a texture NAME (e.g. a loaded Texture2D whose name kept the
+    /// ".1002"/"_1002" tail of its source file). Unlike <see cref="Extract_UDIM_fromPath"/>,
+    /// this must not strip an "extension" — for a name like "body.1002" that would eat the
+    /// tile tag itself. Directories are stripped; the trailing token is scanned as-is.
+    /// Mesh-import albedo binding uses this so numbered UDIM maps land on their own tile
+    /// regardless of folder scan order.
+    /// </summary>
+    public static bool TryExtract_UDIM_fromName( string nameOrPath,  out UDIM_Sector sector_ ){
+        sector_ = new UDIM_Sector(0, 0);
+        if (string.IsNullOrEmpty(nameOrPath)) {
+            return false;
+        }
+        string fileName = Path.GetFileName(nameOrPath);
+        if (string.IsNullOrEmpty(fileName)) {
+            return false;
+        }
+        for(int i=fileName.Length-4; i>=0; i--){
+            if(!char.IsDigit(fileName[i+0])){ continue; }
+            if(!char.IsDigit(fileName[i+1])){ continue; }
+            if(!char.IsDigit(fileName[i+2])){ continue; }
+            if(!char.IsDigit(fileName[i+3])){ continue; }
+            int potentialUdim = int.Parse(fileName.Substring(i, 4));
+            if(potentialUdim >= 1000 && potentialUdim <= 2000){
+                sector_ = new UDIM_Sector(potentialUdim);
+                return true;
+            }
+        }
+        return false;
+    }
+
+
+    static bool Extract_UDIM_fromPath( string fullPath,  out UDIM_Sector sector_){
 	        if (string.IsNullOrEmpty(fullPath)) {
 	            sector_ = new UDIM_Sector(0, 0);
 	            return false;

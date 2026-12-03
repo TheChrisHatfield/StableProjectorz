@@ -226,7 +226,7 @@ namespace spz {
 
 
 	    //keep_art_icons: preserve projections, textures etc. Useful if user wants to merely update the mesh.
-	    public void ImportModel_via_Filepath( string filepath,  bool keep_art_icons=false ){
+	    public void ImportModel_via_Filepath( string filepath,  bool keep_art_icons=false, bool applyExportAxisBasis=true ){
 	        if(!_importHelper.CanImportFile(filepath)){ return; }
 
 	        {// NOTICE: we are doing it REGARDLESS of whether we keep the icons or whether we import distructively:
@@ -238,7 +238,7 @@ namespace spz {
 	        _importingInfo = new ModelsHandler_ImporingInfo(isKeep_Art2D_Icons: keep_art_icons, 
 	                                                        isKeep_ArtBG_Icons: keep_art_icons, 
 	                                                        isKeep_AO_Icons: keep_art_icons);
-	        _importHelper.ImportModel_via_Filepath(filepath);
+	        _importHelper.ImportModel_via_Filepath(filepath, applyExportAxisBasis);
 	    }
 
 
@@ -475,15 +475,22 @@ namespace spz {
 	    }
 
 	    /// <summary>Import a mesh from a file (same as Load model). Returns false if busy or file invalid.</summary>
-	    public bool TryImportModelFromFile( string absolutePath ){
+	    public bool TryImportModelFromFile( string absolutePath, bool applyExportAxisBasis = true ){
 		    if( _importHelper==null || string.IsNullOrEmpty( absolutePath ) ){
 			    return false;
 		    }
 		    if( ! _importHelper.CanImportFile( absolutePath ) ){
 			    return false;
 		    }
-		    _importHelper.ImportModel_via_Filepath( absolutePath );
+		    // Same keep=false as a user Load-model (wipe prior ART/UV gens). Skipping this left
+		    // _importingInfo null and a stuck keep-all from project restore could retain old maps.
+		    ImportModel_via_Filepath( absolutePath, keep_art_icons: false, applyExportAxisBasis: applyExportAxisBasis );
 		    return true;
+	    }
+
+	    /// <summary>Optional sibling albedo for the next GO/DCC import (Assimp often misses .fbm maps).</summary>
+	    public void SetPendingExchangeAlbedo( string path ) {
+		    _importHelper?.SetPendingExchangeAlbedo( path );
 	    }
 
 

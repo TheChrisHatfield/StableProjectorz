@@ -392,6 +392,36 @@ public sealed class RibbonTabStripOverflowScrollTests {
 	}
 
 	[Test]
+	public void ArrowOverTheTrack_StepsTheSameDirectionAsDraggingTheThumb() {
+		float content = 400f;
+		float view = 200f;
+		float right = CommandRibbon_UI.NextRibbonTabStripArrowNormalized(0f, content, view, 1);
+		float step = CommandRibbon_UI.kRibbonTabStripArrowKeyStepPx / (content - view);
+		Assert.That(right, Is.EqualTo(step).Within(0.0001f),
+			"right arrow moves toward the tabs past the right edge");
+		Assert.That(CommandRibbon_UI.NextRibbonTabStripArrowNormalized(right, content, view, -1),
+			Is.EqualTo(0f).Within(0.0001f),
+			"left arrow moves back");
+		Assert.That(CommandRibbon_UI.NextRibbonTabStripArrowNormalized(0f, content, view, -1), Is.EqualTo(0f));
+		Assert.That(CommandRibbon_UI.NextRibbonTabStripArrowNormalized(1f, content, view, 1), Is.EqualTo(1f));
+		Assert.That(CommandRibbon_UI.NextRibbonTabStripArrowNormalized(0.4f, 100f, 100f, 1), Is.EqualTo(0.4f),
+			"a row that fits does not move");
+
+		string path = System.IO.Path.Combine(Application.dataPath, "_gm", "Layouts", "RightPanel", "CommandRibbon_UI.cs");
+		string src = System.IO.File.ReadAllText(path);
+		int grip = src.IndexOf("class RibbonTabStripOverflowGrip", System.StringComparison.Ordinal);
+		Assert.That(grip, Is.GreaterThan(0));
+		string body = src.Substring(grip);
+		Assert.That(body, Does.Contain("PointerIsOverRibbonTabStripScrollbar"),
+			"arrows run only after the pointer is on the overflow track");
+		Assert.That(body, Does.Contain("KeyCode.LeftArrow"));
+		Assert.That(body, Does.Contain("KeyCode.RightArrow"));
+		Assert.That(body, Does.Contain("isSomeInputFieldActive"),
+			"typing in a field must keep the arrows");
+		Assert.That(body, Does.Contain("StepRibbonTabStripByArrow"));
+	}
+
+	[Test]
 	public void CrowdedStrip_ExpandsHandleHitWithoutChangingSizeMath() {
 		var pad = CommandRibbon_UI.RibbonTabStripScrollbarHandleRaycastPadding();
 		Assert.That(pad.x, Is.EqualTo(CommandRibbon_UI.kRibbonTabStripScrollbarHandleRaycastPadX));

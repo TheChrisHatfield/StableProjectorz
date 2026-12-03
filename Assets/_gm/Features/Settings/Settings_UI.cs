@@ -779,7 +779,7 @@ namespace spz {
 		        : (PlayerPrefs.GetInt("paintUndo_enabled", 1) == 1);
 	        int undoDepth = Settings_MGR.instance != null
 		        ? Settings_MGR.instance.get_paintUndo_maxDepth()
-		        : Mathf.Clamp(PlayerPrefs.GetInt("paintUndo_maxDepth", 8), 1, Settings_MGR.PAINT_UNDO_DEPTH_MAX);
+		        : Mathf.Clamp(PlayerPrefs.GetInt("paintUndo_maxDepth", Settings_MGR.PAINT_UNDO_DEPTH_MAX), 1, Settings_MGR.PAINT_UNDO_DEPTH_MAX);
 
 	        // Row: enable toggle
 	        var rowEnable = new GameObject("Row_PaintUndo_Enable");
