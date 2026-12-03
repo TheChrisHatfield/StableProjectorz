@@ -10,6 +10,11 @@ Official page: [StableProjectorz](https://stableprojectorz.com/) <br>
 Our Discord server: [here](https://discord.gg/aWbnX2qan2)  
 **License:** [AGPL-3.0](LICENSE)
 
+## Contributors
+
+* **Chris Hatfield**
+* **Igor Aherne** — original developer
+
 <p align="center">
   <img src="Assets/_gm/Art/Previews/Github-title.png" width="100%" alt="StableProjectorz Banner" />
 </p>
@@ -93,7 +98,7 @@ Managed by `UserCameras_MGR`. Culling Planes are fixed (0.25–1000) for float p
 *   **Texture Arrays:** The target is a **RenderUDIMs** object (Texture Array). Each slice represents one UDIM tile.
 *   **The Loop:** Clear Black → Bake Projections (respecting depth) → Dilate (Anti-Seam) → Display on Mesh.
 
-## 🧠 5. AI Integration
+## 🧠 5. Diffusion-Based Neural Network Integration
 *   **Image generation backend:** Powered by **Forge Neo** (see **Forge Neo Image Generation** above for supported model families).
 *   **Agent / MCP control add-on:** For LLM agents and external tools, enable the bundled **SPZ MCP** add-on (`SpzMcpSPZ`) in the Add-on Manager — it opts into the local loopback agent-bridge socket (port/token) used by **spz-mcp**. That is the supported path for posting agent / MCP control into the running app (not a separate undocumented endpoint).
 *   **Pipeline:** `StableDiffusion_Hub` → `SD_Generate_PayloadMaker` → `SD_Generate_NetworkSender` (Talks to Forge Neo / Forge via JSON).
@@ -129,10 +134,9 @@ The **Paint tab** lets you paint on your model’s UV layout (masks for inpainti
 
 StableProjectorz ships a **Blender-style Add-on Manager** plus a production **external control API**. You can install zip add-ons (drag-and-drop or Install from File), enable/disable them in the manager, and automate the app from Python or HTTP.
 
-This tree currently bundles **13 managed add-ons** under `Assets/StreamingAssets/Addons/` (each with an `addon.json`). They fall into these types:
+This tree currently bundles **10 managed add-ons** under `Assets/StreamingAssets/Addons/` (each with an `addon.json`). They fall into these types:
 
-*   **Viewport & camera** — Camera Tools, Multiview Manager, Multi View Z (static-subject orbit), Viewport Axis Gizmo, FULL/SRN Viewport
-*   **Mesh & scene** — Mesh Tools
+*   **Viewport & camera** — Multi View Z (static-subject orbit), Viewport Axis Gizmo, FULL/SRN Viewport
 *   **Theme / chrome** — Nomad Theme (BoundChrome / ribbon icon-only; theme API rpc 1.18)
 *   **Texture & generation helpers** — Texture Synthesis (SDXL LoRA + PBR pack), Gen Complete Audio
 *   **DCC bridges** — **SPZ GO** (Blender exchange + auto-install bridge; includes Painter and ZBrush bridge packages under the same add-on)
@@ -143,12 +147,9 @@ This tree currently bundles **13 managed add-ons** under `Assets/StreamingAssets
 
 | Add-on | Role |
 | --- | --- |
-| **Camera Tools** | Advanced 3D viewport camera controls |
-| **SPZ Multiview Manager** | Solo a multiview column, bookmark poses, save/load layout presets |
 | **Multi View Z** | Orbit existing view cameras around selection bounds (subject stays still) |
 | **Viewport Axis Gizmo** | On-viewport orientation gizmo; click an axis to snap the camera |
 | **FULL/SRN Viewport** | On-screen FULL/SRN next to Gen Art for fullscreen / screen view |
-| **Mesh Tools** | Mesh selection, bounds, and scene helpers with SD hooks |
 | **Nomad Theme** | Nomad palette, scales, strip icons, CommandRibbon icon-only |
 | **Texture Synthesis (SDXL LoRA)** | Albedo / normal / roughness / height / specular / AO / metallic map buttons, UV export, DCC PBR pack |
 | **Gen Complete Audio** | Plays a custom sound when SD generation finishes |
@@ -159,7 +160,7 @@ This tree currently bundles **13 managed add-ons** under `Assets/StreamingAssets
 
 ### AI agents: SPZ MCP (call out)
 
-When an AI client or MCP host needs to **control StableProjectorz**, enable **SPZ MCP** (`SpzMcpSPZ`) in the Add-on Manager. That add-on turns on the host **agent bridge** (loopback JSON socket). External **spz-mcp** then connects (typically `127.0.0.1`) and republishes the app’s live tool catalogue to the LLM — the supported way to post agent/MCP control into the running session. See also §5 AI Integration and `External/spz-mcp/`.
+When an AI client or MCP host needs to **control StableProjectorz**, enable **SPZ MCP** (`SpzMcpSPZ`) in the Add-on Manager. That add-on turns on the host **agent bridge** (loopback JSON socket). External **spz-mcp** then connects (typically `127.0.0.1`) and republishes the app’s live tool catalogue to the LLM — the supported way to post agent/MCP control into the running session. See also §5 Diffusion-Based Neural Network Integration and `External/spz-mcp/`.
 
 ### External control API (updates)
 
