@@ -14,14 +14,21 @@ Our Discord server: [here](https://discord.gg/aWbnX2qan2)
   <img src="Assets/_gm/Art/Previews/Github-title.png" width="100%" alt="StableProjectorz Banner" />
 </p>
 
-## Built artifacts (download)
+## How to get StableProjectorz
 
-- **Full installer:** `dist/installer/StableProjectorz-Win64-Setup.exe` (keep matching `StableProjectorz-Win64-Setup-*.bin` volumes beside it)
-- **Portable zip:** `dist/StableProjectorz-Win64-IL2CPP-portable.zip`
+**Main download:** [Hugging Face installer pack](https://huggingface.co/ChristopherCandide/stableprojectorz_2_5) (`StableProjectorz-Win64-Setup.exe` + all 85 `.bin` volumes, ~165 GB). Plan **220+ GB** free disk.
 
-The installer is the recommended way to install; the portable zip is for running without installation.
+```bash
+hf download ChristopherCandide/stableprojectorz_2_5 --local-dir StableProjectorz-Win64-Setup
+```
 
-GitHub **[Releases](https://github.com/TheChrisHatfield/StableProjectorz/releases)** hosts those installer and portable packs.
+Keep every file in **one folder**, then run `StableProjectorz-Win64-Setup.exe`.
+
+**Pinokio:** [Pinokio](https://docs.pinokio.computer/) → Download from URL → `https://github.com/TheChrisHatfield/StableProjectorz`. `install.js` runs `hf.download` on that Hugging Face repo, then launches Setup. Pinokio does **not** host the 165 GB pack.
+
+**Backup:** GitHub Release [win64-installer-2026-12-02](https://github.com/TheChrisHatfield/StableProjectorz/releases/tag/win64-installer-2026-12-02) has the same `.exe` + `.bin` set.
+
+**License:** AGPL-3.0.
 
 ## 🛠️ Setup & Building
 *   **Requirements:** Unity 6 (6000.x). Unity Personal is free and includes the full Editor. Install the **Windows Build Support (IL2CPP)** module in Unity Hub for the same editor version as `ProjectSettings/ProjectVersion.txt`.
