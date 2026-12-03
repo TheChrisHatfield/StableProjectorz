@@ -1,6 +1,6 @@
 {
   "title": "StableProjectorz 2.5",
-  "description": "Install StableProjectorz from Pinokio. Windows installer payload lives on Hugging Face (ChristopherCandide/stableprojectorz_2_5). Publisher: TheChrisHatfield. AGPL-3.0.",
+  "description": "Open-source 3D texturing tool powered by Stable Diffusion. Paint AI textures onto meshes and generate 3D from 2D, with bundled Forge. Windows installer.",
   "icon": "Assets/_gm/Art/Previews/StableProjectorz-opensource-preview-wide.png",
   "links": {
     "listing": "https://pinokio.computer/item?uri=https://github.com/TheChrisHatfield/StableProjectorz",
