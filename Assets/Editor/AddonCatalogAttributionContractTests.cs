@@ -12,6 +12,7 @@ public sealed class AddonCatalogAttributionContractTests {
 
 	const string FirstPartyAuthor = "StableProjectorz";
 	const string McpAddonId = "SpzMcpSPZ";
+	const string McpContributors = "StableProjectorz, RedDwarf";
 
 	static string AddonsRoot() {
 		return Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(),
@@ -40,8 +41,13 @@ public sealed class AddonCatalogAttributionContractTests {
 			Assert.That(displayName, Is.Not.Empty,
 				id + " must set displayName (row title; otherwise the folder id is shown).");
 			Assert.That(description, Is.Not.Empty, id + " must set description (prefs summary).");
-			Assert.That(author, Is.EqualTo(FirstPartyAuthor),
-				id + " addon.json must set author to " + FirstPartyAuthor);
+			if (string.Equals(id, McpAddonId, System.StringComparison.Ordinal)) {
+				Assert.That(author, Is.EqualTo(McpContributors),
+					id + " addon.json must list Contributors as " + McpContributors);
+			} else {
+				Assert.That(author, Is.EqualTo(FirstPartyAuthor),
+					id + " addon.json must set author to " + FirstPartyAuthor);
+			}
 			if (string.Equals(id, McpAddonId, System.StringComparison.Ordinal))
 				continue;
 			Assert.That(version, Is.Not.Empty, id + " must ship a catalog version.");
@@ -61,9 +67,10 @@ public sealed class AddonCatalogAttributionContractTests {
 
 		string ui = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(),
 			"Assets", "_gm", "Features", "AddonSystem", "AddonManager_UI.cs"));
-		Assert.That(ui, Does.Contain("Author:  \" + authorDisp"));
+		Assert.That(ui, Does.Contain("creditLabel + \":  \" + authorDisp"));
+		Assert.That(ui, Does.Contain("mcpCredits ? \"Contributors\" : \"Author\""));
 		Assert.That(ui, Does.Contain("? addonInfo.author.Trim() : \"StableProjectorz\""),
-			"Prefs Author line must not fall back to an em dash for missing author.");
+			"Prefs Author/Contributors line must not fall back to an em dash for missing author.");
 		int authorDisp = ui.IndexOf("string authorDisp", System.StringComparison.Ordinal);
 		Assert.That(authorDisp, Is.GreaterThan(0));
 		string authorDispSnippet = ui.Substring(authorDisp, System.Math.Min(220, ui.Length - authorDisp));

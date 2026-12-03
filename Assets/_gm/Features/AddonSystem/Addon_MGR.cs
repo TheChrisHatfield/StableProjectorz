@@ -24,7 +24,7 @@ namespace spz {
 		public string description;
 		/// <summary>Short label in Add-on Manager (optional; else folder <c>addonId</c>).</summary>
 		public string displayName;
-		/// <summary>Optional maintainer / author shown in expanded host preferences.</summary>
+		/// <summary>Optional maintainer / author shown in expanded host preferences (comma-separated for co-credits).</summary>
 		public string author;
 	}
 

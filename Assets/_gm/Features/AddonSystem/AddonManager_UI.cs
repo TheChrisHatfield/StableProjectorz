@@ -3761,8 +3761,10 @@ namespace spz {
 
 			string verDisp = FormatAddonVersionDisplay(addonInfo.version);
 			string authorDisp = !string.IsNullOrWhiteSpace(addonInfo.author) ? addonInfo.author.Trim() : "StableProjectorz";
+			bool mcpCredits = string.Equals(addonInfo.id, Addon_MGR.SpzMcpAddonId, System.StringComparison.Ordinal);
+			string creditLabel = mcpCredits ? "Contributors" : "Author";
 			AddPrefsMetaLine(prefsCard.transform, "AddonVersion", "Version:  " + verDisp, 12f, new Color(0.62f, 0.62f, 0.66f, 1f), 18f, bold: false);
-			AddPrefsMetaLine(prefsCard.transform, "AddonAuthor", "Author:  " + authorDisp, 12f, new Color(0.62f, 0.62f, 0.66f, 1f), 18f, bold: false);
+			AddPrefsMetaLine(prefsCard.transform, "AddonAuthor", creditLabel + ":  " + authorDisp, 12f, new Color(0.62f, 0.62f, 0.66f, 1f), 18f, bold: false);
 
 			var prefsHeaderObj = new GameObject("PrefsDropdownHeader");
 			prefsHeaderObj.transform.SetParent(prefsCard.transform, false);
