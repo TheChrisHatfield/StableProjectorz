@@ -1,5 +1,11 @@
 {
   "title": "StableProjectorz 2.5",
-  "description": "Windows installer for StableProjectorz. Downloads Setup.exe and all 85 disk volumes from Hugging Face, then runs the installer. Needs about 220 GB free. AGPL-3.0.",
-  "icon": "Assets/_gm/Art/Previews/StableProjectorz-opensource-preview-wide.png"
+  "description": "Install StableProjectorz from Pinokio. Windows installer payload lives on Hugging Face (ChristopherCandide/stableprojectorz_2_5). Publisher: TheChrisHatfield. AGPL-3.0.",
+  "icon": "Assets/_gm/Art/Previews/StableProjectorz-opensource-preview-wide.png",
+  "links": {
+    "listing": "https://pinokio.computer/item?uri=https://github.com/TheChrisHatfield/StableProjectorz",
+    "install": "pinokio://?mode=download&url=https://github.com/TheChrisHatfield/StableProjectorz.git",
+    "github": "https://github.com/TheChrisHatfield/StableProjectorz",
+    "huggingface": "https://huggingface.co/ChristopherCandide/stableprojectorz_2_5"
+  }
 }

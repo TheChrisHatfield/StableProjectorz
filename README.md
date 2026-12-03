@@ -16,17 +16,15 @@ Our Discord server: [here](https://discord.gg/aWbnX2qan2)
 
 ## How to get StableProjectorz
 
-**Main download:** [Hugging Face installer pack](https://huggingface.co/ChristopherCandide/stableprojectorz_2_5) (`StableProjectorz-Win64-Setup.exe` + all 85 `.bin` volumes, ~165 GB). Plan **220+ GB** free disk.
+**Install (end users):** [Pinokio listing — TheChrisHatfield / StableProjectorz](https://pinokio.computer/item?uri=https://github.com/TheChrisHatfield/StableProjectorz)
 
-```bash
-hf download ChristopherCandide/stableprojectorz_2_5 --local-dir StableProjectorz-Win64-Setup
-```
+With Pinokio already installed: [one-click install](pinokio://?mode=download&url=https://github.com/TheChrisHatfield/StableProjectorz.git)
 
-Keep every file in **one folder**, then run `StableProjectorz-Win64-Setup.exe`.
+Open that page, click **Install**. The 165 GB Windows pack stays on Hugging Face; you do not pick 85 files. Plan **220+ GB** free disk.
 
-**Pinokio:** [Pinokio](https://docs.pinokio.computer/) → Download from URL → `https://github.com/TheChrisHatfield/StableProjectorz`. `install.js` runs `hf.download` on that Hugging Face repo, then launches Setup. Pinokio does **not** host the 165 GB pack.
+**Direct pack:** [huggingface.co/ChristopherCandide/stableprojectorz_2_5](https://huggingface.co/ChristopherCandide/stableprojectorz_2_5)
 
-**Backup:** GitHub Release [win64-installer-2026-12-02](https://github.com/TheChrisHatfield/StableProjectorz/releases/tag/win64-installer-2026-12-02) has the same `.exe` + `.bin` set.
+**Changelog:** GitHub Release [win64-installer-2026-12-02](https://github.com/TheChrisHatfield/StableProjectorz/releases/tag/win64-installer-2026-12-02) (2.5 vs 2.4.5 notes; no installer binaries on that release).
 
 **License:** AGPL-3.0.
 
