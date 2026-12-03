@@ -34,9 +34,15 @@ Or with Python:
 python -m huggingface_hub.cli.hf download ChristopherCandide/stableprojectorz_2_5 --local-dir StableProjectorz-Win64-Setup
 ```
 
-### Pinokio
+### Pinokio (recommended for end users)
 
-Install [Pinokio](https://docs.pinokio.computer/), then **Download from URL** using this GitHub repo. The launcher files `pinokio.js` / `install.js` call `hf.download` on this model repo, then run `StableProjectorz-Win64-Setup.exe`.
+One listing, publisher **TheChrisHatfield**:
+
+**[pinokio.computer/item?uri=https://github.com/TheChrisHatfield/StableProjectorz](https://pinokio.computer/item?uri=https://github.com/TheChrisHatfield/StableProjectorz)**
+
+With Pinokio installed: [pinokio://?mode=download&url=https://github.com/TheChrisHatfield/StableProjectorz.git](pinokio://?mode=download&url=https://github.com/TheChrisHatfield/StableProjectorz.git)
+
+Click **Install**. Pinokio pulls this Hugging Face repo in one `hf.download` (not file-by-file in the UI), then **Start** runs Setup.
 
 ### Manual
 
