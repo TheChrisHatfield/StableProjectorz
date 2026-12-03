@@ -20,21 +20,11 @@ Our Discord server: [here](https://discord.gg/aWbnX2qan2)
   <img src="Assets/_gm/Art/Previews/Github-title.png" width="100%" alt="StableProjectorz Banner" />
 </p>
 
-## How to get StableProjectorz (pick one)
+## How to get StableProjectorz 2.5
 
-You do **not** need Unity unless you want to **compile from source** (path B).
-
-| Path | Who it is for | What you open |
-| --- | --- | --- |
-| **Pinokio** (recommended) | End users | **[Pinokio listing — TheChrisHatfield / StableProjectorz](https://pinokio.computer/item?uri=https://github.com/TheChrisHatfield/StableProjectorz)** |
-| **Hugging Face pack** | Direct download | [ChristopherCandide/stableprojectorz_2_5](https://huggingface.co/ChristopherCandide/stableprojectorz_2_5) |
-| **Compile** | Developers | This git repo |
-
-**Install:** open the **[Pinokio listing](https://pinokio.computer/item?uri=https://github.com/TheChrisHatfield/StableProjectorz)** (or, with Pinokio already installed, [one-click install](pinokio://?mode=download&url=https://github.com/TheChrisHatfield/StableProjectorz.git)). Click **Install**. Payload stays on Hugging Face; you do not pick 85 files by hand. Plan **220+ GB** free disk.
-
-Direct pack (optional): [huggingface.co/ChristopherCandide/stableprojectorz_2_5](https://huggingface.co/ChristopherCandide/stableprojectorz_2_5)
-
-GitHub Release [win64-installer-2026-12-02](https://github.com/TheChrisHatfield/StableProjectorz/releases/tag/win64-installer-2026-12-02) is the **2.5 changelog** (no installer binaries on that release).
+<p align="center">
+  <a href="pinokio://?mode=download&url=https://github.com/TheChrisHatfield/StableProjectorz.git"><img src="https://img.shields.io/badge/Install_StableProjectorz_2.5_with-Pinokio-6C5CE7?style=for-the-badge" alt="Install StableProjectorz 2.5 with Pinokio"></a>
+</p>
 
 ---
 
