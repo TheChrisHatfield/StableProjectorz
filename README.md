@@ -23,11 +23,6 @@ The installer is the recommended way to install; the portable zip is for running
 
 GitHub **[Releases](https://github.com/TheChrisHatfield/StableProjectorz/releases)** hosts those installer and portable packs.
 
-## Contributors
-
-* **Chris Hatfield**
-* **Igor Aherne** — original developer
-
 ## 🛠️ Setup & Building
 *   **Requirements:** Unity 6 (6000.x). Unity Personal is free and includes the full Editor. Install the **Windows Build Support (IL2CPP)** module in Unity Hub for the same editor version as `ProjectSettings/ProjectVersion.txt`.
 *   **Codebase:** Located entirely in `Assets/_gm`.
