@@ -59,6 +59,8 @@ START_HERE.md
 
 # Agent planning docs (specs, proposals, delta) — not needed to open/build in Unity
 /docs/
+!/docs/pinokio-install-badge.png
+!/docs/get-msi-install-badge.png
 
 # Local SD / webui clone (huge; install separately)
 /stable-diffusion-webui-forge/
