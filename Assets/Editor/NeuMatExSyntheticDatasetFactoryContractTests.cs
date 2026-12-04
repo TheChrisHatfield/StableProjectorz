@@ -26,6 +26,7 @@ public sealed class NeuMatExSyntheticDatasetFactoryContractTests {
 
 	[Test]
 	public void Factory_YuAbsent_IsOwnBasis_DoesNotClaimPaperDecoder() {
+		// T4: own-basis when Yu weights are absent (R117); hash_scope matches decoder_layout before hashing.
 		Assert.That(NeuMatExSyntheticDatasetFactory.YuWeightsPresent(null), Is.False);
 		Assert.That(NeuMatExSyntheticDatasetFactory.YuWeightsPresent(""), Is.False);
 		string emptyDir = Path.Combine(Path.GetTempPath(), "neumatex-t4-no-yu-" + Guid.NewGuid().ToString("N"));
