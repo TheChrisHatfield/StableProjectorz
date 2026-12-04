@@ -3148,6 +3148,10 @@ namespace spz {
 			slider.fillRect = fillRect;
 			slider.handleRect = handleRect;
 			slider.targetGraphic = handleImage;
+			bool whole = Mathf.Approximately(min, Mathf.Round(min))
+				&& Mathf.Approximately(max, Mathf.Round(max))
+				&& Mathf.Approximately(defaultValue, Mathf.Round(defaultValue));
+			slider.wholeNumbers = whole;
 			
 			// Add value text
 			var valueObj = new GameObject("Value");
@@ -3157,7 +3161,7 @@ namespace spz {
 			valueRect.anchorMax = new Vector2(1, 1);
 			valueRect.sizeDelta = Vector2.zero;
 			var valueText = valueObj.AddComponent<TextMeshProUGUI>();
-			valueText.text = defaultValue.ToString("F2");
+			valueText.text = FormatAddonSliderValue(defaultValue, whole);
 			valueText.fontSize = 12;
 			valueText.color = Color.white;
 			valueText.alignment = TextAlignmentOptions.Right;
@@ -3166,7 +3170,7 @@ namespace spz {
 			
 			// Update value text when slider changes
 			slider.onValueChanged.AddListener((value) => {
-				valueText.text = value.ToString("F2");
+				valueText.text = FormatAddonSliderValue(value, slider.wholeNumbers);
 				string elementId = sliderObj.GetInstanceID().ToString();
 				_uiElementValues[elementId] = value;
 				SendValueChangeToPython(addonId, elementId, "slider", value);
@@ -3192,6 +3196,9 @@ namespace spz {
 			
 			return elementId;
 		}
+
+		static string FormatAddonSliderValue(float value, bool whole) =>
+			whole ? Mathf.RoundToInt(value).ToString() : value.ToString("F2");
 		
 		static bool LooksLikeUrlField(string label) {
 			if (string.IsNullOrEmpty(label))

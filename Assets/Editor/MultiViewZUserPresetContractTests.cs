@@ -26,31 +26,37 @@ public sealed class MultiViewZUserPresetContractTests {
 		int settingsAt = py.IndexOf("settings_fold = _panel.add_foldout(\"Settings\"", foldAt, System.StringComparison.Ordinal);
 		Assert.That(settingsAt, Is.GreaterThan(foldAt));
 		string body = py.Substring(foldAt, settingsAt - foldAt).Replace("\r\n", "\n");
-		Assert.That(body, Does.Contain("preset_host.add_foldout(\n        \"Add cameras\""));
 		Assert.That(body, Does.Contain("preset_host.add_foldout(\n        \"Named setups\""));
-		int layoutsAt = body.IndexOf("preset_host.add_button(\"Cardinal\"", System.StringComparison.Ordinal);
-		int composeAt = body.IndexOf("\"Add cameras\"", System.StringComparison.Ordinal);
-		int libraryAt = body.IndexOf("\"Named setups\"", System.StringComparison.Ordinal);
-		Assert.That(layoutsAt, Is.GreaterThan(0));
-		Assert.That(composeAt, Is.GreaterThan(layoutsAt), "Add cameras follows Cardinal / Orbit / Trio.");
-		Assert.That(libraryAt, Is.GreaterThan(composeAt), "Named setups follows Add cameras.");
-		Assert.That(body, Does.Contain("compose_host.add_text_input(\"Modules\""));
-		Assert.That(body, Does.Contain("compose_host.add_dropdown(\"Catalog\""));
-		Assert.That(body, Does.Contain("compose_host.add_slider(\"Remove slot\""));
+		Assert.That(body, Does.Not.Contain("preset_host.add_foldout(\n        \"Add cameras\""));
+		Assert.That(body, Does.Contain("preset_host.add_button(\"Cardinal\""));
+		Assert.That(body, Does.Not.Contain("compose_host.add_text_input(\"Modules\""));
 		Assert.That(body, Does.Not.Contain("preset_host.add_text_input(\"Modules\""));
 		Assert.That(body, Does.Not.Contain("preset_host.add_dropdown(\"Catalog\""));
-		int modulesAt = body.IndexOf("compose_host.add_text_input(\"Modules\"", System.StringComparison.Ordinal);
-		int nameAt = body.IndexOf("library_host.add_text_input(\n        \"Name\"", System.StringComparison.Ordinal);
-		Assert.That(modulesAt, Is.GreaterThan(0));
-		Assert.That(nameAt, Is.GreaterThan(modulesAt), "Module catalog must sit above Name / Save.");
 		Assert.That(body, Does.Not.Contain("collapse_foldout(preset_fold)"),
-			"Presets stays open so the three bands stay visible.");
-		Assert.That(body, Does.Not.Contain("collapse_foldout(compose_fold)"));
+			"Presets stays open so layouts and Named setups stay visible.");
 		Assert.That(body, Does.Not.Contain("collapse_foldout(library_fold)"));
-		Assert.That(body, Does.Contain("\"add_catalog_module\""));
-		Assert.That(body, Does.Contain("\"remove_catalog_module\""));
-		Assert.That(body, Does.Contain("compact_side=32, tooltip=\"Add angle\""));
-		Assert.That(body, Does.Contain("compact_side=32, tooltip=\"Remove angle\""));
+		string pyN = py.Replace("\r\n", "\n");
+		int previewAt = pyN.IndexOf("preview_fold = _panel.add_foldout(\"Camera preview\"", System.StringComparison.Ordinal);
+		int cameraAt = pyN.IndexOf("camera_fold = _panel.add_foldout(\"Camera settings\"", System.StringComparison.Ordinal);
+		Assert.That(previewAt, Is.GreaterThanOrEqualTo(0));
+		Assert.That(cameraAt, Is.GreaterThan(previewAt));
+		string previewBody = pyN.Substring(previewAt, cameraAt - previewAt);
+		Assert.That(previewBody, Does.Contain("preview_host.add_foldout(\n        \"Add cameras\""));
+		Assert.That(previewBody, Does.Contain("compose_host.add_text_input("));
+		Assert.That(previewBody, Does.Contain("\"Modules\""));
+		Assert.That(previewBody, Does.Contain("compose_host.add_dropdown("));
+		Assert.That(previewBody, Does.Contain("\"Catalog\""));
+		Assert.That(previewBody, Does.Contain("compose_host.add_slider("));
+		Assert.That(previewBody, Does.Contain("\"Remove slot\""));
+		Assert.That(previewBody, Does.Contain("tooltip=\"Which camera number"));
+		int arrowsAt = previewBody.IndexOf("preview_view_next", System.StringComparison.Ordinal);
+		int composeAt = previewBody.IndexOf("\"Add cameras\"", System.StringComparison.Ordinal);
+		Assert.That(composeAt, Is.GreaterThan(arrowsAt), "Add cameras sits under the preview square and arrows.");
+		Assert.That(pyN, Does.Not.Contain("collapse_foldout(compose_fold)"));
+		Assert.That(previewBody, Does.Contain("\"add_catalog_module\""));
+		Assert.That(previewBody, Does.Contain("\"remove_catalog_module\""));
+		Assert.That(previewBody, Does.Contain("compact_side=32, tooltip=\"Add angle\""));
+		Assert.That(previewBody, Does.Contain("compact_side=32, tooltip=\"Remove angle\""));
 		Assert.That(body, Does.Contain("library_host.add_text_input(\n        \"Name\""));
 		Assert.That(body, Does.Contain("library_host.add_dropdown(\n        \"Saved\""));
 		Assert.That(body, Does.Contain("\"Save\",\n        \"save_user_preset\""));
@@ -66,10 +72,9 @@ public sealed class MultiViewZUserPresetContractTests {
 		Assert.That(body, Does.Not.Contain("del_host.add_button"),
 			"Save/Load/Delete/Delete all share one compact icon row.");
 		Assert.That(py, Does.Contain("import orbit_user_presets"));
-		Assert.That(py, Does.Contain("Add cameras (under Presets) is Catalog, Remove slot, and +/−"));
+		Assert.That(py, Does.Contain("Add cameras (under Camera preview) is Catalog, Remove slot, and +/−"));
 		Assert.That(py, Does.Contain("Named setups (under Presets) is Save / Load"));
 		Assert.That(py, Does.Contain("Type a name for this preset, then Save"));
-		string pyN = py.Replace("\r\n", "\n");
 		int loadAt = pyN.IndexOf("def load_user_preset()", System.StringComparison.Ordinal);
 		Assert.That(loadAt, Is.GreaterThanOrEqualTo(0));
 		int loadEnd = pyN.IndexOf("\ndef delete_user_preset()", loadAt, System.StringComparison.Ordinal);
@@ -167,6 +172,57 @@ public sealed class MultiViewZUserPresetContractTests {
 			var le = button.GetComponent<LayoutElement>();
 			Assert.That(le.preferredWidth, Is.EqualTo(le.preferredHeight));
 			Assert.That(le.flexibleWidth, Is.EqualTo(0f));
+		} finally {
+			UnityEngine.Object.DestroyImmediate(host);
+		}
+	}
+
+	[Test]
+	public void AddSlider_IntegerRangeShowsWholeNumbers() {
+		var host = new GameObject("SliderHost");
+		try {
+			var mgr = host.AddComponent<AddonUI_MGR>();
+			var field = typeof(AddonUI_MGR).GetField("_addonUIElements",
+				System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+			var dict = (System.Collections.IDictionary)field.GetValue(mgr);
+			const string addonId = "SliderAddon";
+			dict[addonId] = new List<GameObject>();
+			var panel = new GameObject("AddonPanel_Slider", typeof(RectTransform));
+			panel.transform.SetParent(host.transform, false);
+			((List<GameObject>)dict[addonId]).Add(panel);
+			string panelId = panel.GetInstanceID().ToString();
+			string id = mgr.AddSlider(addonId, panelId, "Remove slot", 1f, 6f, 1f);
+			Assert.That(id, Is.Not.Null.And.Not.Empty);
+			Slider slot = null;
+			TextMeshProUGUI valueTmp = null;
+			var rows = panel.GetComponentsInChildren<Transform>(true);
+			for (int i = 0; i < rows.Length; i++) {
+				var t = rows[i];
+				if (t == null || t.name != "Slider_Remove slot")
+					continue;
+				slot = t.GetComponentInChildren<Slider>(true);
+				var valueT = t.Find("Value");
+				if (valueT != null)
+					valueTmp = valueT.GetComponent<TextMeshProUGUI>();
+				break;
+			}
+			Assert.That(slot, Is.Not.Null);
+			Assert.That(slot.wholeNumbers, Is.True, "Remove slot is 1–6; do not show 1.00.");
+			Assert.That(valueTmp, Is.Not.Null);
+			Assert.That(valueTmp.text, Is.EqualTo("1"));
+			string fracId = mgr.AddSlider(addonId, panelId, "Blend", 0f, 1f, 0.25f);
+			Assert.That(fracId, Is.Not.Null.And.Not.Empty);
+			Slider frac = null;
+			rows = panel.GetComponentsInChildren<Transform>(true);
+			for (int i = 0; i < rows.Length; i++) {
+				var t = rows[i];
+				if (t != null && t.name == "Slider_Blend") {
+					frac = t.GetComponentInChildren<Slider>(true);
+					break;
+				}
+			}
+			Assert.That(frac, Is.Not.Null);
+			Assert.That(frac.wholeNumbers, Is.False);
 		} finally {
 			UnityEngine.Object.DestroyImmediate(host);
 		}

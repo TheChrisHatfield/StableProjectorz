@@ -45,7 +45,7 @@ HELP = (
     "• Look around orbits the model and leaves the preset cameras still\n"
     "• Tap a lit number to edit that shot, then Look around to leave it\n"
     "• Blend after Generate is on unless you turn it off\n"
-    "• Add cameras (under Presets) is Catalog, Remove slot, and +/−\n"
+    "• Add cameras (under Camera preview) is Catalog, Remove slot, and +/−\n"
     "• Named setups (under Presets) is Save / Load for your own lists\n"
     "• Save names a setup (angles, heading, FOV, Custom zoom) for later Load"
 )
@@ -888,6 +888,35 @@ def register() -> None:
         compact_side=_PREVIEW_ARROW_SIDE,
         tooltip="Next preview: camera layout or depth",
     )
+    compose_fold = preview_host.add_foldout(
+        "Add cameras",
+        start_open=True,
+        tooltip="Build the 1–6 angle list. Catalog picks the next shot; + adds it; − removes a slot.",
+    )
+    compose_host = type(_panel)(_panel._client, compose_fold, ADDON_ID) if compose_fold else preview_host
+    _el["modules"] = compose_host.add_text_input(
+        "Modules",
+        _module_line(),
+        read_only=True,
+        tooltip="The 1–6 angles in this set. Cardinal / Orbit / Trio rewrite this list.",
+    )
+    _el["catalog"] = compose_host.add_dropdown(
+        "Catalog",
+        _catalog_ids(),
+        0,
+        tooltip="Angle to add with +. Does not change cameras until you press +.",
+    )
+    _el["remove_slot"] = compose_host.add_slider(
+        "Remove slot",
+        1,
+        pose.MAX_SLOTS,
+        1,
+        tooltip="Which camera number − removes. Slot 1 is the first in Modules.",
+    )
+    sign_row = compose_host.add_inline_button_row()
+    sign_host = type(_panel)(_panel._client, sign_row, ADDON_ID) if sign_row else compose_host
+    sign_host.add_button("+", "add_catalog_module", compact=True, compact_side=32, tooltip="Add angle")
+    sign_host.add_button("−", "remove_catalog_module", compact=True, compact_side=32, tooltip="Remove angle")
     # Camera settings foldout: right under Camera preview. Holds the 1-6 camera dial, Look around, and Blend after Generate.
     camera_fold = _panel.add_foldout("Camera settings", start_open=True)
     camera_host = type(_panel)(_panel._client, camera_fold, ADDON_ID) if camera_fold else _panel
@@ -923,20 +952,6 @@ def register() -> None:
     )
     preset_host.add_button("Re-fit", "refit_orbit")
     preset_host.add_button("Reset", "reset_modules", tooltip="Turn off the extra cameras and return to one station camera")
-    # Three jobs, three bands: layouts on the Presets body, compose, then the named library.
-    compose_fold = preset_host.add_foldout(
-        "Add cameras",
-        start_open=True,
-        tooltip="Build the 1–6 angle list. Catalog picks the next shot; + adds it; − removes a slot.",
-    )
-    compose_host = type(_panel)(_panel._client, compose_fold, ADDON_ID) if compose_fold else preset_host
-    _el["modules"] = compose_host.add_text_input("Modules", _module_line(), read_only=True)
-    _el["catalog"] = compose_host.add_dropdown("Catalog", _catalog_ids(), 0)
-    _el["remove_slot"] = compose_host.add_slider("Remove slot", 1, pose.MAX_SLOTS, 1)
-    sign_row = compose_host.add_inline_button_row()
-    sign_host = type(_panel)(_panel._client, sign_row, ADDON_ID) if sign_row else compose_host
-    sign_host.add_button("+", "add_catalog_module", compact=True, compact_side=32, tooltip="Add angle")
-    sign_host.add_button("−", "remove_catalog_module", compact=True, compact_side=32, tooltip="Remove angle")
     library_fold = preset_host.add_foldout(
         "Named setups",
         start_open=True,
@@ -990,9 +1005,9 @@ def register() -> None:
         icon="TrashAll",
         tooltip="Delete every saved preset in the local list",
     )
-    # Leave Presets / Add cameras / Named setups open so the three bands stay readable.
+    # Leave Camera preview / Add cameras / Presets / Named setups open.
 
-    # Settings foldout: origin, heading, FOV (module catalog lives under Add cameras).
+    # Settings foldout: origin, heading, FOV (module catalog lives under Camera preview).
     settings_fold = _panel.add_foldout("Settings", start_open=True)
     settings_host = type(_panel)(_panel._client, settings_fold, ADDON_ID) if settings_fold else _panel
     _el["origin"] = settings_host.add_text_input("Origin", "select a mesh", read_only=True)

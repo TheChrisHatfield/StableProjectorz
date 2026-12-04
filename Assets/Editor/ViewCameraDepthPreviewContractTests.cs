@@ -80,7 +80,7 @@ public sealed class ViewCameraDepthPreviewContractTests {
 		Assert.That(py, Does.Contain("settings_fold = _panel.add_foldout(\"Settings\", start_open=True)"));
 		int foldAt = py.IndexOf("settings_fold = _panel.add_foldout(\"Settings\"", System.StringComparison.Ordinal);
 		Assert.That(foldAt, Is.GreaterThanOrEqualTo(0));
-		// Origin / heading / FOV stay in Settings; module catalog is under Presets.
+		// Origin / heading / FOV stay in Settings; module catalog is under Camera preview.
 		int originAt = py.IndexOf("settings_host.add_text_input(\"Origin\"", System.StringComparison.Ordinal);
 		int headingAt = py.IndexOf("settings_host.add_slider(\"Front heading\"", System.StringComparison.Ordinal);
 		int fovAt = py.IndexOf("settings_host.add_slider(\"FOV\"", System.StringComparison.Ordinal);
@@ -101,7 +101,7 @@ public sealed class ViewCameraDepthPreviewContractTests {
 		Assert.That(py, Does.Contain("add_foldout(\"Camera settings\""));
 		Assert.That(py, Does.Contain("add_foldout(\"Settings\""));
 		Assert.That(py, Does.Contain("camera_host.add_foldout(\"Presets\""));
-		Assert.That(py, Does.Contain("\"Add cameras\""));
+		Assert.That(py.Replace("\r\n", "\n"), Does.Contain("preview_host.add_foldout(\n        \"Add cameras\""));
 		Assert.That(py, Does.Contain("\"Named setups\""));
 		Assert.That(py, Does.Contain("add_foldout(\"Before Generate\""));
 		Assert.That(py, Does.Contain("add_text_input(\"Notes\", HELP, read_only=True, grow=True)"));
