@@ -10,11 +10,6 @@ Official page: [StableProjectorz](https://stableprojectorz.com/) <br>
 Our Discord server: [here](https://discord.gg/aWbnX2qan2)  
 **License:** [AGPL-3.0](LICENSE)
 
-## Contributors
-
-* **Chris Hatfield**
-* **Igor Aherne** — original developer
-
 <p align="center">
   <img src="Assets/_gm/Art/Previews/Github-title.png" width="100%" alt="StableProjectorz Banner" />
 </p>
@@ -22,6 +17,7 @@ Our Discord server: [here](https://discord.gg/aWbnX2qan2)
 ## How to get StableProjectorz 2.5
 
 [![Install StableProjectorz 2.5 with Pinokio](docs/pinokio-install-badge.png)](https://pinokio.co/apps/github-com-thechrishatfield-stableprojectorz)
+
 [![Download StableProjectorz 2.5 Get MSI](docs/get-msi-install-badge.png)](https://github.com/TheChrisHatfield/StableProjectorz/releases/download/win64-get-2.5/StableProjectorz-Win64-Get.msi)
 
 Windows installer only — via Pinokio.
