@@ -425,6 +425,9 @@ namespace spz {
 	            _resetToDefault_button.onClick.AddListener( OnResetToDefault_button );
 	        if (_openPanel_button != null)
 	            _openPanel_button.onClick.AddListener( OnOpenPanel_Button );
+	        // FULL SRN / OPEN RIGHT: sit this chip (and its IP panel) on the Settings gear.
+	        var chipRt = _openPanel_button != null ? _openPanel_button.transform as RectTransform : null;
+	        ServChipOverGear.Attach(this, chipRt);
 	        SpzUiThemeOps.ThemeChanged += ApplyThemeTokens;
 	        ApplyThemeTokens();
 	    }

@@ -287,6 +287,18 @@ namespace spz {
 
 	    IEnumerator Upscale_img2extra_crtn( float upscaleBy, GenData2D fromGen_canBeNull=null, 
 	                                        Texture2D tex2D=null,  Action onRequested=null ){
+	        string upscalerFail = null;
+	        if (SD_Upscalers.instance == null
+	            || !SD_Upscalers.instance.TryResolveUpscalerForRequest(out _, out upscalerFail)) {
+	            _activeRequestCrtn = null;
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                string.IsNullOrEmpty(upscalerFail)
+	                    ? "Upscale aborted: upscaler panel is not ready."
+	                    : upscalerFail,
+	                false, 10f, false);
+	            yield break;
+	        }
+
 	        if(!Start_GenerationRequest(Generate_RequestingWhat.upscale)){
 	            if (SceneResolution_MGR.LastImg2imgWillAppliedPrep)
 		            SceneResolution_MGR.RevertImg2ImgAccumBoostIfPreRequestFailed();
@@ -320,6 +332,7 @@ namespace spz {
 	            AbortFailedPrep();
 	            yield break;
 	        }
+
 	        if(fromGen_canBeNull != null){
 	            _payload_maker.Create_upscale_payload(tex2D, upscaleBy, out payload);
 	        }else{
@@ -328,6 +341,10 @@ namespace spz {
 
 	        if (payload == null) {
 	            intermediates?.Dispose();
+	            AbortFailedPrep();
+	            Viewport_StatusText.instance?.ShowStatusText(
+	                "Upscale aborted: could not build extras payload (pick an installed upscaler).",
+	                false, 8f, false);
 	            yield break;
 	        }
 	        if (fromGen_canBeNull == null
@@ -645,10 +662,13 @@ namespace spz {
 	            return;
 	        }
 
-	        if (!string.IsNullOrEmpty(response.error) || !string.IsNullOrEmpty(response.detail)){
+	        if (!string.IsNullOrEmpty(response.error) || !string.IsNullOrEmpty(response.detail)
+	            || !string.IsNullOrEmpty(response.message)){
 	            GenerateButtons_UI.OnConfirmed_FinishedGenerate(canceled:true);
-	            string err = !string.IsNullOrEmpty(response.error) ? response.error : response.detail;
-	            DiscardFailedGeneration("Error: " + TruncateStatusPayload(err), 12);
+	            string err = ForgeApiErrorText.FromFields(response.error, response.detail, response.message);
+	            if (string.IsNullOrEmpty(err))
+	                err = TruncateStatusPayload(response.error ?? response.detail ?? response.message);
+	            DiscardFailedGeneration("Error: " + err, 12);
 	            return;
 	        }
 
@@ -775,12 +795,19 @@ namespace spz {
 
 	        if(err || json==""){
 	            var jsonLow = json.ToLower();
-	            string extra = jsonLow.Contains("cannot be multiplied") || jsonLow.Contains("server error") ?  
-	                        " ..Maybe you are mixing SDXL model with SD 1.5 Controlnet?"
-	                        : "";
-	            if (JsonLooksLikeCudaOom(json))
-	                extra = " GPU out of memory on Flux + InstantX ControlNet. Restart Forge and use a smaller size.";
-	            DiscardFailedGeneration("Error: " + TruncateStatusPayload(json) + extra, 15);
+	            string shown = TruncateStatusPayload(json);
+	            bool alreadyExplained = !string.IsNullOrEmpty(shown)
+	                && shown.IndexOf("out of memory", StringComparison.OrdinalIgnoreCase) >= 0;
+	            string extra = "";
+	            if (!alreadyExplained) {
+	                if (jsonLow.Contains("cannot be multiplied") || jsonLow.Contains("server error"))
+	                    extra = " ..Maybe you are mixing SDXL model with SD 1.5 Controlnet?";
+	                if (JsonLooksLikeCudaOom(json))
+	                    extra = " GPU out of memory on Flux + InstantX ControlNet. Restart Forge and use a smaller size.";
+	            }
+	            if (string.IsNullOrEmpty(shown))
+	                shown = result.error;
+	            DiscardFailedGeneration("Error: " + shown + extra, 15);
 	            return true; 
 	        }
         
@@ -821,14 +848,7 @@ namespace spz {
 	    }
 
 	    static string TruncateStatusPayload(string json){
-	        if (string.IsNullOrEmpty(json)) return "";
-	        string s = json.Trim();
-	        if (s.StartsWith("<", StringComparison.Ordinal)
-	            || s.IndexOf("<html", StringComparison.OrdinalIgnoreCase) >= 0)
-	            return "[Forge HTML error — often CUDA OOM or a server crash. Check the Forge console.]";
-	        const int max = 480;
-	        if (s.Length > max) return s.Substring(0, max) + "…";
-	        return s;
+	        return ForgeApiErrorText.FormatForStatus(json);
 	    }
 
 	    /// <summary>

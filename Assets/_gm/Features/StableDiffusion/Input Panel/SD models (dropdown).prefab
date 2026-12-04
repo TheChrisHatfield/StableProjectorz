@@ -742,10 +742,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _hoverDelayBeforeShow: 0.1
   _mouseVieportMoveThreshold: 0.005
-  _defaultMessage: 'If your network is <b>SDXL</b> (instead of <b>SD 1.5</b>), remember
-
-    to
-    set <b>XL depth-control-net</b> (see CTRL NETS tab).'
+  _defaultMessage: 'Checkpoint for Gen Art. FLUX.1 / Kontext use Euler + Simple, ae.safetensors,
+    CFG 1. SDXL still wants XL depth ControlNet (CTRL NETS tab).'
 --- !u!1 &5450953719550632364
 GameObject:
   m_ObjectHideFlags: 0

@@ -44,8 +44,12 @@ namespace spz {
 		Bullseye,
 		/// <summary>Web-find / globe (prompt header image search).</summary>
 		Globe,
-		/// <summary>Close / dismiss (X). Appended last so existing icon values keep their numbering.</summary>
+		/// <summary>Close / dismiss (X). Later values append after this so older ints stay stable.</summary>
 		Close,
+		/// <summary>Save / floppy (add-on compact actions).</summary>
+		Save,
+		/// <summary>Delete-all: trash with a second lid (clear the whole list).</summary>
+		TrashAll,
 	}
 
 	/// <summary>
@@ -327,15 +331,20 @@ namespace spz {
 					Line(tex, 24, 50, 22, 22, paintStroke);
 					break;
 				case StudioLineIcon.Brush:
-					// Nomad litmus: closed handle parallelogram + triangular tip (outline only).
-					Line(tex, 14, 48, 20, 42, paintStroke);
-					Line(tex, 20, 42, 32, 30, paintStroke);
-					Line(tex, 32, 30, 26, 24, paintStroke);
-					Line(tex, 26, 24, 14, 36, paintStroke);
-					Line(tex, 14, 36, 14, 48, paintStroke);
-					Line(tex, 26, 24, 36, 14, paintStroke);
-					Line(tex, 36, 14, 48, 20, paintStroke);
-					Line(tex, 48, 20, 32, 30, paintStroke);
+					// Paintbrush (diagonal, tip bottom-left): bristle teardrop, metal ferrule band, long handle.
+					// Bristles: tapered belly from ferrule base down to a point.
+					Line(tex, 24.3f, 30.6f, 17.3f, 36.3f, paintStroke);
+					Line(tex, 17.3f, 36.3f, 13.0f, 49.0f, paintStroke);
+					Line(tex, 13.0f, 49.0f, 25.7f, 44.7f, paintStroke);
+					Line(tex, 25.7f, 44.7f, 31.4f, 37.7f, paintStroke);
+					// Ferrule: short band wider than the handle.
+					Line(tex, 24.3f, 30.6f, 28.6f, 26.3f, paintStroke);
+					Line(tex, 28.6f, 26.3f, 35.7f, 33.4f, paintStroke);
+					Line(tex, 35.7f, 33.4f, 31.4f, 37.7f, paintStroke);
+					// Handle: tapered stick rising to a flat end.
+					Line(tex, 30.0f, 27.8f, 47.0f, 10.8f, paintStroke);
+					Line(tex, 47.0f, 10.8f, 51.2f, 15.0f, paintStroke);
+					Line(tex, 51.2f, 15.0f, 34.2f, 32.0f, paintStroke);
 					break;
 				case StudioLineIcon.Flatten:
 					// Litmus reference: wide-top trapezoid press + tip foot (matches Nomad Flatten cell).
@@ -478,12 +487,15 @@ namespace spz {
 					Line(tex, 22, 36, 40, 45, paintStroke);
 					break;
 				case StudioLineIcon.Smudge:
-					// Nomad litmus: closed teardrop body + two parallel smear arcs.
-					Arc(tex, 28, 36, 13, 50, 310, paintStroke);
-					Line(tex, 18, 42, 22, 50, paintStroke);
-					Line(tex, 22, 50, 28, 48, paintStroke);
-					Arc(tex, 40, 26, 9, 200, 40, paintStroke);
-					Arc(tex, 48, 20, 6, 200, 40, paintStroke);
+					// Smudge (finger-smear): fingertip pointing up-right + two drag strokes trailing below.
+					// Finger body: parallel sides, flat base, round tip (center 41,21 r=6).
+					Line(tex, 17.8f, 35.8f, 36.8f, 16.8f, paintStroke);
+					Line(tex, 26.2f, 44.2f, 45.2f, 25.2f, paintStroke);
+					Line(tex, 17.8f, 35.8f, 26.2f, 44.2f, paintStroke);
+					Arc(tex, 41, 21, 6, 225, 405, paintStroke);
+					// Smear trails dragged behind the finger.
+					Line(tex, 8f, 52f, 26f, 52f, paintStroke);
+					Line(tex, 14f, 59f, 34f, 59f, paintStroke);
 					break;
 				case StudioLineIcon.Bullseye:
 					Circle(tex, 32, 32, 18, stroke);
@@ -502,6 +514,33 @@ namespace spz {
 					// Clear X reads as "dismiss"; a chevron reads as "back" and confused the header Close action.
 					Line(tex, 18, 18, 46, 46, stroke + 0.4f);
 					Line(tex, 46, 18, 18, 46, stroke + 0.4f);
+					break;
+				case StudioLineIcon.Save:
+					// Floppy: body, shutter, label window.
+					Line(tex, 16, 14, 44, 14, stroke);
+					Line(tex, 44, 14, 48, 18, stroke);
+					Line(tex, 48, 18, 48, 50, stroke);
+					Line(tex, 48, 50, 16, 50, stroke);
+					Line(tex, 16, 50, 16, 14, stroke);
+					Line(tex, 22, 14, 22, 26, stroke);
+					Line(tex, 22, 26, 40, 26, stroke);
+					Line(tex, 40, 26, 40, 14, stroke);
+					Line(tex, 22, 34, 42, 34, stroke);
+					Line(tex, 42, 34, 42, 48, stroke);
+					Line(tex, 42, 48, 22, 48, stroke);
+					Line(tex, 22, 48, 22, 34, stroke);
+					break;
+				case StudioLineIcon.TrashAll:
+					// Extra lid above the can so "clear all" is not the same glyph as Delete.
+					Line(tex, 24, 8, 40, 8, paintStroke);
+					Line(tex, 26, 14, 38, 14, paintStroke);
+					Line(tex, 26, 14, 26, 20, paintStroke);
+					Line(tex, 38, 14, 38, 20, paintStroke);
+					Line(tex, 18, 20, 46, 20, paintStroke);
+					Line(tex, 22, 22, 42, 22, paintStroke);
+					Line(tex, 42, 22, 40, 50, paintStroke);
+					Line(tex, 40, 50, 24, 50, paintStroke);
+					Line(tex, 24, 50, 22, 22, paintStroke);
 					break;
 				default:
 					Line(tex, 32, 10, 51, 21, stroke);

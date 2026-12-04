@@ -555,10 +555,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _hoverDelayBeforeShow: 0.1
   _mouseVieportMoveThreshold: 0.005
-  _defaultMessage: 'If your network is <b>SDXL</b> (instead of <b>SD 1.5</b>), remember
-
-    to
-    set <b>XL depth-control-net</b> (see CTRL NETS tab).'
+  _defaultMessage: 'Keep Euler for Flux / Kontext / Klein / Krea. DPM++ 2M with a Karras
+    schedule flattens mesh depth into a silhouette.'
 --- !u!1 &1037921205906973404
 GameObject:
   m_ObjectHideFlags: 0
@@ -3097,15 +3095,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _hoverDelayBeforeShow: 0.1
   _mouseVieportMoveThreshold: 0.005
-  _defaultMessage: 'VAE is like an enhancement-filter for your images.
+  _defaultMessage: 'FLUX.1 / Kontext decode with ae.safetensors. Klein uses flux2_klein.
 
-    For some
-    Models you need a custom VAE, for others, - None.
-
-    If None produces pale
-    colors, then use some custom VAE.
-
-    <b>Might be important when Inpainting</b>'
+    Krea/Qwen use qwen_image. SDXL: None/Automatic is usually enough.'
 --- !u!1 &9080135793120522826
 GameObject:
   m_ObjectHideFlags: 0

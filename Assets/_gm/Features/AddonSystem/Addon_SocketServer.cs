@@ -10,6 +10,7 @@ using System.Threading;
 using UnityEngine;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using spz.QwenVisual;
 
 namespace spz {
 
@@ -1046,6 +1047,7 @@ namespace spz {
 				"spz.cmd.cryptomatte_preview",
 				"spz.cmd.cryptomatte_write",
 				"spz.cmd.cryptomatte_list_ids",
+				"spz.cmd.qwen_visual_status",
 				"spz.cmd.get_controlnet_unit_count", "spz.cmd.get_controlnet_unit_enabled",
 				"spz.cmd.get_controlnet_unit_model", "spz.cmd.get_controlnet_unit_weight",
 				"spz.cmd.get_controlnet_unit_what_to_send", "spz.cmd.set_controlnet_unit_what_to_send",
@@ -1063,6 +1065,7 @@ namespace spz {
 				"spz.cmd.get_selected_meshes_bounds", "spz.cmd.get_skybox_bottom_color", "spz.cmd.get_skybox_top_color",
 				"spz.cmd.get_total_mesh_count", 				"spz.cmd.get_ui_scale", "spz.cmd.get_ui_target_active",
 				"spz.cmd.get_view_camera_projection", "spz.cmd.get_view_cameras", "spz.cmd.get_view_camera_povs",
+				"spz.cmd.view_camera_depth_previews",
 				"spz.cmd.get_workflow_mode", "spz.cmd.is_3d_connected",
 				"spz.cmd.is_3d_generation_in_progress", "spz.cmd.is_3d_generation_ready", "spz.cmd.is_generating",
 				"spz.cmd.is_project_operation_in_progress", "spz.cmd.is_sd_connected",
@@ -1111,7 +1114,7 @@ namespace spz {
 				"spz.ui.attach_viewport_fullview_toggle",
 				"spz.ui.apply_theme", "spz.ui.create_panel", "spz.ui.get_theme", "spz.ui.get_value",
 				"spz.ui.list_line_icons", "spz.ui.list_themes", "spz.ui.register_theme", "spz.ui.reset_theme",
-				"spz.ui.set_art_icon_image", "spz.ui.set_art_icon_face", "spz.ui.set_line_icon", "spz.ui.set_value", "spz.ui.unregister_theme",
+				"spz.ui.set_art_icon_image", "spz.ui.set_art_icon_live_depth", "spz.ui.set_art_icon_label", "spz.ui.set_art_icon_face", "spz.ui.set_dropdown_options", "spz.ui.set_line_icon", "spz.ui.set_value", "spz.ui.unregister_theme",
 			};
 			return new JObject {
 				["success"] = true,
@@ -1848,6 +1851,95 @@ namespace spz {
 			}
 		}
 
+		/// <summary>Owner tag for the depth lock taken while Multi View Z renders per-camera depth previews.</summary>
+		const string ViewDepthPreviewLockOwner = "MultiViewZDepthPreview";
+		static JObject ViewDepthFail(string message) {
+			return new JObject { ["success"] = false, ["error"] = message };
+		}
+
+		/// <summary>
+		/// Renders the SD depth (the same map ControlNet Depth sends) for one view camera and writes it as a single PNG.
+		/// That camera is the current view camera when it is enabled, otherwise the first enabled one.
+		/// The current view camera and the user's navigation lock are restored afterward.
+		/// </summary>
+		static JObject ViewCameraDepthPreviewResult() {
+			var mgr = UserCameras_MGR.instance;
+			var cams = mgr != null ? mgr.camTextures : null;
+			if (mgr == null || cams == null || Update_callbacks_MGR.content_depthRender == null)
+				return ViewDepthFail("Depth cameras are not ready");
+
+			int total = mgr.GetViewCameraCount();
+			int prevIndex = mgr.CurrentViewCameraIndex;
+			int target = -1;
+			if (prevIndex >= 0 && prevIndex < total) {
+				var cur = mgr.GetViewCamera(prevIndex);
+				if (cur != null && cur.gameObject.activeSelf) target = prevIndex;
+			}
+			for (int i = 0; target < 0 && i < total; i++) {
+				var vc = mgr.GetViewCamera(i);
+				if (vc != null && vc.gameObject.activeSelf) target = i;
+			}
+			if (target < 0)
+				return ViewDepthFail("No view cameras are enabled");
+
+			// Switching the current camera clears the sticky nav lock; capture it now and restore it in finally.
+			mgr.SnapshotNavigationCameraLock(out int navLockIx, out object navLockOwner);
+			Texture2D tile = null;
+			string path;
+			UserCameras_Permissions.LockOrUnlock_ByType(CameraTexType.DepthUserCamera, ViewDepthPreviewLockOwner, isLock: true);
+			try {
+				cams.EnsureSdDepthRts();
+				if (cams._SD_depthCam_RT_R32_linear == null || cams._SD_depthCam_RT_R32_contrast == null)
+					return ViewDepthFail("Depth render target is missing");
+				// Check the switch: a failed switch would otherwise render the previous camera under this label.
+				if (target != prevIndex && !mgr.TrySetCurrentViewCameraIndex(target))
+					return ViewDepthFail($"Could not switch to view camera {target + 1}");
+				Update_callbacks_MGR.cameraParams?.Invoke();
+				// Same snapshot path as the ControlNet Depth payload, so the preview matches what gets sent.
+				Update_callbacks_MGR.content_depthRender.Invoke();
+				tile = cams.GetDisposable_DepthTexture();
+				if (tile == null)
+					return ViewDepthFail($"Depth was empty for view camera {target + 1}");
+				byte[] png = tile.EncodeToPNG();
+				string dir = Path.Combine(Application.persistentDataPath, "MultiViewZ");
+				Directory.CreateDirectory(dir);
+				path = Path.Combine(dir, "depth_preview.png");
+				string tmp = path + ".tmp";
+				File.WriteAllBytes(tmp, png);
+				if (File.Exists(path)) File.Delete(path);
+				File.Move(tmp, path);
+			} catch (Exception ex) {
+				return ViewDepthFail(ex.Message);
+			} finally {
+				if (tile != null) UnityEngine.Object.Destroy(tile);
+				mgr.TrySetCurrentViewCameraIndex(prevIndex);
+				// Order matters: restoring the camera clears the lock, so put the user's lock back after it.
+				mgr.RestoreNavigationCameraLock(navLockIx, navLockOwner);
+				Update_callbacks_MGR.cameraParams?.Invoke();
+				UserCameras_Permissions.LockOrUnlock_ByType(CameraTexType.DepthUserCamera, ViewDepthPreviewLockOwner, isLock: false);
+			}
+
+			return new JObject {
+				["success"] = true,
+				["preview_path"] = path,
+				["view_camera_indices"] = new JArray { target },
+			};
+		}
+
+		static JObject QwenVisualStatusResult() {
+			QwenVisualBind bind = QwenVisualHarness.BindLocal();
+			return new JObject {
+				["success"] = bind.Ok,
+				["ok"] = bind.Ok,
+				["error"] = bind.Error ?? "",
+				["model_id"] = bind.ModelId,
+				["path"] = bind.Path,
+				["safetensor_shards"] = bind.SafetensorShards,
+				["weights_loaded"] = bind.WeightsLoaded,
+				["hub_download_attempted"] = bind.HubDownloadAttempted,
+			};
+		}
+
 		static JObject CryptomatteStatusResult() {
 			var cameras = new JArray();
 			var notes = CryptomatteCapture.Notes;
@@ -2403,6 +2495,10 @@ namespace spz {
 				return CryptomatteWriteResult(@params);
 			if (method == "spz.cmd.cryptomatte_list_ids")
 				return CryptomatteListIdsResult(@params);
+			if (method == "spz.cmd.view_camera_depth_previews")
+				return ViewCameraDepthPreviewResult();
+			if (method == "spz.cmd.qwen_visual_status")
+				return QwenVisualStatusResult();
 
 			if (FastPath_API.instance == null || !FastPath_API.instance.IsReady()) {
 				return new JObject { ["success"] = false, ["error"] = "FastPath_API not ready" };
@@ -4028,7 +4124,10 @@ namespace spz {
 						string label = @params["label"]?.ToString() ?? "Button";
 						string callbackName = @params["callback"]?.ToString() ?? "";
 						bool compact = @params["compact"]?.ToObject<bool>() ?? false;
-						string buttonId = uiMgr.AddButton(addonId, panelIdParam, label, callbackName, @params["tooltip"]?.ToString(), compact);
+						// Optional square size for compact buttons (arrows use a larger side than the +/− marks).
+						float compactSide = @params["compact_side"]?.ToObject<float>() ?? 28f;
+						string buttonLineIcon = @params["icon"]?.ToString();
+						string buttonId = uiMgr.AddButton(addonId, panelIdParam, label, callbackName, @params["tooltip"]?.ToString(), compact, compactSide, buttonLineIcon);
 						if (buttonId != null) {
 							result["success"] = true;
 							result["button_id"] = buttonId;
@@ -4040,7 +4139,8 @@ namespace spz {
 					case "spz.ui.add_inline_button_row":
 						addonId = @params["addon_id"]?.ToString() ?? "";
 						panelIdParam = @params["panel_id"]?.ToString() ?? "";
-						string inlineRowId = uiMgr.AddInlineButtonRow(addonId, panelIdParam);
+						string inlineRowAlign = @params["align"]?.ToString();
+						string inlineRowId = uiMgr.AddInlineButtonRow(addonId, panelIdParam, inlineRowAlign);
 						if (inlineRowId != null) {
 							result["success"] = true;
 							result["element_id"] = inlineRowId;
@@ -4110,6 +4210,26 @@ namespace spz {
 						break;
 					}
 
+					case "spz.ui.set_art_icon_label": {
+						string artElem = @params["element_id"]?.ToString() ?? "";
+						string artText = @params["text"]?.ToString() ?? "";
+						bool okLabel = uiMgr.SetArtIconLabel(artElem, artText);
+						result["success"] = okLabel;
+						if (!okLabel)
+							result["error"] = "art icon label not set (missing element)";
+						break;
+					}
+
+					case "spz.ui.set_art_icon_live_depth": {
+						string artElem = @params["element_id"]?.ToString() ?? "";
+						bool liveOn = @params["on"]?.ToObject<bool>() ?? false;
+						bool okLive = uiMgr.SetArtIconLiveDepth(artElem, liveOn);
+						result["success"] = okLive;
+						if (!okLive)
+							result["error"] = "art icon live depth not set (missing element or shader)";
+						break;
+					}
+
 					case "spz.ui.add_toggle":
 						addonId = @params["addon_id"]?.ToString() ?? "";
 						panelIdParam = @params["panel_id"]?.ToString() ?? "";
@@ -4157,6 +4277,31 @@ namespace spz {
 						}
 						break;
 						
+					case "spz.ui.set_dropdown_options": {
+						string dropId = @params["element_id"]?.ToString() ?? "";
+						var dropOptsJson = @params["options"] as JArray;
+						var dropOpts = new List<string>();
+						if (dropOptsJson != null) {
+							foreach (var opt in dropOptsJson)
+								dropOpts.Add(opt.ToString());
+						}
+						int dropIx = 0;
+						var dropIxTok = @params["index"];
+						if (dropIxTok != null && dropIxTok.Type != JTokenType.Null) {
+							try {
+								dropIx = dropIxTok.ToObject<int>();
+							} catch {
+								dropIx = 0;
+							}
+						}
+						if (uiMgr.SetDropdownOptions(dropId, dropOpts, dropIx)) {
+							result["success"] = true;
+						} else {
+							result["error"] = "Failed to set dropdown options";
+						}
+						break;
+					}
+
 					case "spz.ui.add_dropdown":
 						addonId = @params["addon_id"]?.ToString() ?? "";
 						panelIdParam = @params["panel_id"]?.ToString() ?? "";

@@ -70,6 +70,26 @@ namespace spz {
 		}
 
 		/// <summary>
+		/// Built-in tabs keep their relative order at the front; add-on tabs (<c>addon_*</c>) keep
+		/// theirs at the back. Used when the user has not saved a ribbon order so Art / Mesh /
+		/// ControlNet / Paint stay the first things on the strip.
+		/// </summary>
+		public static List<T> ParkAddonTabsAtEnd<T>(IList<T> current, Func<T, string> keyOf) {
+			var builtIn = new List<T>();
+			var addons = new List<T>();
+			if (current == null) return builtIn;
+			for (int i = 0; i < current.Count; i++) {
+				string key = NormalizeKey(keyOf != null ? keyOf(current[i]) : null);
+				if (AddonRibbonIntegration.IsAddonTabId(key))
+					addons.Add(current[i]);
+				else
+					builtIn.Add(current[i]);
+			}
+			builtIn.AddRange(addons);
+			return builtIn;
+		}
+
+		/// <summary>
 		/// Desired tab order: saved keys first (in saved order), then any tab the save does not know about
 		/// (new built-in tab, freshly enabled add-on) in its current relative order.
 		/// </summary>

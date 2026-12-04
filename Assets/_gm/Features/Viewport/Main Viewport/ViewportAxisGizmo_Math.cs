@@ -73,6 +73,52 @@ namespace spz {
 			Mathf.Max(minDistance, Vector3.Distance(cameraPosition, pivot));
 
 		/// <summary>
+		/// Top-right dock in the gizmo parent's local space. OPEN RIGHT overlays the paint column on the
+		/// fullscreen leftover without shrinking the inner image, so the visible corner is the more-left of
+		/// the aspect-fitted image's top-right and the overlay's inner edge.
+		/// </summary>
+		public static Vector2 CornerDockAnchoredPosition(
+			Vector2 parentTopRightLocal,
+			Vector2 innerTopRightParentLocal,
+			bool overlayActive,
+			float overlayInnerEdgeParentLocalX,
+			float marginPx) {
+			float x = innerTopRightParentLocal.x;
+			if (overlayActive && overlayInnerEdgeParentLocalX < x) {
+				x = overlayInnerEdgeParentLocalX;
+			}
+			return new Vector2(
+				x - parentTopRightLocal.x - marginPx,
+				innerTopRightParentLocal.y - parentTopRightLocal.y - marginPx);
+		}
+
+		/// <summary>Predetermined clear gap between the gizmo and the inner right ribbon (toolbar column). Space(2) on the 8px grid.</summary>
+		public const float RibbonGapPx = ProjectUiScale.SpaceUnit * 2f;
+
+		/// <summary>
+		/// Dock edge (parent local X) that keeps a clear <paramref name="gapPx"/> gap to the left of the right-edge
+		/// ribbon. Only ever moves the edge left: a ribbon further right than the edge leaves it untouched.
+		/// </summary>
+		public static float EdgeLeftOfRibbon(float edgeParentX, float ribbonLeftParentX, float gapPx = RibbonGapPx) =>
+			Mathf.Min(edgeParentX, ribbonLeftParentX - Mathf.Max(0f, gapPx));
+
+		/// <summary>
+		/// Keeps a top-right-pivot widget of <paramref name="sizePx"/> fully inside <paramref name="parentRect"/>
+		/// (parent local space). Without this, a dock anchor can land partly outside the visible main cell and the
+		/// gizmo reads as clipped / pushed into a corner while the OPEN/HIDE RIGHT panel is up.
+		/// </summary>
+		public static Vector2 ClampDockInsideParent(Vector2 anchoredTopRightOffset, Vector2 parentTopRightLocal, Rect parentRect, float sizePx) {
+			// Offsets are relative to the parent's top-right corner: right/top edges sit at most on the parent edge (0),
+			// and the left/bottom edges must stay >= the parent's min edge.
+			float minX = parentRect.xMin + sizePx - parentTopRightLocal.x;
+			float minY = parentRect.yMin + sizePx - parentTopRightLocal.y;
+			// Upper bound wins: a parent narrower than the widget must not push it past the right/top edge.
+			float x = Mathf.Min(0f, Mathf.Max(minX, anchoredTopRightOffset.x));
+			float y = Mathf.Min(0f, Mathf.Max(minY, anchoredTopRightOffset.y));
+			return new Vector2(x, y);
+		}
+
+		/// <summary>
 		/// Zoom and look-at to keep when an axis is clicked.
 		/// Distance is the depth of <paramref name="orbitPivot"/> along the view ray (what the user currently
 		/// has framed), not the straight-line distance back to that pivot. A camera zoomed onto a detail

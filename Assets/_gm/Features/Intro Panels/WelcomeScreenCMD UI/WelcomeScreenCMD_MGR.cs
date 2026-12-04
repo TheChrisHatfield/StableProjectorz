@@ -63,15 +63,17 @@ namespace spz {
 
 
     
+	    // Stable across version bumps so a release like 2.5 does not re-force this tip.
+	    // Default 1 = don't show: matches Settings → Show Black box default (off / hidden).
+	    const string DontShowPrefsKey = "cmdDontShowOnStartup";
+
 	    void OnDontShowOnStartupToggle(bool isTicked){
-	        string prefsKey =  "cmdDontShowOnStartup" + CheckForUpdates_MGR.CURRENT_VERSION_HERE;
-	        PlayerPrefs.SetInt(prefsKey, isTicked?1:0);
+	        PlayerPrefs.SetInt(DontShowPrefsKey, isTicked?1:0);
 	    }
 
 
 	    void Awake(){
-	        string prefsKey =  "cmdDontShowOnStartup" + CheckForUpdates_MGR.CURRENT_VERSION_HERE;
-	        int isDontShowPressed = PlayerPrefs.GetInt(prefsKey, defaultValue:0);
+	        int isDontShowPressed = PlayerPrefs.GetInt(DontShowPrefsKey, defaultValue:1);
 	        _dontShowOnStartup.SetValueWithoutNotify( isDontShowPressed==1 );
 	        _dontShowOnStartup.onClick += OnDontShowOnStartupToggle;
 
@@ -80,7 +82,9 @@ namespace spz {
 	            _canvas.gameObject.SetActive(false);
 
 	        bool hidden = DisablePanel_ifDontShowOnStartup();
-	        if (!hidden){ Show(delay:1.5f); }
+	        // Tip explains the visible Black box — do not auto-popup while that console is hidden (default).
+	        bool blackBoxVisible = LaunchWebUIBatFile.PrefsWantShowExternalProcessWindows();
+	        if (!hidden && blackBoxVisible){ Show(delay:1.5f); }
 
 	        _ok_Button.onClick.AddListener( OnConfirmButton );
 	        _howToOpen_button.onClick.AddListener( OnHowToOpenButton );
@@ -89,8 +93,7 @@ namespace spz {
 
     
 	    bool DisablePanel_ifDontShowOnStartup(){
-	        string prefsKey =  "cmdDontShowOnStartup" + CheckForUpdates_MGR.CURRENT_VERSION_HERE;
-	        int isDontShow = PlayerPrefs.GetInt(prefsKey, defaultValue:0);
+	        int isDontShow = PlayerPrefs.GetInt(DontShowPrefsKey, defaultValue:1);
 	        if(isDontShow>0){
 	            // Do not disable when canvas is this GameObject (would disable the manager and break future Show() calls)
 	            if (_canvas != null && _canvas.gameObject != gameObject)

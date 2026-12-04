@@ -490,6 +490,10 @@ namespace spz {
 	    public int maskBrush_scatterMode;
 	    /// <summary> 0 = fixed angle from ribbon, 1 = add stroke direction to angle. </summary>
 	    public int maskBrush_tipAngleMode;
+	    /// <summary> Per-tool scatter, indexed Paint=0, Smudge=1, Erase=2. Null in older saves (falls back to maskBrush_scatterMode). </summary>
+	    public int[] maskBrush_scatterModeByTool;
+	    /// <summary> Per-tool tip angle mode, indexed Paint=0, Smudge=1, Erase=2. Null in older saves (falls back to maskBrush_tipAngleMode). </summary>
+	    public int[] maskBrush_tipAngleModeByTool;
 	    /// <summary> 0 = auto, 1 = view, 2 = face pick, 3 = mesh axes (avg transform.right). </summary>
 	    public int maskBrush_symmetryPlaneSource;
 	    /// <summary> ±1 lateral sign for mesh-axis mode (3); default +1. </summary>

@@ -475,7 +475,21 @@ namespace spz {
 		    _navLockOwner = null;
 	    }
 
-	    public bool HasNavigationCameraLock => _navLockedCameraIx >= 0;
+	public bool HasNavigationCameraLock => _navLockedCameraIx >= 0;
+
+	/// <summary>
+	/// Capture the sticky nav lock so a temporary camera switch (e.g. the depth preview) can put it back.
+	/// Switching the current camera clears the lock; pair with <see cref="RestoreNavigationCameraLock"/>.
+	/// </summary>
+	public void SnapshotNavigationCameraLock(out int lockIx, out object lockOwner) {
+		lockIx = _navLockedCameraIx;
+		lockOwner = _navLockOwner;
+	}
+
+	public void RestoreNavigationCameraLock(int lockIx, object lockOwner) {
+		_navLockedCameraIx = lockIx;
+		_navLockOwner = lockOwner;
+	}
 
 	    /// <summary>
 	    /// Camera sticky-locked for the current orbit/pan/move/pin gesture, or null when no lock is held.

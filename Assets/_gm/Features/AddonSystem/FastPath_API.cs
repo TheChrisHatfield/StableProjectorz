@@ -2747,14 +2747,26 @@ namespace spz {
 			if (Application.isEditor) {
 				return;
 			}
+			// Quit path: never block the Unity main thread on disk I/O. A large exchange folder (meshes/textures)
+			// can take seconds to delete, and Windows marks the window "Not Responding" while the main thread is stalled.
+			// Fire-and-forget on a background thread; the force-exit watchdog bounds the process lifetime.
+			string root;
 			try {
-				string root = System.IO.Path.Combine(Application.persistentDataPath, SessionDataDirSubfolder);
-				if (System.IO.Directory.Exists(root)) {
-					System.IO.Directory.Delete(root, true);
-				}
+				root = System.IO.Path.Combine(Application.persistentDataPath, SessionDataDirSubfolder);
 			} catch (System.Exception ex) {
 				UnityEngine.Debug.LogWarning("[FastPath_API] SPZ GO session folder cleanup: " + ex.Message);
+				return;
 			}
+			var cleaner = new System.Threading.Thread(() => {
+				try {
+					if (System.IO.Directory.Exists(root)) {
+						System.IO.Directory.Delete(root, true);
+					}
+				} catch (System.Exception ex) {
+					UnityEngine.Debug.LogWarning("[FastPath_API] SPZ GO session folder cleanup: " + ex.Message);
+				}
+			}) { IsBackground = true, Name = "SPZ_GoSessionCleanup" };
+			cleaner.Start();
 		}
 		
 		/// <summary>

@@ -570,6 +570,8 @@ namespace spz {
 	        }
 	        make_upscale_payload(viewTex, upscaleBy, out payload_);
 	        byproducts.usualView_disposableTexture = viewTex;
+	        if (payload_ == null)
+	            return;
 
 	        Texture2D screenMask_skipAntiEdge_;
 	        Texture2D screenMask_withAntiEdge_;
@@ -602,12 +604,17 @@ namespace spz {
 	            payload_ = null;
 	            return;
 	        }
+	        string upscaler_name = SD_Upscalers.instance != null ? SD_Upscalers.instance.selectedUpscaler_name : null;
+	        if (string.IsNullOrEmpty(upscaler_name) && SD_Upscalers.instance != null)
+	            SD_Upscalers.instance.TryResolveUpscalerForRequest(out upscaler_name, out _);
+	        if (string.IsNullOrEmpty(upscaler_name)) {
+	            payload_ = null;
+	            return;
+	        }
 	        var imgEntry = new SD_Img2Extra_Image(){  
 	            data = TextureTools_SPZ.TextureToBase64(tex), 
 	            name = "0"
 	        };
-	        string upscaler_name = SD_Upscalers.instance != null ? SD_Upscalers.instance.selectedUpscaler_name : null;
-	               upscaler_name = string.IsNullOrEmpty(upscaler_name) ? "R-ESRGAN 4x+" : upscaler_name;
 
 	        payload_ = new SD_img2extra_payload{
 	            upscaling_resize = upscaleBy,

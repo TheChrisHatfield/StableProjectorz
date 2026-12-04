@@ -25,13 +25,39 @@ Our Discord server: [here](https://discord.gg/aWbnX2qan2)
 
 Windows installer only — via Pinokio.
 
-## 🛠️ Setup & Building
-*   **Requirements:** Unity 6 (6000.x). Unity Personal is free and includes the full Editor. Install the **Windows Build Support (IL2CPP)** module in Unity Hub for the same editor version as `ProjectSettings/ProjectVersion.txt`.
-*   **Codebase:** Located entirely in `Assets/_gm`.
-*   **Windows one-click build:** Double-click **`build_for_testing.bat`** in the repo root (same folder as `Assets`). First run often takes 10–30 minutes. Output: `Build_IL2CPP\StableProjectorz.exe`. Full steps and troubleshooting: **[BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)**.
-*   **Build in the Editor:** Open the project in Unity Hub → `Ctrl + Shift + B` → **Build and Run**.
-*   **Note:** Keep "Development Build" unchecked for performance.
-*   **License:** If you see "No valid Unity Editor license found", open this project once in Unity (Hub → Open), let it load, then close. That activates your free Personal license so `build_for_testing.bat` and other builds work.
+### A. Installer (recommended)
+
+Puts the app under Program Files. Bundles the player, **Forge Neo**, and **classic Forge** (`system` Python + `venv`), plus the bundled models.
+
+1. Prefer the **[Pinokio listing](https://pinokio.computer/item?uri=https://github.com/TheChrisHatfield/StableProjectorz)** (Install, then Start). Or download the pack from **[Hugging Face](https://huggingface.co/ChristopherCandide/stableprojectorz_2_5)**.
+2. Keep **`StableProjectorz-Win64-Setup.exe` and every `StableProjectorz-Win64-Setup-*.bin`** in **one folder**. Missing a volume = Setup cannot finish.
+3. Plan **220+ GB** free disk space.
+4. Run **`StableProjectorz-Win64-Setup.exe`**. Keep the `.bin` files beside it. Inno Setup will ask for the remaining disks in order. Prefer an install path **without spaces** (default `C:\Program Files\StableProjectorz`).
+5. Finish the wizard (it rewrites Forge paths for *this* PC and wires Neo to classic models/venv).
+6. Start from the Start Menu, or `C:\Program Files\StableProjectorz\StableProjectorz.exe`.
+7. Wait for Forge (**port 7860**). In the app, **SERV** → local Forge on **:7860**. Then import/generate a mesh, paint, generate.
+
+**Tips:** uninstall via Add or Remove Programs. Closing the app may leave a Forge window running. In-app **Download Manager 2** is for **Gen3D catalog packs**, not for installing StableProjectorz.
+
+```text
+C:\Program Files\StableProjectorz\
+  StableProjectorz.exe
+  StableProjectorz_Data\
+  sd-webui-forge-neo\
+  stable-diffusion-webui-forge\     ← classic Forge + Python + venv (+ models if bundled)
+```
+
+### B. Compile from this repo (developers)
+
+Use this only to change the code or make your own player / packs. Full bat / IL2CPP notes: **[BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)**.
+
+1. **Unity 6** via [Unity Hub](https://unity.com/download) — exact version in `ProjectSettings/ProjectVersion.txt`. Add module **Windows Build Support (IL2CPP)**. Open this project once in the Editor (activates Personal license), then **close Unity**.
+2. Double-click **`build_for_testing.bat`** in the repo root (same folder as `Assets`). Wait for **Build succeeded**. Play from `Build_IL2CPP\StableProjectorz.exe`.
+3. **Installer pack** (Inno Setup 6; needs classic Forge **with models**, often **200+ GB**):
+   `powershell -ExecutionPolicy Bypass -File .\scripts\build_full_installer.ps1`
+   → `dist\installer\StableProjectorz-Win64-Setup.exe` + `Setup-*.bin`.
+
+Maintainer detail for the installer pack lives in **[BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)**. End users should use **A** (the installer); developers use **B**.
 
 ## 📝 Contribution Rules
 1.  **Nested Prefabs:** Keep UI separated in Prefabs. Don't modify prefabs externally. Save your work directly inside a deepest prefab itself, to prevent merge conflicts.

@@ -2295,8 +2295,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<size=110%>A free tool for generating 3D models and texturing them via
-    Automatic1111 StableDiffusion.\r\n<size=30%>\_</size>\r\n<b>\u2022</b> <indent=2%>Preserves
+  m_text: "<size=110%>A free tool for generating 3D models and texturing them by
+    various diffusion models.\r\n<size=30%>\_</size>\r\n<b>\u2022</b> <indent=2%>Preserves
     the original UVs.</indent>\r\n<b>\u2022</b> <indent=2%>Generate high-quality
     3D geometry from 2D images using different generators, locally on your computer.</indent>\r\n<b>\u2022</b>
     <indent=2%>Texture whole object at once, via Multi-View-Projection. Great for
@@ -2305,7 +2305,7 @@ MonoBehaviour:
     3d objects.</indent>\r\n<b>\u2022</b> <indent=2%>You can mix different art-projections
     and remove any seams. <b>Adjust blending by brushing directly on the 3d model.</b></indent>\r\n<b>\u2022</b>
     <indent=2%>Adjust Hue, Saturation, Value, Contrast of any 2d-art-projection.</indent>\r\n<b>\u2022</b>
-    <indent=2%>Generate and use 2D Background to inspire the StableDiffusion when
+    <indent=2%>Generate and use 2D Background to inspire diffusion (Forge Neo) when
     texturing your actual 3d-object.</indent>\r\n<b>\u2022</b> <indent=2%>Bake Ambient
     Occlusion shading, applies on top of all projections.</indent>\r\n<b>\u2022</b>
     <indent=2%>Uses several Control Net units, the first one is Depth (ON by default).</indent>\r\n<b>\u2022</b>
@@ -2313,11 +2313,16 @@ MonoBehaviour:
     Inpaint Sketch, Silhouette masking, backgrounds etc. </indent>\r\n<b>\u2022</b>
     <indent=2%>Use additional control net, such as Style-transfer control net, etc.
     Open your 3d models (OBJ), your own textures (PNG, JPG).\r\n<b>Both txt2img and
-    img2img capabilities.</b></indent>\r\n<b>\u2022</b> <indent=2%>StableProjectorz
+    img2img, via Forge Neo.</b></indent>\r\n<b>\u2022</b> <indent=2%>Image generation
+    uses Forge Neo locally (classic Forge models/venv on full installs). ControlNet,
+    txt2img, and img2img still drive the same projection workflow.</indent>\r\n<b>\u2022</b>
+    <indent=2%>StableProjectorz
     was created by Igor Aherne and is maintained by the Github community.</indent>\r\n<size=1%>\_</size>\r\n<align=\"right\"><indent=45%>Consider
     supporting the project :)    <size=0%>.</size></indent></align></size>\r\n<size=50%>
     </size>\r\n<b>Version 2.5:</b>\r\n<b>\u2022</b> <indent=2%>Application version
-    updated to 2.5</indent>\r\n<b>\u2022</b> <indent=2%>Add-on UX: generation-done audio
+    updated to 2.5</indent>\r\n<b>\u2022</b> <indent=2%>Image generation backend is
+    Forge Neo (classic Forge remains bundled on full installs)</indent>\r\n<b>\u2022</b>
+    <indent=2%>Add-on UX: generation-done audio
     alert and GPU Flow mode controls</indent>\r\n<b>\u2022</b> <indent=2%>No-Color /
     inpaint mask behavior aligned with OG; optional strict mask isolation</indent>\r\n<b>\u2022</b>
     <indent=2%>File browser input focus lock so viewport orbit/scroll stays usable</indent>\r\n\r\n<b>Version
@@ -2342,7 +2347,7 @@ MonoBehaviour:
     <indent=2%>Added Depth Brightness, very helpful for SDXL.</indent>\r\n<b>\u2022</b>
     <indent=2%>Automatic Depth-Noise-Dithering for low brightness. Helps to fix depth
     banding.</indent>\r\n<b>\u2022</b> <indent=2%>Added two WebUI-launch buttons
-    with custom filepath support (StableDiffusion and 3D-generators)</indent>\r\n<b>\u2022</b>
+    with custom filepath support (Forge Neo and 3D-generators)</indent>\r\n<b>\u2022</b>
     <indent=2%>Introduced \"Import/Create background from current view\"</indent>\r\n<b>\u2022</b>
     <indent=2%>Optimized UI dropdowns for instant slide-out, - more comfortable</indent>\r\n<b>\u2022</b>
     <indent=2%>Enhanced thin surfaces anti-leak with 2k brush precision. 20MB VRAM
@@ -2372,12 +2377,12 @@ MonoBehaviour:
     <indent=2%>Significant Improvement to the Total Obj workflow mode, respects edges
     and avoids stretches.</indent>\r\n<b>\u2022</b> <indent=2%>Ctrl+V and Shift+V
     launch upscale</indent>\r\n<b>\u2022</b> <indent=2%>Added the Scheduler dropdown,
-    to support the new Forge webui.</indent>\r\n\r\n<b>Version 2.2.0:</b>\r\n<b>\u2022</b>
+    to support Forge-family webui (Forge Neo).</indent>\r\n\r\n<b>Version 2.2.0:</b>\r\n<b>\u2022</b>
     <indent=2%>Revised the Upscaler Dropdown, refiner removed</indent>\r\n<b>\u2022</b>
     <indent=2%>Upscaler Dropdown allows to upscale the current View</indent>\r\n<b>\u2022</b>
     <indent=2%>Projection 2D icons have 'x2' and 'x4' upscaling buttons.</indent>\r\n<b>\u2022</b>
     <indent=2%>A view-upscale can be started via the 'Ctrl+E' and 'Shift+E' shortcuts.</indent>\r\n<b>\u2022</b>
-    <indent=2%>Added the Scheduler dropdown, to support the new Forge webui.</indent>\r\n\r\n<b>Version
+    <indent=2%>Added the Scheduler dropdown, to support Forge-family webui (Forge Neo).</indent>\r\n\r\n<b>Version
     2.1.8:</b>\r\n<b>\u2022</b> <indent=2%>Corrected the initial blending of multi-cameras.</indent>\r\n<b>\u2022</b>
     <indent=2%>Ctrl+A inside text prompt no longer accidentally reveals hidden meshes.</indent>\r\n<b>\u2022</b>
     <indent=2%>Corrected the behavior of the ControlNet thumbnails, during custom
@@ -2442,7 +2447,7 @@ MonoBehaviour:
     <indent=2%>Major bugfix: repetitive inpaint of the same area no longer causes
     the art to become blurry.</indent>\r\n<b>\u2022</b> <indent=2%>Orbit pivot is
     set only if the user clicks the middle mouse (short time + short drag distance)</indent>\r\n<b>\u2022</b>
-    <indent=2%>VAE dropdown list works with the newer Forge webui.</indent>\r\n\r\n<b>Patch
+    <indent=2%>VAE dropdown list works with Forge-family webui (Forge Neo).</indent>\r\n\r\n<b>Patch
     2.0.1:</b>\r\n<b>\u2022</b> <indent=2%>Clicking with Middle Mouse button sets
     an orbit pivot. Great for rotating around some specific detail. Press F to reset
     it.</indent>\r\n<b>\u2022</b> <indent=2%>Bugfix: Single projection while inside
@@ -2473,8 +2478,8 @@ MonoBehaviour:
     opacity is no longer randomly stuck at 100% when exiting the inpaint.</indent>\r\n<b>\u2022</b>
     <indent=2%>Erase and BucketFill now have shortcuts Ctrl+F and Ctrl+E.</indent>\r\n\r\n<b>Patch
     1.9.3 additions:</b>\r\n<b>\u2022</b> <indent=2%>Masks can be brushed on the
-    Custom UV textures as well.</indent>\r\n<b>\u2022</b> <indent=2%>New A1111 repo
-    supported, controlnet no longer complains</indent>\r\n<b>\u2022</b> <indent=2%>Major
+    Custom UV textures as well.</indent>\r\n<b>\u2022</b>     <indent=2%>Forge-family
+    ControlNet API supported; ControlNet no longer complains</indent>\r\n<b>\u2022</b> <indent=2%>Major
     bugfix: Delete-Non-Selected: correct icons survive.</indent>\r\n<b>\u2022</b>
     <indent=2%>Bugfix: corrected the downloading/unzipping of the SF3D repository.</indent>\r\n<b>\u2022</b>
     <indent=2%>Bugfix: removed a bug that would erase white spaces from the prompt</indent>\r\n\r\n<b>Patch
@@ -2579,7 +2584,7 @@ MonoBehaviour:
     textures at once.</indent>\r\n<b>\u2022</b> <indent=2%>Importing several textures
     (at once) creates a stack-icon, where each texture is applied to its UDIM.</indent>\r\n<b>\u2022</b>
     <indent=2%>Soft Inpaint added: ability to draw soft mask, which is then respected
-    by StableDiffusion.</indent>\r\n<b>\u2022</b> <indent=2%>Significant Bugfix of
+    by Forge Neo / diffusion.</indent>\r\n<b>\u2022</b> <indent=2%>Significant Bugfix of
     the Depth Contrast, depth is more pronounced and accurate. 70% contrast is default.</indent>\r\n<b>\u2022</b>
     <indent=2%>Brush size can be changed by the [ ] keyboard buttons.</indent>\r\n<b>\u2022</b>
     <indent=2%>Fixed the brushing for older GPUs (Conservative Raster). Slight improvement
@@ -2627,14 +2632,14 @@ MonoBehaviour:
     1.5.6 additions:</b>\r\n<b>\u2022</b> <indent=2%>Correction to the 'Back Side'
     text used in Multiprojection</indent>\r\n<b>\u2022</b> <indent=2%>Closing the
     program will show confirmation popup</indent>\r\n<b>\u2022</b> <indent=2%>Ensured
-    compatibility with latest A1111 webui (1.9.3) and sd-webui-controlnet. </indent>\r\n<b>\u2022</b>
+    compatibility with Forge-family webui and ControlNet. </indent>\r\n<b>\u2022</b>
     <indent=2%>Auto-soft-edge button added in Art header, disables/enables rim for
     projections</indent>\r\n<b>\u2022</b> <indent=2%>minor cosmetic adjustment for
     the 'Back Side' text used in Multiprojection. </indent>\r\n\r\n<b>Patch 1.5.6
     additions:</b>\r\n<b>\u2022</b> <indent=2%>Correction to the 'Back Side' text
     used in Multiprojection</indent>\r\n<b>\u2022</b> <indent=2%>Closing the program
     will show confirmation popup</indent>\r\n<b>\u2022</b> <indent=2%>Ensured compatibility
-    with latest A1111 webui (1.9.3) and sd-webui-controlnet. </indent>\r\n<b>\u2022</b>
+    with Forge-family webui and ControlNet. </indent>\r\n<b>\u2022</b>
     <indent=2%>Auto-soft-edge button added in Art header, disables/enables rim for
     projections</indent>\r\n<b>\u2022</b> <indent=2%>minor cosmetic adjustment for
     the 'Back Side' text used in Multiprojection. </indent>\r\n\r\n<b>Patch 1.5.3
@@ -2699,9 +2704,9 @@ MonoBehaviour:
     <indent=2%>ControlNet bugfix: the LowVRAM in control net, - now it actually gets
     sent.</indent>\r\n<b>\u2022</b> <indent=2%>ControlNet bugfix: Fixed the preview-image
     from becoming desaturated.</indent>\r\n\r\n<b>Version 1.3.8 additions:</b>\r\n<b>\u2022</b>
-    <indent=2%>Support for Forge webui (new) + the Automatic1111 webui (legacy).
-    \r\nForge increases the speed of image generation by x2. For example, 8 seconds
-    instead of 17. This allows to generate more images at once.</indent>\r\n<b>\u2022</b>
+    <indent=2%>Image generation uses Forge Neo (current). Classic Forge remains
+    bundled on full installs. Automatic1111-style txt2img / img2img / ControlNet
+    APIs still apply. Forge-family backends keep the faster generation path.</indent>\r\n<b>\u2022</b>
     <indent=2%>Smooth Depth: resolves wireframe-glitches of certain SDXL networks.
     Allows to blur the depthmap inside StableProjectorz, to conceal any low-polyness.</indent>\r\n<b>\u2022</b>
     <indent=2%>Mouse-Panning is no longer constrained to the Main Viewport.</indent>\r\n<b>\u2022</b>

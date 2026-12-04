@@ -194,6 +194,121 @@ namespace spz.EditorTests {
 		}
 
 		[Test]
+		public void MatchAlbedoForRenderer_SidecarBeatsFileStemHandshake() {
+			// Regression: the import root is named after the FBX stem ("from_blender"), so the
+			// shared handshake "{stem}.png" scored 80 on the root — the same as the real
+			// "{stem}__{object}.png" sidecar on the object node. Scan order then dealt the
+			// handshake (first object's map) to every part; only the object on UDIM 1001
+			// looked aligned.
+			Shader shader = Shader.Find("Standard");
+			if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
+			if (shader == null) Assert.Inconclusive("no lit shader available in this editor");
+			var fileRoot = new GameObject("from_blender");
+			var shirt = new GameObject("KEZ_SHIRT");
+			var handshake = new Texture2D(8, 8) { name = "from_blender" };
+			var sidecar = new Texture2D(8, 8) { name = "from_blender__KEZ_SHIRT" };
+			var mat = new Material(shader);
+			try {
+				shirt.transform.SetParent(fileRoot.transform, false);
+				var r = shirt.AddComponent<MeshRenderer>();
+				r.sharedMaterial = mat;
+				Assert.That(
+					ModelsHandler3D_ImportHelper.MatchAlbedoForRenderer(r, new[] { handshake, sidecar }),
+					Is.SameAs(sidecar), "handshake first in scan order must not claim the object");
+				Assert.That(
+					ModelsHandler3D_ImportHelper.MatchAlbedoForRenderer(r, new[] { sidecar, handshake }),
+					Is.SameAs(sidecar), "sidecar must win regardless of scan order");
+				// An object with no sidecar still falls back to the shared handshake.
+				var pants = new GameObject("KEZ_PANTS");
+				try {
+					pants.transform.SetParent(fileRoot.transform, false);
+					var rp = pants.AddComponent<MeshRenderer>();
+					rp.sharedMaterial = mat;
+					Assert.That(
+						ModelsHandler3D_ImportHelper.MatchAlbedoForRenderer(rp, new[] { handshake, sidecar }),
+						Is.SameAs(handshake), "unmatched object keeps the handshake fallback");
+				} finally {
+					Object.DestroyImmediate(pants);
+				}
+			} finally {
+				Object.DestroyImmediate(fileRoot);
+				Object.DestroyImmediate(handshake);
+				Object.DestroyImmediate(sidecar);
+				Object.DestroyImmediate(mat);
+			}
+		}
+
+		[Test]
+		public void NormalSlices_ClaimedByOwnerTile_NotByListPosition() {
+			// Regression: normals were a positional list in renderer scan order. A part with no
+			// normal shifted every later normal one slot, and no UDIM sectors were passed at all.
+			var a = new Texture2D(4, 4) { name = "normal_A" };
+			var b = new Texture2D(4, 4) { name = "normal_B" };
+			Texture2D flat = null;
+			try {
+				var known = new List<UDIM_Sector> { new UDIM_Sector(1001), new UDIM_Sector(1002), new UDIM_Sector(1003) };
+				// Object B (tile 1003) is listed first in the claims; object A (1001) second.
+				var claims = new List<KeyValuePair<int, Texture2D>> {
+					new KeyValuePair<int, Texture2D>(1003, b),
+					new KeyValuePair<int, Texture2D>(1001, a),
+				};
+				ModelsHandler3D_ImportHelper.BuildTileAlignedNormalSlices(
+					known, claims, new List<Texture2D> { a, b },
+					out List<Texture2D> textures, out List<UDIM_Sector> udims);
+				Assert.That(udims, Is.Not.Null, "multi-tile normals must carry UDIM sectors");
+				Assert.That(textures.Count, Is.EqualTo(3), "one slice per known tile");
+				Assert.That(textures[0], Is.SameAs(a), "tile 1001 keeps object A's normal");
+				Assert.That(textures[2], Is.SameAs(b), "tile 1003 keeps object B's normal");
+				Assert.That(textures[1], Is.Not.SameAs(a).And.Not.SameAs(b),
+					"untextured 1002 gets a placeholder, not a neighbour's normal");
+				flat = textures[1];
+				Assert.That(flat.GetPixel(0, 0).b, Is.GreaterThan(0.9f), "placeholder is a flat normal (blue up)");
+			} finally {
+				Object.DestroyImmediate(a);
+				Object.DestroyImmediate(b);
+				if (flat != null) Object.DestroyImmediate(flat);
+			}
+		}
+
+		[Test]
+		public void SiblingExchangeScans_DedupeFilesSharedByHandshakeAndMeshFolders() {
+			// The handshake PNG and the FBX sit in one folder; scanning both paths used to load
+			// every map twice (each scan news its own Texture2D, so the texture set misses it).
+			string dir = Path.Combine(Path.GetTempPath(), "spz_exchange_dedupe_" + System.Guid.NewGuid().ToString("N"));
+			Directory.CreateDirectory(dir);
+			var loaded = new List<Texture2D>();
+			try {
+				var tex = new Texture2D(32, 32, TextureFormat.RGBA32, false);
+				var px = new Color32[32 * 32];
+				for (int i = 0; i < px.Length; i++) px[i] = new Color32((byte)(i * 37), (byte)(i * 91), (byte)(i * 53), 255);
+				tex.SetPixels32(px);
+				tex.Apply(false, false);
+				byte[] png = tex.EncodeToPNG(); // >256 bytes, >2x2 so it is a real albedo
+				Object.DestroyImmediate(tex);
+				string pngPath = Path.Combine(dir, "from_blender.png");
+				string fbxPath = Path.Combine(dir, "from_blender.fbx");
+				File.WriteAllBytes(pngPath, png);
+				File.WriteAllBytes(fbxPath, new byte[] { 0x1 }); // path only; never parsed
+
+				var method = typeof(ModelsHandler3D_ImportHelper).GetMethod(
+					"TryLoadAllSiblingExchangeAlbedos",
+					System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+				Assert.That(method, Is.Not.Null, "sibling scan helper must exist");
+				var diffuse = new List<Texture2D>();
+				var scanned = new HashSet<Texture>();
+				var paths = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+				method.Invoke(null, new object[] { pngPath, diffuse, scanned, paths });
+				method.Invoke(null, new object[] { fbxPath, diffuse, scanned, paths });
+				loaded.AddRange(diffuse);
+				Assert.That(diffuse.Count, Is.EqualTo(1),
+					"the same file reachable from both scans must load exactly once");
+			} finally {
+				foreach (var t in loaded) if (t != null) Object.DestroyImmediate(t);
+				try { Directory.Delete(dir, true); } catch { }
+			}
+		}
+
+		[Test]
 		public void DetermineUdims_NumbersNamelessFilesLikeNativeMultiImageImport() {
 			var a = new Texture2D(4, 4) { name = "from_spz__Cube" };
 			var b = new Texture2D(4, 4) { name = "from_spz__Sphere" };
@@ -376,6 +491,93 @@ namespace spz.EditorTests {
 					int x = Mathf.Max(0, Mathf.CeilToInt(uv.x) - 1);
 					Assert.That(x, Is.EqualTo(2), "1003 island UV " + uv);
 				}
+			} finally {
+				Object.DestroyImmediate(root);
+			}
+		}
+
+		[Test]
+		public void Layout_MixedMesh_DefaultIslandsMoveToFreeTile_NativeIslandsUntouched() {
+			var root = new GameObject("from_spz");
+			var obj = new GameObject("Body");
+			SD_3D_Mesh sm;
+			try {
+				obj.transform.SetParent(root.transform, false);
+				var go = new GameObject("mixed");
+				go.transform.SetParent(obj.transform, false);
+				var mesh = new Mesh { name = "mixed" };
+				// Triangle 0: island on tile 0 (0–1). Triangle 1: native island already on 1002 (x∈[1,2]).
+				mesh.vertices = new[] { Vector3.zero, Vector3.right, Vector3.up, Vector3.zero, Vector3.right, Vector3.up };
+				mesh.uv = new[] {
+					new Vector2(0.2f, 0.2f), new Vector2(0.4f, 0.4f), new Vector2(0.3f, 0.5f),
+					new Vector2(1.3f, 0.3f), new Vector2(1.5f, 0.6f), new Vector2(1.4f, 0.8f)
+				};
+				mesh.triangles = new[] { 0, 1, 2, 3, 4, 5 };
+				go.AddComponent<MeshFilter>().sharedMesh = mesh;
+				go.AddComponent<MeshRenderer>();
+				sm = go.AddComponent<SD_3D_Mesh>();
+				sm.ReplaceSharedMesh(mesh);
+
+				ModelsHandler3D_ImportHelper.LayoutEachImportObjectOntoOwnUdimTiles(new[] { sm }, root.transform);
+
+				Assert.That(sm.exchangeUvTileOffset, Is.EqualTo(new Vector2(2f, 0f)),
+					"mixed mesh's 0–1 part must get a free tile (1003), not stay on 1001 or collide with native 1002");
+				var uvs = sm._sharedMesh.uv;
+				for (int i = 0; i < 3; i++) {
+					Assert.That(UvToUdimAxisForTest(uvs[i].x), Is.EqualTo(2), "tile-0 island UV " + uvs[i] + " must move to 1003");
+				}
+				Assert.That(uvs[3], Is.EqualTo(new Vector2(1.3f, 0.3f)), "native 1002 island must not be re-offset");
+				Assert.That(uvs[4], Is.EqualTo(new Vector2(1.5f, 0.6f)), "native 1002 island must not be re-offset");
+				Assert.That(uvs[5], Is.EqualTo(new Vector2(1.4f, 0.8f)), "native 1002 island must not be re-offset");
+			} finally {
+				Object.DestroyImmediate(root);
+			}
+		}
+
+		static int UvToUdimAxisForTest(float t) => Mathf.Max(0, Mathf.CeilToInt(t) - 1);
+
+		[Test]
+		public void ParkNative_DoesNotPullUvFromPreviousTileAcrossSeam() {
+			var mesh = new Mesh { name = "native_1002" };
+			mesh.vertices = new[] { Vector3.zero, Vector3.right, Vector3.up };
+			mesh.uv = new[] { new Vector2(0.97f, 0.5f), new Vector2(1.5f, 0.5f), new Vector2(1.2f, 0.8f) };
+			mesh.triangles = new[] { 0, 1, 2 };
+			try {
+				ModelsHandler3D_ImportHelper.ParkNativeIslandsOntoOccupiedTiles(mesh);
+				Assert.That(mesh.uv[0].x, Is.EqualTo(0.97f).Within(1e-6f),
+					"UV on tile 1001 side at x=0.97 must not be moved onto the 1002 seam");
+				Assert.That(mesh.uv[1].x, Is.EqualTo(1.5f).Within(1e-6f), "native UV must not be shifted");
+			} finally {
+				Object.DestroyImmediate(mesh);
+			}
+		}
+
+		[Test]
+		public void NativeIsland_WithSliverPast1001Edge_IsNotReTiledOrShifted() {
+			var root = new GameObject("from_spz");
+			var obj = new GameObject("Body");
+			SD_3D_Mesh sm;
+			try {
+				obj.transform.SetParent(root.transform, false);
+				var go = new GameObject("native");
+				go.transform.SetParent(obj.transform, false);
+				var mesh = new Mesh { name = "native" };
+				mesh.vertices = new[] { Vector3.zero, Vector3.right, Vector3.up };
+				// Native 1002 island; one vertex sits a hair past x=1.0 (1.02), which must not count as tile 0.
+				mesh.uv = new[] { new Vector2(1.02f, 0.3f), new Vector2(1.5f, 0.6f), new Vector2(1.4f, 0.8f) };
+				mesh.triangles = new[] { 0, 1, 2 };
+				go.AddComponent<MeshFilter>().sharedMesh = mesh;
+				go.AddComponent<MeshRenderer>();
+				sm = go.AddComponent<SD_3D_Mesh>();
+				sm.ReplaceSharedMesh(mesh);
+
+				ModelsHandler3D_ImportHelper.LayoutEachImportObjectOntoOwnUdimTiles(new[] { sm }, root.transform);
+
+				Assert.That(sm.exchangeUvTileOffset, Is.EqualTo(Vector2.zero),
+					"native 1002 island must not be re-tiled or offset by a sliver");
+				Assert.That(sm._sharedMesh.uv[0].x, Is.EqualTo(1.02f).Within(1e-6f),
+					"sliver UV must stay on 1002 (not move to 1003)");
+				Assert.That(sm._sharedMesh.uv[1].x, Is.EqualTo(1.5f).Within(1e-6f));
 			} finally {
 				Object.DestroyImmediate(root);
 			}

@@ -114,6 +114,28 @@ namespace spz {
 #endif
 	    }
 
+	    /// <summary>
+	    /// App-quit variant: kills only the Forge process tree this session launched (tracked PID), fire-and-forget.
+	    /// Does not wait and does not port-sweep, so it cannot stall shutdown under the force-exit watchdog.
+	    /// Forge the user started by hand (not tracked) is left alone.
+	    /// </summary>
+	    public static void StopTrackedWebUiForAppQuit() {
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
+	        uint pid = _lastLaunchedWebUiPid;
+	        _lastLaunchedWebUiPid = 0;
+	        _lastWebUiLaunchedWithVisibleConsole = false;
+	        if (pid == 0) return;
+	        try {
+	            string workDir = Path.GetTempPath();
+	            StartExternalProcess.Run_Bat_or_Shortcut_or_Command(
+	                $"taskkill /PID {pid} /T /F", isJustFile: false, workDir, keepWindow: false, hidden: true, attachToConsole: false);
+	            UnityEngine.Debug.Log($"[LaunchWebUI] Quit: sent kill to Forge process tree (PID {pid}).");
+	        } catch (Exception e) {
+	            UnityEngine.Debug.LogWarning($"[LaunchWebUI] Quit: could not stop Forge (PID {pid}): {e.Message}");
+	        }
+#endif
+	    }
+
 	    /// <summary>Record the PID of the WebUI launcher we just started so we can close it on next restart.</summary>
 	    public static void SetLastLaunchedWebUiPid(uint pid) {
 	        _lastLaunchedWebUiPid = pid;

@@ -9,6 +9,7 @@ You can use **custom brush shapes** (alphas) instead of only the round brushes: 
    - **Windows:** `%USERPROFILE%\AppData\LocalLow\<CompanyName>\<ProductName>\StableProjectorz\BrushAlphas`
    - **macOS:** `~/Library/Application Support/<CompanyName>/<ProductName>/StableProjectorz/BrushAlphas`
    - In code: `BrushAlphas_MGR.BrushAlphasFolderPath` (same as `Application.persistentDataPath/StableProjectorz/BrushAlphas`).
+   - **Shipped defaults:** `Assets/StreamingAssets/BrushAlphas` (copied into the player on build). On launch, missing files are seeded into the user folder so installs and version bumps still get the preloaded ABR packs.
 
 2. **Add your alphas**  
    - Create the `BrushAlphas` folder if it doesn’t exist (the app can create it on first run).

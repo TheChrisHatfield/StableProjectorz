@@ -2096,6 +2096,7 @@ namespace spz {
 	            _Paint_Panel = newPanelRect;
 	        var stripRect = tabStrip as RectTransform;
 	        if (stripRect != null) UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(stripRect);
+	        ApplySavedTabOrder();
 	        QueueTabStripRebuildNextFrame(tabStrip, revealTail: true);
 	        UnityEngine.Debug.Log($"[CommandRibbon_UI] Paint tab created, parented to {tabElem.transform.parent.name}, siblingIndex={tabElem.transform.GetSiblingIndex()}, strip.childCount={tabStrip.childCount}");
 	    }
@@ -2546,7 +2547,9 @@ namespace spz {
 
 	        UnityEngine.Debug.Log($"[CommandRibbon_UI] Addon tab created: {displayTitle}, tabGo.activeSelf={tabGo.activeSelf}, tabStrip.childCount={tabStrip.childCount}");
 
-	        RefreshRibbonTabStripLayout(tabStrip, revealTail: true);
+	        // Fresh install: park add-on tabs after Art/Mesh/ControlNet/Paint and do not scroll the
+	        // strip to the tail, or the default-on add-ons hide the core tools. Saved order: keep tail reveal.
+	        RefreshRibbonTabStripLayout(tabStrip, revealTail: RibbonTabOrder_Prefs.HasSavedOrder());
 	        
 	        return panelRect;
 	    }
@@ -2898,16 +2901,20 @@ namespace spz {
 		    _authoredTabOrderKeys = keys;
 	    }
 
-	    /// <summary>Applies the user's saved tab order. Tabs missing from the save (new built-in, freshly enabled add-on) stay at the end.</summary>
+	    /// <summary>Applies the user's saved tab order. With no save, add-on tabs are parked after built-in core tabs.
+	    /// Tabs missing from the save (new built-in, freshly enabled add-on) stay at the end.</summary>
 	    public bool ApplySavedTabOrder() {
 		    Transform strip = ResolveEffectiveTabStripTransform();
 		    if (strip == null) return false;
 		    CaptureAuthoredTabOrderIfNeeded();
-		    var saved = RibbonTabOrder_Prefs.LoadOrder();
-		    if (saved.Count == 0) return false;
 		    var cells = CollectStripTabCells(strip);
 		    if (cells.Count <= 1) return false;
-		    var desired = RibbonTabOrder_Prefs.MergeWithSavedOrder(cells, StripTabOrderKey, saved);
+		    var saved = RibbonTabOrder_Prefs.LoadOrder();
+		    List<Transform> desired;
+		    if (saved.Count == 0)
+			    desired = RibbonTabOrder_Prefs.ParkAddonTabsAtEnd(cells, StripTabOrderKey);
+		    else
+			    desired = RibbonTabOrder_Prefs.MergeWithSavedOrder(cells, StripTabOrderKey, saved);
 		    ApplyStripTabCellOrder(strip, desired);
 		    NormalizeAddonStripDividers();
 		    if (_tabGroup != null)
@@ -2938,6 +2945,7 @@ namespace spz {
 		    var cells = CollectStripTabCells(strip);
 		    if (cells.Count > 1 && _authoredTabOrderKeys != null && _authoredTabOrderKeys.Count > 0) {
 			    var desired = RibbonTabOrder_Prefs.MergeWithSavedOrder(cells, StripTabOrderKey, _authoredTabOrderKeys);
+			    desired = RibbonTabOrder_Prefs.ParkAddonTabsAtEnd(desired, StripTabOrderKey);
 			    ApplyStripTabCellOrder(strip, desired);
 		    }
 		    NormalizeAddonStripDividers();

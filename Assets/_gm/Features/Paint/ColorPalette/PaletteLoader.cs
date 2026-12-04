@@ -15,6 +15,10 @@ namespace spz {
 		public static string PalettesFolderPath =>
 			Path.Combine(Application.persistentDataPath, "StableProjectorz", "Palettes");
 
+		/// <summary> Shipped ACO/ASE/GPL under StreamingAssets/Palettes (copied into the player Data folder on build). </summary>
+		public static string BundledPalettesFolderPath =>
+			Path.Combine(Application.streamingAssetsPath, "Palettes");
+
 		public static void EnsurePalettesFolderExists()
 		{
 			try
@@ -25,6 +29,43 @@ namespace spz {
 			catch (Exception e)
 			{
 				Debug.LogWarning("Palettes: could not create folder: " + e.Message);
+			}
+		}
+
+		/// <summary>
+		/// Copy missing palette files from StreamingAssets into the user Palettes folder.
+		/// Does not overwrite files the user already has.
+		/// </summary>
+		public static void SeedBundledPalettesIfNeeded()
+		{
+			try
+			{
+				string shipped = BundledPalettesFolderPath;
+				if (string.IsNullOrEmpty(Application.streamingAssetsPath) || !Directory.Exists(shipped))
+					return;
+				EnsurePalettesFolderExists();
+				string destDir = PalettesFolderPath;
+				int copied = 0;
+				foreach (string src in Directory.GetFiles(shipped))
+				{
+					string name = Path.GetFileName(src);
+					if (string.IsNullOrEmpty(name) || name.EndsWith(".meta", StringComparison.OrdinalIgnoreCase))
+						continue;
+					string ext = Path.GetExtension(name).ToLowerInvariant();
+					if (ext != ".aco" && ext != ".ase" && ext != ".gpl")
+						continue;
+					string dst = Path.Combine(destDir, name);
+					if (File.Exists(dst))
+						continue;
+					File.Copy(src, dst);
+					copied++;
+				}
+				if (copied > 0)
+					Debug.Log($"Palettes: seeded {copied} bundled palette file(s) into {destDir}");
+			}
+			catch (Exception e)
+			{
+				Debug.LogWarning("Palettes: could not seed bundled palettes: " + e.Message);
 			}
 		}
 

@@ -33,6 +33,16 @@ namespace spz {
 			if (instance != null) { DestroyImmediate(this); return; }
 			instance = this;
 			PaletteLoader.EnsurePalettesFolderExists();
+			PaletteLoader.SeedBundledPalettesIfNeeded();
+			// Prefer shipped default GPL when nothing is loaded yet (swatches strip stays populated after install).
+			if (!HasPalette)
+			{
+				string defaultGpl = Path.Combine(PaletteLoader.PalettesFolderPath, "StableProjectorz-Default.gpl");
+				if (File.Exists(defaultGpl))
+					LoadPalette(defaultGpl);
+				else
+					EnsureDefaultPaletteIfEmpty();
+			}
 		}
 
 		void OnDestroy()

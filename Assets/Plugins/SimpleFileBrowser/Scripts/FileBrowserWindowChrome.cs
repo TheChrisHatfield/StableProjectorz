@@ -11,6 +11,10 @@ namespace SimpleFileBrowser
 	{
 		const float ButtonWidth = 46f;
 		const float MinimizedHeight = 36f;
+		// Explorer caption glyphs sit in a ~10px box inside a 46px button.
+		const float GlyphSize = 20f;
+		const int TexSize = 32;
+		const int GlyphPad = 8;
 
 		FileBrowser browser;
 		RectTransform titleBar;
@@ -69,12 +73,43 @@ namespace SimpleFileBrowser
 					if( glyph != null )
 						maximizeGlyph = glyph.GetComponent<Image>();
 				}
+				ApplyGlyphMetrics();
 				return;
 			}
 
-			maximizeGlyph = CreateButton( "CaptionMaximize", -ButtonWidth, MaximizeSprite(), false, ToggleMaximize ).transform.Find( "Glyph" ).GetComponent<Image>();
-			CreateButton( "CaptionMinimize", -ButtonWidth * 2f, MinimizeSprite(), false, ToggleMinimize );
-			CreateButton( "CaptionClose", 0f, CloseSprite(), true, Close );
+			maximizeGlyph = CreateButton( "CaptionMaximize", -ButtonWidth, MaximizeSprite(), ToggleMaximize ).transform.Find( "Glyph" ).GetComponent<Image>();
+			CreateButton( "CaptionMinimize", -ButtonWidth * 2f, MinimizeSprite(), ToggleMinimize );
+			CreateButton( "CaptionClose", 0f, CloseSprite(), Close );
+			ApplyGlyphMetrics();
+		}
+
+		void ApplyGlyphMetrics()
+		{
+			ApplyOneGlyphMetrics( "CaptionMinimize" );
+			ApplyOneGlyphMetrics( "CaptionMaximize" );
+			ApplyOneGlyphMetrics( "CaptionClose" );
+		}
+
+		void ApplyOneGlyphMetrics( string name )
+		{
+			Transform t = titleBar != null ? titleBar.Find( name + "/Glyph" ) : null;
+			if( t == null )
+				return;
+			RectTransform rt = t as RectTransform;
+			if( rt != null )
+				rt.sizeDelta = new Vector2( GlyphSize, GlyphSize );
+			Image glyph = t.GetComponent<Image>();
+			if( glyph != null )
+			{
+				glyph.preserveAspect = true;
+				glyph.type = Image.Type.Simple;
+				if( name == "CaptionMinimize" )
+					glyph.sprite = MinimizeSprite();
+				else if( name == "CaptionMaximize" )
+					glyph.sprite = maximized ? RestoreSprite() : MaximizeSprite();
+				else if( name == "CaptionClose" )
+					glyph.sprite = CloseSprite();
+			}
 		}
 
 		void ApplyBarColor()
@@ -114,7 +149,7 @@ namespace SimpleFileBrowser
 				caption.restingGlyph = glyphColor;
 		}
 
-		Button CreateButton( string name, float right, Sprite glyph, bool close, UnityEngine.Events.UnityAction onClick )
+		Button CreateButton( string name, float right, Sprite glyph, UnityEngine.Events.UnityAction onClick )
 		{
 			GameObject go = new GameObject( name, typeof( RectTransform ), typeof( CanvasRenderer ), typeof( Image ), typeof( Button ), typeof( FileBrowserCaptionButton ) );
 			go.transform.SetParent( titleBar, false );
@@ -141,13 +176,14 @@ namespace SimpleFileBrowser
 			glyphGo.transform.SetParent( go.transform, false );
 			RectTransform glyphRt = glyphGo.GetComponent<RectTransform>();
 			glyphRt.anchorMin = glyphRt.anchorMax = new Vector2( 0.5f, 0.5f );
-			glyphRt.sizeDelta = new Vector2( 14f, 14f );
+			glyphRt.sizeDelta = new Vector2( GlyphSize, GlyphSize );
 			Image glyphImage = glyphGo.GetComponent<Image>();
 			glyphImage.sprite = glyph;
 			glyphImage.color = Color.white;
 			glyphImage.raycastTarget = false;
-			if( close )
-				go.GetComponent<FileBrowserCaptionButton>().glyph = glyphImage;
+			glyphImage.preserveAspect = true;
+			glyphImage.type = Image.Type.Simple;
+			go.GetComponent<FileBrowserCaptionButton>().glyph = glyphImage;
 			return button;
 		}
 
@@ -338,14 +374,18 @@ namespace SimpleFileBrowser
 		static Sprite MinimizeSprite()
 		{
 			if( minimizeSprite == null )
-				minimizeSprite = LineSprite( ( tex, s ) => { for( int x = 7; x < s - 7; x++ ) Plot( tex, x, 8 ); } );
+				minimizeSprite = LineSprite( ( tex, s ) =>
+				{
+					int y = s / 2;
+					StrokeLine( tex, GlyphPad, y, s - GlyphPad - 1, y );
+				} );
 			return minimizeSprite;
 		}
 
 		static Sprite MaximizeSprite()
 		{
 			if( maximizeSprite == null )
-				maximizeSprite = LineSprite( ( tex, s ) => StrokeRect( tex, 7, 7, s - 8, s - 8 ) );
+				maximizeSprite = LineSprite( ( tex, s ) => StrokeRect( tex, GlyphPad, GlyphPad, s - GlyphPad - 1, s - GlyphPad - 1 ) );
 			return maximizeSprite;
 		}
 
@@ -354,8 +394,9 @@ namespace SimpleFileBrowser
 			if( restoreSprite == null )
 				restoreSprite = LineSprite( ( tex, s ) =>
 				{
-					StrokeRect( tex, 10, 6, s - 6, s - 12 );
-					StrokeRect( tex, 6, 12, s - 12, s - 6 );
+					int inset = 4;
+					StrokeRect( tex, GlyphPad + inset, GlyphPad, s - GlyphPad - 1, s - GlyphPad - 1 - inset );
+					StrokeRect( tex, GlyphPad, GlyphPad + inset, s - GlyphPad - 1 - inset, s - GlyphPad - 1 );
 				} );
 			return restoreSprite;
 		}
@@ -365,41 +406,70 @@ namespace SimpleFileBrowser
 			if( closeSprite == null )
 				closeSprite = LineSprite( ( tex, s ) =>
 				{
-					for( int i = 0; i < 12; i++ )
-					{
-						Plot( tex, 8 + i, 8 + i );
-						Plot( tex, 19 - i, 8 + i );
-					}
+					int x0 = GlyphPad;
+					int y0 = GlyphPad;
+					int x1 = s - GlyphPad - 1;
+					int y1 = s - GlyphPad - 1;
+					StrokeLine( tex, x0, y0, x1, y1 );
+					StrokeLine( tex, x0, y1, x1, y0 );
 				} );
 			return closeSprite;
 		}
 
 		static Sprite LineSprite( System.Action<Texture2D, int> draw )
 		{
-			const int size = 32;
-			Texture2D tex = new Texture2D( size, size, TextureFormat.RGBA32, false );
+			Texture2D tex = new Texture2D( TexSize, TexSize, TextureFormat.RGBA32, false );
+			tex.hideFlags = HideFlags.HideAndDontSave;
 			tex.wrapMode = TextureWrapMode.Clamp;
 			tex.filterMode = FilterMode.Bilinear;
 			Color clear = new Color( 1f, 1f, 1f, 0f );
-			for( int y = 0; y < size; y++ )
-				for( int x = 0; x < size; x++ )
+			for( int y = 0; y < TexSize; y++ )
+				for( int x = 0; x < TexSize; x++ )
 					tex.SetPixel( x, y, clear );
-			draw( tex, size );
+			draw( tex, TexSize );
 			tex.Apply( false, false );
-			return Sprite.Create( tex, new Rect( 0, 0, size, size ), new Vector2( 0.5f, 0.5f ), 100f );
+			Sprite sprite = Sprite.Create( tex, new Rect( 0, 0, TexSize, TexSize ), new Vector2( 0.5f, 0.5f ), 100f, 0, SpriteMeshType.FullRect );
+			sprite.hideFlags = HideFlags.HideAndDontSave;
+			return sprite;
 		}
 
 		static void StrokeRect( Texture2D tex, int x0, int y0, int x1, int y1 )
 		{
-			for( int x = x0; x <= x1; x++ )
+			StrokeLine( tex, x0, y0, x1, y0 );
+			StrokeLine( tex, x0, y1, x1, y1 );
+			StrokeLine( tex, x0, y0, x0, y1 );
+			StrokeLine( tex, x1, y0, x1, y1 );
+		}
+
+		// 2px stroke, thickened on the minor axis so a 45° X is not a 3px diamond.
+		static void StrokeLine( Texture2D tex, int x0, int y0, int x1, int y1 )
+		{
+			int dx = Mathf.Abs( x1 - x0 );
+			int dy = Mathf.Abs( y1 - y0 );
+			int sx = x0 < x1 ? 1 : -1;
+			int sy = y0 < y1 ? 1 : -1;
+			int err = dx - dy;
+			bool thickenAlongY = dx >= dy;
+			while( true )
 			{
-				Plot( tex, x, y0 );
-				Plot( tex, x, y1 );
-			}
-			for( int y = y0; y <= y1; y++ )
-			{
-				Plot( tex, x0, y );
-				Plot( tex, x1, y );
+				Plot( tex, x0, y0 );
+				if( thickenAlongY )
+					Plot( tex, x0, y0 - 1 );
+				else
+					Plot( tex, x0 - 1, y0 );
+				if( x0 == x1 && y0 == y1 )
+					break;
+				int e2 = 2 * err;
+				if( e2 > -dy )
+				{
+					err -= dy;
+					x0 += sx;
+				}
+				if( e2 < dx )
+				{
+					err += dx;
+					y0 += sy;
+				}
 			}
 		}
 

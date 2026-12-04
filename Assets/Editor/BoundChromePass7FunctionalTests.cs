@@ -190,6 +190,8 @@ public sealed class BoundChromePass7FunctionalTests {
 		Assert.That(src, Does.Contain("FindDirectChildIncludingInactive(parent, \"LineIcon\")"),
 			"LineIcon ensure must not use Transform.Find (inactive OPEN RIGHT duplicates)");
 		Assert.That(src, Does.Contain("float labelPt = forceFullSrnLabel ? DockLabelBasePt : (DockLabelBasePt - 1f)"));
+		Assert.That(src, Does.Contain("ResolveFullViewDockLabelPt(IsInOnScreenFullViewSession())"),
+			"EXT caption may shrink live fontSize but BoundChrome designPt stays idle 13pt");
 		Assert.That(src, Does.Contain("const float openRightLabelPt = DockLabelBasePt - 1f"));
 		Assert.That(src, Does.Contain("s_columnFrameSuppressCount"));
 		Assert.That(src, Does.Contain("SyncOpenRightDockLayout"),

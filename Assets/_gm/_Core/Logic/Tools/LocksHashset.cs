@@ -50,15 +50,16 @@ namespace spz {
 
 	    public void keep_pretending_isLocked(bool isPretend){
 
-	        bool wasPretending = _keep_pretending_isLocked;
-	        bool notLocked_butPretend     =  !isLocked() && isPretend;
-	        bool notLocked_stoppedPretend =  !isLocked() && wasPretending && !isPretend;
-	        bool doCallback =  notLocked_butPretend || notLocked_stoppedPretend;
+	        // Compare the effective locked state before and after. isLocked() reads the pretend flag, so it
+	        // must not be consulted after the flag is cleared: that made "stopped pretending with no lockers"
+	        // never fire, leaving RTs that should release still wanted.
+	        bool wasLocked = lockers.Count > 0 || _keep_pretending_isLocked;
+	        bool nowLocked = lockers.Count > 0 || isPretend;
 
-	        _keep_pretending_isLocked = isPretend;//AFTER the comparison.
+	        _keep_pretending_isLocked = isPretend;
 
-	        if(!doCallback){ return; }
-	        onLockStatusChanged?.Invoke(isPretend);
+	        if(wasLocked == nowLocked){ return; }
+	        onLockStatusChanged?.Invoke(nowLocked);
 	    }
     
 	    public bool isLocked(){ return lockers.Count>0 || _keep_pretending_isLocked; }

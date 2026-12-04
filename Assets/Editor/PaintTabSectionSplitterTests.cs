@@ -28,6 +28,10 @@ public sealed class PaintTabSectionSplitterTests {
 		DeletePref(PaintTab_KritaLayout_UI.PrefKeyBrush);
 		DeletePref(PaintTab_KritaLayout_UI.PrefKeyTool);
 		DeletePref(PaintTab_KritaLayout_UI.PrefKeyColor);
+		DeletePref(PaintTab_KritaLayout_UI.PrefKeyPxLayers);
+		DeletePref(PaintTab_KritaLayout_UI.PrefKeyPxBrush);
+		DeletePref(PaintTab_KritaLayout_UI.PrefKeyPxTool);
+		DeletePref(PaintTab_KritaLayout_UI.PrefKeyPxColor);
 		for (int i = 0; i < _owned.Count; i++) {
 			if (_owned[i] != null)
 				UnityEngine.Object.DestroyImmediate(_owned[i]);
@@ -204,9 +208,10 @@ public sealed class PaintTabSectionSplitterTests {
 		string src = System.IO.File.ReadAllText(path);
 		int ended = src.IndexOf("void OnSplitterDragEnded()", System.StringComparison.Ordinal);
 		Assert.That(ended, Is.GreaterThanOrEqualTo(0));
-		string body = src.Substring(ended, Math.Min(1200, src.Length - ended));
+		string body = src.Substring(ended, Math.Min(2000, src.Length - ended));
 		Assert.That(body, Does.Contain("ApplySavedSectionWeights()"));
-		Assert.That(body, Does.Contain("SanitizeFlexWeights(ref wL"));
+		Assert.That(body, Does.Contain("ApplyPixelHeights(hL, hB, hT, hC)"));
+		Assert.That(body, Does.Contain("SavePixelHeights(hL, hB, hT, hC)"));
 		// Failure paths must not bare-return without unlocking.
 		Assert.That(Regex.IsMatch(body,
 			@"if \(layersLe == null[\s\S]*?ApplySavedSectionWeights\(\);\s*return;"), Is.True);
@@ -220,6 +225,29 @@ public sealed class PaintTabSectionSplitterTests {
 		string split = System.IO.Path.Combine(Application.dataPath, "_gm", "Features", "Paint", "PaintTab", "PaintTab_SectionSplitter_UI.cs");
 		Assert.That(System.IO.File.ReadAllText(krita), Does.Contain("LockAllFlexSectionsFromRect"));
 		Assert.That(System.IO.File.ReadAllText(split), Does.Contain("_onDragBegan?.Invoke()"));
+	}
+
+	[Test]
+	public void PixelHeights_SaveLoad_RestoresExactDroppedHeights() {
+		var panel = Own(new GameObject("Panel_Paint", typeof(RectTransform), typeof(VerticalLayoutGroup)));
+		var layout = panel.AddComponent<PaintTab_KritaLayout_UI>();
+		layout.SetCreateSectionsIfMissing(true);
+
+		layout.SavePixelHeights(237.5f, 183.25f, 64f, 190f);
+		Assert.That(layout.HasSavedPixelHeights(), Is.True);
+		layout.ApplySavedSectionWeights();
+
+		var layersLe = PaintTab_KritaLayout_UI.ResolveSectionRoot(layout.LayersSection).GetComponent<LayoutElement>();
+		var brushLe = PaintTab_KritaLayout_UI.ResolveSectionRoot(layout.BrushPresetsSection).GetComponent<LayoutElement>();
+		var toolLe = PaintTab_KritaLayout_UI.ResolveSectionRoot(layout.ToolOptionsSection).GetComponent<LayoutElement>();
+		var colorLe = PaintTab_KritaLayout_UI.ResolveSectionRoot(layout.ColorPaletteSection).GetComponent<LayoutElement>();
+
+		Assert.That(layersLe.preferredHeight, Is.EqualTo(237.5f).Within(0.001f));
+		Assert.That(brushLe.preferredHeight, Is.EqualTo(183.25f).Within(0.001f));
+		Assert.That(toolLe.preferredHeight, Is.EqualTo(64f).Within(0.001f));
+		Assert.That(colorLe.preferredHeight, Is.EqualTo(190f).Within(0.001f));
+		Assert.That(layersLe.flexibleHeight, Is.EqualTo(0f));
+		Assert.That(brushLe.flexibleHeight, Is.EqualTo(0f));
 	}
 
 	[Test]

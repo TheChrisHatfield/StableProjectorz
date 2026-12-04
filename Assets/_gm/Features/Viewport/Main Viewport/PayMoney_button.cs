@@ -12,6 +12,8 @@ namespace spz {
 	            _button = GetComponent<Button>();
 	        if (_button != null)
 	            _button.onClick.AddListener(OnButtonPressed);
+	        // Stay visible when OPEN RIGHT covers the viewport's bottom-right corner.
+	        OpenRightOverlay_CornerInset.Attach(_button);
 	        SpzUiThemeOps.ThemeChanged += ApplyThemeTokens;
 	    }
 

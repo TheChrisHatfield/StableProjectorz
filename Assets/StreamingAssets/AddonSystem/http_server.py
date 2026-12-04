@@ -346,6 +346,12 @@ class UISetValueBody(BaseModel):
     value: Any = None
 
 
+class UISetDropdownOptionsBody(BaseModel):
+    element_id: str
+    options: List[str] = []
+    index: int = 0
+
+
 class CameraFovBody(BaseModel):
     fov: float
 
@@ -1619,6 +1625,15 @@ async def ui_add_dropdown(body: UIAddDropdownBody):
         "label": body.label,
         "options": body.options,
         "default": body.default,
+    })
+
+
+@app.post("/api/v1/ui/dropdown_options", tags=["ui"])
+async def ui_set_dropdown_options(body: UISetDropdownOptionsBody):
+    return await call_unity_async("spz.ui.set_dropdown_options", {
+        "element_id": body.element_id,
+        "options": body.options,
+        "index": body.index,
     })
 
 

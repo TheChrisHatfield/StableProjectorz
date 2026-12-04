@@ -419,6 +419,7 @@ namespace spz {
 			if (tmp == null) return;
 			ApplyFullSrnLabelStyle(tmp, null, tmp.rectTransform);
 			SeedBuiltinFullSrnNarrowLabel(tmp, null, tmp.rectTransform, DockLabelBasePt);
+			RefreshFullViewPrimaryLabel();
 		}
 
 		/// <summary>Stops wait/build, removes dock row(s), restores Gen Art anchors. Called on every <see cref="NotifyAttachRequested"/>, <see cref="ApplySpec"/> when spec changes, and <see cref="OnDestroy"/>.</summary>
@@ -1172,6 +1173,14 @@ namespace spz {
 		/// <summary>Nomad sculpt: Expand glyph for FULL/SRN dock face.</summary>
 		public static StudioLineIcon ResolveFullViewDockIcon() => StudioLineIcon.Expand;
 
+		/// <summary>Idle FULL/SRN; while on-screen full view the same face reads as the exit control.</summary>
+		public static string ResolveFullViewDockLabel(bool sessionOn) =>
+			sessionOn ? "FULL\nSCREEN\nEXT" : "FULL\nSRN";
+
+		/// <summary>Three-line EXIT caption is slightly smaller so SCREEN fits the Gen Art column.</summary>
+		public static float ResolveFullViewDockLabelPt(bool sessionOn) =>
+			sessionOn ? DockLabelBasePt - 2f : DockLabelBasePt;
+
 		/// <summary>OPEN RIGHT → ChevronRight; HIDE RIGHT (right open) → ChevronLeft.</summary>
 		public static StudioLineIcon ResolveOpenRightDockIcon(bool rightPanelOpen) =>
 			rightPanelOpen ? StudioLineIcon.ChevronLeft : StudioLineIcon.ChevronRight;
@@ -1237,18 +1246,18 @@ namespace spz {
 					Color fill = on ? Color.Lerp(t.controlBg, t.accent, 0.14f) : t.controlBg;
 					if (_dockButton != null) {
 						SpzUiThemeOps.EnsureSelectableHitFace(_dockButton);
+						// Same face treatment as GEN ART / GEN BG (GenerateButtons_Main_UI.ThemeDockChromeButton):
+						// solid Nomad face + ColorBlock stay applied. Do NOT restore authored sprite/ColorBlock/color
+						// here — that reverted the dock to the peach sliced brick while GEN ART stayed dark.
 						SpzUiThemeOps.ApplyBoundChromeSelectable(_dockButton, fill, t.accent);
-						SpzUiThemeOps.RestoreRoundedControlSpritesUnder(_dockButton.transform);
-						SpzUiThemeOps.RestoreAuthoredColorBlock(_dockButton);
 						if (_dockButton.targetGraphic is Image face) {
-							SpzUiThemeOps.RestoreAuthoredGraphic(face);
+							SpzUiThemeOps.ApplyRoundedControlSprite(face, markEligible: true);
 							face.preserveAspect = false;
 						}
 						SpzUiThemeOps.ClearNonFaceRaycastsForTheme(_dockButton);
 					} else {
 						SpzUiThemeOps.ApplyBoundChromeGraphic(_bgImage, fill);
-						SpzUiThemeOps.RestoreRoundedControlSpritesUnder(_bgImage.transform);
-						SpzUiThemeOps.RestoreAuthoredGraphic(_bgImage);
+						SpzUiThemeOps.ApplyRoundedControlSprite(_bgImage, markEligible: true);
 						_bgImage.preserveAspect = false;
 					}
 				} else {
@@ -1262,6 +1271,7 @@ namespace spz {
 
 			ApplyDockFaceChrome(_dockButton != null ? _dockButton.transform as RectTransform : null,
 				ref _fullSrnLineIcon, ResolveFullViewDockIcon(), sculpt, t, forceFullSrnLabel: true);
+			RefreshFullViewPrimaryLabel();
 
 			bool rightOpen = ViewportFullViewOnScreen_Driver.IsRightPaintDockOpen();
 			StudioLineIcon openGlyph = ResolveOpenRightDockIcon(rightOpen);
@@ -1278,17 +1288,14 @@ namespace spz {
 						if (openBtn != null) {
 							SpzUiThemeOps.EnsureSelectableHitFace(openBtn);
 							SpzUiThemeOps.ApplyBoundChromeSelectable(openBtn, t.controlBg, t.accent);
-							SpzUiThemeOps.RestoreRoundedControlSpritesUnder(openBtn.transform);
-							SpzUiThemeOps.RestoreAuthoredColorBlock(openBtn);
 							if (openBtn.targetGraphic is Image of) {
-								SpzUiThemeOps.RestoreAuthoredGraphic(of);
+								SpzUiThemeOps.ApplyRoundedControlSprite(of, markEligible: true);
 								of.preserveAspect = false;
 							}
 							SpzUiThemeOps.ClearNonFaceRaycastsForTheme(openBtn);
 						} else if (openImg != null) {
 							SpzUiThemeOps.ApplyBoundChromeGraphic(openImg, t.controlBg);
-							SpzUiThemeOps.RestoreRoundedControlSpritesUnder(openImg.transform);
-							SpzUiThemeOps.RestoreAuthoredGraphic(openImg);
+							SpzUiThemeOps.ApplyRoundedControlSprite(openImg, markEligible: true);
 						}
 					} else if (openImg != null) {
 						SpzUiThemeOps.RestoreAuthoredGraphic(openImg);
@@ -1305,6 +1312,51 @@ namespace spz {
 		}
 
 		static void ApplyDockFaceChrome(RectTransform face, ref Image iconImg, StudioLineIcon glyph, bool sculpt, SpzUiThemeOps.ThemeTokens t, bool forceFullSrnLabel) {
+			ApplyDockFaceChromeCore(face, ref iconImg, glyph, sculpt, t, forceFullSrnLabel);
+			// Fallback runs last so a theme swap (Nomad <-> default) can never leave the label invisible.
+			if (face != null)
+				EnsureDockLabelFallback(face, sculpt, forceFullSrnLabel);
+		}
+
+		/// <summary>
+		/// Fallback data + position for a dock face label. Theme applies can leave the TMP disabled, empty,
+		/// collapsed to a zero rect, or (Nomad) the same tone as the face. Restores readable text, enabled
+		/// state, and a face-filling rect. Default theme only gets the structural fallbacks — its color stays
+		/// authored (ApplyGenArtColumnLabelColor already owns that); contrast is only corrected under Nomad.
+		/// </summary>
+		static void EnsureDockLabelFallback(RectTransform face, bool sculpt, bool forceFullSrnLabel) {
+			var label = face.GetComponentInChildren<TextMeshProUGUI>(true);
+			if (label == null)
+				return;
+			string canonical = forceFullSrnLabel
+				? ResolveFullViewDockLabel(IsInOnScreenFullViewSession())
+				: (ViewportFullViewOnScreen_Driver.IsRightPaintDockOpen() ? "HIDE\nRIGHT" : "OPEN\nRIGHT");
+			if (!label.enabled)
+				label.enabled = true;
+			if (string.IsNullOrWhiteSpace(label.text))
+				label.text = canonical;
+			label.maxVisibleCharacters = int.MaxValue;
+			// Only repair a label that collapsed inside a face that has real layout. A zero-size face (not laid out
+			// yet / inactive) must not rewrite authored anchors on the default theme.
+			RectTransform rt = label.rectTransform;
+			bool faceLaidOut = face.rect.width >= 2f && face.rect.height >= 2f;
+			if (faceLaidOut && (rt.rect.width < 2f || rt.rect.height < 2f)) {
+				rt.anchorMin = Vector2.zero;
+				rt.anchorMax = Vector2.one;
+				rt.offsetMin = new Vector2(2f, 2f);
+				rt.offsetMax = new Vector2(-2f, -2f);
+			}
+			if (!sculpt)
+				return;
+			var faceImg = face.GetComponent<Image>();
+			// A transparent face has no meaningful tone to contrast against.
+			if (faceImg == null || faceImg.color.a < 0.05f)
+				return;
+			if (label.color.a < 0.05f || Mathf.Abs(label.color.grayscale - faceImg.color.grayscale) < 0.25f)
+				label.color = faceImg.color.grayscale < 0.5f ? Color.white : Color.black;
+		}
+
+		static void ApplyDockFaceChromeCore(RectTransform face, ref Image iconImg, StudioLineIcon glyph, bool sculpt, SpzUiThemeOps.ThemeTokens t, bool forceFullSrnLabel) {
 			if (face == null) return;
 			if (iconImg == null)
 				EnsureDockLineIcon(face, glyph, out iconImg);
@@ -1314,13 +1366,14 @@ namespace spz {
 				// Flat grey + text (not icon-only, not beveled peach brick).
 				if (label != null) {
 					label.maxVisibleCharacters = int.MaxValue;
-					if (forceFullSrnLabel
-					    && (string.IsNullOrWhiteSpace(label.text)
-					        || label.text.IndexOf("FULL", System.StringComparison.OrdinalIgnoreCase) < 0))
-						label.text = "FULL\nSRN";
-					// Narrow Gen Art column — FULL uses 13pt; OPEN/HIDE RIGHT one point smaller.
+					if (forceFullSrnLabel)
+						label.text = ResolveFullViewDockLabel(IsInOnScreenFullViewSession());
+					// Seed BoundChrome at the idle 13pt design size — never stamp EXT's 11pt into
+					// SpzUiThemeDesignFontPt or Restore SPZ keeps the shrunken face.
 					float labelPt = forceFullSrnLabel ? DockLabelBasePt : (DockLabelBasePt - 1f);
 					SpzUiThemeOps.ApplyBoundChromeNarrowDockLabelTmp(label, t.textPrimary, labelPt);
+					if (forceFullSrnLabel)
+						label.fontSize = ResolveFullViewDockLabelPt(IsInOnScreenFullViewSession());
 				}
 				if (iconImg != null)
 					iconImg.gameObject.SetActive(false);
@@ -1403,11 +1456,13 @@ namespace spz {
 					SpzUiThemeOps.RestoreBoundChromeUnder(textRt);
 				}
 			}
-			string raw = "FULL\nSRN";
+			string raw = ResolveFullViewDockLabel(IsInOnScreenFullViewSession());
 			tmp.text = raw.ToUpperInvariant();
 			// Never hardcode black before BoundChrome snapshot — that sticks after Restore SPZ.
 			if (SpzUiThemeOps.ShouldRecolorBoundChrome) {
-				SpzUiThemeOps.ApplyBoundChromeNarrowDockLabelTmp(tmp, SpzUiThemeOps.Active.textPrimary, DockLabelBasePt);
+				SpzUiThemeOps.ApplyBoundChromeNarrowDockLabelTmp(
+					tmp, SpzUiThemeOps.Active.textPrimary, DockLabelBasePt);
+				tmp.fontSize = ResolveFullViewDockLabelPt(IsInOnScreenFullViewSession());
 				// Preserve strip UpperCase; Bold alone would clear it.
 				tmp.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
 				tmp.alignment = TextAlignmentOptions.Center;
@@ -1850,10 +1905,38 @@ namespace spz {
 				_bgImage.color = on ? Color.Lerp(_fillBase, Color.black, 0.14f) : _fillBase;
 			}
 			RefreshOpenRightSecondaryLabel();
+			RefreshFullViewPrimaryLabel();
+		}
+
+		void RefreshFullViewPrimaryLabel() {
+			TextMeshProUGUI tmp = null;
+			RectTransform face = null;
+			if (_dockButton != null)
+				face = _dockButton.transform as RectTransform;
+			if (face == null && _builtRowRt != null)
+				face = SpzUiThemeOps.FindDirectChildIncludingInactive(_builtRowRt, "DockButtonFace") as RectTransform;
+			if (face != null)
+				tmp = face.GetComponentInChildren<TextMeshProUGUI>(true);
+			if (tmp == null)
+				return;
+			bool on = IsInOnScreenFullViewSession();
+			string label = ResolveFullViewDockLabel(on);
+			if (!string.Equals(tmp.text, label, StringComparison.Ordinal))
+				tmp.text = label;
+			// Size only under Nomad (BoundChrome owns the design pt). Builtin keeps the authored 13pt
+			// untouched — raw fontSize writes there are not snapshotted and would stick after Restore SPZ.
+			if (SpzUiThemeOps.ShouldRecolorBoundChrome) {
+				SpzUiThemeOps.ApplyBoundChromeNarrowDockLabelTmp(tmp, SpzUiThemeOps.Active.textPrimary, DockLabelBasePt);
+				tmp.fontSize = ResolveFullViewDockLabelPt(on);
+			}
 		}
 
 		void RefreshOpenRightSecondaryLabel() {
-			if (_openRightDockLabel == null && _fullViewMenuRt != null) {
+			// Re-resolve when the cached label was destroyed or moved out of the menu (dock rebuilt on theme swap).
+			bool labelStale = _openRightDockLabel == null
+			                  || (_fullViewMenuRt != null && !_openRightDockLabel.transform.IsChildOf(_fullViewMenuRt));
+			if (labelStale && _fullViewMenuRt != null) {
+				_openRightDockLabel = null;
 				var t = SpzUiThemeOps.FindDirectChildIncludingInactive(_fullViewMenuRt, "OpenRightDock");
 				if (t != null) {
 					var face = SpzUiThemeOps.FindDirectChildIncludingInactive(t, "DockButtonFace") ?? t;

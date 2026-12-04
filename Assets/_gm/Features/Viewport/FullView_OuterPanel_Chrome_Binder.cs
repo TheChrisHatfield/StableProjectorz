@@ -56,6 +56,9 @@ namespace spz {
 			// Center-only FULL SRN, or OPEN RIGHT overlay: keep SAVE 2K / connection hidden so
 			// the main cell keeps fullscreen height. Layout-open-right (JSON-RPC) still shows them.
 			bool hideTopAndConnection = (!leftVisible && !rightVisible) || overlayRight;
+			// SD SERV chip ("2D" + signal) lives in the connection strip. Keep it visible in FULL SRN and
+			// OPEN RIGHT — ServChipOverGear moves it to sit on top of the Settings gear (falls back to corner adaptation if no gear).
+			bool hideConnectionStrip = false;
 			// Free-floating command strip (not parented under the right column): show only when the left SD column
 			// is visible (default layout). When the left column is collapsed (!left) — center full view, or OPEN RIGHT
 			// with the paint column — the docked ribbon in RightColumn is canonical; the duplicate floater was on
@@ -101,7 +104,7 @@ namespace spz {
 				}
 			}
 
-			// Top strip + connection: hidden only in true center (both columns collapsed).
+			// Top strip (SAVE 2K etc.): hidden only in true center (both columns collapsed) or OPEN RIGHT.
 			var topBar = ExportSave_UI_MGR.instance;
 			if (topBar != null) {
 				ApplyCanvasGroupHide(topBar.gameObject, hideTopAndConnection);
@@ -109,7 +112,7 @@ namespace spz {
 
 			var conn = Connection_MGR.instance;
 			if (conn != null && conn.ViewportTopConnectionStrip != null) {
-				ApplyCanvasGroupHide(conn.ViewportTopConnectionStrip.gameObject, hideTopAndConnection);
+				ApplyConnectionStripVisibility(conn.ViewportTopConnectionStrip, hideConnectionStrip);
 			}
 
 			// Viewport tool ribbons (Gen Art / workflow strips) always stay on.
@@ -170,7 +173,7 @@ namespace spz {
 
 			var conn = Connection_MGR.instance;
 			if (conn != null && conn.ViewportTopConnectionStrip != null) {
-				ApplyCanvasGroupHide(conn.ViewportTopConnectionStrip.gameObject, hide);
+				ApplyConnectionStripVisibility(conn.ViewportTopConnectionStrip, hide: false);
 			}
 
 			// Viewport tool ribbons (Gen Art / workflow strips) always stay on — never part of the outer hide pass.
@@ -183,6 +186,22 @@ namespace spz {
 				if (mainVp.innerRightRibbonRect != null) {
 					ApplyCanvasGroupHide(mainVp.innerRightRibbonRect.gameObject, false);
 				}
+			}
+		}
+
+		/// <summary>
+		/// Shows/hides the SERV connection strip. The strip is stretched over the whole main viewport, so when it is
+		/// visible its own root graphic must not be a raycast target (it would swallow paint/viewport clicks). Only the
+		/// child chips (SD SERV button, etc.) keep raycasts.
+		/// </summary>
+		static void ApplyConnectionStripVisibility(RectTransform strip, bool hide) {
+			if (strip == null) {
+				return;
+			}
+			ApplyCanvasGroupHide(strip.gameObject, hide);
+			var rootGraphic = strip.GetComponent<UnityEngine.UI.Graphic>();
+			if (rootGraphic != null) {
+				rootGraphic.raycastTarget = false;
 			}
 		}
 

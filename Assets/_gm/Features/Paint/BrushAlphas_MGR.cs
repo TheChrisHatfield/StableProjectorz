@@ -198,11 +198,16 @@ namespace spz {
 			return r > 0f ? Mathf.Clamp01(r) : 1f;
 		}
 
+		/// <summary> Shipped ABR/PNG tips under StreamingAssets/BrushAlphas (copied into the player Data folder on build). </summary>
+		public static string BundledBrushAlphasFolderPath =>
+			Path.Combine(Application.streamingAssetsPath, "BrushAlphas");
+
 		void Awake()
 		{
 			if (instance != null) { DestroyImmediate(this); return; }
 			instance = this;
 			EnsureBrushAlphasFolderExists();
+			SeedBundledBrushAlphasIfNeeded();
 			RebuildEntries();
 		}
 
@@ -223,6 +228,44 @@ namespace spz {
 			catch (Exception e)
 			{
 				Debug.LogWarning("BrushAlphas: could not create folder: " + e.Message);
+			}
+		}
+
+		/// <summary>
+		/// Copy missing ABR/PNG tips from StreamingAssets into the user BrushAlphas folder.
+		/// Does not overwrite files the user already has. Survives productName/version AppData moves
+		/// because every fresh install/seed pulls from the shipped StreamingAssets tree.
+		/// </summary>
+		public static void SeedBundledBrushAlphasIfNeeded()
+		{
+			try
+			{
+				string shipped = BundledBrushAlphasFolderPath;
+				if (string.IsNullOrEmpty(Application.streamingAssetsPath) || !Directory.Exists(shipped))
+					return;
+				EnsureBrushAlphasFolderExists();
+				string destDir = BrushAlphasFolderPath;
+				int copied = 0;
+				foreach (string src in Directory.GetFiles(shipped))
+				{
+					string name = Path.GetFileName(src);
+					if (string.IsNullOrEmpty(name) || name.EndsWith(".meta", StringComparison.OrdinalIgnoreCase))
+						continue;
+					string ext = Path.GetExtension(name).ToLowerInvariant();
+					if (ext != ".abr" && ext != ".png" && ext != ".tga")
+						continue;
+					string dst = Path.Combine(destDir, name);
+					if (File.Exists(dst))
+						continue;
+					File.Copy(src, dst);
+					copied++;
+				}
+				if (copied > 0)
+					Debug.Log($"BrushAlphas: seeded {copied} bundled brush file(s) into {destDir}");
+			}
+			catch (Exception e)
+			{
+				Debug.LogWarning("BrushAlphas: could not seed bundled brushes: " + e.Message);
 			}
 		}
 

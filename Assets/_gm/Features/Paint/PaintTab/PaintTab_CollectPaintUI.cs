@@ -199,6 +199,9 @@ namespace spz {
 			{
 				CollectNow();
 				SyncBrushPanelModalBlockStateForToolSection(_layout.ToolOptionsSection);
+				var openPanel = FindNamedUnderToolOptions(_layout.ToolOptionsSection, "BrushOptsPanel");
+				if (openPanel != null && openPanel.gameObject.activeSelf)
+					AttachBrushOptionsScrollClamp(_layout.ToolOptionsSection);
 				StartCoroutine(RefreshBrushPresetsLayoutWhenReady());
 			}
 		}
@@ -209,6 +212,7 @@ namespace spz {
 			// Keep ThemeChanged — Leave SPZ while another ribbon tab is open must still unwind Paint chrome.
 			if (_layout != null && TryGetToolOptionsRowAndExpando(_layout.ToolOptionsSection, out var row, out var expando))
 				SetToolOptionsRowBehindBrushPanelBlocked(row, expando, false);
+			DetachBrushOptionsScrollClamp();
 			UnregisterBrushSettingsHandlers();
 			UnregisterSmudgeBrushOptsHandlers();
 			UnregisterStrictIsolationBrushOptsHandlers();
@@ -219,6 +223,7 @@ namespace spz {
 		void OnDestroy()
 		{
 			SpzUiThemeOps.ThemeChanged -= ApplyThemeTokens;
+			DetachBrushOptionsScrollClamp();
 		}
 
 		/// <summary>
@@ -245,6 +250,9 @@ namespace spz {
 					layersRestore = GetComponentInChildren<PaintTab_LayersPanel_UI>(true);
 				if (layersRestore != null)
 					layersRestore.ApplyThemeTokens();
+				if (_layout.ToolOptionsSection != null)
+					SyncBrushPanelModalBlockStateForToolSection(_layout.ToolOptionsSection);
+				RequestBrushScrollClampAfterLayout();
 				return;
 			}
 			var t = SpzUiThemeOps.Active;
@@ -260,6 +268,9 @@ namespace spz {
 				layers = GetComponentInChildren<PaintTab_LayersPanel_UI>(true);
 			if (layers != null)
 				layers.ApplyThemeTokens();
+			if (_layout.ToolOptionsSection != null)
+				SyncBrushPanelModalBlockStateForToolSection(_layout.ToolOptionsSection);
+			RequestBrushScrollClampAfterLayout();
 		}
 
 		static void RestoreOwnedSection(RectTransform section)
@@ -325,7 +336,7 @@ namespace spz {
 				if (toggle.GetComponentInParent<PaintTab_ValueAssistPanel_UI>(true) != null)
 					continue;
 				Color fill = toggle.isOn
-					? Color.Lerp(t.controlBg, t.accent, 0.14f)
+					? Color.Lerp(t.controlBg, t.accent, 0.4f)
 					: t.controlBg;
 				if (preferFlatToolToggles) {
 					// Smudge / Strict Isolation / tool radios — bevel Checkmark is not a real ✓.
@@ -553,6 +564,21 @@ namespace spz {
 			return toolOptionsSection;
 		}
 
+		/// <summary>
+		/// Direct child named <paramref name="childName"/> on the section, or on ScrollContent when the
+		/// section root is a prefab docker (Header + Content). Transform.Find is not recursive.
+		/// </summary>
+		static Transform FindNamedUnderToolOptions(RectTransform section, string childName)
+		{
+			if (section == null || string.IsNullOrEmpty(childName)) return null;
+			var direct = section.Find(childName);
+			if (direct != null) return direct;
+			var parent = GetToolOptionsCreateParent(section);
+			if (parent != null && parent != (Transform)section)
+				return parent.Find(childName);
+			return null;
+		}
+
 		static bool HasRuntimeToolOptionsRow(Transform toolOptionsSection)
 		{
 			if (toolOptionsSection == null) return false;
@@ -599,11 +625,45 @@ namespace spz {
 			return inpaint && sd.isSmudge;
 		}
 
-		/// <summary>Shows the smudge block only for inpaint workflows (color / no-color) while the brush tool is smudge.</summary>
-		static void SyncSmudgeBrushOptsVisibilityForRoot(GameObject smudgeOptsRoot)
+		/// <summary>
+		/// Single router for Brush options per active brush tool (Paint / Smudge / Erase).
+		/// Smudge block shows only while smudge is the tool (inpaint); the stamp sections (Scatter, Tip rotation)
+		/// show for Paint / Erase and hide while smudge owns the block. Mirror plane stays shared.
+		/// Called from every path that can change the tool or the panel: direction toggle, workflow mode,
+		/// panel open, and store sync — so the panel never shows the previous tool's options.
+		/// </summary>
+		public static void SyncSmudgeBrushOptsVisibilityForRoot(GameObject smudgeOptsRoot)
 		{
 			if (smudgeOptsRoot == null) return;
-			smudgeOptsRoot.SetActive(ComputeSmudgeBrushOptsShouldBeVisible());
+			bool smudgeBlockOn = ComputeSmudgeBrushOptsShouldBeVisible();
+			if (smudgeOptsRoot.activeSelf != smudgeBlockOn)
+				smudgeOptsRoot.SetActive(smudgeBlockOn);
+
+			var panel = smudgeOptsRoot.transform.parent;
+			if (panel == null) return;
+			bool showStamp = !smudgeBlockOn;
+			SetPanelChildActive(panel, "ScatterSectionLbl", showStamp);
+			SetPanelChildActive(panel, "ScatterRow", showStamp);
+			SetPanelChildActive(panel, "TipSectionLbl", showStamp);
+			SetPanelChildActive(panel, "TipAngleRow", showStamp);
+
+			// Mark the panel and its section dirty. Do not force an immediate rebuild here: this router also runs
+			// from workflow-mode callbacks, which can fire during a layout pass.
+			if (panel is RectTransform panelRt && panel.gameObject.activeInHierarchy)
+			{
+				LayoutRebuilder.MarkLayoutForRebuild(panelRt);
+				if (panelRt.parent is RectTransform sectionRt)
+					LayoutRebuilder.MarkLayoutForRebuild(sectionRt);
+			}
+			// Paint/Erase/Smudge swap changes panel height; Unity often snaps the parent ScrollRect to top.
+			RequestBrushScrollClampAfterLayout();
+		}
+
+		static void SetPanelChildActive(Transform panel, string childName, bool on)
+		{
+			var child = panel.Find(childName);
+			if (child != null && child.gameObject.activeSelf != on)
+				child.gameObject.SetActive(on);
 		}
 
 		/// <summary>Strict isolation / Klein local composite flip: show for every Inpaint workflow that captures a bake mask (Color / NoColor / TotalObject / WhereEmpty).</summary>
@@ -648,16 +708,7 @@ namespace spz {
 			flipToggle = null;
 			strictIsoRoot = null;
 			if (toolOptionsSection == null) return false;
-			Transform panel = null;
-			for (int i = 0; i < toolOptionsSection.childCount; i++)
-			{
-				var ch = toolOptionsSection.GetChild(i);
-				if (ch != null && ch.name == "BrushOptsPanel")
-				{
-					panel = ch;
-					break;
-				}
-			}
+			Transform panel = FindNamedUnderToolOptions(toolOptionsSection, "BrushOptsPanel");
 			if (panel == null) return false;
 			var block = panel.Find("StrictIsolationBrushOptsBlock");
 			if (block == null) return false;
@@ -676,9 +727,45 @@ namespace spz {
 			if (!SpzUiThemeOps.ShouldRecolorBoundChrome)
 				return on ? authoredOn : authoredOff;
 			var t = SpzUiThemeOps.Active;
+			// Strong accent mix so the selected BUTTON reads clearly (text is never bolded/recolored for selection).
 			return on
-				? Color.Lerp(t.controlBg, t.accent, 0.14f)
+				? Color.Lerp(t.controlBg, t.accent, 0.4f)
 				: t.controlBg;
+		}
+
+		/// <summary>
+		/// Writes a solid face color into BOTH the Graphic and the Selectable ColorBlock. Unity Selectable
+		/// transitions (normal / highlight / press / selected) overwrite <c>targetGraphic.color</c> with the
+		/// ColorBlock value, so setting only <c>img.color</c> made every on/off face read as inactive the
+		/// moment the pointer touched it (default ColorBlock normal = white). Call this for any on/off state.
+		/// </summary>
+		public static void ApplyPaintToolFace(Selectable sel, Graphic face, Color color)
+		{
+			if (face == null) return;
+			// Nomad: the ColorBlock write must go through the snapshot/restore helper (nomad-theme-silo).
+			// Builtin: authored face colors are the look, so a direct write cannot spill.
+			if (sel != null && SpzUiThemeOps.ShouldRecolorBoundChrome)
+			{
+				SpzUiThemeOps.ApplyBoundChromeSelectable(sel, color, SpzUiThemeOps.Active.accent);
+				face.color = color;
+				return;
+			}
+			face.color = color;
+			if (sel == null) return;
+			var cb = sel.colors;
+			cb.colorMultiplier = 1f;
+			cb.normalColor = color;
+			cb.selectedColor = color;
+			cb.highlightedColor = Color.Lerp(color, Color.white, 0.14f);
+			cb.pressedColor = Color.Lerp(color, Color.black, 0.18f);
+			cb.disabledColor = new Color(color.r, color.g, color.b, 0.5f);
+			sel.colors = cb;
+		}
+
+		/// <summary>On/off tool face (radio, checkbox, toggle button) with the ColorBlock kept in sync.</summary>
+		static void ApplyPaintToolStateFace(Selectable sel, Image face, bool on, Color authoredOn, Color authoredOff)
+		{
+			ApplyPaintToolFace(sel, face, PaintToolFaceColor(on, authoredOn, authoredOff));
 		}
 
 		static void RegisterStrictIsolationBrushOptsHandlersForUi(Toggle flipToggle, GameObject strictIsoRoot)
@@ -695,7 +782,7 @@ namespace spz {
 				bool on = PaintTab_StrictIsolationBrushOptions.FlipInvertIsolationMask;
 				flipToggle.SetIsOnWithoutNotify(on);
 				if (flipToggle.targetGraphic is Image img)
-					img.color = PaintToolFaceColor(on, authoredOn, authoredOff);
+					ApplyPaintToolStateFace(flipToggle, img, on, authoredOn, authoredOff);
 			}
 
 			void SyncVisibility() => SyncStrictIsolationBrushOptsVisibilityForRoot(strictIsoRoot);
@@ -745,16 +832,7 @@ namespace spz {
 			meshUnderToggle = null;
 			smudgeOptsRoot = null;
 			if (toolOptionsSection == null) return false;
-			Transform panel = null;
-			for (int i = 0; i < toolOptionsSection.childCount; i++)
-			{
-				var ch = toolOptionsSection.GetChild(i);
-				if (ch != null && ch.name == "BrushOptsPanel")
-				{
-					panel = ch;
-					break;
-				}
-			}
+			Transform panel = FindNamedUnderToolOptions(toolOptionsSection, "BrushOptsPanel");
 			if (panel == null) return false;
 			var block = panel.Find("SmudgeBrushOptsBlock");
 			if (block == null) return false;
@@ -802,7 +880,7 @@ namespace spz {
 					bool on = PaintTab_SmudgeBrushOptions.IncludeUvMeshInLayerSmudge;
 					smudgeMeshUnderToggle.SetIsOnWithoutNotify(on);
 					if (smudgeMeshUnderToggle.targetGraphic is Image img)
-						img.color = PaintToolFaceColor(on, meshUvUnderOn, meshUvUnderOff);
+						ApplyPaintToolStateFace(smudgeMeshUnderToggle, img, on, meshUvUnderOn, meshUvUnderOff);
 				}
 			}
 
@@ -1669,7 +1747,7 @@ namespace spz {
 			}
 		}
 
-		/// <summary>While Brush options panel is open, depth/tools in the same row cannot steal drags/clicks; expando headers stay active.</summary>
+		/// <summary>While Brush options panel is open, hide and disable depth/tools in the same row; expando headers stay active.</summary>
 		static void SetToolOptionsRowBehindBrushPanelBlocked(Transform toolOptionsRow, Transform brushExpandoRoot, bool blockRowTools)
 		{
 			if (toolOptionsRow == null) return;
@@ -1682,6 +1760,8 @@ namespace spz {
 					continue;
 				if (ch.name == "ValueAssistExpando")
 					continue;
+				if (ch.gameObject.activeSelf == blockRowTools)
+					ch.gameObject.SetActive(!blockRowTools);
 				SetSelectablesInteractableOnSubtree(ch, !blockRowTools);
 			}
 		}
@@ -1723,11 +1803,105 @@ namespace spz {
 		public static void SyncToolOptionsRowModalBlockForSection(RectTransform section)
 		{
 			if (!TryGetToolOptionsRowAndExpando(section, out var row, out var expando)) return;
-			Transform brushPanel = section.Find("BrushOptsPanel");
-			Transform vaPanel = section.Find("ValueAssistPanel");
+			Transform brushPanel = FindNamedUnderToolOptions(section, "BrushOptsPanel");
+			Transform vaPanel = FindNamedUnderToolOptions(section, "ValueAssistPanel");
 			bool open = (brushPanel != null && brushPanel.gameObject.activeSelf)
 			            || (vaPanel != null && vaPanel.gameObject.activeSelf);
 			SetToolOptionsRowBehindBrushPanelBlocked(row, expando, open);
+		}
+
+		// --- Brush options scroll isolation (clamp) -------------------------------------------------
+		// While Brush options is open the Tool Options scroll may not show anything above BrushOptsPanel
+		// (left-ribbon Paint / Smudge / Erase stay reachable; tool-row content behind the panel stays hidden).
+		static ScrollRect s_brushClampScroll;
+		static RectTransform s_brushClampAnchor;
+		static bool s_brushClampBusy;
+		static bool s_brushClampQueued;
+		static readonly UnityEngine.Events.UnityAction<Vector2> s_brushClampHandler = _ => ClampBrushScrollToAnchor();
+
+		static void AttachBrushOptionsScrollClamp(RectTransform toolSectionParent)
+		{
+			DetachBrushOptionsScrollClamp();
+			if (toolSectionParent == null) return;
+			var panelRt = FindNamedUnderToolOptions(toolSectionParent, "BrushOptsPanel") as RectTransform;
+			if (panelRt == null) return;
+			var sr = toolSectionParent.GetComponentInParent<ScrollRect>(true);
+			if (sr == null) return;
+			s_brushClampScroll = sr;
+			s_brushClampAnchor = panelRt;
+			sr.onValueChanged.AddListener(s_brushClampHandler);
+			ClampBrushScrollToAnchor();
+		}
+
+		/// <summary>Tool-switch layout is deferred; clamp after the next canvas rebuild so a snap-to-top cannot stick.</summary>
+		static void RequestBrushScrollClampAfterLayout()
+		{
+			if (s_brushClampScroll == null) return;
+			if (s_brushClampQueued) return;
+			var hosts = UnityEngine.Object.FindObjectsByType<PaintTab_CollectPaintUI>(
+				FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+			for (int i = 0; i < hosts.Length; i++)
+			{
+				if (hosts[i] != null && hosts[i].isActiveAndEnabled)
+				{
+					s_brushClampQueued = true;
+					hosts[i].StartCoroutine(hosts[i].CoClampBrushScrollAfterLayout());
+					return;
+				}
+			}
+			ClampBrushScrollToAnchor();
+		}
+
+		System.Collections.IEnumerator CoClampBrushScrollAfterLayout()
+		{
+			yield return null;
+			s_brushClampQueued = false;
+			Canvas.ForceUpdateCanvases();
+			ClampBrushScrollToAnchor();
+		}
+
+		static void DetachBrushOptionsScrollClamp()
+		{
+			if (s_brushClampScroll != null)
+				s_brushClampScroll.onValueChanged.RemoveListener(s_brushClampHandler);
+			s_brushClampScroll = null;
+			s_brushClampAnchor = null;
+			s_brushClampQueued = false;
+		}
+
+		static void ClampBrushScrollToAnchor()
+		{
+			if (s_brushClampBusy) return;
+			var sr = s_brushClampScroll;
+			var anchor = s_brushClampAnchor;
+			if (sr == null || anchor == null || sr.viewport == null || sr.content == null) return;
+			var content = sr.content;
+			RectTransform viewport = sr.viewport;
+			for (int pass = 0; pass < 8; pass++)
+			{
+				Canvas.ForceUpdateCanvases();
+				var vc = new Vector3[4];
+				viewport.GetWorldCorners(vc);
+				float viewTop = Mathf.Max(vc[0].y, vc[1].y, vc[2].y, vc[3].y);
+				float viewBottom = Mathf.Min(vc[0].y, vc[1].y, vc[2].y, vc[3].y);
+				var ac = new Vector3[4];
+				anchor.GetWorldCorners(ac);
+				float anchorTop = Mathf.Max(ac[0].y, ac[1].y, ac[2].y, ac[3].y);
+				// Content above BrushOptsPanel (tool row / presets) — pull the panel back to the viewport top.
+				float adjust = anchorTop - viewTop;
+				if (adjust >= -0.5f) break;
+				float scrollRange = content.rect.height - viewport.rect.height;
+				if (scrollRange <= 1f) break;
+				float viewWorldH = Mathf.Max(1e-4f, viewTop - viewBottom);
+				float viewLocalH = Mathf.Max(1e-4f, viewport.rect.height);
+				float normDelta = (adjust * (viewLocalH / viewWorldH)) / scrollRange;
+				float prev = sr.verticalNormalizedPosition;
+				float newNorm = Mathf.Clamp01(prev + normDelta);
+				if (Mathf.Approximately(newNorm, prev)) break;
+				s_brushClampBusy = true;
+				sr.verticalNormalizedPosition = newNorm;
+				s_brushClampBusy = false;
+			}
 		}
 
 		/// <summary>Accordion helper — close Value Assist (+ pinned collapse bar) when Brush options opens.</summary>
@@ -1740,7 +1914,8 @@ namespace spz {
 		public static void CloseBrushOptionsPanel(RectTransform toolSectionParent)
 		{
 			if (toolSectionParent == null) return;
-			Transform panel = toolSectionParent.Find("BrushOptsPanel");
+			DetachBrushOptionsScrollClamp();
+			Transform panel = FindNamedUnderToolOptions(toolSectionParent, "BrushOptsPanel");
 			bool wasOpen = panel != null && panel.gameObject.activeSelf;
 			if (panel != null && wasOpen) {
 				panel.gameObject.SetActive(false);
@@ -1775,14 +1950,19 @@ namespace spz {
 			go.transform.SetParent(parent, false);
 			go.AddComponent<RectTransform>();
 			var img = go.AddComponent<Image>();
-			img.color = bgColor;
 			img.raycastTarget = true;
 			var btn = go.AddComponent<Button>();
 			btn.onClick.AddListener(onClick);
-			var colors = btn.colors;
-			colors.highlightedColor = new Color(bgColor.r + 0.15f, bgColor.g + 0.15f, bgColor.b + 0.15f, 1f);
-			colors.pressedColor = new Color(bgColor.r + 0.25f, bgColor.g + 0.25f, bgColor.b + 0.25f, 1f);
-			btn.colors = colors;
+			ApplyPaintToolFace(btn, img, bgColor);
+			// Builtin keeps the authored tool-row tints (hover lighter, press brighter). Nomad tints come
+			// from ApplyBoundChromeSelectable via ApplyPaintToolFace, so the gated path is not touched here.
+			if (!SpzUiThemeOps.ShouldRecolorBoundChrome)
+			{
+				var tintCb = btn.colors;
+				tintCb.highlightedColor = new Color(bgColor.r + 0.15f, bgColor.g + 0.15f, bgColor.b + 0.15f, 1f);
+				tintCb.pressedColor = new Color(bgColor.r + 0.25f, bgColor.g + 0.25f, bgColor.b + 0.25f, 1f);
+				btn.colors = tintCb;
+			}
 
 			var txtGo = new GameObject("Label");
 			txtGo.transform.SetParent(go.transform, false);
@@ -1807,9 +1987,9 @@ namespace spz {
 			go.transform.SetParent(parent, false);
 			go.AddComponent<RectTransform>();
 			var img = go.AddComponent<Image>();
-			img.color = PaintToolFaceColor(false, authoredOn, authoredOff);
 			img.raycastTarget = true;
 			var btn = go.AddComponent<Button>();
+			ApplyPaintToolStateFace(btn, img, false, authoredOn, authoredOff);
 
 			var txtGo = new GameObject("Label");
 			txtGo.transform.SetParent(go.transform, false);
@@ -1826,7 +2006,7 @@ namespace spz {
 			{
 				var ribbon = SD_WorkflowOptionsRibbon_UI.instance;
 				bool isOn = ribbon != null && ribbon.brushDepthLimit01 > 0f;
-				img.color = PaintToolFaceColor(isOn, authoredOn, authoredOff);
+				ApplyPaintToolStateFace(btn, img, isOn, authoredOn, authoredOff);
 				txt.text = isOn ? "Depth Limit\n<size=8>ON</size>" : "Depth Limit\n<size=8>OFF</size>";
 			};
 			refreshButtonState();
@@ -1835,32 +2015,36 @@ namespace spz {
 			{
 				var ribbon = SD_WorkflowOptionsRibbon_UI.instance;
 				if (ribbon == null) return;
-				bool isOn = ribbon.brushDepthLimit01 > 0f;
-				if (isOn)
-				{
-					ribbon.SetBrushDepthLimit(0f);
-					ShowToolFeedback("Depth limit OFF — classic painting");
-				}
-				else
-				{
-					ribbon.SetBrushDepthLimit(SD_WorkflowOptionsRibbon_UI.DepthLimitDefaultRange);
-					ShowToolFeedback("Depth limit ON — adjust slider for tight/loose");
-				}
+				bool wasOn = ribbon.brushDepthLimit01 > 0f;
+				ribbon.ToggleBrushDepthLimit();
+				ShowToolFeedback(wasOn
+					? "Depth limit OFF — classic painting"
+					: "Depth limit ON — adjust slider for tight/loose");
+				// ToggleBrushDepthLimit already raises DepthLimitChanged; these direct calls are an explicit, idempotent refresh.
 				refreshButtonState();
 				SyncDepthLimitSliderFromRibbon(parent);
 			});
+
+			// Resync when depth limit is changed elsewhere (add-on / JSON-RPC API, other UI).
+			System.Action onDepthChanged = null;
+			onDepthChanged = () =>
+			{
+				if (btn == null) { SD_WorkflowOptionsRibbon_UI.DepthLimitChanged -= onDepthChanged; return; }
+				refreshButtonState();
+			};
+			SD_WorkflowOptionsRibbon_UI.DepthLimitChanged += onDepthChanged;
 		}
 
 		/// <summary>Find the Depth Limit slider in the same tool row and set its value from ribbon (for toggle or init).</summary>
 		static void SyncDepthLimitSliderFromRibbon(Transform toolRowTransform)
 		{
 			var ribbon = SD_WorkflowOptionsRibbon_UI.instance;
-			if (ribbon == null) return;
-			var slider = toolRowTransform.GetComponentInChildren<Slider>(true);
-			if (slider != null && slider.gameObject.name.Contains("DepthLimit"))
-			{
+			if (ribbon == null || toolRowTransform == null) return;
+			// Look up by name: GetComponentInChildren<Slider>() could return an unrelated slider (e.g. brush options).
+			var sliderTf = toolRowTransform.Find("DepthLimitSlider");
+			var slider = sliderTf != null ? sliderTf.GetComponent<Slider>() : null;
+			if (slider != null)
 				slider.SetValueWithoutNotify(ribbon.GetBrushDepthLimitSlider01());
-			}
 		}
 
 		/// <summary>Depth limit range slider: 0 = off, 0.01–1 = tight to loose. Gives user flexibility.</summary>
@@ -1935,11 +2119,25 @@ namespace spz {
 			if (ribbon != null)
 				slider.SetValueWithoutNotify(ribbon.GetBrushDepthLimitSlider01());
 
+			bool applyingOwnChange = false; // true while this slider itself pushes a value; ignore its own echo
 			slider.onValueChanged.AddListener((float v) =>
 			{
-				SD_WorkflowOptionsRibbon_UI.instance?.SetBrushDepthLimitFromSlider01(v);
+				applyingOwnChange = true;
+				try { SD_WorkflowOptionsRibbon_UI.instance?.SetBrushDepthLimitFromSlider01(v); }
+				finally { applyingOwnChange = false; }
 				SyncDepthLimitButtonState(parent);
 			});
+
+			// Keep the handle in sync when the value changes from the API or the toggle (SetValueWithoutNotify: no feedback loop).
+			System.Action onDepthChanged = null;
+			onDepthChanged = () =>
+			{
+				if (slider == null) { SD_WorkflowOptionsRibbon_UI.DepthLimitChanged -= onDepthChanged; return; }
+				if (applyingOwnChange) return; // don't fight the user's drag
+				var r = SD_WorkflowOptionsRibbon_UI.instance;
+				if (r != null) slider.SetValueWithoutNotify(r.GetBrushDepthLimitSlider01());
+			};
+			SD_WorkflowOptionsRibbon_UI.DepthLimitChanged += onDepthChanged;
 		}
 
 		/// <summary>Horizontal track + fill + handle (depth-limit style). Parent must supply layout (row / column).</summary>
@@ -2097,20 +2295,14 @@ namespace spz {
 			boxLe.minWidth = 36;
 			boxLe.preferredWidth = 36;
 			var img = boxGo.AddComponent<Image>();
-			img.color = PaintToolFaceColor(initialOn, authoredOn, authoredOff);
 			var toggle = boxGo.AddComponent<Toggle>();
 			toggle.targetGraphic = img;
 			toggle.graphic = null;
-			var cb = toggle.colors;
-			cb.normalColor = Color.white;
-			cb.highlightedColor = new Color(0.95f, 0.95f, 1f);
-			cb.pressedColor = new Color(0.88f, 0.88f, 0.92f);
-			cb.selectedColor = Color.white;
-			toggle.colors = cb;
+			ApplyPaintToolFace(toggle, img, PaintToolFaceColor(initialOn, authoredOn, authoredOff));
 			toggle.isOn = initialOn;
 			toggle.onValueChanged.AddListener(isOn =>
 			{
-				img.color = PaintToolFaceColor(isOn, authoredOn, authoredOff);
+				ApplyPaintToolStateFace(toggle, img, isOn, authoredOn, authoredOff);
 				onChanged?.Invoke(isOn);
 			});
 
@@ -2151,13 +2343,16 @@ namespace spz {
 			headerRt.offsetMin = Vector2.zero;
 			headerRt.offsetMax = Vector2.zero;
 			var headerImg = headerGo.AddComponent<Image>();
-			headerImg.color = new Color(0.25f, 0.32f, 0.4f, 1f);
 			headerImg.raycastTarget = true;
 			var headerBtn = headerGo.AddComponent<Button>();
-			var headerColors = headerBtn.colors;
-			headerColors.highlightedColor = new Color(0.32f, 0.4f, 0.48f, 1f);
-			headerColors.pressedColor = new Color(0.2f, 0.26f, 0.34f, 1f);
-			headerBtn.colors = headerColors;
+			ApplyPaintToolFace(headerBtn, headerImg, new Color(0.25f, 0.32f, 0.4f, 1f));
+			if (!SpzUiThemeOps.ShouldRecolorBoundChrome)
+			{
+				var headerTint = headerBtn.colors;
+				headerTint.highlightedColor = new Color(0.32f, 0.4f, 0.48f, 1f);
+				headerTint.pressedColor = new Color(0.2f, 0.26f, 0.34f, 1f);
+				headerBtn.colors = headerTint;
+			}
 
 			var headerTxtGo = new GameObject("Label");
 			headerTxtGo.transform.SetParent(headerGo.transform, false);
@@ -2193,7 +2388,7 @@ namespace spz {
 			panelCsf.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
 			panelCsf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-			MakeBrushOptsSectionLabel(panelGo.transform, "Scatter (viewport jitter)");
+			MakeBrushOptsSectionLabel(panelGo.transform, "Scatter (viewport jitter)", "ScatterSectionLbl");
 			var scatterRow = new GameObject("ScatterRow");
 			scatterRow.transform.SetParent(panelGo.transform, false);
 			scatterRow.AddComponent<RectTransform>();
@@ -2207,20 +2402,80 @@ namespace spz {
 			scatterH.childForceExpandWidth = false;
 			var tgScatter = scatterRow.AddComponent<ToggleGroup>();
 			tgScatter.allowSwitchOff = false;
-			var scatterToggles = new Toggle[3];
-			string[] scatterLabels = { "Off", "Light", "Med" };
-			for (int i = 0; i < 3; i++)
+			// On/Off button (same "Name / On|Off" text pattern as Symmetry). Intensity radios keep the last chosen level.
+			BrushScatterMode scatterIntensityPref = BrushScatterMode.Light;
+			var scatterOnOffGo = new GameObject("Btn_ScatterOnOff");
+			scatterOnOffGo.transform.SetParent(scatterRow.transform, false);
+			scatterOnOffGo.AddComponent<RectTransform>();
+			var scatterOnOffLe = scatterOnOffGo.AddComponent<LayoutElement>();
+			scatterOnOffLe.preferredWidth = 76;
+			scatterOnOffLe.minHeight = 28;
+			scatterOnOffLe.preferredHeight = 28;
+			var scatterOnOffImg = scatterOnOffGo.AddComponent<Image>();
+			scatterOnOffImg.raycastTarget = true;
+			var scatterOnOffBtn = scatterOnOffGo.AddComponent<Button>();
+			ApplyPaintToolFace(scatterOnOffBtn, scatterOnOffImg, radioOff);
+			var scatterOnOffTxtGo = new GameObject("Label");
+			scatterOnOffTxtGo.transform.SetParent(scatterOnOffGo.transform, false);
+			var scatterOnOffTxtRt = scatterOnOffTxtGo.AddComponent<RectTransform>();
+			scatterOnOffTxtRt.anchorMin = Vector2.zero;
+			scatterOnOffTxtRt.anchorMax = Vector2.one;
+			scatterOnOffTxtRt.offsetMin = new Vector2(4, 0);
+			scatterOnOffTxtRt.offsetMax = new Vector2(-4, 0);
+			var scatterOnOffTxt = scatterOnOffTxtGo.AddComponent<TextMeshProUGUI>();
+			scatterOnOffTxt.color = Color.white;
+			ApplyPaintTabToolRowTmp(scatterOnOffTxt, TextAlignmentOptions.Center);
+
+			var scatterToggles = new Toggle[2];
+			Toggle[] angleToggles = null;
+			Toggle[] planeToggles = null;
+			PaintSymmetryPlaneSource[] symPlaneRowOrder = null;
+			BrushScatterMode[] scatterLevels = { BrushScatterMode.Light, BrushScatterMode.Medium };
+			string[] scatterLabels = { "Light", "Med" };
+			for (int i = 0; i < 2; i++)
 			{
 				int ix = i;
 				scatterToggles[i] = MakeToolOptionsRadioToggle(scatterRow.transform, tgScatter, scatterLabels[ix], radioOff, radioOn, () =>
 				{
+					scatterIntensityPref = scatterLevels[ix];
 					var inst = BrushRibbon_UI_Size.instance;
-					if (inst != null) inst.SetScatterMode((BrushScatterMode)ix);
+					if (inst != null) inst.SetScatterMode(scatterLevels[ix]);
 					ShowToolFeedback("Scatter: " + scatterLabels[ix]);
 				});
+				// Toggle only fires when its state changes, so clicking the already-selected level while Scatter is Off
+				// would do nothing. Pointer-click on the radio turns Scatter on at that level when it is Off.
+				var scatterRadioTrigger = scatterToggles[i].gameObject.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+				var scatterRadioEntry = new UnityEngine.EventSystems.EventTrigger.Entry
+				{
+					eventID = UnityEngine.EventSystems.EventTriggerType.PointerClick
+				};
+				scatterRadioEntry.callback.AddListener(_ =>
+				{
+					var inst = BrushRibbon_UI_Size.instance;
+					if (inst == null || inst.scatterMode != BrushScatterMode.None) return;
+					scatterIntensityPref = scatterLevels[ix];
+					inst.SetScatterMode(scatterLevels[ix]);
+					SyncBrushToolRadiosFromSize();
+					ShowToolFeedback("Scatter: On (" + scatterLabels[ix] + ")");
+				});
+				scatterRadioTrigger.triggers.Add(scatterRadioEntry);
 			}
 
-			MakeBrushOptsSectionLabel(panelGo.transform, "Tip rotation");
+			scatterOnOffBtn.onClick.AddListener(() =>
+			{
+				var inst = BrushRibbon_UI_Size.instance;
+				if (inst == null)
+				{
+					ShowToolFeedback("Scatter: open Paint tab / brush size UI first");
+					return;
+				}
+				bool wasOn = inst.scatterMode != BrushScatterMode.None;
+				inst.SetScatterMode(wasOn ? BrushScatterMode.None : scatterIntensityPref);
+				SyncBrushToolRadiosFromSize();
+				ShowToolFeedback("Scatter: " + (wasOn ? "Off" : "On"));
+			});
+
+			MakeBrushOptsSectionLabel(panelGo.transform, "Tip rotation", "TipSectionLbl");
 			var angleRow = new GameObject("TipAngleRow");
 			angleRow.transform.SetParent(panelGo.transform, false);
 			angleRow.AddComponent<RectTransform>();
@@ -2234,7 +2489,7 @@ namespace spz {
 			angleH.childForceExpandWidth = false;
 			var tgAngle = angleRow.AddComponent<ToggleGroup>();
 			tgAngle.allowSwitchOff = false;
-			var angleToggles = new Toggle[2];
+			angleToggles = new Toggle[2];
 			string[] angleLabels = { "Fixed", "Follow stroke" };
 			for (int i = 0; i < 2; i++)
 			{
@@ -2356,14 +2611,14 @@ namespace spz {
 			var tgPlane = planeRow.AddComponent<ToggleGroup>();
 			tgPlane.allowSwitchOff = false;
 			// UI order ≠ enum numeric order (FacePick=2, ObjectLocal=3); map explicitly.
-			var symPlaneRowOrder = new[]
+			symPlaneRowOrder = new[]
 			{
 				PaintSymmetryPlaneSource.Auto,
 				PaintSymmetryPlaneSource.ViewAligned,
 				PaintSymmetryPlaneSource.ObjectLocal,
 				PaintSymmetryPlaneSource.FacePick,
 			};
-			var planeToggles = new Toggle[4];
+			planeToggles = new Toggle[4];
 			string[] planeLabels = { "Auto", "View", "Mesh", "Face" };
 			for (int i = 0; i < 4; i++)
 			{
@@ -2421,7 +2676,8 @@ namespace spz {
 				{
 					if (t == null) continue;
 					var img = t.targetGraphic as Image;
-					if (img != null) img.color = PaintToolFaceColor(t.isOn, radioOn, radioOff);
+					if (img != null) ApplyPaintToolStateFace(t, img, t.isOn, radioOn, radioOff);
+					ApplyRadioToggleLabel(t);
 				}
 			}
 
@@ -2438,13 +2694,25 @@ namespace spz {
 						break;
 					}
 				}
+				if (sm != 0) scatterIntensityPref = (BrushScatterMode)sm;
+				bool scatterOn = sm != 0;
+				scatterOnOffTxt.text = "Scatter\n<size=" + kSymmetryOnOffSublineTmpSize + ">" + (scatterOn ? "On" : "Off") + "</size>";
+				ApplyPaintToolStateFace(scatterOnOffBtn, scatterOnOffImg, scatterOn, radioOn, radioOff);
 				for (int i = 0; i < scatterToggles.Length; i++)
-					scatterToggles[i].SetIsOnWithoutNotify(i == sm);
+					scatterToggles[i].SetIsOnWithoutNotify(i == (int)scatterIntensityPref - 1);
 				for (int i = 0; i < angleToggles.Length; i++)
 					angleToggles[i].SetIsOnWithoutNotify(i == am);
 				for (int i = 0; i < planeToggles.Length; i++)
 					planeToggles[i].SetIsOnWithoutNotify(i == pm);
-				ApplyRadioRowTint(scatterToggles);
+				// Keep the intensity selection (clearing it lets ToggleGroup re-select Light on enable and turn Scatter on),
+				// but show the "on" face only while Scatter is On so Off does not look active.
+				foreach (var st in scatterToggles)
+				{
+					if (st == null) continue;
+					var stImg = st.targetGraphic as Image;
+					if (stImg != null) ApplyPaintToolStateFace(st, stImg, scatterOn && st.isOn, radioOn, radioOff);
+					ApplyRadioToggleLabel(st);
+				}
 				ApplyRadioRowTint(angleToggles);
 				ApplyRadioRowTint(planeToggles);
 			}
@@ -2468,6 +2736,8 @@ namespace spz {
 				panelLe.preferredHeight = open ? -1f : 0f;
 				headerTxt.text = open ? "Brush options ▴" : "Brush options ▼";
 				SyncToolOptionsRowModalBlockForSection(toolSectionParent);
+				if (open) AttachBrushOptionsScrollClamp(toolSectionParent);
+				else DetachBrushOptionsScrollClamp();
 				if (open) SyncBrushToolRadiosFromSize();
 				if (open) SyncSmudgeBrushOptsVisibilityForRoot(smudgeOptsRoot);
 				if (open)
@@ -2488,6 +2758,7 @@ namespace spz {
 						}
 						else
 							sr.verticalNormalizedPosition = 0f;
+						ClampBrushScrollToAnchor();
 					}
 					if (collapseBtnGo != null)
 						collapseBtnGo.transform.SetAsLastSibling();
@@ -2631,9 +2902,9 @@ namespace spz {
 			le.minWidth = minWidth;
 			le.preferredWidth = minWidth;
 			var img = go.AddComponent<Image>();
-			img.color = new Color(0.28f, 0.32f, 0.38f, 1f);
 			img.raycastTarget = true;
 			var btn = go.AddComponent<Button>();
+			ApplyPaintToolFace(btn, img, new Color(0.28f, 0.32f, 0.38f, 1f));
 			btn.onClick.AddListener(onClick);
 			var txtGo = new GameObject("Label");
 			txtGo.transform.SetParent(go.transform, false);
@@ -2647,9 +2918,9 @@ namespace spz {
 			StylePaintTabTmp(tmp, label, kPaintTabUiFontSize, TextAlignmentOptions.Center);
 		}
 
-		static void MakeBrushOptsSectionLabel(Transform parent, string text)
+		static void MakeBrushOptsSectionLabel(Transform parent, string text, string goName = "BrushOptsLbl")
 		{
-			var go = new GameObject("BrushOptsLbl");
+			var go = new GameObject(goName);
 			go.transform.SetParent(parent, false);
 			go.AddComponent<RectTransform>();
 			var le = go.AddComponent<LayoutElement>();
@@ -2657,6 +2928,18 @@ namespace spz {
 			var tmp = go.AddComponent<TextMeshProUGUI>();
 			tmp.color = new Color(0.75f, 0.76f, 0.8f, 1f);
 			StylePaintTabTmp(tmp, text, 9f, TextAlignmentOptions.Left);
+		}
+
+		/// <summary>
+		/// Selection is shown by the BUTTON FACE only (see PaintToolFaceColor). Label text stays plain in
+		/// both states so the selected option is never highlighted via bold text. Strips legacy bold tags.
+		/// </summary>
+		static void ApplyRadioToggleLabel(Toggle t)
+		{
+			if (t == null) return;
+			var tmp = t.GetComponentInChildren<TextMeshProUGUI>(true);
+			if (tmp == null) return;
+			tmp.text = tmp.text.Replace("<b>", "").Replace("</b>", "");
 		}
 
 		static Toggle MakeToolOptionsRadioToggle(Transform rowParent, ToggleGroup group, string label, Color offCol, Color onCol, UnityEngine.Events.UnityAction onChosenWhenOn)
@@ -2668,20 +2951,15 @@ namespace spz {
 			le.minHeight = 28;
 			le.preferredHeight = 28;
 			var img = go.AddComponent<Image>();
-			img.color = PaintToolFaceColor(false, onCol, offCol);
 			var toggle = go.AddComponent<Toggle>();
 			toggle.targetGraphic = img;
 			toggle.group = group;
 			toggle.graphic = null;
-			var cb = toggle.colors;
-			cb.normalColor = Color.white;
-			cb.highlightedColor = new Color(0.95f, 0.95f, 1f);
-			cb.pressedColor = new Color(0.88f, 0.88f, 0.92f);
-			cb.selectedColor = Color.white;
-			toggle.colors = cb;
+			ApplyPaintToolFace(toggle, img, PaintToolFaceColor(false, onCol, offCol));
 			toggle.onValueChanged.AddListener(isOn =>
 			{
-				img.color = PaintToolFaceColor(isOn, onCol, offCol);
+				ApplyPaintToolStateFace(toggle, img, isOn, onCol, offCol);
+				ApplyRadioToggleLabel(toggle);
 				if (isOn && onChosenWhenOn != null) onChosenWhenOn();
 			});
 
@@ -2708,9 +2986,9 @@ namespace spz {
 			go.transform.SetParent(parent, false);
 			go.AddComponent<RectTransform>();
 			var img = go.AddComponent<Image>();
-			img.color = PaintToolFaceColor(false, authoredOn, authoredOff);
 			img.raycastTarget = true;
 			var btn = go.AddComponent<Button>();
+			ApplyPaintToolStateFace(btn, img, false, authoredOn, authoredOff);
 
 			var txtGo = new GameObject("Label");
 			txtGo.transform.SetParent(go.transform, false);
@@ -2726,7 +3004,7 @@ namespace spz {
 			void RefreshSymmetryButton()
 			{
 				bool on = BrushRibbon_UI_Size.GetPaintSymmetryXOn();
-				img.color = PaintToolFaceColor(on, authoredOn, authoredOff);
+				ApplyPaintToolStateFace(btn, img, on, authoredOn, authoredOff);
 				int szLine = kSymmetryOnOffSublineTmpSize;
 				txt.text = on
 					? $"Symmetry\n<size={szLine}>On</size>"
@@ -2762,7 +3040,7 @@ namespace spz {
 				if (img == null || txt == null) continue;
 				var ribbon = SD_WorkflowOptionsRibbon_UI.instance;
 				bool isOn = ribbon != null && ribbon.brushDepthLimit01 > 0f;
-				img.color = isOn ? new Color(0.2f, 0.55f, 0.35f, 1f) : new Color(0.3f, 0.3f, 0.3f, 1f);
+				ApplyPaintToolStateFace(btn, img, isOn, new Color(0.2f, 0.55f, 0.35f, 1f), new Color(0.3f, 0.3f, 0.3f, 1f));
 				txt.text = isOn ? "Depth Limit\n<size=8>ON</size>" : "Depth Limit\n<size=8>OFF</size>";
 				break;
 			}

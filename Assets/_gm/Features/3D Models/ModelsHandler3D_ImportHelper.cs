@@ -351,10 +351,11 @@ namespace spz {
 		    var diffuse = new List<Texture2D>();
 		    var scanned = new HashSet<Texture>();
 		    CollectRendererAlbedos(rootObj, diffuse, scanned, null);
-		    // Always scan both the handshake PNG folder and the FBX folder. Stopping after Assimp
-		    // found one map skipped `{stem}__Object.png` / `.fbm` files and left every part on 0–1.
-		    TryLoadAllSiblingExchangeAlbedos(_albedoForThisImport, diffuse, scanned);
-		    TryLoadAllSiblingExchangeAlbedos(_path_recentlyImported, diffuse, scanned);
+	    // Always scan both the handshake PNG folder and the FBX folder. Stopping after Assimp
+	    // found one map skipped `{stem}__Object.png` / `.fbm` files and left every part on 0–1.
+	    var loadedPaths = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+	    TryLoadAllSiblingExchangeAlbedos(_albedoForThisImport, diffuse, scanned, loadedPaths);
+	    TryLoadAllSiblingExchangeAlbedos(_path_recentlyImported, diffuse, scanned, loadedPaths);
 		    ApplyMatchedAlbedosToImportedRenderers(rootObj, diffuse);
 		    LayoutEachImportObjectOntoOwnUdimTiles();
 	    }
@@ -367,8 +368,9 @@ namespace spz {
 
 	        CollectRendererAlbedos(rootObj, diffuse, scannedTextures, normal);
 
-	        TryLoadAllSiblingExchangeAlbedos(_albedoForThisImport, diffuse, scannedTextures);
-	        TryLoadAllSiblingExchangeAlbedos(_path_recentlyImported, diffuse, scannedTextures);
+        var loadedPaths = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+        TryLoadAllSiblingExchangeAlbedos(_albedoForThisImport, diffuse, scannedTextures, loadedPaths);
+        TryLoadAllSiblingExchangeAlbedos(_path_recentlyImported, diffuse, scannedTextures, loadedPaths);
 	        for (int i = diffuse.Count - 1; i >= 0; --i) {
 		        if (IsPlaceholderAssimpTexture(diffuse[i]))
 			        diffuse.RemoveAt(i);
@@ -388,9 +390,75 @@ namespace spz {
 	            if (made == null)
 		            Debug.LogWarning("[ModelsHandler3D_ImportHelper] UV albedo loaded but GenData was not created");
 	        }
-	        if(normal.Count > 0){
-	            GenData2D_Maker.make_ImportedCustomImages(GenerationData_Kind.UvNormals_FromFile, normal);
+	        // Normals use the same tile-aligned, per-object claim as albedo. The old positional list
+	        // (renderer scan order, no UDIM sectors) shifted every later normal one slot when a
+	        // part had no normal, and landed them on the wrong tile for multi-object imports.
+	        for (int i = normal.Count - 1; i >= 0; --i) {
+		        if (IsPlaceholderAssimpTexture(normal[i])) normal.RemoveAt(i);
 	        }
+	        if (normal.Count > 0) {
+	            BuildGenDataNormalsFromMeshes(normal, out List<Texture2D> genNormals, out List<UDIM_Sector> genNormalUdims);
+	            if (genNormals != null && genNormals.Count > 0)
+		            GenData2D_Maker.make_ImportedCustomImages(GenerationData_Kind.UvNormals_FromFile, genNormals, genNormalUdims);
+	        }
+	    }
+
+	    /// <summary>
+	    /// Per-object normal slices. Each mesh claims its own <c>_BumpMap</c> at its occupied tile
+	    /// (same rule as albedo); leftover normals fill remaining known tiles in scan order.
+	    /// </summary>
+	    void BuildGenDataNormalsFromMeshes(List<Texture2D> fallback, out List<Texture2D> textures,
+		    out List<UDIM_Sector> udims) {
+		    var meshClaims = new List<KeyValuePair<int, Texture2D>>();
+		    if (o3d != null && o3d.meshes != null) {
+			    for (int i = 0; i < o3d.meshes.Count; i++) {
+				    var sm = o3d.meshes[i];
+				    if (sm == null) continue;
+				    Texture2D tex = BumpTexture2D(sm._meshRenderer);
+				    if (tex == null) continue;
+				    meshClaims.Add(new KeyValuePair<int, Texture2D>(MariTileForImportedMesh(sm), tex));
+			    }
+		    }
+		    BuildTileAlignedNormalSlices(UDIMs_Helper._allKnownUdims, meshClaims, fallback, out textures, out udims);
+	    }
+
+	    /// <summary>
+	    /// Tile-aligned normal slices. Placeholder for untextured tiles is a flat tangent-space
+	    /// normal (0.5, 0.5, 1), not transparent black, so an empty tile doesn't bend light.
+	    /// </summary>
+	    public static void BuildTileAlignedNormalSlices(
+		    IReadOnlyList<UDIM_Sector> known,
+		    IReadOnlyList<KeyValuePair<int, Texture2D>> meshClaims,
+		    IReadOnlyList<Texture2D> fallback,
+		    out List<Texture2D> textures, out List<UDIM_Sector> udims) {
+		    BuildTileAlignedAlbedoSlices(known, meshClaims, fallback, MakeFlatNormalPlaceholder,
+			    out textures, out udims);
+	    }
+
+	    static Texture2D MakeFlatNormalPlaceholder(Texture2D exemplar) {
+		    int w = exemplar != null ? Mathf.Max(1, exemplar.width) : 4;
+		    int h = exemplar != null ? Mathf.Max(1, exemplar.height) : 4;
+		    var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+		    var px = new Color32[w * h];
+		    var flat = new Color32(128, 128, 255, 255);
+		    for (int i = 0; i < px.Length; i++) px[i] = flat;
+		    tex.SetPixels32(px);
+		    tex.Apply(false, false);
+		    tex.name = "spz_udim_flat_normal";
+		    return tex;
+	    }
+
+	    static Texture2D BumpTexture2D(Renderer r) {
+		    if (r == null) return null;
+		    var mats = r.sharedMaterials;
+		    if (mats == null) return null;
+		    for (int i = 0; i < mats.Length; i++) {
+			    var mat = mats[i];
+			    if (mat == null || !mat.HasProperty("_BumpMap")) continue;
+			    if (mat.GetTexture("_BumpMap") is Texture2D t2d && !IsPlaceholderAssimpTexture(t2d))
+				    return t2d;
+		    }
+		    return null;
 	    }
 
 	    void CollectRendererAlbedos(GameObject rootObj, List<Texture2D> diffuse, HashSet<Texture> scanned,
@@ -428,11 +496,11 @@ namespace spz {
 		    for (int i = 0; i < o3d.meshes.Count; i++) {
 			    var sm = o3d.meshes[i];
 			    if (sm == null) continue;
-			    // Named sidecars win over a shared handshake already on the material —
-			    // otherwise every tile stores the first object's map.
-			    Texture2D tex = MatchAlbedoForRenderer(sm._meshRenderer, fallback);
-			    if (tex == null)
-				    tex = AlbedoTexture2D(sm._meshRenderer);
+		    // Named sidecars win over a shared handshake already on the material —
+		    // otherwise every tile stores the first object's map.
+		    Texture2D tex = MatchAlbedoForRenderer(sm._meshRenderer, fallback);
+		    if (tex == null)
+			    tex = AlbedoTexture2D(sm._meshRenderer);
 			    if (tex == null) continue;
 			    meshClaims.Add(new KeyValuePair<int, Texture2D>(MariTileForImportedMesh(sm), tex));
 		    }
@@ -615,28 +683,80 @@ namespace spz {
 		    int[] assigned = AssignMariTilesForObjectOccupancy(occupied, UDIMs_Helper.MAX_NUM_UDIMS);
 		    if (assigned == null || assigned.Length != meshes.Count) return;
 
-		    var groups = GroupMeshesByImportObject(meshes, importRoot);
+		    // Tiles already claimed by any object: native islands plus every assignment so far.
+		    var used = new HashSet<int>();
+		    for (int i = 0; i < occupied.Count; i++) {
+			    foreach (int t in occupied[i]) used.Add(t);
+			    if (assigned[i] >= 1001) used.Add(assigned[i]);
+		    }
+		    // Mixed mesh (0–1 islands AND native 1002+ islands): the 0–1 part needs its own free
+		    // tile. AssignMari would park it on min(occupied)=1001, leaving it on the default tile.
+		    for (int i = 0; i < occupied.Count; i++) {
+			    if (!IsMixedDefaultAndNative(occupied[i])) continue;
+			    int target = NextFreeMariUdim(used, 1001, UDIMs_Helper.MAX_NUM_UDIMS);
+			    assigned[i] = target;
+			    used.Add(target);
+		    }
+
+	    var groups = GroupMeshesByImportObject(meshes, importRoot);
 		    for (int i = 0; i < meshes.Count; i++) {
 			    var sm = meshes[i];
 			    if (sm == null) continue;
 			    int mari = assigned[i] < 1001 ? 1001 : assigned[i];
 			    var sector = new UDIM_Sector(mari);
 			    var offset = new Vector2(sector.x, sector.y);
-			    // Same OffsetMeshUv0 park 1001 already enjoys (identity at origin 0,0): add the
-			    // tile origin, then nudge anything still on the previous Ceil-1 boundary onto
-			    // this tile. 1001 is origin zero so the add is a no-op. 1002+ must run it too.
-			    bool didShift = mari != 1001 && MeshOccupiesOnlyDefaultUvTile(sm._sharedMesh);
+			    // Per-island: only islands on tile 0 (0–1) take the tile origin. Islands already on a
+			    // UDIM square carry their origin in UV0 and are only origin-parked, never re-added.
+			    bool didShift = mari != 1001 && MeshHasDefaultTileIslands(sm._sharedMesh);
 			    sm.exchangeUvTileOffset = didShift ? offset : Vector2.zero;
 			    if (didShift) {
 				    EnsureUniqueMeshForUvOffset(sm, GroupContaining(groups, sm), meshes);
-				    OffsetMeshUv0(sm._sharedMesh, offset);
-			    } else {
-				    ParkNativeIslandsOntoOccupiedTiles(sm._sharedMesh);
+				    OffsetDefaultTileIslands(sm._sharedMesh, offset);
 			    }
+		    ParkNativeIslandsOntoOccupiedTiles(sm._sharedMesh);
+	    }
+    }
+
+	    /// <summary>True when an object occupies tile 1001 and also at least one native tile above it.</summary>
+	    public static bool IsMixedDefaultAndNative(HashSet<int> occupied) {
+		    if (occupied == null || !occupied.Contains(1001)) return false;
+		    foreach (int t in occupied)
+			    if (t > 1001) return true;
+		    return false;
+	    }
+
+	    /// <summary>True when at least one UV sits on tile 0 (0–1).</summary>
+	    public static bool MeshHasDefaultTileIslands(Mesh mesh) {
+		    if (mesh == null) return false;
+		    var uvs = mesh.uv;
+		    if (uvs == null) return false;
+		    for (int i = 0; i < uvs.Length; i++)
+			    if (UvToUdimAxis(uvs[i].x) == 0 && UvToUdimAxis(uvs[i].y) == 0)
+				    return true;
+		    return false;
+	    }
+
+	    /// <summary>
+	    /// Adds the tile origin to every UV on tile 0 only, then applies the origin park. UVs
+	    /// already on another tile are left untouched.
+	    /// </summary>
+	    public static void OffsetDefaultTileIslands(Mesh mesh, Vector2 offset) {
+		    if (mesh == null || offset == Vector2.zero) return;
+		    try {
+			    var uvs = mesh.uv;
+			    if (uvs == null || uvs.Length == 0) return;
+			    for (int i = 0; i < uvs.Length; i++) {
+				    Vector2 uv = uvs[i];
+				    if (UvToUdimAxis(uv.x) != 0 || UvToUdimAxis(uv.y) != 0) continue;
+				    uvs[i] = ParkUvOntoTileOrigin(uv + offset, offset);
+			    }
+			    mesh.uv = uvs;
+		    } catch (Exception ex) {
+			    Debug.LogWarning("[ModelsHandler3D_ImportHelper] OffsetDefaultTileIslands skipped: " + ex.Message);
 		    }
 	    }
 
-	    static List<SD_3D_Mesh> GroupContaining(List<List<SD_3D_Mesh>> groups, SD_3D_Mesh sm) {
+		static List<SD_3D_Mesh> GroupContaining(List<List<SD_3D_Mesh>> groups, SD_3D_Mesh sm) {
 		    if (groups == null || sm == null) return null;
 		    for (int g = 0; g < groups.Count; g++) {
 			    if (groups[g] != null && groups[g].Contains(sm))
@@ -782,11 +902,13 @@ namespace spz {
 	    static int UvToUdimAxis(float t) {
 		    // SPZ: Ceil(uv)-1 so (0,1] is tile 0. Clamp a tiny overshoot so 1.0002 stays 1001.
 		    if (t < -0.02f) return 0;
-		    if (t < 1.05f) return 0;
+		    if (t <= 1f + UdimSeamEps) return 0;
 		    return Mathf.Max(0, Mathf.CeilToInt(t) - 1);
 	    }
 
-	    const float UdimOntoTileEps = 1e-4f;
+	const float UdimOntoTileEps = 1e-4f;
+	/// <summary>Tolerance past a tile's far edge still counted as that tile (float bleed only).</summary>
+	const float UdimSeamEps = 1e-2f;
 
 	    /// <summary>
 	    /// The 1001 park: after adding the tile origin, anything still on that origin is the
@@ -840,8 +962,11 @@ namespace spz {
 					    if (mari <= 1001) continue;
 					    var sector = new UDIM_Sector(mari);
 					    var origin = new Vector2(sector.x, sector.y);
-					    if (uv.x < origin.x - 0.05f || uv.x > origin.x + 1.05f) continue;
-					    if (uv.y < origin.y - 0.05f || uv.y > origin.y + 1.05f) continue;
+				    // Only UVs at or just past this tile's origin edge. Never pull UVs from the
+				    // previous tile across the seam (x=0.97 on 1002 must stay put).
+				    bool inX = origin.x == 0f || (uv.x >= origin.x && uv.x <= origin.x + UdimSeamEps);
+				    bool inY = origin.y == 0f || (uv.y >= origin.y && uv.y <= origin.y + UdimSeamEps);
+				    if (!inX || !inY) continue;
 					    next = ParkUvOntoTileOrigin(next, origin);
 				    }
 				    if (next != uv) {
@@ -933,6 +1058,13 @@ namespace spz {
 	    return n;
     }
 
+    /// <summary>
+    /// Nearer nodes carry the Blender OBJECT name; the import root carries the FILE name.
+    /// Without the ancestor-distance penalty, the shared handshake "{stem}.png" scores 80 on the
+    /// root — exactly like a real "{stem}__{object}.png" sidecar on the object node — and the
+    /// strictly-greater tie-break then keeps whichever was scanned first, dealing the first
+    /// object's map to every part (multi-object imports aligned on 1001 only).
+    /// </summary>
     public static Texture2D MatchAlbedoForRenderer(Renderer r, IReadOnlyList<Texture2D> albedos) {
 	    if (r == null || albedos == null || albedos.Count == 0) return null;
 	    Texture2D best = null;
@@ -944,6 +1076,7 @@ namespace spz {
 		    Transform t = r.transform;
 		    for (int up = 0; up < 5 && t != null; up++) {
 			    int s = ScoreAlbedoNameMatch(t.name, tex.name);
+			    if (s > 0) s -= up;
 			    if (s > score) score = s;
 			    t = t.parent;
 		    }
@@ -1139,10 +1272,15 @@ namespace spz {
 		    return false;
 	    }
 
-	    static bool TryLoadImageFileAsAlbedo(string path, List<Texture2D> diffuse, HashSet<Texture> scanned) {
-		    if (string.IsNullOrEmpty(path) || !File.Exists(path) || diffuse == null) return false;
-		    try {
-			    if (new FileInfo(path).Length <= 256) return false;
+    static bool TryLoadImageFileAsAlbedo(string path, List<Texture2D> diffuse, HashSet<Texture> scanned,
+	    HashSet<string> loadedPaths = null) {
+	    if (string.IsNullOrEmpty(path) || !File.Exists(path) || diffuse == null) return false;
+	    try {
+		    // The handshake PNG and the FBX usually sit in the same folder, so the handshake
+		    // scan and the mesh scan see identical files. Dedupe by full path — each call
+		    // news its own Texture2D, so the texture set cannot catch these duplicates.
+		    if (loadedPaths != null && !loadedPaths.Add(Path.GetFullPath(path))) return false;
+		    if (new FileInfo(path).Length <= 256) return false;
 			    byte[] bytes = File.ReadAllBytes(path);
 			    var tex = new Texture2D(2, 2);
 			    if (!tex.LoadImage(bytes)) {
@@ -1163,27 +1301,29 @@ namespace spz {
 		    }
 	    }
 
-	    static void TryLoadAllSiblingExchangeAlbedos(string meshPath, List<Texture2D> diffuse, HashSet<Texture> scanned) {
-		    if (string.IsNullOrEmpty(meshPath) || diffuse == null) return;
-		    if (IsExchangeImagePath(meshPath)) {
-			    TryLoadImageFileAsAlbedo(meshPath, diffuse, scanned);
-			    string dirOfFile = Path.GetDirectoryName(meshPath);
-			    string stemOfFile = Path.GetFileNameWithoutExtension(meshPath);
-			    LoadExchangeAlbedosFromFolder(dirOfFile, stemOfFile, diffuse, scanned);
-			    return;
-		    }
-		    string dir;
-		    string stem;
-		    try {
-			    dir = Path.GetDirectoryName(meshPath);
-			    stem = Path.GetFileNameWithoutExtension(meshPath);
-		    } catch {
-			    return;
-		    }
-		    LoadExchangeAlbedosFromFolder(dir, stem, diffuse, scanned);
+    static void TryLoadAllSiblingExchangeAlbedos(string meshPath, List<Texture2D> diffuse,
+	    HashSet<Texture> scanned, HashSet<string> loadedPaths = null) {
+	    if (string.IsNullOrEmpty(meshPath) || diffuse == null) return;
+	    if (IsExchangeImagePath(meshPath)) {
+		    TryLoadImageFileAsAlbedo(meshPath, diffuse, scanned, loadedPaths);
+		    string dirOfFile = Path.GetDirectoryName(meshPath);
+		    string stemOfFile = Path.GetFileNameWithoutExtension(meshPath);
+		    LoadExchangeAlbedosFromFolder(dirOfFile, stemOfFile, diffuse, scanned, loadedPaths);
+		    return;
 	    }
+	    string dir;
+	    string stem;
+	    try {
+		    dir = Path.GetDirectoryName(meshPath);
+		    stem = Path.GetFileNameWithoutExtension(meshPath);
+	    } catch {
+		    return;
+	    }
+	    LoadExchangeAlbedosFromFolder(dir, stem, diffuse, scanned, loadedPaths);
+    }
 
-	    static void LoadExchangeAlbedosFromFolder(string dir, string stem, List<Texture2D> diffuse, HashSet<Texture> scanned) {
+    static void LoadExchangeAlbedosFromFolder(string dir, string stem, List<Texture2D> diffuse,
+	    HashSet<Texture> scanned, HashSet<string> loadedPaths = null) {
 		    if (string.IsNullOrEmpty(dir) || diffuse == null) return;
 		    var candidates = new List<string>();
 		    void consider(string p) {
@@ -1217,9 +1357,9 @@ namespace spz {
 				    }
 			    }
 		    }
-		    for (int i = 0; i < candidates.Count; i++)
-			    TryLoadImageFileAsAlbedo(candidates[i], diffuse, scanned);
-	    }
+	    for (int i = 0; i < candidates.Count; i++)
+		    TryLoadImageFileAsAlbedo(candidates[i], diffuse, scanned, loadedPaths);
+    }
 
 	    static void TryLoadSiblingExchangeAlbedo(string meshPath, List<Texture2D> diffuse, HashSet<Texture> scanned) {
 		    if (string.IsNullOrEmpty(meshPath) || diffuse == null) return;

@@ -39,6 +39,50 @@ public sealed class ViewportAxisGizmoContractTests {
 	}
 
 	[Test]
+	public void CornerDock_ShiftsLeftWhenOpenRightOverlayCoversInnerTopRight() {
+		Vector2 parentTr = new Vector2(960f, 540f);
+		Vector2 innerTr = new Vector2(960f, 540f);
+		const float margin = 8f;
+		Vector2 hidden = ViewportAxisGizmo_Math.CornerDockAnchoredPosition(
+			parentTr, innerTr, overlayActive: false, overlayInnerEdgeParentLocalX: 560f, margin);
+		Assert.That(hidden, Is.EqualTo(new Vector2(-margin, -margin)),
+			"HIDE RIGHT / no overlay must stay on the inner image corner.");
+
+		Vector2 open = ViewportAxisGizmo_Math.CornerDockAnchoredPosition(
+			parentTr, innerTr, overlayActive: true, overlayInnerEdgeParentLocalX: 560f, margin);
+		Assert.That(open.x, Is.EqualTo(560f - 960f - margin).Within(0.001f),
+			"OPEN RIGHT overlay must pull the gizmo onto the leftover 3D picture.");
+		Assert.That(open.y, Is.EqualTo(-margin).Within(0.001f));
+
+		Vector2 letterboxed = ViewportAxisGizmo_Math.CornerDockAnchoredPosition(
+			parentTr, new Vector2(400f, 540f), overlayActive: true, overlayInnerEdgeParentLocalX: 560f, margin);
+		Assert.That(letterboxed.x, Is.EqualTo(400f - 960f - margin).Within(0.001f),
+			"A letterboxed inner image already left of the overlay must not jump right onto the strip.");
+	}
+
+	[Test]
+	public void CornerDock_KeepsClearGapLeftOfRightEdgeRibbon() {
+		// Ribbon left edge sits at 900 (parent local). The dock edge at 960 must move to 900 - gap.
+		float edge = ViewportAxisGizmo_Math.EdgeLeftOfRibbon(960f, 900f);
+		Assert.That(edge, Is.EqualTo(900f - ViewportAxisGizmo_Math.RibbonGapPx).Within(0.001f),
+			"The gizmo must stop a fixed gap short of the inner right ribbon.");
+		Assert.That(ViewportAxisGizmo_Math.RibbonGapPx, Is.GreaterThan(0f));
+
+		// Ribbon further right than the edge (no overlap) must not push the gizmo anywhere.
+		Assert.That(ViewportAxisGizmo_Math.EdgeLeftOfRibbon(560f, 1200f), Is.EqualTo(560f).Within(0.001f));
+
+		// Dynamic: a moved ribbon (OPEN RIGHT inset grows) moves the dock edge with it.
+		float moved = ViewportAxisGizmo_Math.EdgeLeftOfRibbon(960f, 700f, 12f);
+		Assert.That(moved, Is.EqualTo(688f).Within(0.001f));
+
+		// Full dock position: the gap plus margin sit between the gizmo and the ribbon.
+		Vector2 parentTr = new Vector2(960f, 540f);
+		Vector2 dock = ViewportAxisGizmo_Math.CornerDockAnchoredPosition(
+			parentTr, new Vector2(edge, 540f), false, 0f, 8f);
+		Assert.That(dock.x, Is.EqualTo(edge - 960f - 8f).Within(0.001f));
+	}
+
+	[Test]
 	public void HandlesNearTheViewerAreBiggerBrighterAndDrawnLast() {
 		Assert.That(ViewportAxisGizmo_Math.HandleScale(1f), Is.GreaterThan(ViewportAxisGizmo_Math.HandleScale(0f)));
 		Assert.That(ViewportAxisGizmo_Math.HandleAlpha(1f, true), Is.GreaterThan(ViewportAxisGizmo_Math.HandleAlpha(0f, true)));
@@ -820,9 +864,13 @@ public sealed class ViewportAxisGizmoContractTests {
 
 		int dock = src.IndexOf("void ApplyCornerDock(float marginPx)", StringComparison.Ordinal);
 		Assert.That(dock, Is.GreaterThan(0));
-		string dockBody = src.Substring(dock, Math.Min(1200, src.Length - dock));
+		string dockBody = src.Substring(dock, Math.Min(2200, src.Length - dock));
 		Assert.That(dockBody, Does.Contain("if (_root.anchoredPosition != wanted)"),
 			"Idle aspect-fit must not rewrite anchoredPosition every frame when the corner did not move.");
+		Assert.That(dockBody, Does.Contain("TryGetRightDockOverlayInnerEdgeWorld"),
+			"OPEN RIGHT overlay must re-pin the gizmo to the leftover 3D picture, not the covered inner corner.");
+		Assert.That(dockBody, Does.Contain("CornerDockAnchoredPosition"),
+			"Overlay vs inner-image clamp lives in the pure helper so HIDE RIGHT restores the image corner.");
 	}
 
 	[Test]

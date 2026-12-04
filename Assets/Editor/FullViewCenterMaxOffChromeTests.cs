@@ -73,6 +73,11 @@ public sealed class FullViewCenterMaxOffChromeTests {
 		Assert.That(driverSrc, Does.Contain("TryToggleOpenRightDock"));
 		Assert.That(File.ReadAllText(skeleton), Does.Contain("PlaceRightColumnOverlay"));
 		Assert.That(File.ReadAllText(skeleton), Does.Contain("GetRightDockOverlayWidth"));
+		Assert.That(File.ReadAllText(skeleton), Does.Contain("TryGetRightDockOverlayInnerEdgeWorld"),
+			"OPEN RIGHT leftover edge is shared: inner ribbon inset and axis-gizmo dock.");
+		string gizmoUi = Path.Combine(Application.dataPath, "_gm", "Features", "Viewport", "Main Viewport", "ViewportAxisGizmo_UI.cs");
+		Assert.That(File.ReadAllText(gizmoUi), Does.Contain("TryGetRightDockOverlayInnerEdgeWorld"),
+			"Viewport axis gizmo must follow OPEN/HIDE RIGHT overlay, not stay under the paint column.");
 		Assert.That(File.ReadAllText(chrome), Does.Contain("(!leftVisible && !rightVisible) || overlayRight"));
 		Assert.That(File.ReadAllText(chrome), Does.Contain("Place_onto_RightColumn(rt)"));
 		string mainVpSrc = File.ReadAllText(mainVp);
@@ -88,6 +93,31 @@ public sealed class FullViewCenterMaxOffChromeTests {
 		Assert.That(earlyBody, Does.Not.Contain("OnSettings_VerticalRibbonsSwapped"),
 			"EarlyUpdate must not rewrite holder offsets every frame");
 		Assert.That(mainVpSrc, Does.Not.Contain("Place_onto_MainViewport_between_ribbons(_container_rectTransf)"));
+	}
+
+	[Test]
+	public void RightEdgeRibbon_PadsInFromScreenEdge_WhenRightPanelCollapsed_Source() {
+		string mainVp = Path.Combine(Application.dataPath, "_gm", "Features", "Viewport", "Main Viewport", "MainViewport_UI.cs");
+		string src = File.ReadAllText(mainVp);
+		Assert.That(src, Does.Contain("const float ScreenEdgeRibbonPadPx"));
+		int at = src.IndexOf("void ApplyOpenRightInnerRibbonInset()", System.StringComparison.Ordinal);
+		Assert.That(at, Is.GreaterThan(0));
+		string body = src.Substring(at, System.Math.Min(2800, src.Length - at));
+		Assert.That(body, Does.Contain("rightInset = ScreenEdgeRibbonPadPx"));
+		Assert.That(body, Does.Contain("leftInset = ScreenEdgeRibbonPadPx"),
+			"FULL SRN must pad the left inner ribbon the same px as the right, in reverse");
+		Assert.That(body, Does.Contain("extendHolderRight = true"),
+			"Collapsed-right pad must extend the viewport holder under the sliver");
+		Assert.That(body, Does.Contain("extendHolderLeft = true"),
+			"Collapsed-left pad must extend the viewport holder under the left sliver");
+		Assert.That(body, Does.Contain("extendHolderRight ? 0f : -rightW"),
+			"Holder offsetMax must reach the screen edge so the right pad is viewport background");
+		Assert.That(body, Does.Contain("extendHolderLeft ? 0f : leftW"),
+			"Holder offsetMin must reach the screen edge so the left pad is viewport background");
+		Assert.That(body, Does.Contain("if (_viewport_holder_rect == null)"),
+			"Holder offsets must re-apply on leave, not only when a pad is active");
+		Assert.That(body, Does.Contain("wantLeft = new Vector2(leftInset, 0f)"));
+		Assert.That(body, Does.Contain("wantRight = new Vector2(-rightInset, 0f)"));
 	}
 
 	[Test]

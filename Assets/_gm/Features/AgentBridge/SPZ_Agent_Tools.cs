@@ -2,10 +2,39 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace spz {
+
+	// Main-thread pump for the diagnostics tools. Created by SPZ_Agent_Tools.DiagBoot.
+	// Frame sampling, exception screenshots and transition snapshots run from here.
+	public sealed class SPZ_Agent_DiagHost : MonoBehaviour {
+		public static SPZ_Agent_DiagHost instance { get; private set; }
+
+		public static void Ensure() {
+			if (instance != null) return;
+			var go = new GameObject("SPZ_Agent_Diagnostics");
+			DontDestroyOnLoad(go);
+			go.AddComponent<SPZ_Agent_DiagHost>();
+		}
+
+		void Awake() {
+			if (instance != null && instance != this) { Destroy(gameObject); return; }
+			instance = this;
+		}
+
+		void OnDestroy() {
+			if (instance == this) instance = null;
+		}
+
+		void Update() {
+			SPZ_Agent_Tools.DiagFrameTick();
+		}
+	}
+
 
 	// The catalogue the bridge exposes. Deliberately curated rather than auto-derived
 	// from every StaticEvents id: most of those ids are internal UI plumbing
@@ -52,6 +81,141 @@ namespace spz {
 	            },
 	            Tool_Screenshot,
 	            readOnly: true, idempotent: false, returnsImage: true);
+
+	        Add("inspect_ui_state", "Inspect live UI state",
+	            "Read-only snapshot of UI objects whose names match name_contains (comma-separated, case-insensitive). For each match: hierarchy path, activeSelf, activeInHierarchy, CanvasGroup alpha/interactable/blocksRaycasts, and size. Also lists every visible (alpha > 0.01) CanvasGroup in the right-hand column, which is where overlapping 2D/3D strips live. Includes the current DimensionMode and whether WorkflowRibbon_UI is ready.",
+	            new List<AgentParamDesc>{
+	                new AgentParamDesc("name_contains", "string", false, "Comma-separated name fragments. Default: Workflow_Ribbon,BrushRibbon,Direction."),
+	                new AgentParamDesc("max_nodes", "integer", false, "Cap on matched objects returned. Default 200."),
+	            },
+	            Tool_InspectUiState,
+	            readOnly: true, idempotent: true);
+
+	        Add("get_console_log", "Read the Unity console",
+	            "Buffered Unity console messages (logs, warnings, errors, exceptions, asserts), oldest first, after since_seq. Poll with since_seq = next_since_seq from the last reply. 'gap' is true if messages were dropped from the buffer before you read them.",
+	            new List<AgentParamDesc>{
+	                new AgentParamDesc("since_seq", "integer", false, "Return entries with seq greater than this. Default 0 (from the start of the buffer)."),
+	                new AgentParamDesc("max_entries", "integer", false, "Cap per reply, 1..500. Default 100."),
+	                new AgentParamDesc("min_level", "string", false, "all | warning | error. Default all."),
+	            },
+	            Tool_GetConsoleLog,
+	            readOnly: true, idempotent: false);
+
+	        Add("list_exception_screenshots", "List exception screenshots",
+	            "Screenshots taken automatically when an error or exception is logged (rate-limited to one per 2 s, last 30 kept). Each entry links to the log seq that triggered it.",
+	            null, Tool_ListExceptionScreenshots,
+	            readOnly: true, idempotent: false);
+
+	        Add("get_exception_screenshot", "Get an exception screenshot",
+	            "PNG of one exception screenshot, as base64. Pass the file name from list_exception_screenshots.",
+	            new List<AgentParamDesc>{
+	                new AgentParamDesc("file", "string", true, "File name, e.g. exc_000012_20261202_134501.png."),
+	            },
+	            Tool_GetExceptionScreenshot,
+	            readOnly: true, idempotent: true, returnsImage: true);
+
+	        Add("get_mode_transitions", "Log of SD / 3D / UV mode switches",
+	            "Every DimensionMode change, newest last. Each record has the UI snapshot 'before' (taken when the change fired, before the UI reacts) and 'after' (3 frames later). Snapshots use the same filter as inspect_ui_state.",
+	            null, Tool_GetModeTransitions,
+	            readOnly: true, idempotent: false);
+
+	        Add("get_runtime_perf", "Frame timing and memory",
+	            "Frame time over the last ~600 frames (avg, p95, max, approximate FPS), plus Unity memory counters and the quality/target frame settings.",
+	            null, Tool_GetRuntimePerf,
+	            readOnly: true, idempotent: false);
+
+	        Add("get_scene_stats", "Loaded scenes and GameObject counts",
+	            "Loaded scenes, and total and active GameObject counts overall and per scene. Walks every scene transform, so call it on demand, not in a loop.",
+	            null, Tool_GetSceneStats,
+	            readOnly: true, idempotent: true);
+
+	        Add("get_event_subscriptions", "Subscriber counts for key events",
+	            "Number of subscribers and their method names for a curated list of static events (dimension mode, theme, workflow mode).",
+	            null, Tool_GetEventSubscriptions,
+	            readOnly: true, idempotent: true);
+
+	        Add("set_dimension_mode", "Switch SD / 3D / UV mode",
+	            "Switch the app's dimension mode exactly as the SD / 3D / UV choice button does (same handlers, same theme and status text). Returns the mode after the switch. Switching to the current mode re-runs the switch handlers (status text, theme refresh, change event), so it is not a silent no-op.",
+	            new List<AgentParamDesc>{
+	                new AgentParamDesc("mode", "string", true, "sd | 3d | uv."),
+	            },
+	            Tool_SetDimensionMode,
+	            readOnly: false, idempotent: true, destructive: false);
+
+	        Add("press_ui_button", "Press a UI button by path",
+	            "Invoke the onClick of the Button at exactly this hierarchy path (copy paths from inspect_ui_state). Calls onClick directly, so hover and pointer events do not run. Fails if the path is missing or ambiguous, or the object is not an active, interactable Button.",
+	            new List<AgentParamDesc>{
+	                new AgentParamDesc("path", "string", true, "Full hierarchy path, as printed by inspect_ui_state."),
+	            },
+	            Tool_PressUiButton,
+	            readOnly: false, idempotent: false, destructive: true);
+
+	        Add("get_runtime_info", "Build and runtime info",
+	            "Product and Unity version, platform, editor or player, data and log paths, graphics device, memory size, frame and scene counts.",
+	            null, Tool_GetRuntimeInfo,
+	            readOnly: true, idempotent: true);
+
+	        Add("read_log_tail", "Read the end of the Unity log file",
+	            "Last N lines of Application.consoleLogPath (Editor.log or Player.log), optionally only lines containing a substring. Reads at most the last 2 MB. Use it for compile errors and history older than get_console_log's buffer.",
+	            new List<AgentParamDesc>{
+	                new AgentParamDesc("lines", "integer", false, "Lines to return, 1..2000. Default 200."),
+	                new AgentParamDesc("contains", "string", false, "Case-insensitive substring filter applied before the cap."),
+	            },
+	            Tool_ReadLogTail,
+	            readOnly: true, idempotent: true);
+
+	        Add("get_component_fields", "Read component fields at a path",
+	            "Read-only values of the public and [SerializeField] fields of each component on the object at this exact hierarchy path (copy paths from inspect_ui_state). Fields only, no properties, so reading has no side effects. Values longer than 200 characters are truncated; object references show type and name.",
+	            new List<AgentParamDesc>{
+	                new AgentParamDesc("path", "string", true, "Full hierarchy path."),
+	                new AgentParamDesc("component", "string", false, "Case-insensitive substring of the component type name. Default: all components."),
+	                new AgentParamDesc("max_fields", "integer", false, "Cap across all components, 1..500. Default 150."),
+	            },
+	            Tool_GetComponentFields,
+	            readOnly: true, idempotent: true);
+
+	        Add("wait_frames", "Wait N frames",
+	            "Answer after N frames have passed. Use it to let the UI settle between actions (for example after set_dimension_mode or press_ui_button) instead of guessing with sleeps. N is capped at 600.",
+	            new List<AgentParamDesc>{
+	                new AgentParamDesc("frames", "integer", false, "Frames to wait, 1..600. Default 1."),
+	            },
+	            Tool_WaitFrames,
+	            readOnly: true, idempotent: false, timeoutMs: 120000);
+
+	        Add("set_component_field", "Set a component field",
+	            "Write one public or [SerializeField] field on a component at a unique hierarchy path. Allowed types: bool, int, float, double, string, enum, Vector2/3/4, Color. Raw field write: it does not run property setters or fire UI callbacks (for example a Slider's onValueChanged). Returns before and after values. In the Editor the change is recorded for Undo.",
+	            new List<AgentParamDesc>{
+	                new AgentParamDesc("path", "string", true, "Full hierarchy path."),
+	                new AgentParamDesc("component", "string", true, "Exact component type name, e.g. Slider."),
+	                new AgentParamDesc("field", "string", true, "Exact field name."),
+	                new AgentParamDesc("value", "string", true, "New value as JSON: number, bool, string, enum name, or [x,y,z] / {r,g,b,a} for vectors and colors."),
+	            },
+	            Tool_SetComponentField,
+	            readOnly: false, idempotent: true, destructive: true);
+
+	        Add("read_texture", "Read a texture as PNG",
+	            "Read a texture to PNG, either the texture a UI Image, RawImage, or Renderer shows at a hierarchy path, or a Resources asset by name. Reads the full texture, not a sprite rect, and downscales to max_size. Uses a GPU blit and a synchronous readback, so call it on demand.",
+	            new List<AgentParamDesc>{
+	                new AgentParamDesc("path", "string", false, "Hierarchy path of an object showing the texture."),
+	                new AgentParamDesc("resource", "string", false, "Resources path, e.g. Textures/icon. Used when path is empty."),
+	                new AgentParamDesc("max_size", "integer", false, "Longest side in pixels, 16..1024. Default 512."),
+	            },
+	            Tool_ReadTexture,
+	            readOnly: true, idempotent: true, returnsImage: true);
+
+	        Add("press_key", "Press keys",
+	            "Hold one key or a combination (e.g. 'Escape', 'F2', 'Ctrl+Z', 'Ctrl+Shift+S') on the Input System keyboard for N frames, then release. Keys are Input System Key names; ctrl, shift and alt map to the left modifier.",
+	            new List<AgentParamDesc>{
+	                new AgentParamDesc("keys", "string", true, "Key or '+'-joined combination, up to 4 keys."),
+	                new AgentParamDesc("hold_frames", "integer", false, "Frames to hold, 1..60. Default 2."),
+	            },
+	            Tool_PressKey,
+	            readOnly: false, idempotent: false, destructive: true, timeoutMs: 60000);
+
+	        Add("get_compile_status", "Editor compile status",
+	            "Editor only. Whether scripts are compiling or the Editor is updating, plus recent compile errors (error CS...) from the console buffer. In a player build it reports available:false. Test Runner results are not wired (see notes in the handler).",
+	            null, Tool_GetCompileStatus,
+	            readOnly: true, idempotent: true);
 
 	        Add("list_generations", "List stored generations",
 	            "How many stored generations exist per kind, plus the GUID of the most recent one. Each generation keeps its camera POV, prompts, result textures and masks.",
@@ -445,7 +609,951 @@ namespace spz {
 	    }
 
 
-	    static void Tool_ListGenerations(JObject prms, Action<object> ok, Action<string> fail){
+	static void Tool_InspectUiState(JObject prms, Action<object> ok, Action<string> fail){
+	        string filter = prms?.Value<string>("name_contains");
+	        if (string.IsNullOrEmpty(filter)) filter = "Workflow_Ribbon,BrushRibbon,Direction";
+	        var needles = new List<string>();
+	        foreach (var part in filter.Split(',')) {
+	            string p = part.Trim();
+	            if (p.Length > 0) needles.Add(p);
+	        }
+	        int maxNodes = prms?.Value<int?>("max_nodes") ?? 200;
+
+	        var matches = new List<Dictionary<string, object>>();
+	        int totalMatches = 0;
+	        var rightVisible = new List<Dictionary<string, object>>();
+
+	        foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+	            if (t == null || !t.gameObject.scene.IsValid()) continue;
+	            string path = PathOfTransform(t);
+
+	            bool named = false;
+	            foreach (var n in needles) {
+	                if (path.IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0) { named = true; break; }
+	            }
+	            if (named) {
+	                totalMatches++;
+	                if (matches.Count < maxNodes) {
+	                    var d = new Dictionary<string, object>{
+	                        { "path", path },
+	                        { "active_self", t.gameObject.activeSelf },
+	                        { "active_in_hierarchy", t.gameObject.activeInHierarchy },
+	                    };
+	                    var cg = t.GetComponent<CanvasGroup>();
+	                    if (cg != null) {
+	                        d["canvas_group_alpha"] = cg.alpha;
+	                        d["canvas_group_interactable"] = cg.interactable;
+	                        d["canvas_group_blocks_raycasts"] = cg.blocksRaycasts;
+	                    }
+	                    if (t is RectTransform rt) {
+	                        d["size"] = new Dictionary<string, object>{ { "w", rt.rect.width }, { "h", rt.rect.height } };
+	                    }
+	                    matches.Add(d);
+	                }
+	            }
+
+	            // Visible CanvasGroups in the right-hand column: the overlap candidates.
+	            var group = t.GetComponent<CanvasGroup>();
+	            if (group != null && t.gameObject.activeInHierarchy && group.alpha > 0.01f
+	                && path.IndexOf("Right", StringComparison.OrdinalIgnoreCase) >= 0
+	                && rightVisible.Count < maxNodes) {
+	                rightVisible.Add(new Dictionary<string, object>{
+	                    { "path", path },
+	                    { "alpha", group.alpha },
+	                    { "blocks_raycasts", group.blocksRaycasts },
+	                });
+	            }
+	        }
+
+	        var dimMode = DimensionMode_MGR.instance != null
+	            ? DimensionMode_MGR.instance._dimensionMode.ToString()
+	            : "DimensionMode_MGR not ready";
+
+	        ok(new Dictionary<string, object>{
+	            { "dimension_mode", dimMode },
+	            { "workflow_ribbon_ready", WorkflowRibbon_UI.instance != null },
+	            { "name_filters", needles },
+	            { "matched_total", totalMatches },
+	            { "matched", matches },
+	            { "visible_right_column_canvas_groups", rightVisible },
+	        });
+	    }
+
+	    // Names may contain '/' or '%'. Escape them so one path string maps to exactly one object.
+	static string EscapeSegment(string s){ return (s ?? "").Replace("%", "%25").Replace("/", "%2F"); }
+
+    static string PathOfTransform(Transform t){
+	        var sb = new System.Text.StringBuilder(EscapeSegment(t.name));
+	        for (var p = t.parent; p != null; p = p.parent) sb.Insert(0, EscapeSegment(p.name) + "/");
+	        return sb.ToString();
+	    }
+
+	// ---------------- diagnostics (read-only) ----------------
+	// Log and screenshot buffers are written from Unity's log thread, so they sit behind _logLock.
+	// Everything else runs on the main thread.
+
+	const string DefaultUiFilter = "Workflow_Ribbon,BrushRibbon,Direction";
+	const int LOG_CAP = 1000;
+	const int SHOT_CAP = 30;
+	const int TRANSITION_CAP = 50;
+	const int FRAME_CAP = 600;
+	const float SHOT_MIN_INTERVAL_S = 2f;
+	const int MAX_LOG_MSG = 2000;
+	const int MAX_LOG_STACK = 1500;
+
+	sealed class DiagLogEntry {
+		public long seq;
+		public long utcTicks;
+		public string type;
+		public string message;
+		public string stack;
+	}
+
+	static readonly object _logLock = new object();
+	static readonly List<DiagLogEntry> _logs = new List<DiagLogEntry>();
+	static long _logSeq = 0;
+	static long _pendingShotSeq = 0;           // non-zero: a screenshot is wanted for this log seq
+	static float _lastShotRealtime = -999f;    // main thread only, guarded by _logLock anyway
+	static readonly List<Dictionary<string, object>> _shots = new List<Dictionary<string, object>>();
+
+	static readonly List<Dictionary<string, object>> _transitions = new List<Dictionary<string, object>>();
+	static long _transitionSeq = 0;
+	static DimensionMode? _lastMode = null;
+
+	static readonly float[] _frameMs = new float[FRAME_CAP];
+	static int _frameWrite = 0;
+	static int _frameFilled = 0;
+
+	static bool _logHookRegistered = false;
+
+
+	// Runs after each scene load. Re-subscribes idempotently (-= then +=).
+	// Startup cleanup: the in-memory _shots list is cleared on play entry, so screenshots from earlier sessions
+	// would otherwise pile up on disk with no cap. Keep the newest SHOT_CAP exc_*.png files and delete the rest.
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+	static void PruneDiagScreenshotsOnPlayEntry(){
+	    try{
+	        string dir = ScreenshotFolder();
+	        if (!Directory.Exists(dir)) return;
+	        var files = new List<FileInfo>(new DirectoryInfo(dir).GetFiles("exc_*.png"));
+	        files.Sort((a, b) => b.LastWriteTimeUtc.CompareTo(a.LastWriteTimeUtc));
+	        for (int i = SHOT_CAP; i < files.Count; i++){
+	            try{ files[i].Delete(); } catch (Exception){ /* locked or already gone: skip */ }
+	        }
+	    }catch (Exception){
+	        // Cleanup is best-effort; a failure here must not block startup.
+	    }
+	}
+
+	// Runs on every play-mode entry, including with domain reload off, where static state would otherwise carry over.
+	// _logSeq and _transitionSeq are not reset, so since_seq cursors held by agents stay monotonic.
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+	static void ResetDiagStateOnPlayEntry(){
+	    lock (_logLock){
+	        _logs.Clear();
+	        _pendingShotSeq = 0;
+	        _shots.Clear();
+	    }
+	    _lastShotRealtime = -999f;
+	    _transitions.Clear();
+	    _lastMode = null;
+	    _keyPressInFlight = false;
+	    _frameWrite = 0;
+	    _frameFilled = 0;
+	}
+
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+	static void DiagBoot(){
+	    Application.logMessageReceivedThreaded -= OnUnityLog;
+	    Application.logMessageReceivedThreaded += OnUnityLog;
+	    _logHookRegistered = true;
+
+	    DimensionMode_MGR._Act_OnDimensionChanged -= OnDimensionChangedDiag;
+	    DimensionMode_MGR._Act_OnDimensionChanged += OnDimensionChangedDiag;
+	    if (DimensionMode_MGR.instance != null) _lastMode = DimensionMode_MGR.instance._dimensionMode;
+
+	    SPZ_Agent_DiagHost.Ensure();
+	}
+
+	// May run on any thread. Must not log (that would recurse).
+	static void OnUnityLog(string condition, string stackTrace, LogType type){
+	    var e = new DiagLogEntry{
+	        utcTicks = DateTime.UtcNow.Ticks,
+	        type = type.ToString(),
+	        message = Trunc(condition, MAX_LOG_MSG),
+	        stack = Trunc(stackTrace, MAX_LOG_STACK),
+	    };
+	    lock (_logLock){
+	        e.seq = ++_logSeq;
+	        _logs.Add(e);
+	        if (_logs.Count > LOG_CAP) _logs.RemoveRange(0, _logs.Count - LOG_CAP);
+	        if (type == LogType.Exception || type == LogType.Error || type == LogType.Assert)
+	            _pendingShotSeq = e.seq;
+	    }
+	}
+
+	static string Trunc(string s, int max){
+	    if (string.IsNullOrEmpty(s)) return "";
+	    return s.Length <= max ? s : s.Substring(0, max) + "...[truncated]";
+	}
+
+	// Main thread, once per frame, from SPZ_Agent_DiagHost.Update.
+	internal static void DiagFrameTick(){
+	    _frameMs[_frameWrite] = Time.unscaledDeltaTime * 1000f;
+	    _frameWrite = (_frameWrite + 1) % FRAME_CAP;
+	    if (_frameFilled < FRAME_CAP) _frameFilled++;
+
+	    long seq = 0;
+	    lock (_logLock){
+	        float now = Time.realtimeSinceStartup;
+	        if (_pendingShotSeq > 0 && now - _lastShotRealtime >= SHOT_MIN_INTERVAL_S){
+	            seq = _pendingShotSeq;
+	            _pendingShotSeq = 0;
+	            _lastShotRealtime = now;
+	        }
+	    }
+	    if (seq > 0){
+	        var host = SPZ_Agent_DiagHost.instance;
+	        if (host != null) host.StartCoroutine(ShotAtEndOfFrame(seq));
+	    }
+	}
+
+	static string ScreenshotFolder(){
+	    return Path.Combine(Application.persistentDataPath, "spz_diagnostics", "exception_screens");
+	}
+
+	// ScreenCapture must run at end of frame, so the shot waits for WaitForEndOfFrame.
+	static IEnumerator ShotAtEndOfFrame(long seq){
+	    yield return new WaitForEndOfFrame();
+	    string dir = ScreenshotFolder();
+	    string name = $"exc_{seq:D6}_{DateTime.Now:yyyyMMdd_HHmmss}.png";
+	    bool captured = false;
+	    try{
+	        Directory.CreateDirectory(dir);
+	        ScreenCapture.CaptureScreenshot(Path.Combine(dir, name));
+	        captured = true;
+	    }catch (Exception){
+	        // Swallowed on purpose: logging here would retrigger the screenshot.
+	    }
+	    if (!captured) yield break;
+	    lock (_logLock){
+	        _shots.Add(new Dictionary<string, object>{
+	            { "file", name },
+	            { "log_seq", seq },
+	            { "frame", Time.frameCount },
+	            { "utc", DateTime.UtcNow.ToString("o") },
+	        });
+	        while (_shots.Count > SHOT_CAP){
+	            string old = _shots[0]["file"] as string;
+	            _shots.RemoveAt(0);
+	            try{ File.Delete(Path.Combine(dir, old)); } catch (Exception){ }
+	        }
+	    }
+	}
+
+	// Log text can carry credentials (tokens, API keys, Authorization headers). Redact the value,
+	// keep the label so the line stays useful for debugging. Applied to output only, never to stored entries.
+	static readonly System.Text.RegularExpressions.Regex _secretPattern = new System.Text.RegularExpressions.Regex(
+	    @"(?i)((?:bearer|api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|password|passwd|authorization)(?:\s*[:=]\s*|\s+))[^\s,;""'}\]]+");
+
+	static string Redact(string s){
+	    if (string.IsNullOrEmpty(s)) return s;
+	    return _secretPattern.Replace(s, m => m.Groups[1].Value + "<redacted>");
+	}
+
+	static bool PassesLevel(string type, string minLevel){
+	    switch (minLevel){
+	        case "warning": return type != "Log";
+	        case "error":   return type == "Error" || type == "Exception" || type == "Assert";
+	        default:        return true;
+	    }
+	}
+
+	static void Tool_GetConsoleLog(JObject prms, Action<object> ok, Action<string> fail){
+	    long since = prms?.Value<long?>("since_seq") ?? 0;
+	    int max = Mathf.Clamp(prms?.Value<int?>("max_entries") ?? 100, 1, 500);
+	    string minLevel = (prms?.Value<string>("min_level") ?? "all").ToLowerInvariant();
+
+	    var outList = new List<Dictionary<string, object>>();
+	    long latest, oldest, nextSince;
+	    bool more = false;
+	    lock (_logLock){
+	        latest = _logSeq;
+	        oldest = _logs.Count > 0 ? _logs[0].seq : 0;
+	        nextSince = latest;
+	        foreach (var e in _logs){
+	            if (e.seq <= since) continue;
+	            if (!PassesLevel(e.type, minLevel)) continue;
+	            if (outList.Count >= max){ more = true; break; }
+	            var d = new Dictionary<string, object>{
+	                { "seq", e.seq },
+	                { "utc", new DateTime(e.utcTicks, DateTimeKind.Utc).ToString("o") },
+	                { "type", e.type },
+	                { "message", Redact(e.message) },
+	            };
+	            if (e.type != "Log") d["stack"] = Redact(e.stack);
+	            outList.Add(d);
+	            nextSince = e.seq;
+	        }
+	    }
+	    // Only page forward when there is more to read; otherwise jump to the latest seq.
+	    if (!more) nextSince = latest;
+
+	    ok(new Dictionary<string, object>{
+	        { "log_hook_registered", _logHookRegistered },
+	        { "last_seq", latest },
+	        { "oldest_buffered_seq", oldest },
+	        { "gap", since > 0 && oldest > since + 1 },
+	        { "next_since_seq", nextSince },
+	        { "entries", outList },
+	    });
+	}
+
+	static void Tool_ListExceptionScreenshots(JObject prms, Action<object> ok, Action<string> fail){
+	    var copy = new List<Dictionary<string, object>>();
+	    lock (_logLock){ foreach (var s in _shots) copy.Add(s); }
+	    ok(new Dictionary<string, object>{
+	        { "folder", ScreenshotFolder() },
+	        { "count", copy.Count },
+	        { "shots", copy },
+	    });
+	}
+
+	static void Tool_GetExceptionScreenshot(JObject prms, Action<object> ok, Action<string> fail){
+	    string file = prms?.Value<string>("file");
+	    // Only a bare file name inside our folder is allowed, so no path traversal.
+	    if (string.IsNullOrEmpty(file) || file != Path.GetFileName(file) || !file.EndsWith(".png", StringComparison.OrdinalIgnoreCase)){
+	        fail("file must be a bare .png file name from list_exception_screenshots."); return;
+	    }
+	    string path = Path.Combine(ScreenshotFolder(), file);
+	    if (!File.Exists(path)){ fail("No such screenshot: " + file); return; }
+	    byte[] bytes;
+	    try{ bytes = File.ReadAllBytes(path); }
+	    catch (Exception ex){ fail($"{ex.GetType().Name} reading screenshot: {ex.Message}"); return; }
+	    ok(new Dictionary<string, object>{
+	        { "image_png_base64", Convert.ToBase64String(bytes) },
+	    });
+	}
+
+	// Main thread. Subscribed in DiagBoot. Must never throw: this runs inside
+	// DimensionMode_MGR._Act_OnDimensionChanged, and an exception would skip the remaining
+	// subscribers and PurgeStaleLockers.
+	static void OnDimensionChangedDiag(DimensionMode mode){
+	    try{
+	        var rec = new Dictionary<string, object>{
+	            { "seq", ++_transitionSeq },
+	            { "utc", DateTime.UtcNow.ToString("o") },
+	            { "frame", Time.frameCount },
+	            { "from", _lastMode.HasValue ? _lastMode.Value.ToString() : "unknown" },
+	            { "to", mode.ToString() },
+	            { "before", BuildUiSnapshot(DefaultUiFilter, 80) },
+	            { "after", null },
+	            { "after_frame", null },
+	        };
+	        _lastMode = mode;
+	        _transitions.Add(rec);
+	        while (_transitions.Count > TRANSITION_CAP) _transitions.RemoveAt(0);
+
+	        var host = SPZ_Agent_DiagHost.instance;
+	        if (host != null) host.StartCoroutine(FillTransitionAfter(rec));
+	        else rec["after"] = "diagnostics host missing";
+	    }catch (Exception ex){
+	        Debug.LogWarning("[SPZ_Agent_Tools] mode-transition diagnostic failed: " + ex.GetType().Name + ": " + ex.Message);
+	    }
+	}
+
+	static IEnumerator FillTransitionAfter(Dictionary<string, object> rec){
+	    for (int i = 0; i < 3; i++) yield return null;
+	    try{
+	        rec["after"] = BuildUiSnapshot(DefaultUiFilter, 80);
+	        rec["after_frame"] = Time.frameCount;
+	    }catch (Exception ex){
+	        rec["after"] = new Dictionary<string, object>{ { "error", ex.GetType().Name + ": " + ex.Message } };
+	        Debug.LogWarning("[SPZ_Agent_Tools] mode-transition after-snapshot failed: " + ex.GetType().Name + ": " + ex.Message);
+	    }
+	}
+
+	// Reuses inspect_ui_state so the snapshot logic lives in one place.
+	static Dictionary<string, object> BuildUiSnapshot(string filter, int maxNodes){
+    Dictionary<string, object> result = null;
+    string err = null;
+    // This runs inside the DimensionMode_MGR event invoke. An exception here would skip the other
+    // subscribers and PurgeStaleLockers, so a diagnostic must never escape it.
+    try{
+        Tool_InspectUiState(
+            new JObject{ ["name_contains"] = filter, ["max_nodes"] = maxNodes },
+            o => result = o as Dictionary<string, object>,
+            e => err = e);
+    }catch (Exception ex){
+        err = ex.GetType().Name + ": " + ex.Message;
+        Debug.LogWarning("[SPZ_Agent_Tools] UI snapshot failed: " + err);
+    }
+    return result ?? new Dictionary<string, object>{ { "error", err ?? "inspect_ui_state produced no result" } };
+	}
+
+	static void Tool_GetModeTransitions(JObject prms, Action<object> ok, Action<string> fail){
+	    // Copy on the main thread: 'after' is filled in later by a coroutine, and the
+	    // bridge serializes the reply on its own thread. Shared live dicts would race.
+	    var copy = new List<Dictionary<string, object>>(_transitions.Count);
+	    foreach (var rec in _transitions) copy.Add(new Dictionary<string, object>(rec));
+	    ok(new Dictionary<string, object>{
+	        { "count", copy.Count },
+	        { "transitions", copy },
+	    });
+	}
+
+	static void Tool_GetRuntimePerf(JObject prms, Action<object> ok, Action<string> fail){
+	    int n = _frameFilled;
+	    var samples = new float[n];
+	    for (int i = 0; i < n; i++){
+	        int idx = (_frameWrite - 1 - i + FRAME_CAP) % FRAME_CAP;
+	        samples[i] = _frameMs[idx];
+	    }
+	    double avg = 0, max = 0, p95 = 0;
+	    if (n > 0){
+	        var sorted = (float[])samples.Clone();
+	        Array.Sort(sorted);
+	        foreach (var s in samples){ avg += s; if (s > max) max = s; }
+	        avg /= n;
+	        p95 = sorted[Mathf.Clamp((int)(0.95 * (n - 1)), 0, n - 1)];
+	    }
+
+	    ok(new Dictionary<string, object>{
+	        { "frames_sampled", n },
+	        { "avg_ms", Math.Round(avg, 2) },
+	        { "p95_ms", Math.Round(p95, 2) },
+	        { "max_ms", Math.Round(max, 2) },
+	        { "approx_fps", avg > 0 ? Math.Round(1000.0 / avg, 1) : 0.0 },
+	        { "memory", new Dictionary<string, object>{
+	            { "total_allocated_bytes", UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() },
+	            { "total_reserved_bytes",  UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() },
+	            { "mono_used_bytes",       UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() },
+	            { "mono_heap_bytes",       UnityEngine.Profiling.Profiler.GetMonoHeapSizeLong() },
+	            { "gc_managed_bytes",      GC.GetTotalMemory(false) },
+	        }},
+	        { "frame_count", Time.frameCount },
+	        { "target_frame_rate", Application.targetFrameRate },
+	        { "vsync_count", QualitySettings.vSyncCount },
+	        { "graphics_device", SystemInfo.graphicsDeviceName },
+	    });
+	}
+
+	static void Tool_GetSceneStats(JObject prms, Action<object> ok, Action<string> fail){
+	    var scenes = new List<Dictionary<string, object>>();
+	    for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++){
+	        var s = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
+	        scenes.Add(new Dictionary<string, object>{
+	            { "name", s.name },
+	            { "is_loaded", s.isLoaded },
+	            { "root_count", s.rootCount },
+	        });
+	    }
+
+	    int total = 0, active = 0;
+	    var perScene = new Dictionary<string, int>();
+	    foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)){
+	        if (t == null || !t.gameObject.scene.IsValid()) continue;
+	        total++;
+	        if (t.gameObject.activeInHierarchy) active++;
+	        string sn = t.gameObject.scene.name ?? "";
+	        perScene.TryGetValue(sn, out int c);
+	        perScene[sn] = c + 1;
+	    }
+
+	    ok(new Dictionary<string, object>{
+	        { "scenes", scenes },
+	        { "gameobjects_total", total },
+	        { "gameobjects_active", active },
+	        { "gameobjects_per_scene", perScene },
+	    });
+	}
+
+	static void Tool_GetEventSubscriptions(JObject prms, Action<object> ok, Action<string> fail){
+	    var list = new List<Dictionary<string, object>>();
+	    AddDelegateInfo(list, "DimensionMode_MGR._Act_OnDimensionChanged", typeof(DimensionMode_MGR), "_Act_OnDimensionChanged");
+	    AddDelegateInfo(list, "SpzUiThemeOps.ThemeChanged", typeof(SpzUiThemeOps), "ThemeChanged");
+	    AddDelegateInfo(list, "WorkflowRibbon_UI._Act_OnModeChanged", typeof(WorkflowRibbon_UI), "_Act_OnModeChanged");
+	    ok(new Dictionary<string, object>{
+	        { "log_hook_registered", _logHookRegistered },
+	        { "events", list },
+	    });
+	}
+
+	static void AddDelegateInfo(List<Dictionary<string, object>> list, string label, Type owner, string member){
+	    var info = new Dictionary<string, object>{ { "event", label } };
+	    try{
+	        const BindingFlags F = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+	        var prop = owner.GetProperty(member, F);
+	        var field = prop == null ? owner.GetField(member, F) : null;
+	        if (prop == null && field == null){
+	            info["found"] = false;
+	            list.Add(info);
+	            return;
+	        }
+	        info["found"] = true;
+	        // Events and auto-properties both resolve to a delegate value here.
+	        var del = (prop != null ? prop.GetValue(null) : field.GetValue(null)) as Delegate;
+	        var targets = new List<string>();
+	        int count = 0;
+	        if (del != null){
+	            foreach (var h in del.GetInvocationList()){
+	                count++;
+	                if (targets.Count < 20)
+	                    targets.Add((h.Method.DeclaringType != null ? h.Method.DeclaringType.Name : "?") + "." + h.Method.Name);
+	            }
+	        }
+	        info["subscriber_count"] = count;
+	        info["subscribers"] = targets;
+	    }catch (Exception ex){
+	        info["error"] = ex.GetType().Name + ": " + ex.Message;
+	    }
+	    list.Add(info);
+	}
+
+
+	static void Tool_SetDimensionMode(JObject prms, Action<object> ok, Action<string> fail){
+	    string raw = (prms?.Value<string>("mode") ?? "").Trim().ToLowerInvariant();
+	    DimensionMode target;
+	    switch (raw){
+	        case "sd":  case "dim_sd":                    target = DimensionMode.dim_sd; break;
+	        case "3d":  case "gen3d": case "dim_gen_3d":  target = DimensionMode.dim_gen_3d; break;
+	        case "uv":  case "dim_uv":                    target = DimensionMode.dim_uv; break;
+	        default: fail("mode must be sd, 3d, or uv."); return;
+	    }
+	    var mgr = DimensionMode_MGR.instance;
+	    if (mgr == null){ fail("DimensionMode_MGR is not ready yet (scenes still loading)."); return; }
+	    bool accepted;
+	    try{
+	        accepted = mgr.RequestModeFromAgent(target);
+	    }catch (Exception ex){
+	        fail($"{ex.GetType().Name} while switching mode: {ex.Message}"); return;
+	    }
+	    if (!accepted){ fail("That mode is not available right now: its button is missing, inactive, not interactable, or a click lock is active."); return; }
+	    ok(new Dictionary<string, object>{
+	        { "requested", target.ToString() },
+	        { "dimension_mode", mgr._dimensionMode.ToString() },
+	    });
+	}
+
+	static void Tool_PressUiButton(JObject prms, Action<object> ok, Action<string> fail){
+	    string path = prms?.Value<string>("path");
+	    if (string.IsNullOrEmpty(path)){ fail("path is required."); return; }
+
+	    Transform found = null;
+	    int hits = 0;
+	    foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)){
+	        if (t == null || !t.gameObject.scene.IsValid()) continue;
+	        if (PathOfTransform(t) != path) continue;
+	        hits++;
+	        found = t;
+	    }
+	    if (hits == 0){ fail("No object at that path. Copy the path from inspect_ui_state."); return; }
+	    if (hits > 1){ fail($"{hits} objects share that path, so the call is ambiguous."); return; }
+
+	    var button = found.GetComponent<Button>();
+	    if (button == null){ fail("The object at that path has no Button component."); return; }
+	    if (!found.gameObject.activeInHierarchy){ fail("The button is inactive."); return; }
+	    if (!button.IsInteractable() || GlobalClickBlocker.isLocked()){ fail("The button is not interactable right now."); return; }
+
+	    try{
+	        button.onClick.Invoke();
+	    }catch (Exception ex){
+	        fail($"{ex.GetType().Name} inside the button's onClick: {ex.Message}"); return;
+	    }
+	    ok(new Dictionary<string, object>{ { "path", path }, { "pressed", true } });
+	}
+
+	// ---------------- inspection and timing (read-only) ----------------
+
+	static void Tool_GetRuntimeInfo(JObject prms, Action<object> ok, Action<string> fail){
+	    ok(new Dictionary<string, object>{
+	        { "product_name", Application.productName },
+	        { "app_version", Application.version },
+	        { "unity_version", Application.unityVersion },
+	        { "platform", Application.platform.ToString() },
+	        { "is_editor", Application.isEditor },
+	        { "data_path", Application.dataPath },
+	        { "persistent_data_path", Application.persistentDataPath },
+	        { "console_log_path", Application.consoleLogPath },
+	        { "graphics_device", SystemInfo.graphicsDeviceName },
+	        { "system_memory_mb", SystemInfo.systemMemorySize },
+	        { "processor_count", SystemInfo.processorCount },
+	        { "target_frame_rate", Application.targetFrameRate },
+	        { "frame_count", Time.frameCount },
+	        { "realtime_since_startup_s", Math.Round(Time.realtimeSinceStartup, 1) },
+	        { "scenes_loaded", UnityEngine.SceneManagement.SceneManager.sceneCount },
+	    });
+	}
+
+	static void Tool_ReadLogTail(JObject prms, Action<object> ok, Action<string> fail){
+	    int lines = Mathf.Clamp(prms?.Value<int?>("lines") ?? 200, 1, 2000);
+	    string contains = prms?.Value<string>("contains");
+	    string path = Application.consoleLogPath;
+	    if (string.IsNullOrEmpty(path) || !File.Exists(path)){ fail("Log file not found: " + path); return; }
+
+	    const long MAX_READ = 2L * 1024 * 1024;
+	    try{
+	        // Unity keeps the log open for writing, so share read/write/delete.
+	        using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)){
+	            long start = Math.Max(0L, fs.Length - MAX_READ);
+	            fs.Seek(start, SeekOrigin.Begin);
+	            var buf = new byte[fs.Length - start];
+	            int total = 0;
+	            while (total < buf.Length){
+	                int n = fs.Read(buf, total, buf.Length - total);
+	                if (n <= 0) break;
+	                total += n;
+	            }
+	            string text = System.Text.Encoding.UTF8.GetString(buf, 0, total);
+	            var all = new List<string>(text.Split('\n'));
+	            // If we started mid-file, the first piece is a partial line: drop it.
+	            if (start > 0 && all.Count > 0) all.RemoveAt(0);
+
+	            var matched = new List<string>();
+	            foreach (var raw in all){
+	                string line = raw.TrimEnd('\r');
+	                if (string.IsNullOrEmpty(line)) continue;
+	                if (!string.IsNullOrEmpty(contains) && line.IndexOf(contains, StringComparison.OrdinalIgnoreCase) < 0) continue;
+	                matched.Add(Redact(line));
+	            }
+	            int from = Math.Max(0, matched.Count - lines);
+	            var tail = matched.GetRange(from, matched.Count - from);
+
+	            ok(new Dictionary<string, object>{
+	                { "path", path },
+	                { "bytes_read", total },
+	                { "matched_in_window", matched.Count },
+	                { "lines", tail },
+	            });
+	        }
+	    }catch (Exception ex){
+	        fail($"{ex.GetType().Name} reading the log: {ex.Message}");
+	    }
+	}
+
+	static Transform FindUniqueTransformByPath(string path, out string error){
+	    error = null;
+	    Transform found = null;
+	    int hits = 0;
+	    foreach (var t in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)){
+	        if (t == null || !t.gameObject.scene.IsValid()) continue;
+	        if (PathOfTransform(t) != path) continue;
+	        hits++;
+	        found = t;
+	    }
+	    if (hits == 0) error = "No object at that path. Copy the path from inspect_ui_state.";
+	    else if (hits > 1) error = $"{hits} objects share that path, so the call is ambiguous.";
+	    return hits == 1 ? found : null;
+	}
+
+	static string FormatFieldValue(object v, bool redactStrings = false){
+	    if (v == null) return "null";
+	    if (v is UnityEngine.Object uo) return uo ? uo.GetType().Name + ":" + uo.name : "destroyed";
+	    if (v is string s) return redactStrings ? "<string redacted, " + s.Length + " chars>" : Trunc(s, 200);
+	    if (v.GetType().IsPrimitive || v is Enum || v is Vector2 || v is Vector3 || v is Vector4
+	        || v is Color || v is Rect || v is Quaternion)
+	        return Trunc(v.ToString(), 200);
+	    return "<" + v.GetType().Name + ">";
+	}
+
+	static void Tool_GetComponentFields(JObject prms, Action<object> ok, Action<string> fail){
+	    string path = prms?.Value<string>("path");
+	    if (string.IsNullOrEmpty(path)){ fail("path is required."); return; }
+	    string filter = prms?.Value<string>("component");
+	    int maxFields = Mathf.Clamp(prms?.Value<int?>("max_fields") ?? 150, 1, 500);
+
+	    Transform t = FindUniqueTransformByPath(path, out string err);
+	    if (t == null){ fail(err); return; }
+
+	    const BindingFlags F = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+	    var comps = new List<Dictionary<string, object>>();
+	    int budget = maxFields;
+	    foreach (var c in t.GetComponents<Component>()){
+	        if (c == null || budget <= 0) continue;
+	        string typeName = c.GetType().Name;
+	        if (!string.IsNullOrEmpty(filter) && typeName.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0) continue;
+
+	        var fields = new Dictionary<string, object>();
+	        foreach (var f in c.GetType().GetFields(F)){
+	            if (budget <= 0) break;
+	            if (f.IsStatic || f.Name.IndexOf('<') >= 0) continue;
+	            // Public fields and [SerializeField] fields only: the same set Unity's inspector shows.
+	            if (!f.IsPublic && !f.IsDefined(typeof(UnityEngine.SerializeField), true)) continue;
+	            try{
+	                fields[f.Name] = FormatFieldValue(f.GetValue(c), redactStrings: true);
+	            }catch (Exception ex){
+	                fields[f.Name] = "<" + ex.GetType().Name + ">";
+	            }
+	            budget--;
+	        }
+
+	        var entry = new Dictionary<string, object>{
+	            { "type", typeName },
+	            { "fields", fields },
+	        };
+	        if (c is Behaviour b) entry["enabled"] = b.enabled;
+	        comps.Add(entry);
+	    }
+
+	    ok(new Dictionary<string, object>{
+	        { "path", path },
+	        { "active_self", t.gameObject.activeSelf },
+	        { "active_in_hierarchy", t.gameObject.activeInHierarchy },
+	        { "components", comps },
+	    });
+	}
+
+	static void Tool_WaitFrames(JObject prms, Action<object> ok, Action<string> fail){
+	    int frames = Mathf.Clamp(prms?.Value<int?>("frames") ?? 1, 1, 600);
+	    SPZ_Agent_DiagHost.Ensure();
+	    var host = SPZ_Agent_DiagHost.instance;
+	    if (host == null){ fail("Diagnostics host is not available."); return; }
+	    int startFrame = Time.frameCount;
+	    host.StartCoroutine(WaitFrames_crtn(frames, () => ok(new Dictionary<string, object>{
+	        { "frames_waited", frames },
+	        { "start_frame", startFrame },
+	        { "end_frame", Time.frameCount },
+	    })));
+	}
+
+	static IEnumerator WaitFrames_crtn(int frames, Action done){
+	    for (int i = 0; i < frames; i++) yield return null;
+	    done();
+	}
+
+	// ---------------- write, texture, input, compile (main thread) ----------------
+
+	static bool _keyPressInFlight = false;
+
+	static bool IsAllowedFieldType(Type t){
+	    return t == typeof(string) || t == typeof(bool) || t == typeof(int) || t == typeof(float)
+	        || t == typeof(double) || t.IsEnum || t == typeof(Vector2) || t == typeof(Vector3)
+	        || t == typeof(Vector4) || t == typeof(Color);
+	}
+
+	static object ConvertJsonForField(JToken tok, Type t){
+	    if (t == typeof(string)) return tok.Type == JTokenType.Null ? null : tok.ToString();
+	    if (t.IsEnum) return Enum.Parse(t, tok.ToString(), true);
+	    if (t == typeof(bool)) return tok.Value<bool>();
+	    if (t == typeof(int)) return tok.Value<int>();
+	    if (t == typeof(float)) return tok.Value<float>();
+	    if (t == typeof(double)) return tok.Value<double>();
+	    return tok.ToObject(t); // vectors and colors: [x,y,z] / {x,y,z} / {r,g,b,a}
+	}
+
+	static void Tool_SetComponentField(JObject prms, Action<object> ok, Action<string> fail){
+	    string path = prms?.Value<string>("path");
+	    string compName = prms?.Value<string>("component");
+	    string fieldName = prms?.Value<string>("field");
+	    JToken valueTok = prms?["value"];
+	    if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(compName) || string.IsNullOrEmpty(fieldName) || valueTok == null){
+	        fail("path, component, field and value are all required."); return;
+	    }
+	    // The bridge must not rewrite its own state through itself.
+	    if (compName.StartsWith("SPZ_Agent", StringComparison.Ordinal)){
+	        fail("Agent bridge components cannot be edited through the bridge."); return;
+	    }
+
+	    Transform t = FindUniqueTransformByPath(path, out string err);
+	    if (t == null){ fail(err); return; }
+
+	    var matches = new List<Component>();
+	    foreach (var c in t.GetComponents<Component>()){
+	        if (c != null && c.GetType().Name == compName) matches.Add(c);
+	    }
+	    if (matches.Count == 0){ fail("No component named " + compName + " on that object."); return; }
+	    if (matches.Count > 1){ fail("More than one " + compName + " on that object, so the call is ambiguous."); return; }
+	    Component target = matches[0];
+
+	    const BindingFlags F = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+	    FieldInfo field = target.GetType().GetField(fieldName, F);
+	    if (field == null || field.IsStatic || field.IsInitOnly || field.Name.IndexOf('<') >= 0){
+	        fail("No writable instance field named " + fieldName + "."); return;
+	    }
+	    if (!field.IsPublic && !field.IsDefined(typeof(UnityEngine.SerializeField), true)){
+	        fail("Field " + fieldName + " is neither public nor [SerializeField]."); return;
+	    }
+	    if (!IsAllowedFieldType(field.FieldType)){
+	        fail("Field type " + field.FieldType.Name + " is not editable through the bridge."); return;
+	    }
+
+	    object before = field.GetValue(target);
+	    object after;
+	    try{
+	        after = ConvertJsonForField(valueTok, field.FieldType);
+	    }catch (Exception ex){
+	        fail($"Could not convert the value to {field.FieldType.Name}: {ex.Message}"); return;
+	    }
+
+	    bool undoRecorded = false;
+#if UNITY_EDITOR
+	    UnityEditor.Undo.RecordObject(target, "Agent set " + fieldName);
+	    undoRecorded = true;
+#endif
+	    try{
+	        field.SetValue(target, after);
+	    }catch (Exception ex){
+	        fail($"{ex.GetType().Name} setting the field: {ex.Message}"); return;
+	    }
+
+	    ok(new Dictionary<string, object>{
+	        { "path", path },
+	        { "component", compName },
+	        { "field", fieldName },
+	        { "type", field.FieldType.Name },
+	        { "before", FormatFieldValue(before, redactStrings: true) },
+	        { "after", FormatFieldValue(field.GetValue(target), redactStrings: true) },
+	        { "undo_recorded", undoRecorded },
+	    });
+	}
+
+	static Texture FindTextureOn(GameObject go){
+	    var raw = go.GetComponent<RawImage>();
+	    if (raw != null && raw.texture != null) return raw.texture;
+	    var img = go.GetComponent<Image>();
+	    if (img != null && img.sprite != null && img.sprite.texture != null) return img.sprite.texture;
+	    var r = go.GetComponent<Renderer>();
+	    if (r != null && r.sharedMaterial != null && r.sharedMaterial.mainTexture != null) return r.sharedMaterial.mainTexture;
+	    return null;
+	}
+
+	static void Tool_ReadTexture(JObject prms, Action<object> ok, Action<string> fail){
+	    string path = prms?.Value<string>("path");
+	    string resource = prms?.Value<string>("resource");
+	    int maxSize = Mathf.Clamp(prms?.Value<int?>("max_size") ?? 512, 16, 1024);
+
+	    Texture src = null;
+	    if (!string.IsNullOrEmpty(path)){
+	        Transform t = FindUniqueTransformByPath(path, out string err);
+	        if (t == null){ fail(err); return; }
+	        src = FindTextureOn(t.gameObject);
+	        if (src == null){ fail("No texture on that object (checked RawImage, Image sprite, and Renderer material)."); return; }
+	    } else if (!string.IsNullOrEmpty(resource)){
+	        src = Resources.Load<Texture>(resource);
+	        if (src == null){ fail("No Resources texture named " + resource + "."); return; }
+	    } else {
+	        fail("Pass either path or resource."); return;
+	    }
+
+	    float scale = Mathf.Min(1f, (float)maxSize / Mathf.Max(src.width, src.height));
+	    int tw = Mathf.Max(1, Mathf.RoundToInt(src.width * scale));
+	    int th = Mathf.Max(1, Mathf.RoundToInt(src.height * scale));
+
+	    byte[] png = null;
+	    string error = null;
+	    RenderTexture rt = RenderTexture.GetTemporary(tw, th, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+	    RenderTexture prevActive = RenderTexture.active;
+	    Texture2D readback = null;
+	    try{
+	        Graphics.Blit(src, rt);
+	        RenderTexture.active = rt;
+	        readback = new Texture2D(tw, th, TextureFormat.RGBA32, false);
+	        readback.ReadPixels(new Rect(0, 0, tw, th), 0, 0);
+	        readback.Apply();
+	        png = readback.EncodeToPNG();
+	    }catch (Exception ex){
+	        error = $"{ex.GetType().Name} reading the texture: {ex.Message}";
+	    }finally{
+	        RenderTexture.active = prevActive;
+	        RenderTexture.ReleaseTemporary(rt);
+	        if (readback != null) UnityEngine.Object.Destroy(readback);
+	    }
+
+	    if (error != null){ fail(error); return; }
+	    if (png == null){ fail("Could not encode the texture to PNG."); return; }
+	    ok(new Dictionary<string, object>{
+	        { "image_png_base64", Convert.ToBase64String(png) },
+	        { "width", tw },
+	        { "height", th },
+	        { "source_width", src.width },
+	        { "source_height", src.height },
+	    });
+	}
+
+	static bool ParseKeyToken(string token, out UnityEngine.InputSystem.Key key){
+	    switch (token.Trim().ToLowerInvariant()){
+	        case "ctrl":  key = UnityEngine.InputSystem.Key.LeftCtrl;  return true;
+	        case "shift": key = UnityEngine.InputSystem.Key.LeftShift; return true;
+	        case "alt":   key = UnityEngine.InputSystem.Key.LeftAlt;   return true;
+	    }
+	    return Enum.TryParse(token.Trim(), true, out key) && key != UnityEngine.InputSystem.Key.None;
+	}
+
+	static IEnumerator ReleaseKeys_crtn(UnityEngine.InputSystem.Keyboard kb, int frames, Action done){
+	    for (int i = 0; i < frames; i++) yield return null;
+	    if (kb != null)
+	        UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+	    done();
+	}
+
+	static void Tool_PressKey(JObject prms, Action<object> ok, Action<string> fail){
+	    string combo = prms?.Value<string>("keys");
+	    if (string.IsNullOrEmpty(combo)){ fail("keys is required, e.g. 'Escape' or 'Ctrl+Z'."); return; }
+
+	    var keys = new List<UnityEngine.InputSystem.Key>();
+	    foreach (var part in combo.Split('+')){
+	        if (!ParseKeyToken(part, out UnityEngine.InputSystem.Key k)){
+	            fail("Unknown key '" + part.Trim() + "'. Use Input System key names, e.g. A, F2, Escape, Enter."); return;
+	        }
+	        keys.Add(k);
+	    }
+	    if (keys.Count == 0 || keys.Count > 4){ fail("Use between 1 and 4 keys."); return; }
+
+	    var kb = UnityEngine.InputSystem.Keyboard.current;
+	    if (kb == null){ fail("No keyboard device is connected."); return; }
+	    int hold = Mathf.Clamp(prms?.Value<int?>("hold_frames") ?? 2, 1, 60);
+
+	    // One press at a time: a second press's release would clear the first press's keys early.
+	    if (_keyPressInFlight){ fail("Another key press is still in progress; retry after it finishes."); return; }
+
+	    SPZ_Agent_DiagHost.Ensure();
+	    var host = SPZ_Agent_DiagHost.instance;
+	    if (host == null){ fail("Diagnostics host is not available; no keys were pressed."); return; }
+
+	    _keyPressInFlight = true;
+	    UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState(keys.ToArray()));
+	    string shown = combo;
+	    host.StartCoroutine(ReleaseKeys_crtn(kb, hold, () => {
+	        _keyPressInFlight = false;
+	        ok(new Dictionary<string, object>{
+	            { "keys", shown },
+	            { "held_frames", hold },
+	        });
+	    }));
+	}
+
+	static void Tool_GetCompileStatus(JObject prms, Action<object> ok, Action<string> fail){
+#if UNITY_EDITOR
+	    var errors = new List<Dictionary<string, object>>();
+	    lock (_logLock){
+	        for (int i = _logs.Count - 1; i >= 0 && errors.Count < 20; i--){
+	            var e = _logs[i];
+	            if ((e.type == "Error" || e.type == "Exception") && e.message.IndexOf("error CS", StringComparison.OrdinalIgnoreCase) >= 0){
+	                errors.Add(new Dictionary<string, object>{ { "seq", e.seq }, { "message", Redact(e.message) } });
+	            }
+	        }
+	    }
+	    // Newest first in the list; reverse so the reply reads oldest to newest.
+	    errors.Reverse();
+	    ok(new Dictionary<string, object>{
+	        { "available", true },
+	        { "is_compiling", UnityEditor.EditorApplication.isCompiling },
+	        { "is_updating", UnityEditor.EditorApplication.isUpdating },
+	        { "is_playing", UnityEditor.EditorApplication.isPlaying },
+	        { "recent_compile_errors", errors },
+	        // Not wired: TestRunnerApi lives in UnityEditor.TestRunner, which Assembly-CSharp does not reference.
+	        // Wiring it needs an Editor-only assembly (asmdef) that references that assembly and forwards results here.
+	        { "test_runner", "not wired" },
+	    });
+#else
+	    ok(new Dictionary<string, object>{
+	        { "available", false },
+	        { "reason", "Compile status exists only in the Unity Editor. This is a player build." },
+	    });
+#endif
+	}
+
+	static void Tool_ListGenerations(JObject prms, Action<object> ok, Action<string> fail){
 	        var archive = GenData2D_Archive.instance;
 	        if (archive == null){ fail("GenData2D_Archive is not ready yet (scenes still loading)."); return; }
 

@@ -11,6 +11,10 @@ namespace spz {
 	{
 	    [SerializeField] Button _openHelpSettingsPanel_button;
 	    [SerializeField] Button _openSettingsPanel_button;
+
+	    /// <summary>Settings gear launcher (viewport bottom-right). SERV chip pins onto this in full view.</summary>
+	    public RectTransform GearLauncherRect =>
+		    _openSettingsPanel_button != null ? _openSettingsPanel_button.transform as RectTransform : null;
 	    [SerializeField] GameObject _settingsPanel_go;
 	    [SerializeField] ScrollRect_AutoScroll _autoScroll;
 	    [Space(10)]
@@ -89,6 +93,17 @@ namespace spz {
 
 	    void OnAddonManagerButtonClicked() => AddonManager_UI.OpenFromMenu();
 
+	    /// <summary>Authored Settings button frame (button_inactive from button_active_inactive_horiz). Read-only; sibling panels reuse it on the default theme so buttons match Settings.</summary>
+	    public Sprite SharedButtonFrameSprite => _settingsToggleFrameSprite;
+
+	    /// <summary>Settings TMP font (ENG Roboto-Regular SDF on Settings_UI.prefab). Read-only; null when no TMP label exists under this component.</summary>
+	    public TMP_FontAsset SharedUiFont {
+	        get {
+	            var tmp = GetComponentInChildren<TMP_Text>(true);
+	            return tmp != null ? tmp.font : null;
+	        }
+	    }
+
 	    void Awake(){
 	        SpzUiThemeOps.ThemeChanged += ApplyThemeTokens;
 	        // Prefab ships active for edit preview — hide before first frame paints under Nomad.
@@ -120,6 +135,9 @@ namespace spz {
 	        if (_openHelpSettingsPanel_button != null)
 	            EventsBinder.Bind_Clickable_to_event("Settings:OpenHelpSettingsPanel", _openHelpSettingsPanel_button);
 	        EventsBinder.Bind_Clickable_to_event("Settings:OpenSettingsPanel", _openSettingsPanel_button);
+	        // Gear / help launchers stay visible when OPEN RIGHT paints over the viewport corner.
+	        OpenRightOverlay_CornerInset.Attach(_openSettingsPanel_button);
+	        OpenRightOverlay_CornerInset.Attach(_openHelpSettingsPanel_button);
 	        EventsBinder.Bind_Clickable_to_event("Settings:OnButton_WireframeColor", _wireframeColor_button);
 	        EventsBinder.Bind_Clickable_to_event("Settings:OnButton_NoiseColor", _noiseColor_button);
 	        EventsBinder.Bind_Clickable_to_event("Settings:OnButton_RestoreDefaults", _restoreDefaults_button);

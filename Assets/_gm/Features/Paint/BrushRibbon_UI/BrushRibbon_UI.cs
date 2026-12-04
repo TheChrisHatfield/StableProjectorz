@@ -447,10 +447,11 @@ namespace spz {
 	        }
 	    }
 
-	    static Color FlatToolFill(bool selected, SpzUiThemeOps.ThemeTokens t) {
-	        return selected
-	            ? Color.Lerp(t.controlBg, t.accent, 0.14f)
-	            : t.controlBg;
+    static Color FlatToolFill(bool selected, SpzUiThemeOps.ThemeTokens t) {
+        // Selected cell = button face highlight (strong accent mix); label text is never recolored/bolded for selection.
+        return selected
+            ? Color.Lerp(t.controlBg, t.accent, 0.4f)
+            : t.controlBg;
 	    }
 
 	    /// <summary>Re-apply pressure N/B/S/O cell fills after selection changes.</summary>

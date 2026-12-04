@@ -187,6 +187,29 @@ namespace spz {
 	    }
 
 	    /// <summary>
+	    /// World-space inner (left) edge of the OPEN RIGHT overlay strip at the skeleton row's top.
+	    /// False when overlay is off or the row is missing. Viewport chrome (inner ribbons, axis gizmo)
+	    /// uses this so widgets stay on the leftover 3D picture, not under the paint column.
+	    /// </summary>
+	    public bool TryGetRightDockOverlayInnerEdgeWorld(out Vector3 world) {
+		    world = Vector3.zero;
+		    if (!ViewportFullViewOnScreen_Driver.IsRightDockOverlay) {
+			    return false;
+		    }
+		    var row = _leftColumn_rTransf != null ? _leftColumn_rTransf.parent as RectTransform : null;
+		    if (row == null) {
+			    return false;
+		    }
+		    float w = GetRightDockOverlayWidth();
+		    if (w < 1f) {
+			    return false;
+		    }
+		    Rect rowRect = row.rect;
+		    world = row.TransformPoint(new Vector3(rowRect.xMax - w, rowRect.yMax, 0f));
+		    return true;
+	    }
+
+	    /// <summary>
 	    /// OPEN RIGHT overlay: skeleton right width stays 0 (fullscreen main cell). Pin the paint column
 	    /// to the right edge of the skeleton row using the Awake snapshot width.
 	    /// </summary>

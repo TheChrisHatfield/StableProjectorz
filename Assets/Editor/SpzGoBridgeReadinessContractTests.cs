@@ -68,6 +68,7 @@ namespace spz.EditorTests {
 
 		[Test]
 		public void EmptyMarkerPath_IsNotInstalled() {
+			Directory.CreateDirectory(_tmpRoot);
 			File.WriteAllText(Path.Combine(_tmpRoot, SpzGoHosts.ZBrushId + ".installed"), "   ");
 			Assert.That(SpzGoBridgeInstall.IsInstalled(SpzGoHosts.ZBrushId), Is.False,
 				"a marker with no path must not light the logo");

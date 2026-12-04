@@ -455,6 +455,18 @@ namespace spz {
 	    }
 
 
+	    /// <summary>Agent bridge entry: switch mode exactly as the matching choice button does. False if that button is not wired yet.</summary>
+	    public bool RequestModeFromAgent(DimensionMode mode) {
+		    Button b = mode == DimensionMode.dim_gen_3d ? _3d_choice_button
+		             : mode == DimensionMode.dim_sd     ? _sd_choice_button
+		             : mode == DimensionMode.dim_uv     ? _uv_choice_button
+		             : null;
+		    // Same gate the press_ui_button tool uses: the button must be active, interactable (including parent CanvasGroups), and no click lock may be held.
+		    if (b == null || !b.gameObject.activeInHierarchy || !b.IsInteractable() || GlobalClickBlocker.isLocked()) return false;
+		    OnButtonPressed(b);
+		    return true;
+	    }
+
 	    /// <summary>Re-fire the current mode so strips and paint gates resync after a project load.</summary>
 	    public void ReapplyCurrentMode() {
 		    _Act_OnDimensionChanged?.Invoke(_dimensionMode);

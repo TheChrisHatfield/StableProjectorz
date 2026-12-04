@@ -79,6 +79,39 @@ public sealed class RibbonDynamicTabOrderContractTests {
 	}
 
 	[Test]
+	public void ApplySavedTabOrder_WithNoSave_ParksAddonTabsAfterCoreTools() {
+		var root = BuildRibbonStrip(out var ribbon, out var strip,
+			"addon_StableProjectorzGO", "art list", "mesh", "controlnet", "paint", "addon_NomadThemeSPZ");
+		try {
+			Assert.That(ribbon.ApplySavedTabOrder(), Is.True);
+			Assert.That(TabKeys(strip), Is.EqualTo(new List<string> {
+				"art list", "mesh", "controlnet", "paint",
+				"addon_stableprojectorzgo", "addon_nomadthemespz",
+			}));
+		}
+		finally {
+			Object.DestroyImmediate(root);
+		}
+	}
+
+	[Test]
+	public void ApplySavedTabOrder_DoesNotParkWhenUserSavedAddonFirst() {
+		RibbonTabOrder_Prefs.SaveOrder(new[] {
+			"addon_StableProjectorzGO", "art list", "mesh", "controlnet", "paint",
+		});
+		var root = BuildRibbonStrip(out var ribbon, out var strip,
+			"art list", "mesh", "controlnet", "paint", "addon_StableProjectorzGO");
+		try {
+			Assert.That(ribbon.ApplySavedTabOrder(), Is.True);
+			Assert.That(TabKeys(strip)[0], Is.EqualTo("addon_stableprojectorzgo"),
+				"a saved order must keep add-on tabs where the user put them");
+		}
+		finally {
+			Object.DestroyImmediate(root);
+		}
+	}
+
+	[Test]
 	public void RefreshTabReorderHandles_AddsHandlesOnlyWhileUnlocked() {
 		var root = BuildRibbonStrip(out var ribbon, out var strip, "art list", "mesh", "controlnet", "paint");
 		try {

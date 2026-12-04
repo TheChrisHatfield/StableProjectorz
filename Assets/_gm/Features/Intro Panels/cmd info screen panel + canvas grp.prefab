@@ -1694,26 +1694,21 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Stable Projectorz opens a <color=#fcba03>black cmd window.</color>
-
-    The
-    <#fcba03>window</color> contains StableDiffusion + generates images.
-
-    Keep
-    it open.  Restart StableProjectorz if the window closes.
+  m_text: 'Stable Projectorz starts a <color=#fcba03>Web UI</color> (Forge) in the
+    background to generate images.
 
 
-    <color=#fcba03>If
-    this is a first launch, give it time</color>. The window will install dependencies,
-    pytorch, will download a neural network <size=87%>(realisticVisionV51_v51VAE.safetensors)</size>
-
-    It
-    might look stuck, or print errors, but <color=#fcba03>wait for it to complete(~30
-    minutes)</color>
+    By default the <#fcba03>Black box</color> console is <b>hidden</b>.
+    To show it, open Settings and enable <#fcba03>Show Black box (external process
+    windows)</color>.
 
 
-    Once everything is ready, you will see a  <b>green connection
-    icon</b><br>at the  <b>bottom right corner</b>.'
+    <color=#fcba03>On first launch, give the Web UI time to finish starting</color>.
+    It may look idle until then.
+
+
+    Once ready, you will see a <b>green connection icon</b><br>at the <b>bottom
+    right corner</b>. Restart StableProjectorz if the Web UI stops responding.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

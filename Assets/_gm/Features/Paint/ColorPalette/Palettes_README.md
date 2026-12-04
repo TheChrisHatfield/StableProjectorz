@@ -12,6 +12,7 @@ Palette files are loaded from:
 
 - **Path:** `Application.persistentDataPath/StableProjectorz/Palettes`
 - Same idea as the BrushAlphas folder (e.g. `%USERPROFILE%\AppData\LocalLow\<Company>\<Product>\StableProjectorz\Palettes` on Windows).
+- **Shipped defaults:** `Assets/StreamingAssets/Palettes` (e.g. `StableProjectorz-Default.gpl`). On launch, missing files are seeded into the user folder; the default GPL is auto-loaded when no palette is active.
 
 Create the `Palettes` folder and drop `.aco`, `.ase`, or `.gpl` files there.
 

@@ -473,6 +473,10 @@ public sealed class SpzUiThemeOpsTests {
 		Assert.That(SpzUiThemeOps.ListLineIconNames().ToString(), Does.Contain("Flatten"));
 		Assert.That(SpzUiThemeOps.ListLineIconNames().ToString(), Does.Contain("Trash"));
 		Assert.That(RibbonViewportFullViewOnScreen_Toggle_UI.ResolveFullViewDockIcon(), Is.EqualTo(StudioLineIcon.Expand));
+		Assert.That(RibbonViewportFullViewOnScreen_Toggle_UI.ResolveFullViewDockLabel(false), Is.EqualTo("FULL\nSRN"));
+		Assert.That(RibbonViewportFullViewOnScreen_Toggle_UI.ResolveFullViewDockLabel(true), Is.EqualTo("FULL\nSCREEN\nEXT"));
+		Assert.That(RibbonViewportFullViewOnScreen_Toggle_UI.ResolveFullViewDockLabelPt(true),
+			Is.LessThan(RibbonViewportFullViewOnScreen_Toggle_UI.ResolveFullViewDockLabelPt(false)));
 		Assert.That(RibbonViewportFullViewOnScreen_Toggle_UI.ResolveOpenRightDockIcon(false), Is.EqualTo(StudioLineIcon.ChevronRight));
 		Assert.That(RibbonViewportFullViewOnScreen_Toggle_UI.ResolveOpenRightDockIcon(true), Is.EqualTo(StudioLineIcon.ChevronLeft));
 		Assert.That(SpzUiChromeOps.ListUiTargetIds(), Does.Contain("left_ribbon"));

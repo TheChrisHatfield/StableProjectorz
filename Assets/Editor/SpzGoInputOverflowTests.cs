@@ -38,4 +38,26 @@ public sealed class SpzGoInputOverflowTests {
 		Assert.That(body, Does.Not.Contain("SendValueChangeToPython(addonId, changedId, \"text\""),
 			"The text listener must not open an HTTP call on every character.");
 	}
+
+	[Test]
+	public void AddTextInput_ReadOnlyGrowNotes_UseTallerCapAndTighterLines() {
+		string path = Path.Combine(
+			Directory.GetCurrentDirectory(),
+			"Assets", "_gm", "Features", "AddonSystem", "AddonUI_MGR.cs");
+		string src = File.ReadAllText(path);
+		int addText = src.IndexOf("public string AddTextInput(");
+		Assert.That(addText, Is.GreaterThanOrEqualTo(0));
+		int nextMethod = src.IndexOf("public string AddDropdown(", addText);
+		string body = src.Substring(addText, nextMethod - addText);
+		// Read-only notes get a taller drag cap; editable prompts keep the 480px cap.
+		Assert.That(body, Does.Contain("float growMax = (grow && readOnly) ? 1400f : 480f;"),
+			"Read-only grow notes must allow a taller resize cap than editable prompts.");
+		Assert.That(body, Does.Contain("growField.maxFieldHeight = growMax;"),
+			"The grow field must receive the computed cap.");
+		// Tighter line spacing only for read-only notes, not the editable prompt.
+		Assert.That(body, Does.Contain("if (grow && readOnly)"),
+			"Line spacing change must be gated to read-only grow fields.");
+		Assert.That(body, Does.Contain("text.lineSpacing = -10f;"),
+			"Read-only notes must tighten bullet line spacing, gated to read-only grow fields.");
+	}
 }

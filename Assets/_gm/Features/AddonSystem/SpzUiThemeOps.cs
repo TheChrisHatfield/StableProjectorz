@@ -338,14 +338,18 @@ namespace spz {
 				return;
 			ApplyBoundChromeSelectable(toggle, face, accent);
 			SnapshotAuthoredColorBlock(toggle);
+			// Selection = face color only: the ColorBlock must carry the on/off face, not white. A white
+			// normal overwrites targetGraphic.color on every hover/press, so the on state never showed.
 			var cb = toggle.colors;
-			cb.normalColor = Color.white;
-			cb.highlightedColor = Color.white;
-			cb.pressedColor = new Color(0.92f, 0.92f, 0.92f, 1f);
-			cb.selectedColor = Color.white;
-			cb.disabledColor = new Color(1f, 1f, 1f, 0.4f);
+			cb.normalColor = face;
+			cb.highlightedColor = Color.Lerp(face, Color.white, 0.14f);
+			cb.pressedColor = Color.Lerp(face, Color.black, 0.18f);
+			cb.selectedColor = face;
+			cb.disabledColor = new Color(face.r, face.g, face.b, 0.4f);
 			cb.colorMultiplier = 1f;
 			toggle.colors = cb;
+			if (toggle.targetGraphic is Image faceImg)
+				faceImg.color = face;
 			if (toggle.targetGraphic is Image bg) {
 				ApplyRoundedControlSprite(bg, markEligible: true);
 				bg.preserveAspect = false;
@@ -1623,7 +1627,7 @@ namespace spz {
 			foreach (var img in owner.GetComponentsInChildren<Image>(true)) {
 				if (img == null) continue;
 				string n = img.gameObject.name ?? "";
-				if (n == ControlLineIconChildName || n == "MonolithActiveBar" || n == FillThumbOverlayChildName)
+				if (n == ControlLineIconChildName || n == "LineIcon" || n == "MonolithActiveBar" || n == FillThumbOverlayChildName)
 					continue;
 				// Real Toggle ON glyphs must stay (Settings / context menus); tool cells hide those explicitly.
 				if (IsToggleCheckmarkGraphic(img))
@@ -1690,6 +1694,9 @@ namespace spz {
 		static bool IsAuthoredIconImageName(string name) {
 			if (string.IsNullOrEmpty(name)) return false;
 			if (name.IndexOf("Monolith", StringComparison.OrdinalIgnoreCase) >= 0)
+				return false;
+			// Addon compact-action glyphs (Save/Load/Trash). Keep them visible under Nomad hide.
+			if (name.Equals("LineIcon", StringComparison.Ordinal))
 				return false;
 			// Prefer explicit icon object names. Avoid bare IndexOf("Icon") alone for *Button faces —
 			// those are gated out via IsSelectableTargetGraphic; still tighten matching.
@@ -2252,6 +2259,12 @@ namespace spz {
 			if (listeners == null)
 				return;
 			foreach (Action listener in listeners.GetInvocationList()) {
+				// A MonoBehaviour that was destroyed without OnDestroy unsubscribing would otherwise
+				// throw on every theme change; drop the stale listener instead.
+				if (listener.Target is UnityEngine.Object targetObj && targetObj == null) {
+					ThemeChanged -= listener;
+					continue;
+				}
 				try {
 					listener();
 				}

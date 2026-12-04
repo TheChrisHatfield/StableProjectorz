@@ -28,7 +28,7 @@ public sealed class ImportCnFullSrnLeaveTests {
 			"WorkflowToolsRibbon SD", "RibbonViewportFullViewOnScreen_Toggle_UI.cs");
 		string src = File.ReadAllText(path);
 		int idx = src.IndexOf("static void ApplyFullSrnLabelStyle", System.StringComparison.Ordinal);
-		string body = src.Substring(idx, System.Math.Min(1600, src.Length - idx));
+		string body = src.Substring(idx, System.Math.Min(2200, src.Length - idx));
 		Assert.That(body, Does.Contain("SnapshotToolFaceLayout(textRt)"));
 		Assert.That(body, Does.Contain("RestoreBoundChromeUnder(tmp.transform)"));
 		Assert.That(body, Does.Not.Contain("EnsureDesignFontPt(tmp, DockLabelBasePt)"));
