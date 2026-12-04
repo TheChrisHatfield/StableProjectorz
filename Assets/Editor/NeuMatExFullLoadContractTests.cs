@@ -43,6 +43,7 @@ public sealed class NeuMatExFullLoadContractTests {
 
 	[Test]
 	public void FullLoad_HappyPath_Succeeds_AndDoesNotBreakT3SliceDeserialize() {
+		// T3b: extra gates after the slice. T3 Deserialize + two-light harness MUST still pass.
 		JObject j = CompiledJson(out NeuMatExEvalDecoder dec);
 		NeuMatExMaterialPackage full = NeuMatExCompiler.DeserializeFull(j.ToString(), dec);
 		NeuMatExMaterialPackage slice = NeuMatExCompiler.Deserialize(j.ToString(), dec);
