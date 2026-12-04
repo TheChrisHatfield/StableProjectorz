@@ -63,6 +63,7 @@ public sealed class NeuMatExSyntheticDatasetFactoryContractTests {
 
 	[Test]
 	public void Factory_Provenance_RecordsR29AndR202Labels() {
+		// T4: masks=procedural_or_constant, metal_pool=random_color_only, license, decoder_layout before hash.
 		NeuMatExDatasetManifest m = NeuMatExSyntheticDatasetFactory.Build(19);
 		Assert.That(m.License, Is.EqualTo("unknown_synthetic_own_basis"));
 		foreach (NeuMatExDatasetRow row in m.Rows) {
