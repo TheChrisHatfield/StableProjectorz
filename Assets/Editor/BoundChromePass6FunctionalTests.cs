@@ -85,8 +85,11 @@ public sealed class BoundChromePass6FunctionalTests {
 			"..",
 			"Assets/_gm/Features/Paint/PaintTab/PaintTab_CollectPaintUI.cs"));
 		string src = File.ReadAllText(path);
-		Assert.That(src, Does.Contain("PaintToolFaceColor(t.isOn, radioOn, radioOff)"));
-		Assert.That(src, Does.Contain("PaintToolFaceColor(on, meshUvUnderOn, meshUvUnderOff)"));
+		// Radios / mesh-under route through ApplyPaintToolStateFace, which resolves the face via PaintToolFaceColor
+		// and writes the ColorBlock too (otherwise hover/press overwrite the on/off face).
+		Assert.That(src, Does.Contain("ApplyPaintToolStateFace(t, img, t.isOn, radioOn, radioOff)"));
+		Assert.That(src, Does.Contain("ApplyPaintToolStateFace(smudgeMeshUnderToggle, img, on, meshUvUnderOn, meshUvUnderOff)"));
+		Assert.That(src, Does.Contain("PaintToolFaceColor(on, authoredOn, authoredOff)"));
 	}
 
 	[Test]
@@ -96,7 +99,8 @@ public sealed class BoundChromePass6FunctionalTests {
 			"..",
 			"Assets/_gm/Features/StableDiffusion/WorkflowToolsRibbon SD/RibbonViewportFullViewOnScreen_Toggle_UI.cs"));
 		string src = File.ReadAllText(path);
-		int idx = src.IndexOf("static void ApplyDockFaceChrome", System.StringComparison.Ordinal);
+		// Restore lives in the core apply (the wrapper delegates to it and then runs the label fallback).
+		int idx = src.IndexOf("static void ApplyDockFaceChromeCore", System.StringComparison.Ordinal);
 		Assert.That(idx, Is.GreaterThan(0));
 		string body = src.Substring(idx, System.Math.Min(2800, src.Length - idx));
 		Assert.That(body, Does.Contain("RestoreAuthoredGraphic(label)"));

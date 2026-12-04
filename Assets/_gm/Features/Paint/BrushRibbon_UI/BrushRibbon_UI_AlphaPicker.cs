@@ -35,6 +35,8 @@ namespace spz {
 		}
 
 		readonly List<GameObject> _thumbInstances = new List<GameObject>();
+		/// <summary>True after the first RebuildGrid; later rebuilds keep the user's scroll position.</summary>
+		bool _presetsScrollSeeded;
 		/// <summary> Global brush index per thumbnail (same order as _thumbInstances). -1 for non-brush items (e.g. placeholder). </summary>
 		readonly List<int> _thumbInstanceGlobalIndices = new List<int>();
 
@@ -444,6 +446,12 @@ namespace spz {
 		/// <summary> Call when BrushAlphas_MGR may have new entries (e.g. after Refresh). Safe to call before Start (e.g. from CollectNow). </summary>
 		public void RebuildGrid()
 		{
+			// Capture the user's scroll position before rebuilding so a refresh (tool switch, Refresh, Delete)
+			// does not yank the Tool Options view back to the top. Only the very first build seeds to top.
+			float keepScrollNorm = 1f;
+			var priorScroll = (_gridRoot != null ? _gridRoot : transform).GetComponentInParent<ScrollRect>();
+			if (_presetsScrollSeeded && priorScroll != null)
+				keepScrollNorm = priorScroll.verticalNormalizedPosition;
 			if (_gridRoot == null) _gridRoot = transform;
 			if (_thumbnailTemplate == null) _thumbnailTemplate = CreateDefaultThumbnailTemplate();
 			if (_thumbnailTemplate != null)
@@ -513,9 +521,9 @@ namespace spz {
 						scrollVlg.padding = new RectOffset(scrollVlg.padding.left, scrollVlg.padding.right, scrollVlg.padding.top, bottom);
 					}
 				}
-				// Keep scroll at top so user sees Load ABR/PNG and first brushes instead of jumping to bottom
-				if (scrollRect != null)
-					scrollRect.verticalNormalizedPosition = 1f;
+				// First build: start at top so user sees Load ABR/PNG and first brushes. Later rebuilds restore
+				// the prior position so tool switches / refreshes do not reveal the content above Brush options.
+				_presetsScrollSeeded = true;
 				Canvas.ForceUpdateCanvases();
 				for (int i = 0; i < _gridRoot.childCount; i++)
 				{
@@ -530,6 +538,9 @@ namespace spz {
 							iconRect.sizeDelta = new Vector2(kHeaderRowHeight, kHeaderRowHeight);
 					}
 				}
+				// Restore after canvas/header layout — ForceUpdateCanvases can reset the ScrollRect to top.
+				if (scrollRect != null)
+					scrollRect.verticalNormalizedPosition = keepScrollNorm;
 			}
 		}
 

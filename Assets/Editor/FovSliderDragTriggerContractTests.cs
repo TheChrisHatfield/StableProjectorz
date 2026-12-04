@@ -22,9 +22,10 @@ public sealed class FovSliderDragTriggerContractTests {
 		var sliderGo = new GameObject("slider", typeof(RectTransform));
 		sliderGo.transform.SetParent(root.transform, false);
 		sliderGo.SetActive(false);
+		MultiView_CamerasFOV fov = null;
 		try {
 			var snapping = sliderGo.AddComponent<SliderUI_Snapping>();
-			var fov = root.AddComponent<MultiView_CamerasFOV>();
+			fov = root.AddComponent<MultiView_CamerasFOV>();
 			typeof(MultiView_CamerasFOV).GetField(
 				"_camera_FOV_slider", BindingFlags.Instance | BindingFlags.NonPublic)
 				.SetValue(fov, snapping);
@@ -41,6 +42,13 @@ public sealed class FovSliderDragTriggerContractTests {
 			Assert.That(trigger.triggers[1].eventID, Is.EqualTo(EventTriggerType.PointerUp));
 		}
 		finally {
+			// Awake was invoked by hand on an inactive root, so Unity never runs OnDestroy and the
+			// ThemeChanged subscription would outlive the test. Run the teardown ourselves.
+			if (fov != null) {
+				typeof(MultiView_CamerasFOV).GetMethod(
+					"OnDestroy", BindingFlags.Instance | BindingFlags.NonPublic)
+					.Invoke(fov, null);
+			}
 			Object.DestroyImmediate(root);
 		}
 	}

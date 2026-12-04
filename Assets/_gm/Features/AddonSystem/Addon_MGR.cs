@@ -184,11 +184,14 @@ namespace spz {
 
 		const string PrefsKeyRememberEnabledAddons = "spz.addons.rememberEnabled.v2";
 		const string PrefsKeyEnabledAddonIdsJson = "spz.addons.enabledIdsJson.v2";
-		/// <summary>Sparse per-add-on prefs bag: <c>{ "AddonId": { "show_in_command_ribbon": false } }</c>.</summary>
+		/// <summary>Sparse per-add-on prefs bag: <c>{ "AddonId": { "show_in_command_ribbon": false, "reorder_foldouts": true } }</c>.</summary>
 		const string PrefsKeyAddonPrefsByIdJson = "spz.addons.prefsByIdJson.v1";
 
 		/// <summary>Host pref: show a Command Ribbon tab while the add-on is enabled (default true).</summary>
 		public const string PrefKeyShowInCommandRibbon = "show_in_command_ribbon";
+
+		/// <summary>Host pref: drag-reorder add-on panel foldouts (default false — like locked ribbon tabs).</summary>
+		public const string PrefKeyReorderFoldouts = "reorder_foldouts";
 
 		/// <summary>When true, enabled add-on ids are saved and restored on the next app launch. Default off — add-ons stay disabled until the user enables and saves.</summary>
 		public static bool GetRememberEnabledAddonsPreference() {
@@ -291,6 +294,13 @@ namespace spz {
 						sparse[prop.Name] = false;
 						continue;
 					}
+					if (string.Equals(prop.Name, PrefKeyReorderFoldouts, StringComparison.Ordinal)) {
+						bool on = prop.Value.Type == JTokenType.Boolean && prop.Value.Value<bool>();
+						if (!on)
+							continue; // default false — omit
+						sparse[prop.Name] = true;
+						continue;
+					}
 					sparse[prop.Name] = prop.Value.DeepClone();
 				}
 				if (sparse.HasValues)
@@ -333,7 +343,7 @@ namespace spz {
 			return instance.GetAddonPrefBool(addonId, key, defaultValue);
 		}
 
-		/// <summary>Writes a bool pref and runs ribbon sync when the host ribbon key changes.</summary>
+		/// <summary>Writes a bool pref. Ribbon key syncs the tab; reorder_foldouts refreshes header drag handlers.</summary>
 		public void SetAddonPrefBool(string addonId, string key, bool value) {
 			if (string.IsNullOrEmpty(addonId) || string.IsNullOrEmpty(key) || _registeredAddons == null)
 				return;
@@ -352,6 +362,9 @@ namespace spz {
 			    && prev != value
 			    && IsAddonEnabled(addonId))
 				SyncRibbonTabWithEnabledState(addonId);
+			if (string.Equals(key, PrefKeyReorderFoldouts, StringComparison.Ordinal)
+			    && prev != value)
+				AddonUI_MGR.instance?.RefreshFoldoutReorder(addonId);
 		}
 
 		/// <summary>True when an enabled add-on should expose a Command Ribbon tab (host pref; default true).</summary>
@@ -376,6 +389,26 @@ namespace spz {
 		/// <summary>Convenience: set host ribbon visibility without unloading the add-on.</summary>
 		public void SetShowInCommandRibbon(string addonId, bool show) {
 			SetAddonPrefBool(addonId, PrefKeyShowInCommandRibbon, show);
+		}
+
+		/// <summary>True when this add-on's panel foldouts may be drag-reordered (host pref; default off).</summary>
+		public bool ShouldReorderFoldouts(string addonId) {
+			if (string.IsNullOrEmpty(addonId))
+				return false;
+			return GetAddonPrefBool(addonId, PrefKeyReorderFoldouts, false);
+		}
+
+		public static bool ShouldReorderFoldoutsStatic(string addonId) {
+			if (string.IsNullOrEmpty(addonId))
+				return false;
+			if (instance == null)
+				return false;
+			return instance.ShouldReorderFoldouts(addonId);
+		}
+
+		/// <summary>Convenience: enable or disable foldout drag-reorder without unloading the add-on.</summary>
+		public void SetReorderFoldouts(string addonId, bool on) {
+			SetAddonPrefBool(addonId, PrefKeyReorderFoldouts, on);
 		}
 
 		static void ApplyAddonPrefsFromPlayerPrefsOnFirstDiscover() {

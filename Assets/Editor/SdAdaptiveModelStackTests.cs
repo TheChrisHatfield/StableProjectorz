@@ -375,6 +375,45 @@ public sealed class SdAdaptiveModelStackTests {
 	}
 
 	[Test]
+	public void Tooltips_KontextStackMentionsAeEulerSimple(){
+		const string ckpt = "flux1-dev-kontext_fp8_scaled";
+		string model = SdAdaptiveStackTooltips.Model(ckpt);
+		string vae = SdAdaptiveStackTooltips.Vae(ckpt);
+		string sampler = SdAdaptiveStackTooltips.Sampler(ckpt);
+		string scheduler = SdAdaptiveStackTooltips.Scheduler(ckpt);
+		Assert.That(model, Does.Contain("Kontext"));
+		Assert.That(model, Does.Contain("Euler"));
+		Assert.That(model, Does.Contain("Simple"));
+		Assert.That(model, Does.Contain("ae.safetensors"));
+		Assert.That(model, Does.Contain("CFG 1"));
+		Assert.That(model, Does.Not.Contain("SD 1.5"));
+		Assert.That(vae, Does.Contain("ae.safetensors"));
+		Assert.That(vae, Does.Contain("Kontext"));
+		Assert.That(sampler, Does.Contain("Euler"));
+		Assert.That(sampler, Does.Contain("Karras"));
+		Assert.That(scheduler, Does.Contain("Simple").IgnoreCase);
+		Assert.That(scheduler, Does.Contain("Karras"));
+		Assert.That(SdAdaptiveStackTooltips.RefreshTip, Does.Contain("rescan"));
+	}
+
+	[Test]
+	public void Tooltips_BindTargetsCaptionLabelNotOnlyDropdownRoot(){
+		string src = System.IO.File.ReadAllText(System.IO.Path.Combine(
+			"Assets", "_gm", "Features", "StableDiffusion", "Input Panel",
+			"SdAdaptiveStackTooltips.cs"));
+		Assert.That(src, Does.Contain("GetComponentInChildren<CanShowTooltip_UI>"));
+		Assert.That(src, Does.Contain("Find(\"Label\")"));
+	}
+
+	[Test]
+	public void Tooltips_SdxlStillNamesXlControlNet(){
+		string model = SdAdaptiveStackTooltips.Model("juggernautXL_ragnarokBy");
+		Assert.That(model, Does.Contain("SDXL"));
+		Assert.That(model, Does.Contain("XL depth"));
+		Assert.That(SdAdaptiveStackTooltips.Sampler("juggernautXL_ragnarokBy"), Does.Contain("DPM++ 2M"));
+	}
+
+	[Test]
 	public void Recommend_Krea2UsesEightSteps(){
 		var r = SdAdaptiveModelStack.Recommend("krea2_turbo_fp8_scaled");
 		Assert.That(r.Steps, Is.EqualTo(8));

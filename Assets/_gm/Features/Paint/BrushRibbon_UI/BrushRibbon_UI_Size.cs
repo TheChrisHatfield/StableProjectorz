@@ -124,6 +124,49 @@ namespace spz {
 		    OnBrushSettingsChanged?.Invoke();
 	    }
 
+	    // Per-tool stamp settings (scatter + tip rotation). _scatterMode/_tipAngleMode always hold the
+	    // ACTIVE tool's values; the inactive tools' values live in these slots until they become active.
+	    // Slot index: Paint=0, Smudge=1, Erase=2.
+	    readonly BrushScatterMode[] _scatterByTool = new BrushScatterMode[3];
+	    readonly BrushTipAngleMode[] _tipByTool = new BrushTipAngleMode[3];
+	    BrushToolMode _activeStampTool = BrushToolMode.Paint;
+
+	    static int ToolSlot(BrushToolMode m) {
+		    switch (m) {
+			    case BrushToolMode.Smudge: return 1;
+			    case BrushToolMode.Erase: return 2;
+			    default: return 0;
+		    }
+	    }
+
+	    /// <summary>Make <paramref name="mode"/> the active tool WITHOUT changing current values.
+	    /// Used at startup so Load()'s values belong to the tool that is actually selected.</summary>
+	    public void AdoptStampTool(BrushToolMode mode) {
+		    _activeStampTool = mode;
+		    // Pull this tool's stored values in, so the live values match whichever slot is now active
+		    // regardless of whether Load() ran before or after this call.
+		    _scatterMode = _scatterByTool[ToolSlot(mode)];
+		    _tipAngleMode = _tipByTool[ToolSlot(mode)];
+		    OnBrushSettingsChanged?.Invoke();
+	    }
+
+	    /// <summary>Copies the live (active-tool) scatter + tip values into the active tool's slot.</summary>
+	    void FlushActiveStampToolSlot() {
+		    _scatterByTool[ToolSlot(_activeStampTool)] = _scatterMode;
+		    _tipByTool[ToolSlot(_activeStampTool)] = _tipAngleMode;
+	    }
+
+	    /// <summary>Called when the user switches Paint / Smudge / Erase. Saves the outgoing tool's
+	    /// scatter + tip values, loads the incoming tool's values, and notifies the Brush options panel.</summary>
+	    public void SwitchStampToolSettings(BrushToolMode mode) {
+		    if (mode == _activeStampTool) return;
+		    FlushActiveStampToolSlot();
+		    _activeStampTool = mode;
+		    _scatterMode = _scatterByTool[ToolSlot(mode)];
+		    _tipAngleMode = _tipByTool[ToolSlot(mode)];
+		    OnBrushSettingsChanged?.Invoke();
+	    }
+
 	    PaintSymmetryPlaneSource _paintSymmetryPlaneSource = PaintSymmetryPlaneSource.Auto;
 	    public PaintSymmetryPlaneSource paintSymmetryPlaneSource => _paintSymmetryPlaneSource;
 
@@ -309,8 +352,15 @@ namespace spz {
 	        trSL.maskBrush_angleDeg = _brushAngleDeg;
 	        trSL.maskBrush_roundness01 = _brushRoundness01;
 	        trSL.maskBrush_symmetryX = _paintSymmetryXOn;
+	        FlushActiveStampToolSlot();
 	        trSL.maskBrush_scatterMode = (int)_scatterMode;
 	        trSL.maskBrush_tipAngleMode = (int)_tipAngleMode;
+	        trSL.maskBrush_scatterModeByTool = new int[3];
+	        trSL.maskBrush_tipAngleModeByTool = new int[3];
+	        for (int i = 0; i < 3; i++) {
+		        trSL.maskBrush_scatterModeByTool[i] = (int)_scatterByTool[i];
+		        trSL.maskBrush_tipAngleModeByTool[i] = (int)_tipByTool[i];
+	        }
 	        trSL.maskBrush_symmetryPlaneSource = (int)_paintSymmetryPlaneSource;
 	        trSL.maskBrush_symmetryObjectLocalSign = _symmetryObjectLocalSign < 0 ? -1 : 1;
 	        if (_paintSymmetryPlaneSource == PaintSymmetryPlaneSource.FacePick)
@@ -342,10 +392,30 @@ namespace spz {
 	        _brushAngleDeg = Mathf.Repeat(trSL.maskBrush_angleDeg, 360f);
 	        _brushRoundness01 = Mathf.Clamp01(trSL.maskBrush_roundness01);
 	        _paintSymmetryXOn = trSL.maskBrush_symmetryX;
+	        // Per-tool slots (Paint/Smudge/Erase). Older saves lack them: seed every tool from the single legacy value.
 	        int sc = trSL.maskBrush_scatterMode;
-	        _scatterMode = (sc >= 0 && sc <= 2) ? (BrushScatterMode)sc : BrushScatterMode.None;
 	        int ta = trSL.maskBrush_tipAngleMode;
-	        _tipAngleMode = (ta >= 0 && ta <= 1) ? (BrushTipAngleMode)ta : BrushTipAngleMode.FixedAngle;
+	        BrushScatterMode legacySc = (sc >= 0 && sc <= 2) ? (BrushScatterMode)sc : BrushScatterMode.None;
+	        BrushTipAngleMode legacyTa = (ta >= 0 && ta <= 1) ? (BrushTipAngleMode)ta : BrushTipAngleMode.FixedAngle;
+	        bool hasPerTool = trSL.maskBrush_scatterModeByTool != null && trSL.maskBrush_scatterModeByTool.Length == 3;
+	        bool hasPerToolTip = trSL.maskBrush_tipAngleModeByTool != null && trSL.maskBrush_tipAngleModeByTool.Length == 3;
+	        for (int i = 0; i < 3; i++) {
+		        if (hasPerTool) {
+			        int v = trSL.maskBrush_scatterModeByTool[i];
+			        _scatterByTool[i] = (v >= 0 && v <= 2) ? (BrushScatterMode)v : BrushScatterMode.None;
+		        } else {
+			        _scatterByTool[i] = legacySc;
+		        }
+		        if (hasPerToolTip) {
+			        int v = trSL.maskBrush_tipAngleModeByTool[i];
+			        _tipByTool[i] = (v >= 0 && v <= 1) ? (BrushTipAngleMode)v : BrushTipAngleMode.FixedAngle;
+		        } else {
+			        _tipByTool[i] = legacyTa;
+		        }
+	        }
+	        // Live values follow the currently active tool's slot.
+	        _scatterMode = _scatterByTool[ToolSlot(_activeStampTool)];
+	        _tipAngleMode = _tipByTool[ToolSlot(_activeStampTool)];
 	        int plSrc = trSL.maskBrush_symmetryPlaneSource;
 	        if (plSrc < 0 || plSrc > 3) plSrc = 0;
 	        _paintSymmetryPlaneSource = (PaintSymmetryPlaneSource)plSrc;
@@ -365,6 +435,8 @@ namespace spz {
 	        else if (_paintSymmetryPlaneSource == PaintSymmetryPlaneSource.FacePick)
 		        _paintSymmetryPlaneSource = PaintSymmetryPlaneSource.Auto;
 	        RefreshSpacingText();
+	        // Scatter / tip values may have changed; let an open Brush options panel re-sync its radios.
+	        OnBrushSettingsChanged?.Invoke();
 	    }
 	}
 }//end namespace

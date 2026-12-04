@@ -59,6 +59,7 @@ public sealed class AgentBridgeAddonContractTests {
 		Assert.That(File.Exists(initPy), Is.True, initPy);
 		string json = File.ReadAllText(addonJson);
 		Assert.That(json, Does.Contain("\"displayName\": \"SPZ MCP\""));
+		Assert.That(json, Does.Contain("\"author\": \"StableProjectorz, RedDwarf\""));
 		string py = File.ReadAllText(initPy);
 		Assert.That(py, Does.Contain("ADDON_ID = \"SpzMcpSPZ\""));
 		Assert.That(py, Does.Contain("ADDON_TITLE = \"SPZ MCP\""));

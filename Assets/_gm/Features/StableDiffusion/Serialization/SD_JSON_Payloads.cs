@@ -17,6 +17,7 @@ namespace spz {
 	    // Forge / A1111 exception wrappers (HTTP 200 with no usable image).
 	    public string error;
 	    public string detail;
+	    public string message;
 	}
 
 

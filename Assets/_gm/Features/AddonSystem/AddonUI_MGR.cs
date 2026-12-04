@@ -76,6 +76,28 @@ namespace spz {
 		private Dictionary<string, Component> _uiElementComponents = new Dictionary<string, Component>();
 		/// <summary>Preview sprites for art-icon cells (destroy on replace / addon unload).</summary>
 		readonly Dictionary<string, Sprite> _artIconPreviewSprites = new Dictionary<string, Sprite>();
+		/// <summary>Art-icon faces bound to the live depth texture (Multi View Z depth view).</summary>
+		readonly Dictionary<string, LiveDepthFace> _liveDepthFaces = new Dictionary<string, LiveDepthFace>();
+		sealed class LiveDepthFace {
+			public Image face;
+			// Overlay child that draws the depth. An Image with a custom material cannot show live depth:
+			// with no sprite its mainTexture is Graphic.s_WhiteTexture, and the Canvas batcher binds that
+			// into _MainTex, which turns the square white. RawImage.texture is honoured, like the ControlNet thumb.
+			public RawImage overlay;
+			// Keeps the depth texture's own aspect inside the face. The face rect stretches with the panel width
+			// (fullscreen, right panel show/hide), and the depth RT follows the viewport size, so a plain stretch distorts it.
+			public AspectRatioFitter fit;
+			public Material material;
+			// Per-face lock owner (the overlay Component): depth locks are a set keyed by requestor, so a
+			// shared owner would release the lock for every live face. A Component also shows up in the
+			// editor-only CameraTexture_PermisionsVisualizer, which casts lockers to Component.
+			public object lockOwner;
+		}
+		const string LiveDepthOverlayChild = "LiveDepth";
+		// Same shader + keyword the ControlNet Depth thumb uses (ControlNetUnit_Thumb_UI).
+		const string LiveDepthShaderName = "Unlit/UI_Tintable_R_or_RGBA";
+		// Preview face colour from the Multi View Z art cell (#262626).
+		static readonly Color LiveDepthNeutralFaceColor = new Color32(0x26, 0x26, 0x26, 0xFF);
 		const string ArtIconFaceChild = "ArtPreview";
 		const string ArtIconGlyphChild = "LineIcon";
 		const string ArtIconLabelChild = "ArtLabel";
@@ -153,8 +175,130 @@ namespace spz {
 
 		void OnDestroy() {
 			SpzUiThemeOps.ThemeChanged -= ApplyThemeToAllAddonUi;
+			foreach (var id in new List<string>(_liveDepthFaces.Keys))
+				ReleaseLiveDepth(id);
 			if (instance == this)
 				instance = null;
+		}
+
+		/// <summary>
+		/// Multi View Z live depth: the art-icon face shows the same R32 contrast depth texture the ControlNet
+		/// Depth thumb shows, redrawn every frame by <see cref="LateUpdate"/>. No PNG, no camera switch.
+		/// Holds the depth-render lock while on, like ControlNetUnit_Thumb_UI.
+		/// </summary>
+		public bool SetArtIconLiveDepth(string elementId, bool on) {
+			if (string.IsNullOrEmpty(elementId))
+				return false;
+			if (!on) {
+				ReleaseLiveDepth(elementId);
+				return true;
+			}
+			if (!_uiElementComponents.TryGetValue(elementId, out var component) || component == null)
+				return false;
+			var faceT = component.transform.Find(ArtIconFaceChild);
+			var face = faceT != null ? faceT.GetComponent<Image>() : null;
+			if (face == null)
+				return false;
+			if (_liveDepthFaces.TryGetValue(elementId, out var existing) && existing.face == face && existing.overlay != null)
+				return true;
+			ReleaseLiveDepth(elementId);
+			Shader shader = Shader.Find(LiveDepthShaderName);
+			if (shader == null)
+				return false;
+			var mat = new Material(shader);
+			TextureTools_SPZ.SetKeyword_Material(mat, "SHOW_R_CHANNEL_ONLY", true);
+			TextureTools_SPZ.SetKeyword_Material(mat, "USING_TEXTURE_ARRAY", false);
+			ReleaseArtIconSprite(elementId);
+			// The sprite was just destroyed; clear the face's reference so it never draws a dead sprite.
+			face.sprite = null;
+			// The PNG path leaves the face white. With no sprite that white shows as a flash, so use the neutral preview tone.
+			// Not snapshotted: the face's last colour is the PNG white, not the authored one, so restoring it would bring the flash back.
+			face.color = LiveDepthNeutralFaceColor;
+			// Keep the face Image as the plain background; the depth is drawn by a RawImage overlay that fills the face,
+			// with an AspectRatioFitter inside it so the depth keeps its own proportions.
+			var overlayGo = new GameObject(LiveDepthOverlayChild);
+			overlayGo.transform.SetParent(faceT, false);
+			var overlayRt = overlayGo.AddComponent<RectTransform>();
+			overlayRt.anchorMin = Vector2.zero;
+			overlayRt.anchorMax = Vector2.one;
+			overlayRt.offsetMin = Vector2.zero;
+			overlayRt.offsetMax = Vector2.zero;
+			var overlay = overlayGo.AddComponent<RawImage>();
+			overlay.material = mat;
+			// Draw the live depth on the first frame instead of waiting for LateUpdate, so the switch has no gray gap.
+			Texture depthNow = CurrentLiveDepthTexture();
+			overlay.texture = depthNow;
+			overlay.color = depthNow != null ? Color.white : Color.gray;
+			overlay.raycastTarget = false;
+			// Same pattern as ControlNetUnit_Thumb_UI: fit the depth texture inside the face at its own aspect.
+			var fit = overlayGo.AddComponent<AspectRatioFitter>();
+			fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+			fit.aspectRatio = DepthTextureAspect(depthNow);
+			var skip = overlayGo.AddComponent<SpzUiThemeRoleTag>();
+			skip.role = SpzUiThemeRole.Skip;
+			var glyph = faceT.Find(ArtIconGlyphChild);
+			if (glyph != null)
+				glyph.gameObject.SetActive(false);
+			var live = new LiveDepthFace { face = face, overlay = overlay, fit = fit, material = mat, lockOwner = overlay };
+			UserCameras_Permissions.LockOrUnlock_ByType(CameraTexType.DepthUserCamera, live.lockOwner, isLock: true);
+			_liveDepthFaces[elementId] = live;
+			return true;
+		}
+
+		/// <summary>Change the caption under an art-icon cell (for example Camera layout vs Depth).</summary>
+		public bool SetArtIconLabel(string elementId, string text) {
+			if (string.IsNullOrEmpty(elementId))
+				return false;
+			if (!_uiElementComponents.TryGetValue(elementId, out var component) || component == null)
+				return false;
+			var caption = component.transform.Find(ArtIconLabelChild);
+			var tmp = caption != null ? caption.GetComponent<TMPro.TextMeshProUGUI>() : null;
+			if (tmp == null)
+				return false;
+			tmp.text = text ?? "";
+			return true;
+		}
+
+		void ReleaseLiveDepth(string elementId) {
+			if (string.IsNullOrEmpty(elementId) || !_liveDepthFaces.TryGetValue(elementId, out var live))
+				return;
+			_liveDepthFaces.Remove(elementId);
+			UserCameras_Permissions.LockOrUnlock_ByType(CameraTexType.DepthUserCamera, live.lockOwner, isLock: false);
+			// Released with no sprite: the next UI call sets the PNG (white), or the face keeps the neutral tone
+			// on a failed PNG write. Restoring the earlier colour here would show a white square.
+			if (live.face != null)
+				live.face.color = LiveDepthNeutralFaceColor;
+			if (live.overlay != null)
+				DestroyOwned(live.overlay.gameObject);
+			if (live.material != null)
+				DestroyOwned(live.material);
+		}
+
+		static Texture CurrentLiveDepthTexture() {
+			var cams = UserCameras_MGR.instance != null ? UserCameras_MGR.instance.camTextures : null;
+			return cams != null ? cams._SD_depthCam_RT_R32_contrast : null;
+		}
+
+		static float DepthTextureAspect(Texture depth) {
+			if (depth == null || depth.height <= 0)
+				return 1f;
+			return depth.width / (float)depth.height;
+		}
+
+		void LateUpdate() {
+			if (_liveDepthFaces.Count == 0)
+				return;
+			Texture depth = CurrentLiveDepthTexture();
+			float aspect = DepthTextureAspect(depth);
+			foreach (var live in _liveDepthFaces.Values) {
+				if (live.overlay == null)
+					continue;
+				live.overlay.texture = depth;
+				live.overlay.color = depth != null ? Color.white : Color.gray;
+				// The depth RT resizes with the viewport (fullscreen, panel show/hide); keep its aspect in the face.
+				if (live.fit != null && !Mathf.Approximately(live.fit.aspectRatio, aspect))
+					live.fit.aspectRatio = aspect;
+			}
 		}
 
 		void ApplyThemeToAllAddonUi() {
@@ -1120,7 +1264,8 @@ namespace spz {
 		/// <summary>
 		/// Adds a button to a panel
 		/// </summary>
-		public string AddInlineButtonRow(string addonId, string panelId) {
+		/// <param name="align">"center" centers the buttons in the row; anything else keeps them left-aligned.</param>
+		public string AddInlineButtonRow(string addonId, string panelId, string align = null) {
 			GameObject panelObj = FindUIElement(panelId);
 			if (panelObj == null) return null;
 			panelObj = ResolveAddonWidgetParent(panelObj);
@@ -1128,14 +1273,17 @@ namespace spz {
 			var row = new GameObject("InlineButtonRow");
 			row.transform.SetParent(panelObj.transform, false);
 			var le = row.AddComponent<LayoutElement>();
-			le.preferredHeight = 32f;
-			le.minHeight = 32f;
+			// Tall enough for 32px Save icons and 36px preview arrows (childControlHeight
+			// used to pin the row at 32 and squash those squares).
+			le.preferredHeight = 36f;
+			le.minHeight = 36f;
 			le.flexibleWidth = 1f;
 			var layout = row.AddComponent<HorizontalLayoutGroup>();
 			layout.spacing = 6f;
-			layout.childAlignment = TextAnchor.MiddleLeft;
+			bool center = string.Equals(align, "center", StringComparison.OrdinalIgnoreCase);
+			layout.childAlignment = center ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
 			layout.childControlWidth = true;
-			layout.childControlHeight = true;
+			layout.childControlHeight = false;
 			layout.childForceExpandWidth = false;
 			layout.childForceExpandHeight = false;
 			if (_addonUIElements.ContainsKey(addonId))
@@ -1144,7 +1292,7 @@ namespace spz {
 			return row.GetInstanceID().ToString();
 		}
 
-		public string AddButton(string addonId, string panelId, string label, string callbackName, string tooltip = null, bool compact = false) {
+		public string AddButton(string addonId, string panelId, string label, string callbackName, string tooltip = null, bool compact = false, float compactSide = DefaultCompactButtonSide, string lineIconName = null) {
 			GameObject panelObj = FindUIElement(panelId);
 			if (panelObj == null) {
 				UnityEngine.Debug.LogError($"[AddonUI_MGR] Panel {panelId} not found");
@@ -1226,8 +1374,14 @@ namespace spz {
 			if (_addonUIElements.ContainsKey(addonId)) {
 				_addonUIElements[addonId].Add(buttonObj);
 			}
-			if (compact)
-				ApplyCompactSquareButton(buttonObj);
+			bool hasLineIcon = TryParseLineIcon(lineIconName, out StudioLineIcon lineIcon);
+			if (compact || hasLineIcon)
+				ApplyCompactSquareButton(buttonObj, compactSide);
+			if (hasLineIcon) {
+				ApplyButtonLineIcon(buttonObj, lineIcon, compactSide);
+				if (string.IsNullOrWhiteSpace(tooltip))
+					tooltip = label;
+			}
 			SpzUiThemeOps.ApplyToAddonUiRoot(buttonObj);
 			AttachAddonTooltip(buttonObj, tooltip);
 
@@ -1239,8 +1393,10 @@ namespace spz {
 			return buttonId;
 		}
 
-		static void ApplyCompactSquareButton(GameObject buttonObj) {
-			const float side = 28f;
+		const float DefaultCompactButtonSide = 28f;
+
+		static void ApplyCompactSquareButton(GameObject buttonObj, float side) {
+			side = Mathf.Clamp(side, 20f, 64f);
 			var le = buttonObj.GetComponent<LayoutElement>();
 			if (le == null)
 				le = buttonObj.AddComponent<LayoutElement>();
@@ -1255,8 +1411,57 @@ namespace spz {
 				rt.sizeDelta = new Vector2(side, side);
 			var tmp = buttonObj.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
 			if (tmp != null) {
-				tmp.fontSize = 18;
+				// 28 px square keeps the 18 pt glyph; larger squares scale the glyph with them.
+				tmp.fontSize = Mathf.Round(side * 18f / DefaultCompactButtonSide);
 				tmp.alignment = TMPro.TextAlignmentOptions.Center;
+			}
+		}
+
+		const string AddonButtonLineIconChild = "LineIcon";
+
+		/// <summary>
+		/// Icon-only compact button: hide the caption (tooltip still carries the name) and place a
+		/// centered line glyph. Named <c>LineIcon</c> so Nomad <see cref="SpzUiThemeOps.ApplyToAddonUiRoot"/>
+		/// tints it and Restore SPZ can snapshot/restore — not <see cref="SpzUiThemeOps.ApplyControlLineIcon"/>
+		/// (that helper hides glyphs on builtin default).
+		/// </summary>
+		static void ApplyButtonLineIcon(GameObject buttonObj, StudioLineIcon icon, float side) {
+			if (buttonObj == null)
+				return;
+			side = Mathf.Clamp(side, 20f, 64f);
+			var tmps = buttonObj.GetComponentsInChildren<TMPro.TextMeshProUGUI>(true);
+			for (int i = 0; i < tmps.Length; i++) {
+				var tmp = tmps[i];
+				if (tmp == null)
+					continue;
+				tmp.text = "";
+				tmp.enabled = false;
+				tmp.raycastTarget = false;
+			}
+			Transform iconT = buttonObj.transform.Find(AddonButtonLineIconChild);
+			if (iconT == null) {
+				var go = new GameObject(AddonButtonLineIconChild, typeof(RectTransform));
+				go.transform.SetParent(buttonObj.transform, false);
+				iconT = go.transform;
+				var imgNew = go.AddComponent<Image>();
+				imgNew.raycastTarget = false;
+				imgNew.preserveAspect = true;
+			}
+			var rt = iconT as RectTransform;
+			if (rt != null) {
+				float glyph = Mathf.Max(14f, side * 0.62f);
+				rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+				rt.pivot = new Vector2(0.5f, 0.5f);
+				rt.anchoredPosition = Vector2.zero;
+				rt.sizeDelta = new Vector2(glyph, glyph);
+			}
+			var img = iconT.GetComponent<Image>();
+			if (img != null) {
+				img.sprite = UiRuntimeSprites.GetLineIcon(icon);
+				img.color = new Color(1f, 1f, 1f, 0.92f);
+				img.enabled = true;
+				img.preserveAspect = true;
+				img.raycastTarget = false;
 			}
 		}
 
@@ -1453,6 +1658,8 @@ namespace spz {
 				new Rect(0f, 0f, tex.width, tex.height),
 				new Vector2(0.5f, 0.5f),
 				100f);
+			// A PNG replaces the live depth binding: drop its material, or the R-channel shader would draw the PNG wrong.
+			ReleaseLiveDepth(elementId);
 			ReleaseArtIconSprite(elementId);
 			_artIconPreviewSprites[elementId] = sprite;
 			face.sprite = sprite;
@@ -1482,11 +1689,20 @@ namespace spz {
 			if (caption != null) {
 				var tmp = caption.GetComponent<TMPro.TextMeshProUGUI>();
 				if (tmp != null) {
-					tmp.fontSize = 28;
+					// Multi View Z style: the number sits centered on the colored face square
+					// (was centered on the whole cell, so it drifted below the face).
+					tmp.fontSize = 34;
 					var captionRt = caption as RectTransform;
-					if (captionRt != null) {
-						captionRt.anchorMin = new Vector2(0.08f, 0.12f);
-						captionRt.anchorMax = new Vector2(0.92f, 0.88f);
+					var faceRt = faceT as RectTransform;
+					if (captionRt != null && faceRt != null) {
+						captionRt.anchorMin = faceRt.anchorMin;
+						captionRt.anchorMax = faceRt.anchorMax;
+						captionRt.offsetMin = Vector2.zero;
+						captionRt.offsetMax = Vector2.zero;
+					}
+					else if (captionRt != null) {
+						captionRt.anchorMin = new Vector2(0.08f, 0.30f);
+						captionRt.anchorMax = new Vector2(0.92f, 0.94f);
 					}
 				}
 			}
@@ -1542,9 +1758,9 @@ namespace spz {
 
 		static bool TryParseLineIcon(string name, out StudioLineIcon icon) {
 			icon = StudioLineIcon.Image;
-			if (string.IsNullOrEmpty(name))
+			if (string.IsNullOrWhiteSpace(name))
 				return false;
-			return Enum.TryParse(name, true, out icon);
+			return Enum.TryParse(name.Trim(), true, out icon);
 		}
 
 		static Color ParseHtmlColorOr(string hex, Color fallback) {
@@ -3003,7 +3219,7 @@ namespace spz {
 			inputObj.transform.SetParent(panelObj.transform, false);
 			
 			var inputRect = (RectTransform)inputObj.transform;
-			float rowH = ProjectUiScale.Space(2) + (grow ? Mathf.Max(ProjectUiScale.Space(4) + 4f, 72f) : ProjectUiScale.Space(4) + 4f) + (grow ? 8f : 0f);
+			float rowH = ProjectUiScale.Space(2) + (grow ? Mathf.Max(ProjectUiScale.Space(4) + 4f, 72f) : ProjectUiScale.Space(4) + 4f) + (grow ? 20f : 0f);
 			inputRect.sizeDelta = new Vector2(0f, rowH);
 			var rowLe = inputObj.AddComponent<LayoutElement>();
 			rowLe.preferredHeight = rowH;
@@ -3043,7 +3259,8 @@ namespace spz {
 			fieldObj.transform.SetParent(inputObj.transform, false);
 			float fieldH = ProjectUiScale.Space(4) + 4f;
 			float growMin = Mathf.Max(fieldH * 2.4f, 72f);
-			float growMax = 480f;
+			// Read-only notes (Before Generate) may be dragged much taller so the user can read the whole list.
+			float growMax = (grow && readOnly) ? 1400f : 480f;
 			if (grow)
 				fieldH = growMin;
 			var fieldRt = (RectTransform)fieldObj.transform;
@@ -3091,6 +3308,9 @@ namespace spz {
 			text.maskable = true;
 			if (grow)
 				text.alignment = TextAlignmentOptions.TopLeft;
+			// Read-only notes: tighten line gaps between bullet lines.
+			if (grow && readOnly)
+				text.lineSpacing = -10f;
 			ApplyRuntimeTmpFont(text);
 
 			var placeholderObj = new GameObject("Placeholder");
@@ -3125,26 +3345,42 @@ namespace spz {
 
 			AddonGrowTextField growField = null;
 			if (grow) {
+				const float pullGripH = 20f;
 				var gripObj = new GameObject("ResizeGrip", typeof(RectTransform));
 				gripObj.transform.SetParent(inputObj.transform, false);
 				var gripLe = gripObj.AddComponent<LayoutElement>();
-				gripLe.preferredHeight = 8f;
-				gripLe.minHeight = 8f;
+				gripLe.preferredHeight = pullGripH;
+				gripLe.minHeight = pullGripH;
 				gripLe.flexibleWidth = 1f;
 				gripLe.flexibleHeight = 0f;
 				var gripImg = gripObj.AddComponent<Image>();
 				gripImg.sprite = UiRuntimeSprites.SolidRect;
 				gripImg.type = Image.Type.Simple;
-				gripImg.color = new Color(1f, 1f, 1f, 0.22f);
+				gripImg.color = new Color(0.32f, 0.32f, 0.32f, 1f);
 				gripImg.raycastTarget = true;
+				var barGo = new GameObject("PullBar", typeof(RectTransform), typeof(Image));
+				barGo.transform.SetParent(gripObj.transform, false);
+				var barRt = (RectTransform)barGo.transform;
+				barRt.anchorMin = new Vector2(0.5f, 0.5f);
+				barRt.anchorMax = new Vector2(0.5f, 0.5f);
+				barRt.pivot = new Vector2(0.5f, 0.5f);
+				barRt.sizeDelta = new Vector2(64f, 4f);
+				barRt.anchoredPosition = Vector2.zero;
+				var barImg = barGo.GetComponent<Image>();
+				barImg.sprite = UiRuntimeSprites.SolidRect;
+				barImg.type = Image.Type.Simple;
+				barImg.color = new Color(1f, 1f, 1f, 0.55f);
+				barImg.raycastTarget = false;
 				growField = gripObj.AddComponent<AddonGrowTextField>();
 				growField.rowLe = rowLe;
 				growField.fieldLe = fieldLe;
 				growField.field = inputField;
 				growField.labelHeight = ProjectUiScale.Space(2);
-				growField.gripHeight = 8f;
+				growField.gripHeight = pullGripH;
 				growField.minFieldHeight = growMin;
 				growField.maxFieldHeight = growMax;
+				growField.startCompact = readOnly;
+				growField.persistKey = "spz.addon.growHeight." + addonId + "." + label;
 				fieldLe.minHeight = growMin;
 			}
 			
@@ -3172,6 +3408,12 @@ namespace spz {
 				_addonUIElements[addonId].Add(inputObj);
 			}
 			SpzUiThemeOps.ApplyToAddonUiRoot(inputObj);
+			if (growField != null) {
+				var gripImg = growField.GetComponent<Image>();
+				if (gripImg != null)
+					gripImg.raycastTarget = true;
+				growField.Refit();
+			}
 			AttachAddonTooltip(inputObj, tooltip);
 			
 			return elementId;
@@ -3347,6 +3589,79 @@ namespace spz {
 		}
 
 		/// <summary>
+		/// Replace a live dropdown's options (saved Multi View Z presets, etc.).
+		/// Always keeps at least one entry so TMP_Dropdown has a valid list.
+		/// </summary>
+		public bool SetDropdownOptions(string elementId, List<string> options, int selectIndex = 0) {
+			if (string.IsNullOrEmpty(elementId)) return false;
+			TMP_Dropdown dropdown = null;
+			if (_uiElementComponents.TryGetValue(elementId, out var registered)) {
+				dropdown = registered as TMP_Dropdown;
+				if (dropdown != null && !IsLiveUiComponent(dropdown)) {
+					_uiElementComponents.Remove(elementId);
+					_uiElementValues.Remove(elementId);
+					dropdown = null;
+				}
+			}
+			if (dropdown == null) {
+				GameObject go = FindUIElement(elementId);
+				if (go == null) return false;
+				dropdown = go.GetComponent<TMP_Dropdown>();
+				if (dropdown == null)
+					dropdown = go.GetComponentInChildren<TMP_Dropdown>(true);
+			}
+			if (dropdown == null) return false;
+			if (options == null)
+				options = new List<string>();
+			var cleaned = new List<string>();
+			for (int i = 0; i < options.Count; i++) {
+				string s = options[i] != null ? options[i].Trim() : "";
+				if (!string.IsNullOrEmpty(s))
+					cleaned.Add(s);
+			}
+			if (cleaned.Count == 0)
+				cleaned.Add("(none)");
+			dropdown.Hide();
+			var field = dropdown.gameObject;
+			dropdown.ClearOptions();
+			dropdown.AddOptions(cleaned);
+			if (dropdown.template == null)
+				BuildDropdownListTemplate(field, dropdown, cleaned.Count);
+			else
+				ResizeDropdownListTemplate(dropdown.template, cleaned.Count);
+			// Older refreshes could leave extra inactive Templates (Find skipped them).
+			DestroyOrphanDropdownTemplates(field.transform, dropdown.template);
+			if (selectIndex < 0 || selectIndex >= cleaned.Count)
+				selectIndex = 0;
+			dropdown.SetValueWithoutNotify(selectIndex);
+			dropdown.RefreshShownValue();
+			_uiElementValues[elementId] = selectIndex;
+			if (dropdown.captionText != null && selectIndex >= 0 && selectIndex < cleaned.Count)
+				dropdown.captionText.text = cleaned[selectIndex];
+			return true;
+		}
+
+		const float DropdownItemHeight = 26f;
+		const float DropdownMaxListHeight = 208f;
+
+		static void ResizeDropdownListTemplate(RectTransform templateRt, int optionCount) {
+			if (templateRt == null) return;
+			Vector2 size = templateRt.sizeDelta;
+			size.y = Mathf.Min(DropdownMaxListHeight, Mathf.Max(1, optionCount) * DropdownItemHeight + 4f);
+			templateRt.sizeDelta = size;
+		}
+
+		static void DestroyOrphanDropdownTemplates(Transform parent, RectTransform keep) {
+			if (parent == null) return;
+			for (int i = parent.childCount - 1; i >= 0; i--) {
+				Transform c = parent.GetChild(i);
+				if (c == null || c.name != "Template") continue;
+				if (keep != null && c == keep) continue;
+				UnityEngine.Object.DestroyImmediate(c.gameObject);
+			}
+		}
+
+		/// <summary>
 		/// Builds the popup list a <see cref="TMP_Dropdown"/> needs in order to actually be a dropdown.
 		/// TMP validates the template strictly — it must contain a child <see cref="Toggle"/> that is not
 		/// the template root, whose parent is a RectTransform, with the item label parented under that
@@ -3354,8 +3669,8 @@ namespace spz {
 		/// Runtime add-on panels build their widgets in code, so nothing supplies this by default.
 		/// </summary>
 		void BuildDropdownListTemplate(GameObject fieldObj, TMP_Dropdown dropdown, int optionCount) {
-			const float ItemHeight = 26f;
-			const float MaxListHeight = 208f;
+			const float ItemHeight = DropdownItemHeight;
+			const float MaxListHeight = DropdownMaxListHeight;
 
 			var templateObj = new GameObject("Template");
 			templateObj.transform.SetParent(fieldObj.transform, false);
@@ -3767,6 +4082,7 @@ namespace spz {
 						_uiElementValues.Remove(id);
 						_uiElementComponents.Remove(id);
 						ReleaseArtIconSprite(id);
+						ReleaseLiveDepth(id);
 					}
 					Destroy(element);
 				}
@@ -3901,6 +4217,7 @@ namespace spz {
 				_uiElementValues.Remove(id);
 				_uiElementComponents.Remove(id);
 				ReleaseArtIconSprite(id);
+				ReleaseLiveDepth(id);
 				if (string.Equals(id, _nomadFontScaleSliderId, StringComparison.Ordinal))
 					_nomadFontScaleSliderId = null;
 				if (string.Equals(id, _nomadSpacingScaleSliderId, StringComparison.Ordinal))

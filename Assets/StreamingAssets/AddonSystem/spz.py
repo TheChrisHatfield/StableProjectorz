@@ -308,6 +308,12 @@ class ViewCamerasAPI:
         """Full multiview snapshot: pos/rot/FOV/pin per slot plus active flags."""
         return self._client._send_request("spz.cmd.get_view_camera_povs", {})
 
+    def get_depth_previews(self):
+        """Render the SD depth (what ControlNet Depth sends) for one enabled view camera (the current one if enabled,
+        else the first enabled) into a single PNG. Returns success, preview_path, view_camera_indices ([that 0-based index]),
+        or error. Restores the current camera and navigation lock. Multi View Z itself uses the live depth bind instead."""
+        return self._client._send_request("spz.cmd.view_camera_depth_previews", {})
+
     def isolate(self, camera_index):
         """Show only one view camera; disables all other slots."""
         r = self._client._send_request(
@@ -1415,25 +1421,35 @@ class Panel:
             params["tooltip"] = str(tooltip)
         return params
 
-    def add_inline_button_row(self):
-        """Horizontal row for compact square buttons. Returns the row element id."""
-        result = self._client._send_request("spz.ui.add_inline_button_row", {
+    def add_inline_button_row(self, align=None):
+        """Horizontal row for compact square buttons. ``align="center"`` centers them. Returns the row element id."""
+        payload = {
             "addon_id": self._addon_id,
             "panel_id": self._panel_id,
-        })
+        }
+        if align:
+            payload["align"] = str(align)
+        result = self._client._send_request("spz.ui.add_inline_button_row", payload)
         if result.get("success", False):
             return result.get("element_id")
         return None
 
-    def add_button(self, label, callback, tooltip="", compact=False):
-        """Add a button to this panel. ``compact`` is a small square for a short mark such as + or −."""
-        result = self._client._send_request("spz.ui.add_button", self._with_tooltip({
+    def add_button(self, label, callback, tooltip="", compact=False, compact_side=None, icon=None):
+        """Add a button to this panel. ``compact`` is a small square for a short mark such as + or −.
+        ``compact_side`` (pixels, compact only) sets a larger or smaller square; default is 28.
+        ``icon`` is a StudioLineIcon name (Save, Folder, Trash, …); the caption hides and the tooltip keeps the name."""
+        payload = {
             "addon_id": self._addon_id,
             "panel_id": self._panel_id,
             "label": label,
             "callback": callback,
-            "compact": bool(compact),
-        }, tooltip))
+            "compact": bool(compact) or bool(icon),
+        }
+        if compact_side is not None:
+            payload["compact_side"] = float(compact_side)
+        if icon:
+            payload["icon"] = str(icon)
+        result = self._client._send_request("spz.ui.add_button", self._with_tooltip(payload, tooltip))
         if result.get("success", False):
             return result.get("button_id")
         return None
@@ -1487,6 +1503,22 @@ class Panel:
         result = self._client._send_request("spz.ui.set_art_icon_image", {
             "element_id": str(element_id),
             "path": str(path),
+        })
+        return bool(result.get("success", False))
+
+    def set_art_icon_label(self, element_id, text):
+        """Change the caption under an art-icon cell."""
+        result = self._client._send_request("spz.ui.set_art_icon_label", {
+            "element_id": str(element_id),
+            "text": str(text),
+        })
+        return bool(result.get("success", False))
+
+    def set_art_icon_live_depth(self, element_id, on=True):
+        """Bind an art-icon cell to the live depth texture (same one ControlNet Depth thumb shows), or release it."""
+        result = self._client._send_request("spz.ui.set_art_icon_live_depth", {
+            "element_id": str(element_id),
+            "on": bool(on),
         })
         return bool(result.get("success", False))
 
@@ -1622,6 +1654,18 @@ class Panel:
         if result.get("success", False):
             return result.get("element_id", None)
         return None
+
+    def set_dropdown_options(self, element_id, options, index=0):
+        """Replace a dropdown's entries (saved presets, catalogs). Always sends at least one label."""
+        labels = [str(x) for x in (options or []) if str(x).strip()]
+        if not labels:
+            labels = ["(none)"]
+        result = self._client._send_request("spz.ui.set_dropdown_options", {
+            "element_id": str(element_id),
+            "options": labels,
+            "index": int(index or 0),
+        })
+        return _rpc_ok(result)
     
     def get_value(self, element_id):
         """Get the value of a UI element

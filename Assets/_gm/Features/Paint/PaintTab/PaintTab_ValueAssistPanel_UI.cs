@@ -1039,12 +1039,15 @@ namespace spz {
 			var btn = go.AddComponent<Button>();
 			btn.targetGraphic = img;
 			btn.onClick.AddListener(onClick);
+			// Colors are derived from the authored button face: a white normal ColorBlock would overwrite
+			// img.color (bg) on the first hover/press, so the button lost its fill and read as inactive.
 			var colors = btn.colors;
-			colors.normalColor = Color.white;
-			colors.highlightedColor = new Color(1.12f, 1.12f, 1.12f, 1f);
-			colors.pressedColor = new Color(0.88f, 0.88f, 0.88f, 1f);
-			colors.selectedColor = Color.white;
-			colors.disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.55f);
+			colors.colorMultiplier = 1f;
+			colors.normalColor = bg;
+			colors.highlightedColor = new Color(bg.r * 1.12f, bg.g * 1.12f, bg.b * 1.12f, bg.a);
+			colors.pressedColor = new Color(bg.r * 0.88f, bg.g * 0.88f, bg.b * 0.88f, bg.a);
+			colors.selectedColor = bg;
+			colors.disabledColor = new Color(bg.r * 0.55f, bg.g * 0.55f, bg.b * 0.55f, 0.55f);
 			btn.colors = colors;
 
 			var txtGo = new GameObject("Label");

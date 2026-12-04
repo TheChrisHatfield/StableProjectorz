@@ -1,0 +1,11 @@
+{
+  "title": "StableProjectorz 2.5",
+  "description": "A collaborative artist-driven 3D texturing tool powered by neural networks.",
+  "icon": "Assets/_gm/Art/Previews/StableProjectorz-opensource-preview-wide.png",
+  "links": {
+    "listing": "https://pinokio.computer/item?uri=https://github.com/TheChrisHatfield/StableProjectorz",
+    "install": "pinokio://?mode=download&url=https://github.com/TheChrisHatfield/StableProjectorz.git",
+    "github": "https://github.com/TheChrisHatfield/StableProjectorz",
+    "huggingface": "https://huggingface.co/ChristopherCandide/stableprojectorz_2_5"
+  }
+}

@@ -25,6 +25,13 @@ namespace spz {
 		public const string PrefKeyTool = "spz.paintTab.flex.tool";
 		public const string PrefKeyColor = "spz.paintTab.flex.color";
 
+		// Exact dropped heights (px, layout units). When present they win over flex weights,
+		// so the section lands exactly where the splitter was released.
+		public const string PrefKeyPxLayers = "spz.paintTab.px.layers";
+		public const string PrefKeyPxBrush = "spz.paintTab.px.brush";
+		public const string PrefKeyPxTool = "spz.paintTab.px.tool";
+		public const string PrefKeyPxColor = "spz.paintTab.px.color";
+
 		public const float DefaultFlexLayers = 1.5f;
 		public const float DefaultFlexBrush = 1f;
 		public const float DefaultFlexTool = 0.5f;
@@ -309,8 +316,49 @@ namespace spz {
 				le.flexibleHeight = defaultFlex;
 		}
 
+		public bool HasSavedPixelHeights()
+		{
+			return PlayerPrefs.HasKey(PrefKey(PrefKeyPxLayers))
+				&& PlayerPrefs.HasKey(PrefKey(PrefKeyPxBrush))
+				&& PlayerPrefs.HasKey(PrefKey(PrefKeyPxTool))
+				&& PlayerPrefs.HasKey(PrefKey(PrefKeyPxColor));
+		}
+
+		public void SavePixelHeights(float layers, float brush, float tool, float color)
+		{
+			PlayerPrefs.SetFloat(PrefKey(PrefKeyPxLayers), layers);
+			PlayerPrefs.SetFloat(PrefKey(PrefKeyPxBrush), brush);
+			PlayerPrefs.SetFloat(PrefKey(PrefKeyPxTool), tool);
+			PlayerPrefs.SetFloat(PrefKey(PrefKeyPxColor), color);
+			PlayerPrefs.Save();
+		}
+
+		/// <summary>Applies exact section heights (fixed preferred, no flex) to the four section roots.</summary>
+		public void ApplyPixelHeights(float layers, float brush, float tool, float color)
+		{
+			SetPixel(GetSectionLayoutElement(_layersSection), layers);
+			SetPixel(GetSectionLayoutElement(_brushPresetsSection), brush);
+			SetPixel(GetSectionLayoutElement(_toolOptionsSection), tool);
+			SetPixel(GetSectionLayoutElement(_colorPaletteSection), color);
+		}
+
+		static void SetPixel(LayoutElement le, float px)
+		{
+			if (le == null) return;
+			le.preferredHeight = Mathf.Max(px, Mathf.Max(1f, le.minHeight));
+			le.flexibleHeight = 0f;
+		}
+
 		public void ApplySavedSectionWeights()
 		{
+			if (HasSavedPixelHeights()) {
+				ApplyPixelHeights(
+					PlayerPrefs.GetFloat(PrefKey(PrefKeyPxLayers)),
+					PlayerPrefs.GetFloat(PrefKey(PrefKeyPxBrush)),
+					PlayerPrefs.GetFloat(PrefKey(PrefKeyPxTool)),
+					PlayerPrefs.GetFloat(PrefKey(PrefKeyPxColor)));
+				return;
+			}
 			ApplyFlexWeights(
 				PlayerPrefs.GetFloat(PrefKey(PrefKeyLayers), DefaultFlexLayers),
 				PlayerPrefs.GetFloat(PrefKey(PrefKeyBrush), DefaultFlexBrush),
@@ -389,14 +437,10 @@ namespace spz {
 				return;
 			}
 
-			const float defaultSum = DefaultFlexLayers + DefaultFlexBrush + DefaultFlexTool + DefaultFlexColor;
-			float wL = hL / sumH * defaultSum;
-			float wB = hB / sumH * defaultSum;
-			float wT = hT / sumH * defaultSum;
-			float wC = hC / sumH * defaultSum;
-			SanitizeFlexWeights(ref wL, ref wB, ref wT, ref wC);
-			ApplyFlexWeights(wL, wB, wT, wC);
-			SaveSectionWeights(wL, wB, wT, wC);
+			// Keep the exact released heights. Normalizing to flex weights re-solved the layout
+			// and moved sections off the drop position (and ignored min/preferred contributions).
+			ApplyPixelHeights(hL, hB, hT, hC);
+			SavePixelHeights(hL, hB, hT, hC);
 			var root = transform as RectTransform;
 			if (root != null && root.gameObject.activeInHierarchy)
 				LayoutRebuilder.ForceRebuildLayoutImmediate(root);

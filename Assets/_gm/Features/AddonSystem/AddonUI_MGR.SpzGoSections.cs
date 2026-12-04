@@ -97,6 +97,10 @@ namespace spz {
 			headerText.enableWordWrapping = false;
 			ApplyRuntimeTmpFont(headerText);
 
+			// Nested foldouts (Presets under Camera settings) stay in that parent; no drag-reorder.
+			// Top-level headers reorder like CommandRibbon tabs: drag the header itself, no side grip.
+			bool nested = panelObj.name.StartsWith(AddonFoldoutReorder.ContentNamePrefix, System.StringComparison.Ordinal);
+
 			// Content spacing/padding is the leading between Settings widgets — 4px left labels sitting on
 			// the next control's face; 8px + insets matches Addon Manager prefs density.
 			var content = NewStackContainer($"FoldoutContent_{label}", root.transform, spacing: 8f);
@@ -113,6 +117,9 @@ namespace spz {
 			var headerButton = header.AddComponent<Button>();
 			headerButton.targetGraphic = headerBg;
 			headerButton.onClick.AddListener(() => {
+				var liveReorder = header.GetComponent<AddonFoldoutReorder>();
+				if (liveReorder != null && liveReorder.ConsumedClickFromDrag())
+					return;
 				bool open = !content.activeSelf;
 				ApplyOpenState(open);
 				// Independent per host (R5): the state is stored under the host this foldout sits in.
@@ -128,6 +135,9 @@ namespace spz {
 			RegisterAddonElement(addonId, content);
 			SpzUiThemeOps.ApplyToAddonUiRoot(root);
 			AttachAddonTooltip(header, tooltip);
+			if (!nested)
+				AddonFoldoutReorder.ApplySavedOrder(root.transform.parent, addonId);
+			RefreshFoldoutReorder(addonId);
 			return content.GetInstanceID().ToString();
 		}
 
@@ -843,6 +853,15 @@ namespace spz {
 			}
 			if (!list.Contains(go))
 				list.Add(go);
+		}
+
+		/// <summary>Attach or strip foldout header drag-reorder to match the Add-on Manager host pref.</summary>
+		public void RefreshFoldoutReorder(string addonId) {
+			if (string.IsNullOrEmpty(addonId))
+				return;
+			if (!_addonUIElements.TryGetValue(addonId, out var list) || list == null)
+				return;
+			AddonFoldoutReorder.RefreshUnder(addonId, list, Addon_MGR.ShouldReorderFoldoutsStatic(addonId));
 		}
 
 		/// <summary>

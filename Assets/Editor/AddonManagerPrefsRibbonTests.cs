@@ -16,6 +16,14 @@ public sealed class AddonManagerPrefsRibbonTests {
 	}
 
 	[Test]
+	public void AddonMgr_ExposesReorderFoldoutsHostPrefKey() {
+		Assert.That(Addon_MGR.PrefKeyReorderFoldouts, Is.EqualTo("reorder_foldouts"));
+		Assert.That(Addon_MGR.ShouldReorderFoldoutsStatic("StaticSubjectOrbitSPZ"), Is.False);
+		Assert.That(typeof(Addon_MGR).GetMethod("ShouldReorderFoldouts", BindingFlags.Instance | BindingFlags.Public), Is.Not.Null);
+		Assert.That(typeof(Addon_MGR).GetMethod("SetReorderFoldouts", BindingFlags.Instance | BindingFlags.Public), Is.Not.Null);
+	}
+
+	[Test]
 	public void AddonMgr_ShouldShowInCommandRibbon_DefaultTrueWhenNoInstance() {
 		Assert.That(Addon_MGR.ShouldShowInCommandRibbonStatic("GpuFlowSPZ"), Is.True);
 	}
@@ -76,6 +84,12 @@ public sealed class AddonManagerPrefsRibbonTests {
 		Assert.That(src, Does.Contain("AddonAuthor"));
 		Assert.That(src, Does.Contain("PreferencesBody"));
 		Assert.That(src, Does.Contain("PrefRow_ShowInRibbon"));
+		Assert.That(src, Does.Contain("PrefRow_ReorderFoldouts"));
+		Assert.That(src, Does.Contain("LockHostPrefDialRow"));
+		Assert.That(src, Does.Contain("ClearHostPrefDialRowBg"));
+		Assert.That(src, Does.Contain("Reorder panel sections"));
+		Assert.That(src, Does.Contain("StaticSubjectOrbitAddonId"));
+		Assert.That(src, Does.Contain("SetReorderFoldouts"));
 		Assert.That(src, Does.Contain("PrefsDropdownHeader"));
 		Assert.That(src, Does.Contain("ShowInRibbonToggle"));
 		Assert.That(src, Does.Contain("Show in Command Ribbon"));
@@ -95,6 +109,7 @@ public sealed class AddonManagerPrefsRibbonTests {
 		string src = File.ReadAllText(path);
 		Assert.That(src, Does.Contain("spz.addons.prefsByIdJson.v1"));
 		Assert.That(src, Does.Contain("ApplyAddonPrefsFromPlayerPrefsOnFirstDiscover"));
+		Assert.That(src, Does.Contain("PrefKeyReorderFoldouts"));
 	}
 
 	[Test]

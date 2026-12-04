@@ -293,8 +293,33 @@ namespace spz {
 	    }
 
 	    /// <summary>
+	    /// Breathing room between a collapsed side panel's screen edge and the inner vertical ribbon
+	    /// (full view / FULL SRN). Same px on left and right. The pad stays; the viewport holder
+	    /// extends under it so the gap is the 3D view, not a leftover strip of the hidden column.
+	    /// </summary>
+	    const float ScreenEdgeRibbonPadPx = 12f;
+
+	    /// <summary>
+	    /// Horizontal space the inner ribbon that sits on the screen's right edge occupies in full view
+	    /// (its width plus the screen-edge pad). Corner launchers (Settings gear, thank-you, help) shift
+	    /// left by this so the ribbon does not occlude them. 0 when the ribbon rects are not wired.
+	    /// </summary>
+	    public float GetFullViewRightRibbonFootprintPx() {
+		    RectTransform leftRect = _viewport_LeftVerticalRibbon_rect;
+		    RectTransform rightRect = _viewport_RightVerticalRibbon_rect;
+		    if (leftRect == null || rightRect == null) {
+			    return 0f;
+		    }
+		    bool swapped = Settings_MGR.instance != null && Settings_MGR.instance.get_viewport_isSwapVerticalRibbons();
+		    RectTransform edgeRibbon = swapped ? leftRect : rightRect;
+		    return edgeRibbon.sizeDelta.x + ScreenEdgeRibbonPadPx;
+	    }
+
+	    /// <summary>
 	    /// OPEN RIGHT overlay: shift the inner ribbon that sits on the right edge left by the overlay
-	    /// width. Holder size is left alone so leftover aspect / view RT stay fullscreen.
+	    /// width (do not grow the holder to the overlay edge — leftover aspect / view RT stay the slot).
+	    /// Collapsed side panels (FULL SRN, and the left column during overlay): pad that screen-edge
+	    /// ribbon in, and extend the holder under the pad so it is viewport background.
 	    /// </summary>
 	    void ApplyOpenRightInnerRibbonInset() {
 		    RectTransform leftRect = _viewport_LeftVerticalRibbon_rect;
@@ -302,18 +327,51 @@ namespace spz {
 		    if (leftRect == null || rightRect == null) {
 			    return;
 		    }
-		    float overlayInset = 0f;
+		    float rightInset = 0f;
+		    float leftInset = 0f;
+		    bool overlayDock = ViewportFullViewOnScreen_Driver.IsRightDockOverlay;
+		    bool extendHolderRight = false;
+		    bool extendHolderLeft = false;
 		    var sk = Global_Skeleton_UI.instance;
-		    if (sk != null && ViewportFullViewOnScreen_Driver.IsRightDockOverlay)
-			    overlayInset = sk.GetRightDockOverlayWidth();
+		    bool leftVisible = true;
+		    bool rightVisible = true;
+		    bool haveVis = sk != null && sk.TryGetSidePanelVisibility(out leftVisible, out rightVisible);
+		    if (sk != null && overlayDock)
+			    rightInset = sk.GetRightDockOverlayWidth();
+		    // Right panel collapsed (not overlay): pad the edge ribbon in from the screen edge.
+		    // Overlay mode keeps its own inset so the axis gizmo still lines up with the overlay edge.
+		    else if (haveVis && !rightVisible) {
+			    rightInset = ScreenEdgeRibbonPadPx;
+			    extendHolderRight = true;
+		    }
+		    if (haveVis && !leftVisible) {
+			    leftInset = ScreenEdgeRibbonPadPx;
+			    extendHolderLeft = true;
+		    }
 		    bool swapped = Settings_MGR.instance != null && Settings_MGR.instance.get_viewport_isSwapVerticalRibbons();
-		    RectTransform edge = swapped ? leftRect : rightRect;
-		    RectTransform other = swapped ? rightRect : leftRect;
-		    Vector2 wantEdge = new Vector2(-overlayInset, 0f);
-		    if ((edge.anchoredPosition - wantEdge).sqrMagnitude > 0.01f)
-			    edge.anchoredPosition = wantEdge;
-		    if (other.anchoredPosition.sqrMagnitude > 0.01f)
-			    other.anchoredPosition = Vector2.zero;
+		    RectTransform visualRight = swapped ? leftRect : rightRect;
+		    RectTransform visualLeft = swapped ? rightRect : leftRect;
+		    Vector2 wantRight = new Vector2(-rightInset, 0f);
+		    Vector2 wantLeft = new Vector2(leftInset, 0f);
+		    if ((visualRight.anchoredPosition - wantRight).sqrMagnitude > 0.01f)
+			    visualRight.anchoredPosition = wantRight;
+		    if ((visualLeft.anchoredPosition - wantLeft).sqrMagnitude > 0.01f)
+			    visualLeft.anchoredPosition = wantLeft;
+
+		    if (_viewport_holder_rect == null) {
+			    return;
+		    }
+		    // Always write (change-guarded): leaving FULL SRN must put the holder back between
+		    // ribbons even if ForceLayoutRefresh has not run yet. Overlay never sets extendRight,
+		    // so the paint column's leftover slot stays -rightW.
+		    float leftW = swapped ? rightRect.sizeDelta.x : leftRect.sizeDelta.x;
+		    float rightW = swapped ? leftRect.sizeDelta.x : rightRect.sizeDelta.x;
+		    Vector2 wantMin = new Vector2(extendHolderLeft ? 0f : leftW, 0f);
+		    Vector2 wantMax = new Vector2(extendHolderRight ? 0f : -rightW, 0f);
+		    if ((_viewport_holder_rect.offsetMin - wantMin).sqrMagnitude > 0.01f)
+			    _viewport_holder_rect.offsetMin = wantMin;
+		    if ((_viewport_holder_rect.offsetMax - wantMax).sqrMagnitude > 0.01f)
+			    _viewport_holder_rect.offsetMax = wantMax;
 	    }
 
 	    /// <summary>

@@ -50,6 +50,9 @@ namespace spz {
 
 	    void OnUpdateDirection_Toggle(Toggle toggle, bool isOn){
 	        if(!isOn){ return; }
+	        // Swap scatter/tip to the newly active tool before any early return: the tool changes even mid-stroke
+	        // (X key), so the panel and stamps must follow it instead of keeping the previous tool's values.
+	        BrushRibbon_UI_Size.instance?.SwitchStampToolSettings(toolMode);
 	        if(Projections_MaskPainter.instance != null && Projections_MaskPainter.instance._isPainting){ return; }
 	        if(Inpaint_MaskPainter.instance != null && Inpaint_MaskPainter.instance._isPainting){ return; }
 
@@ -123,6 +126,7 @@ namespace spz {
 	        _brushAdd_Toggle.SetIsOnWithoutNotify(false);
 	        _brushErase_Toggle.SetIsOnWithoutNotify(true);
 	        if (_brushSmudge_Toggle != null) _brushSmudge_Toggle.SetIsOnWithoutNotify(false);
+	        BrushRibbon_UI_Size.instance?.AdoptStampTool(toolMode);
 	        if (Cursor_UI.instance != null)
 	            Cursor_UI.instance?.SetCursorColor(Color.black);
 	    }

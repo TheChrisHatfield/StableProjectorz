@@ -41,6 +41,8 @@ namespace spz {
 	{
 	    public static SD_Upscalers instance { get; private set; } = null;
 
+	    public const string DefaultPreferredName = "R-ESRGAN 4x+";
+
 	    public bool hasValidUpscaler => HasValidUpscaler();
 	    public string selectedUpscaler_name => GetSelectedUpscaler_name();
 
@@ -261,8 +263,11 @@ namespace spz {
 
 	    int FindIndex_inList(string activeModel_name)
 	    {
-	        if (_availableUpscalers.Count == 0) { return -1; }
-	        return _availableUpscalers.FindIndex(name => name == activeModel_name);
+	        if (_availableUpscalers.Count == 0 || string.IsNullOrEmpty(activeModel_name)) { return -1; }
+	        int exact = _availableUpscalers.FindIndex(name => name == activeModel_name);
+	        if (exact >= 0) return exact;
+	        return _availableUpscalers.FindIndex(name =>
+	            string.Equals(name, activeModel_name, StringComparison.OrdinalIgnoreCase));
 	    }
 
 
@@ -280,6 +285,63 @@ namespace spz {
 	        string chosen = _currentSelectedName;
 	        if (SdDisconnectPlaceholder.IsPlaceholder(chosen)) { return false; }
 	        return chosen.ToLower().Contains("none") == false;//because sometimes None or none conflict or don't get recognized.
+	    }
+
+	    /// <summary>
+	    /// Name Forge extras will accept, or a status line explaining why x2/x4 cannot run.
+	    /// If the live catalog is loaded, never send a name it does not list.
+	    /// If the catalog has not arrived yet, keep a preferred/default name so extras can still run
+	    /// (Forge's error body is then formatted for the viewport).
+	    /// </summary>
+	    public bool TryResolveUpscalerForRequest(out string name, out string failUserMessage)
+	    {
+	        name = GetSelectedUpscaler_name();
+	        if (string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(_preferedModelName_viaLoad)
+	            && !SdDisconnectPlaceholder.IsPlaceholder(_preferedModelName_viaLoad)
+	            && _preferedModelName_viaLoad.IndexOf("none", StringComparison.OrdinalIgnoreCase) < 0)
+	            name = _preferedModelName_viaLoad;
+
+	        bool catalogReady = _upscalersListObtained && _availableUpscalers.Count > 0;
+
+	        if (!string.IsNullOrEmpty(name))
+	        {
+	            int ix = FindIndex_inList(name);
+	            if (catalogReady && ix < 0)
+	            {
+	                failUserMessage = ForgeApiErrorText.MissingUpscalerAdvice(name);
+	                PlayAttentionAnim();
+	                name = null;
+	                return false;
+	            }
+	            if (ix >= 0)
+	                name = _availableUpscalers[ix];
+	            _currentSelectedName = name;
+	            failUserMessage = null;
+	            return true;
+	        }
+
+	        if (catalogReady)
+	        {
+	            int preferredIx = FindIndex_inList(DefaultPreferredName);
+	            if (preferredIx >= 0)
+	            {
+	                name = _availableUpscalers[preferredIx];
+	                _currentSelectedName = name;
+	                StaticEvents.Invoke<string>("SD_Upscalers:SetSelectedByName", name);
+	                failUserMessage = null;
+	                return true;
+	            }
+	            failUserMessage = "No upscaler selected, and Forge does not have \"" + DefaultPreferredName
+	                + "\". Pick one from the Upscalers dropdown, then press x2 / x4 again.";
+	            PlayAttentionAnim();
+	            return false;
+	        }
+
+	        // Catalog not loaded: same default extras used to send, so x2 is not bricked on a slow /upscalers fetch.
+	        name = DefaultPreferredName;
+	        _currentSelectedName = name;
+	        failUserMessage = null;
+	        return true;
 	    }
 
 

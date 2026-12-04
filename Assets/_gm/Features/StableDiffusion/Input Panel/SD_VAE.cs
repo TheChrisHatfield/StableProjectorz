@@ -111,6 +111,13 @@ namespace spz {
 	        SD_Options_Fetcher.Act_onWillSendOptions_AmmendPlz += OnWillSendOptions_AmmendPlz;
 	        SD_Options_Fetcher.Act_OnSendOptions_done += OnSendOptions_done;
 	        EnsureLoadFromDiskButton();
+	        BindAdaptiveHoverTip(SdAdaptiveStackTooltips.Vae(
+	            SD_Neural_Models.instance != null ? SD_Neural_Models.instance.selectedModel_name : ""));
+	    }
+
+	    public void BindAdaptiveHoverTip(string message){
+	        SdAdaptiveStackTooltips.Bind(
+	            _vaeDropdown != null ? _vaeDropdown.gameObject : null, message);
 	    }
 
 	    Coroutine _catalogFetch;

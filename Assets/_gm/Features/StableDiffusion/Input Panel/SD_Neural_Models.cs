@@ -187,6 +187,17 @@ namespace spz {
 	        EnsureModelRefreshButton();
 	        SpzUiThemeOps.ThemeChanged -= ThemeModelRefreshButton;
 	        SpzUiThemeOps.ThemeChanged += ThemeModelRefreshButton;
+	        SdAdaptiveStackTooltips.ApplyLive(selectedModel_name);
+	    }
+
+	    /// <summary>Family-aware hover copy on Model / refresh (VAE, sampler, scheduler bind themselves).</summary>
+	    public void BindAdaptiveHoverTips(string checkpointName){
+	        SdAdaptiveStackTooltips.Bind(
+	            _modelsDropdown != null ? _modelsDropdown.gameObject : null,
+	            SdAdaptiveStackTooltips.Model(checkpointName));
+	        SdAdaptiveStackTooltips.Bind(
+	            _refreshListButton != null ? _refreshListButton.gameObject : null,
+	            SdAdaptiveStackTooltips.RefreshTip);
 	    }
 
 	    Coroutine _catalogFetch;
@@ -343,6 +354,7 @@ namespace spz {
 	        RemoveRefreshStatusLabel();
 	        PlaceModelRefreshButton();
 	        ThemeModelRefreshButton();
+	        BindAdaptiveHoverTips(selectedModel_name);
 	    }
 
 	    /// <summary>
@@ -664,6 +676,7 @@ namespace spz {
 	            return;
 	        }
 	        _acceptedCheckpointName = activeModel_name;
+	        SdAdaptiveStackTooltips.ApplyLive(activeModel_name);
 
 	        int modelIndex = FindIndex_inDropdown(activeModel_name);
 	        if(modelIndex >= 0){ 
@@ -1020,6 +1033,7 @@ namespace spz {
 	        EnsureKleinSdVaeSelected(selectedModel);
 	            EnsureKrea2SdVaeSelected(selectedModel);
 	        }
+	        SdAdaptiveStackTooltips.ApplyLive(selectedModel);
 	        SD_Options_Fetcher.instance?.SubmitOptions_Asap();
 
 	        _timeOf_SelectedTheModel =  Time.time;

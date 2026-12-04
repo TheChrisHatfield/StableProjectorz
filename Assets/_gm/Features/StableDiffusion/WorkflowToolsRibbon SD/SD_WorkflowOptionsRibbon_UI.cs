@@ -107,13 +107,28 @@ namespace spz {
 	    public const float DepthLimitRangeMin = 0.002f;
 	    public const float DepthLimitRangeMax = 0.06f;
 	    public const float DepthLimitDefaultRange = 0.02f;
-	    public void SetBrushDepthLimit(float v) => _brushDepthLimit01 = Mathf.Clamp(v, 0f, 1f);
+	    /// <summary>Last non-zero depth limit; Toggle ON restores it instead of always jumping to the default.</summary>
+	    float _rememberedDepthLimit01 = DepthLimitDefaultRange;
+	    /// <summary>Raised after any depth-limit change (UI or API) so toggle/slider views can resync.</summary>
+	    public static event System.Action DepthLimitChanged;
+
+	    public void SetBrushDepthLimit(float v)
+	    {
+		    _brushDepthLimit01 = Mathf.Clamp(v, 0f, 1f);
+		    if (_brushDepthLimit01 > 0f) _rememberedDepthLimit01 = _brushDepthLimit01;
+		    DepthLimitChanged?.Invoke();
+	    }
 	    /// <summary>Set from UI slider 0–1: 0 = off, &gt;0 = map to DepthLimitRangeMin–DepthLimitRangeMax.</summary>
 	    public void SetBrushDepthLimitFromSlider01(float slider01)
 	    {
-		    if (slider01 <= 0.001f) { _brushDepthLimit01 = 0f; return; }
+		    if (slider01 <= 0.001f) { SetBrushDepthLimit(0f); return; }
 		    float t = Mathf.Clamp01((slider01 - 0.001f) / (1f - 0.001f));
-		    _brushDepthLimit01 = Mathf.Lerp(DepthLimitRangeMin, DepthLimitRangeMax, t);
+		    SetBrushDepthLimit(Mathf.Lerp(DepthLimitRangeMin, DepthLimitRangeMax, t));
+	    }
+	    /// <summary>Toggle button: ON→OFF stores the current value; OFF→ON restores the last used value.</summary>
+	    public void ToggleBrushDepthLimit()
+	    {
+		    SetBrushDepthLimit(_brushDepthLimit01 > 0f ? 0f : _rememberedDepthLimit01);
 	    }
 	    /// <summary>Current depth limit as UI slider 0–1 for syncing. 0 = off, else inverse of SetBrushDepthLimitFromSlider01.</summary>
 	    public float GetBrushDepthLimitSlider01()

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import sys
+import tempfile
 from typing import Any, Dict, List
 
 _root = os.path.dirname(os.path.abspath(__file__))
@@ -26,6 +27,8 @@ except ImportError:
     raise
 
 import orbit_pose as pose
+import orbit_preview
+import orbit_user_presets as user_presets
 
 ADDON_ID = "StaticSubjectOrbitSPZ"
 ADDON_TITLE = "Multi View Z"
@@ -41,7 +44,10 @@ HELP = (
     "• Custom keeps a zoom you framed and fans it into the current preset\n"
     "• Look around orbits the model and leaves the preset cameras still\n"
     "• Tap a lit number to edit that shot, then Look around to leave it\n"
-    "• Blend after Generate is on unless you turn it off"
+    "• Blend after Generate is on unless you turn it off\n"
+    "• Add cameras (under Presets) is Catalog, Remove slot, and +/−\n"
+    "• Named setups (under Presets) is Save / Load for your own lists\n"
+    "• Save names a setup (angles, heading, FOV, Custom zoom) for later Load"
 )
 
 _panel = None
@@ -51,10 +57,27 @@ _locked = 0
 _shot_edit = False
 _layout = "orbit"
 _custom_prior = None
+# Preview square view type: "layout" (camera diagram) or "depth" (per-camera depth grid).
+_preview_view = "layout"
 
 _DIAL_ON = "#2F6F4E"
 _DIAL_LOCKED = "#3C7DFF"
 _DIAL_OFF = "#2A2A2A"
+
+# Square camera-layout preview above Origin (open by default; the foldout collapses it).
+_PREVIEW_CELL = 240
+_PREVIEW_PATH = os.path.join(tempfile.gettempdir(), "spz_multiview_z_preview.png")
+# Preview arrows (‹ ›) under the square. Larger than the default 28 px so they are easy to hit.
+_PREVIEW_ARROW_SIDE = 36
+# Caption under the preview square; it names the view that is showing.
+_PREVIEW_CAPTION_LAYOUT = "Camera layout"
+_PREVIEW_CAPTION_DEPTH = "Depth"
+_SAVED_NONE = user_presets.NONE_LABEL
+_user_presets = user_presets.UserPresetStore()
+_saved_labels_shown: List[str] = [_SAVED_NONE]
+
+# Depth preview is live: the square is bound to the same live depth texture the ControlNet Depth thumb shows.
+# The C# side redraws it every frame, so there is no Python re-render loop.
 
 
 def _api():
@@ -114,6 +137,15 @@ def _read_fov() -> float:
         return 40.0
 
 
+def _read_auto_blend(default: bool = True) -> bool:
+    raw = _panel_value("auto_blend", default)
+    if isinstance(raw, str):
+        return raw.strip().lower() not in ("0", "false", "off", "")
+    if raw is None:
+        return default
+    return bool(raw)
+
+
 def _refresh_module_line() -> None:
     _set("modules", _module_line())
 
@@ -123,6 +155,101 @@ def _read_bounds():
         return _api().scene.get_selected_meshes_bounds()
     except Exception:
         return None
+
+
+def _refresh_preview() -> None:
+    """Redraw the preview square for the active view type (layout diagram or depth grid)."""
+    if _panel is None or not _el.get("preview"):
+        return
+    if _preview_view == "depth":
+        _set_depth_live(True)
+        return
+    try:
+        snap = _api().view_cameras.get_povs() or {}
+    except Exception:
+        snap = {}
+    if not orbit_preview.write_layout_png(_PREVIEW_PATH, snap, _read_bounds()):
+        return
+    try:
+        _panel.set_art_icon_image(_el["preview"], _PREVIEW_PATH)
+    except Exception:
+        pass
+
+
+def _set_depth_live(on: bool) -> bool:
+    """Bind the preview square to the live depth texture (the one ControlNet Depth thumb shows), or release it.
+    The C# side copies the thumb's pattern: R-channel shader, redrawn every frame, depth lock held while on."""
+    if _panel is None or not _el.get("preview"):
+        return False
+    try:
+        return bool(_panel.set_art_icon_live_depth(_el["preview"], on))
+    except Exception as e:
+        print(f"[{ADDON_ID}] live depth bind: {e}")
+        return False
+
+
+def _set_preview_caption(text: str) -> None:
+    """Name the view under the preview square (Camera layout / Depth), so the user knows what is showing."""
+    if _panel is None or not _el.get("preview"):
+        return
+    try:
+        _panel.set_art_icon_label(_el["preview"], text)
+    except Exception as e:
+        print(f"[{ADDON_ID}] preview caption: {e}")
+
+
+def show_layout_view() -> None:
+    global _preview_view
+    _preview_view = "layout"
+    _set_preview_caption(_PREVIEW_CAPTION_LAYOUT)
+    # Swap the layout PNG in first. set_art_icon_image releases the depth bind in the same UI call,
+    # so the square never sits on an empty white face between the two.
+    _refresh_preview()
+    _set_depth_live(False)  # no-op when the PNG already released it; covers a failed PNG write
+    _set("status", "Camera layout: where each enabled view camera sits around the mesh.")
+
+
+def show_depth_view() -> None:
+    global _preview_view
+    _preview_view = "depth"
+    if _panel is None or not _el.get("preview"):
+        return
+    if _set_depth_live(True):
+        _set_preview_caption(_PREVIEW_CAPTION_DEPTH)
+        _set("status", "Live depth: the same depth ControlNet Depth sends for the current view camera.")
+        return
+    # Live bind failed on the switch itself: fall back to the layout diagram so the square, caption and mode agree.
+    _preview_view = "layout"
+    _set_preview_caption(_PREVIEW_CAPTION_LAYOUT)
+    _refresh_preview()  # PNG first, same seamless order as show_layout_view
+    _set_depth_live(False)
+    _set("status", "Live depth could not start. Showing the camera layout.")
+
+
+_PREVIEW_VIEWS = ("layout", "depth")
+
+
+def _step_preview_view(step: int) -> None:
+    """Left / right arrow: move through the preview views and wrap at the ends."""
+    current = _PREVIEW_VIEWS.index(_preview_view) if _preview_view in _PREVIEW_VIEWS else 0
+    target = _PREVIEW_VIEWS[(current + step) % len(_PREVIEW_VIEWS)]
+    if target == "depth":
+        show_depth_view()
+    else:
+        show_layout_view()
+
+
+def preview_view_prev() -> None:
+    _step_preview_view(-1)
+
+
+def preview_view_next() -> None:
+    _step_preview_view(1)
+
+
+def refresh_preview() -> None:
+    """Click on the preview square: redraw it."""
+    _refresh_preview()
 
 
 def refresh_origin() -> None:
@@ -191,6 +318,7 @@ def _lock_camera(index: int) -> None:
     _locked = index
     _shot_edit = True
     _sync_dial()
+    _refresh_preview()
     msg = f"Camera {index + 1}. Orbit or pan to change this shot."
     _set("status", msg)
     _show(msg, duration=4.0)
@@ -345,6 +473,7 @@ def reset_modules() -> None:
     if ok:
         _shot_edit = False
         _sync_dial()
+        _refresh_preview()
         msg = "One station camera. Extra views are off."
         _set("status", msg)
         _show(msg, duration=4.0)
@@ -471,6 +600,7 @@ def apply_orbit() -> bool:
         _show(msg, duration=4.0)
         _shot_edit = False
         _sync_dial()
+        _refresh_preview()
         return True
     _modules = modules_before
     _locked = locked_before
@@ -544,12 +674,168 @@ def refit_orbit() -> None:
     apply_orbit()
 
 
-def set_auto_blend() -> None:
-    raw = _panel_value("auto_blend", True)
-    if isinstance(raw, str):
-        enabled = raw.strip().lower() not in ("0", "false", "off", "")
+def _saved_dropdown_labels() -> List[str]:
+    names = _user_presets.names()
+    return names if names else [_SAVED_NONE]
+
+
+def _sync_saved_dropdown(select_name: str = "") -> None:
+    global _saved_labels_shown
+    if _panel is None or not _el.get("saved_presets"):
+        return
+    labels = _saved_dropdown_labels()
+    ix = 0
+    want = user_presets.sanitize_name(select_name)
+    if want:
+        for i, name in enumerate(labels):
+            if name.lower() == want.lower():
+                ix = i
+                break
+    try:
+        ok = _panel.set_dropdown_options(_el["saved_presets"], labels, ix)
+    except Exception:
+        ok = False
+    if ok:
+        _saved_labels_shown = list(labels)
+
+
+def _selected_saved_name() -> str:
+    labels = list(_saved_labels_shown) if _saved_labels_shown else _saved_dropdown_labels()
+    raw = _panel_value("saved_presets", 0)
+    try:
+        if isinstance(raw, bool):
+            raise TypeError("dropdown index")
+        ix = int(raw)
+    except (TypeError, ValueError):
+        want = user_presets.sanitize_name(raw)
+        if want:
+            for i, name in enumerate(labels):
+                if name.lower() == want.lower():
+                    return name
+        ix = 0
+    if ix < 0 or ix >= len(labels):
+        return ""
+    name = labels[ix]
+    return "" if name == _SAVED_NONE else name
+
+
+def save_user_preset() -> None:
+    name = user_presets.sanitize_name(_panel_value("preset_name", ""))
+    if not name:
+        msg = "Type a name for this preset, then Save"
+        _set("status", msg)
+        _show(msg, duration=4.0)
+        return
+    rec = {
+        "name": name,
+        "modules": list(_modules),
+        "layout": _layout or "",
+        "heading": _read_heading(),
+        "fov": _read_fov(),
+        "custom_prior": _custom_prior,
+        "auto_blend": _read_auto_blend(True),
+    }
+    err = _user_presets.upsert(rec)
+    if err:
+        _set("status", err)
+        _show(err)
+        return
+    _sync_saved_dropdown(name)
+    msg = f"Saved preset “{name}”"
+    _set("status", msg)
+    _show(msg, duration=4.0)
+
+
+def load_user_preset() -> None:
+    global _layout, _modules, _locked, _custom_prior
+    name = _selected_saved_name() or user_presets.sanitize_name(_panel_value("preset_name", ""))
+    rec = _user_presets.get(name)
+    if rec is None:
+        msg = "Pick a saved preset to load"
+        _set("status", msg)
+        _show(msg)
+        return
+    heading_before = _panel_value("heading", None)
+    fov_before = _panel_value("fov", None)
+    blend_before = _panel_value("auto_blend", None)
+    name_before = _panel_value("preset_name", None)
+    layout_before = _layout
+    modules_before = list(_modules)
+    locked_before = _locked
+    prior_before = _custom_prior
+    prior = rec.get("custom_prior")
+    aim = prior.get("aim") if isinstance(prior, dict) else None
+    if prior is not None and isinstance(aim, (list, tuple)) and len(aim) == 3:
+        prior = dict(prior)
+        prior["aim"] = (float(aim[0]), float(aim[1]), float(aim[2]))
+    _set("preset_name", rec["name"])
+    _set("heading", rec["heading"])
+    _set("fov", rec["fov"])
+    _set("auto_blend", rec["auto_blend"])
+    set_auto_blend()
+    # Exact saved cameras — do not re-run Cardinal/Orbit/Trio shape retarget on Load.
+    _layout = ""
+    _custom_prior = prior
+    _modules = list(rec["modules"])
+    _locked = 0
+    _refresh_module_line()
+    if apply_orbit():
+        _sync_saved_dropdown(rec["name"])
+        msg = f"Loaded preset “{rec['name']}”"
+        _set("status", msg)
+        _show(msg, duration=4.0)
+        return
+    _layout = layout_before
+    _modules = modules_before
+    _locked = locked_before
+    _custom_prior = prior_before
+    _refresh_module_line()
+    _sync_dial()
+    if heading_before is not None:
+        _set("heading", heading_before)
+    if fov_before is not None:
+        _set("fov", fov_before)
+    if blend_before is not None:
+        _set("auto_blend", blend_before)
+        set_auto_blend()
+    if name_before is not None:
+        _set("preset_name", name_before)
+
+
+def delete_user_preset() -> None:
+    name = _selected_saved_name() or user_presets.sanitize_name(_panel_value("preset_name", ""))
+    err = _user_presets.delete(name)
+    if err:
+        _set("status", err)
+        _show(err)
+        return
+    _sync_saved_dropdown()
+    msg = f"Deleted preset “{name}”"
+    _set("status", msg)
+    _show(msg, duration=4.0)
+
+
+def delete_all_user_presets() -> None:
+    n = len(_user_presets.all())
+    unread = bool(getattr(_user_presets, "_unreadable", False))
+    err = _user_presets.delete_all()
+    if err:
+        _set("status", err)
+        _show(err)
+        return
+    _sync_saved_dropdown()
+    if unread:
+        msg = "Preset file was unreadable and was moved aside"
+    elif n <= 0:
+        msg = "No saved presets"
     else:
-        enabled = bool(raw)
+        msg = f"Deleted {n} saved presets"
+    _set("status", msg)
+    _show(msg, duration=4.0)
+
+
+def set_auto_blend() -> None:
+    enabled = _read_auto_blend(True)
     try:
         _api().view_cameras.set_auto_blend(enabled)
     except Exception:
@@ -557,7 +843,11 @@ def set_auto_blend() -> None:
 
 
 def register() -> None:
-    global _panel, _el, _modules
+    global _panel, _el, _modules, _preview_view, _saved_labels_shown
+    # Re-register: release the old depth bind and start on the layout view so the new cell's
+    # caption ("Camera layout") matches what the square shows.
+    _set_depth_live(False)
+    _preview_view = "layout"
     api = _api()
     _panel = api.ui.create_panel(ADDON_ID, ADDON_TITLE)
     if not _panel:
@@ -566,18 +856,63 @@ def register() -> None:
         )
     _el = {}
     _modules = pose.default_modules()
-    _el["origin"] = _panel.add_text_input("Origin", "select a mesh", read_only=True)
-    _el["heading"] = _panel.add_slider("Front heading", -180, 180, 0)
-    _el["fov"] = _panel.add_slider("FOV", 1, 179, 40)
-    _el["modules"] = _panel.add_text_input("Modules", _module_line(), read_only=True)
-    _el["catalog"] = _panel.add_dropdown("Catalog", _catalog_ids(), 0)
-    _el["remove_slot"] = _panel.add_slider("Remove slot", 1, pose.MAX_SLOTS, 1)
-    sign_row = _panel.add_inline_button_row()
-    sign_host = type(_panel)(_panel._client, sign_row, ADDON_ID) if sign_row else _panel
-    sign_host.add_button("+", "add_catalog_module", compact=True, tooltip="Add angle")
-    sign_host.add_button("−", "remove_catalog_module", compact=True, tooltip="Remove angle")
-    preset_fold = _panel.add_foldout("Presets", start_open=True)
-    preset_host = type(_panel)(_panel._client, preset_fold, ADDON_ID) if preset_fold else _panel
+    # Camera preview first: right under the panel title, above Origin. Open by default.
+    preview_fold = _panel.add_foldout("Camera preview", start_open=True)
+    preview_host = type(_panel)(_panel._client, preview_fold, ADDON_ID) if preview_fold else _panel
+    preview_row = preview_host.add_art_icon_row(cell_width=_PREVIEW_CELL, cell_height=_PREVIEW_CELL, columns=1)
+    preview_cell_host = type(_panel)(_panel._client, preview_row, ADDON_ID) if preview_row else preview_host
+    _el["preview"] = preview_cell_host.add_art_icon(
+        "Camera layout",
+        "refresh_preview",
+        icon="Image",
+        face_color="#262626",
+        tooltip="Enabled cameras around the selected mesh. Click to refresh.",
+        width=_PREVIEW_CELL,
+        height=_PREVIEW_CELL,
+    )
+    # View switch under the preview square: left / right arrows step between camera layout and depth.
+    # Centered under the preview square (the square is centered by its art-icon row).
+    view_row = preview_host.add_inline_button_row(align="center")
+    view_host = type(_panel)(_panel._client, view_row, ADDON_ID) if view_row else preview_host
+    view_host.add_button(
+        "‹",
+        "preview_view_prev",
+        compact=True,
+        compact_side=_PREVIEW_ARROW_SIDE,
+        tooltip="Previous preview: camera layout or depth",
+    )
+    view_host.add_button(
+        "›",
+        "preview_view_next",
+        compact=True,
+        compact_side=_PREVIEW_ARROW_SIDE,
+        tooltip="Next preview: camera layout or depth",
+    )
+    # Camera settings foldout: right under Camera preview. Holds the 1-6 camera dial, Look around, and Blend after Generate.
+    camera_fold = _panel.add_foldout("Camera settings", start_open=True)
+    camera_host = type(_panel)(_panel._client, camera_fold, ADDON_ID) if camera_fold else _panel
+    dial_row = camera_host.add_art_icon_row()
+    dial_host = type(_panel)(_panel._client, dial_row, ADDON_ID) if dial_row else camera_host
+    _el["dial"] = [
+        dial_host.add_art_icon(str(i + 1), f"select_camera_{i + 1}", icon="Circle", face_color=_DIAL_ON)
+        for i in range(pose.MAX_SLOTS)
+    ]
+    _sync_dial()
+    camera_host.add_button(
+        "Look around",
+        "look_around",
+        tooltip="Orbit the model without moving the preset cameras",
+    )
+    # Blend sits directly under Look around so the end user reads them as one pair.
+    _el["auto_blend"] = camera_host.add_toggle(
+        "Blend after Generate",
+        default_on=True,
+        callback="set_auto_blend",
+        tooltip="Turn off to keep the single view after Generate. The 1–6 paint numbers stay hidden.",
+    )
+    # Presets stay a drop-tab, but they always live inside Camera settings (not a sibling of Settings).
+    preset_fold = camera_host.add_foldout("Presets", start_open=True)
+    preset_host = type(_panel)(_panel._client, preset_fold, ADDON_ID) if preset_fold else camera_host
     preset_host.add_button("Cardinal", "use_cardinal")
     preset_host.add_button("Orbit", "use_orbit")
     preset_host.add_button("Trio", "use_trio")
@@ -588,26 +923,81 @@ def register() -> None:
     )
     preset_host.add_button("Re-fit", "refit_orbit")
     preset_host.add_button("Reset", "reset_modules", tooltip="Turn off the extra cameras and return to one station camera")
-    if preset_fold:
-        _panel.collapse_foldout(preset_fold)
-    _el["auto_blend"] = _panel.add_toggle(
-        "Blend after Generate",
-        default_on=True,
-        callback="set_auto_blend",
-        tooltip="Turn off to keep the single view after Generate. The 1–4 paint numbers stay hidden.",
+    # Three jobs, three bands: layouts on the Presets body, compose, then the named library.
+    compose_fold = preset_host.add_foldout(
+        "Add cameras",
+        start_open=True,
+        tooltip="Build the 1–6 angle list. Catalog picks the next shot; + adds it; − removes a slot.",
     )
-    dial_row = _panel.add_art_icon_row()
-    dial_host = type(_panel)(_panel._client, dial_row, ADDON_ID) if dial_row else _panel
-    _el["dial"] = [
-        dial_host.add_art_icon(str(i + 1), f"select_camera_{i + 1}", icon="Circle", face_color=_DIAL_ON)
-        for i in range(pose.MAX_SLOTS)
-    ]
-    _sync_dial()
-    _panel.add_button(
-        "Look around",
-        "look_around",
-        tooltip="Orbit the model without moving the preset cameras",
+    compose_host = type(_panel)(_panel._client, compose_fold, ADDON_ID) if compose_fold else preset_host
+    _el["modules"] = compose_host.add_text_input("Modules", _module_line(), read_only=True)
+    _el["catalog"] = compose_host.add_dropdown("Catalog", _catalog_ids(), 0)
+    _el["remove_slot"] = compose_host.add_slider("Remove slot", 1, pose.MAX_SLOTS, 1)
+    sign_row = compose_host.add_inline_button_row()
+    sign_host = type(_panel)(_panel._client, sign_row, ADDON_ID) if sign_row else compose_host
+    sign_host.add_button("+", "add_catalog_module", compact=True, compact_side=32, tooltip="Add angle")
+    sign_host.add_button("−", "remove_catalog_module", compact=True, compact_side=32, tooltip="Remove angle")
+    library_fold = preset_host.add_foldout(
+        "Named setups",
+        start_open=True,
+        tooltip="Save this camera list under a name, or load one you saved earlier.",
     )
+    library_host = type(_panel)(_panel._client, library_fold, ADDON_ID) if library_fold else preset_host
+    _el["preset_name"] = library_host.add_text_input(
+        "Name",
+        "",
+        tooltip="Type a name, then Save. Load and Delete use the Saved list or this name.",
+    )
+    saved_labels = _saved_dropdown_labels()
+    _saved_labels_shown = list(saved_labels)
+    _el["saved_presets"] = library_host.add_dropdown(
+        "Saved",
+        saved_labels,
+        0,
+        tooltip="Your saved camera setups. Load applies them. Delete removes the selected one.",
+    )
+    save_row = library_host.add_inline_button_row()
+    save_host = type(_panel)(_panel._client, save_row, ADDON_ID) if save_row else library_host
+    save_host.add_button(
+        "Save",
+        "save_user_preset",
+        compact=True,
+        compact_side=32,
+        icon="Save",
+        tooltip="Save the current cameras under the name above",
+    )
+    save_host.add_button(
+        "Load",
+        "load_user_preset",
+        compact=True,
+        compact_side=32,
+        icon="Folder",
+        tooltip="Apply the selected saved preset",
+    )
+    save_host.add_button(
+        "Delete",
+        "delete_user_preset",
+        compact=True,
+        compact_side=32,
+        icon="Trash",
+        tooltip="Delete the selected saved preset",
+    )
+    save_host.add_button(
+        "Delete all",
+        "delete_all_user_presets",
+        compact=True,
+        compact_side=32,
+        icon="TrashAll",
+        tooltip="Delete every saved preset in the local list",
+    )
+    # Leave Presets / Add cameras / Named setups open so the three bands stay readable.
+
+    # Settings foldout: origin, heading, FOV (module catalog lives under Add cameras).
+    settings_fold = _panel.add_foldout("Settings", start_open=True)
+    settings_host = type(_panel)(_panel._client, settings_fold, ADDON_ID) if settings_fold else _panel
+    _el["origin"] = settings_host.add_text_input("Origin", "select a mesh", read_only=True)
+    _el["heading"] = settings_host.add_slider("Front heading", -180, 180, 0)
+    _el["fov"] = settings_host.add_slider("FOV", 1, 179, 40)
     _el["status"] = _panel.add_text_input("Status", "Orbit is ready. A preset writes the cameras.", read_only=True)
     help_fold = _panel.add_foldout("Before Generate", start_open=True)
     help_host = type(_panel)(_panel._client, help_fold, ADDON_ID) if help_fold else _panel
@@ -616,11 +1006,13 @@ def register() -> None:
         _panel.collapse_foldout(help_fold)
     refresh_origin()
     set_auto_blend()
+    _refresh_preview()
     print(f"[{ADDON_ID}] registered")
 
 
 def unregister() -> None:
     global _panel, _el
+    _set_depth_live(False)
     _panel = None
     _el = {}
     print(f"[{ADDON_ID}] unregistered")

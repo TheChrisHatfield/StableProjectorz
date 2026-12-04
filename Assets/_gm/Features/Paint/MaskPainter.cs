@@ -269,14 +269,18 @@ namespace spz {
 	    /// <summary>Linear 0–1 depth at the cursor (0 = camera, 1 = far). Must match shader's Linear01Depth() for depth-limit falloff.</summary>
 	    float SampleDepthAtCursor(Vector2 viewportPos01)
 	    {
-	        Camera cam = UserCameras_MGR.instance?._curr_viewCamera?.myCamera;
-	        if (cam == null) return 0f;
-	        Ray ray = cam.ViewportPointToRay(new Vector3(viewportPos01.x, viewportPos01.y, 0));
-	        if (Physics.Raycast(ray, out RaycastHit hit, cam.farClipPlane))
-	        {
-	            // Unity: WorldToViewportPoint().z is "world units from the camera" = linear distance.
-	            // Divide by farClipPlane to get linear 0–1 depth matching shader Linear01Depth().
-	            float distFromCam = cam.WorldToViewportPoint(hit.point).z;
+		var vc = UserCameras_MGR.instance?._curr_viewCamera;
+		Camera cam = vc?.myCamera;
+		if (cam == null) return 0f;
+		// Same ray as the brush shader / mesh picker (render-matched projection, multi-view safe),
+		// and the same "Geometry" layer so pins / gizmos / triggers cannot set the click depth.
+		Ray ray = vc.ViewportPointToRay_RenderMatched(viewportPos01);
+		int geometryMask = LayerMask.GetMask("Geometry");
+		if (Physics.Raycast(ray, out RaycastHit hit, cam.farClipPlane, geometryMask, QueryTriggerInteraction.Ignore))
+		{
+			// View-axis distance (what Linear01Depth encodes). Independent of the expanded projection matrix.
+			// Divided by farClipPlane below to get linear 0–1 depth matching shader Linear01Depth().
+			float distFromCam = Vector3.Dot(hit.point - cam.transform.position, cam.transform.forward);
 	            float far = cam.farClipPlane;
 	            if (far <= 0.0001f) return 0f;
 	            return Mathf.Clamp01(distFromCam / far);

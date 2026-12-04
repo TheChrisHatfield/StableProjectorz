@@ -40,8 +40,10 @@ namespace spz {
 	/// click the same axis again to flip to the opposite side. Lantern frames the whole scene.
 	///
 	/// Parented to <see cref="MainViewport_UI.mainViewportRect"/> (drawn above the view RawImage) and pinned to the
-	/// top-right of <see cref="MainViewport_UI.innerViewportRect"/> (the aspect-fitted image). The size-reference
-	/// rect itself is the first sibling under the viewport — parenting there hid the gizmo behind the 3D view.
+	/// top-right of <see cref="MainViewport_UI.innerViewportRect"/> (the aspect-fitted image). OPEN RIGHT overlay
+	/// keeps that leftover slot fullscreen, so the dock also tracks the overlay inner edge (same leftover the
+	/// inner right ribbon uses). The size-reference rect itself is the first sibling under the viewport —
+	/// parenting there hid the gizmo behind the 3D view.
 	/// The root carries <see cref="MainViewport_RaycastBlocker"/> so paint / orbit do not fire under the widget.
 	///
 	/// Attached from the <c>ViewportAxisGizmoSPZ</c> add-on via JSON-RPC <c>spz.ui.attach_viewport_axis_gizmo</c>
@@ -636,6 +638,8 @@ namespace spz {
 		/// Pin the gizmo to the top-right of the aspect-fitted image (not the letterboxed main viewport). Parent is
 		/// the main viewport chrome so we draw above the view RT; anchors stay top-right of that parent and the
 		/// anchored position is the delta from the parent's top-right corner to the inner rect's.
+		/// OPEN RIGHT (RibbonOnlyFullscreen) overlays the paint column without shrinking the leftover slot, so
+		/// the dock also tracks the overlay's inner edge — same leftover the inner right ribbon already uses.
 		/// </summary>
 		void ApplyCornerDock(float marginPx) {
 			Vector2 topRight = new Vector2(1f, 1f);
@@ -650,20 +654,77 @@ namespace spz {
 			}
 
 			var parent = _root.parent as RectTransform;
-			RectTransform dock = ResolveDockReference();
-			Vector2 wanted;
-			if (parent == null || dock == null || dock == parent) {
-				wanted = new Vector2(-marginPx, -marginPx);
-			} else {
-				Vector3 innerTopRightWorld = dock.TransformPoint(new Vector3(dock.rect.xMax, dock.rect.yMax, 0f));
-				Vector3 parentLocal = parent.InverseTransformPoint(innerTopRightWorld);
-				Vector2 parentTopRight = new Vector2(parent.rect.xMax, parent.rect.yMax);
-				Vector2 delta = (Vector2)parentLocal - parentTopRight;
-				wanted = delta + new Vector2(-marginPx, -marginPx);
+			if (parent == null) {
+				return;
 			}
+			RectTransform dock = ResolveDockReference();
+			if (dock == null) {
+				dock = parent;
+			}
+			Vector3 innerTopRightWorld = dock.TransformPoint(new Vector3(dock.rect.xMax, dock.rect.yMax, 0f));
+			Vector2 innerLocal = parent.InverseTransformPoint(innerTopRightWorld);
+			Vector2 parentTopRight = new Vector2(parent.rect.xMax, parent.rect.yMax);
+			bool overlayActive = false;
+			float overlayInnerLocalX = innerLocal.x;
+			var sk = Global_Skeleton_UI.instance;
+			if (sk != null && sk.TryGetRightDockOverlayInnerEdgeWorld(out Vector3 overlayWorld)) {
+				Vector3 overlayAtInnerY = new Vector3(overlayWorld.x, innerTopRightWorld.y, innerTopRightWorld.z);
+				overlayInnerLocalX = parent.InverseTransformPoint(overlayAtInnerY).x;
+				overlayActive = true;
+			}
+			// The right-edge inner ribbon (toolbar column) sits on the same edge as the dock, so the gizmo must
+			// stop short of its live left edge with a clear gap. Measured every pass, so it follows overlay
+			// moves, ribbon swaps and layout changes instead of a fixed inset.
+			float edgeX = innerLocal.x;
+			if (overlayActive && overlayInnerLocalX < edgeX) {
+				edgeX = overlayInnerLocalX;
+			}
+			if (TryGetRightEdgeRibbonLeftParentX(parent, out float ribbonLeftX)) {
+				edgeX = ViewportAxisGizmo_Math.EdgeLeftOfRibbon(edgeX, ribbonLeftX);
+			}
+			Vector2 wanted = ViewportAxisGizmo_Math.CornerDockAnchoredPosition(
+				parentTopRight, new Vector2(edgeX, innerLocal.y), false, 0f, marginPx);
+			// OPEN/HIDE RIGHT can put the dock edge beyond the visible main cell; keep the whole widget on-screen.
+			wanted = ViewportAxisGizmo_Math.ClampDockInsideParent(wanted, parentTopRight, parent.rect, _spec.SizePx);
 			if (_root.anchoredPosition != wanted) {
 				_root.anchoredPosition = wanted;
 			}
+		}
+
+		/// <summary>
+		/// Left edge (parent local X) of the active inner ribbon that sits on the right half of the main viewport
+		/// (the toolbar column). Uses the ribbon's real world corners, so it tracks the OPEN RIGHT inset and
+		/// swapped ribbons. False when no right-edge ribbon is active.
+		/// </summary>
+		static bool TryGetRightEdgeRibbonLeftParentX(RectTransform parent, out float leftX) {
+			leftX = 0f;
+			var viewport = MainViewport_UI.instance;
+			RectTransform reference = viewport != null ? viewport.mainViewportRect : null;
+			if (reference == null) {
+				return false;
+			}
+			float midWorldX = reference.TransformPoint(reference.rect.center).x;
+			RectTransform[] ribbons = { viewport.innerLeftRibbonRect, viewport.innerRightRibbonRect };
+			var corners = new Vector3[4];
+			bool found = false;
+			for (int i = 0; i < ribbons.Length; i++) {
+				RectTransform ribbon = ribbons[i];
+				if (ribbon == null || !ribbon.gameObject.activeInHierarchy) {
+					continue;
+				}
+				ribbon.GetWorldCorners(corners);
+				float minX = Mathf.Min(corners[0].x, corners[2].x);
+				float maxX = Mathf.Max(corners[0].x, corners[2].x);
+				if (maxX - minX < 1f || (minX + maxX) * 0.5f <= midWorldX) {
+					continue;
+				}
+				float localLeft = parent.InverseTransformPoint(new Vector3(minX, corners[0].y, 0f)).x;
+				if (!found || localLeft < leftX) {
+					leftX = localLeft;
+					found = true;
+				}
+			}
+			return found;
 		}
 
 		/// <summary>
@@ -701,7 +762,7 @@ namespace spz {
 			RectTransform wantedHost = ResolveViewportParent();
 			if (wantedHost != null) {
 				EnsureHostedUnder(wantedHost);
-				// Aspect fit moves the inner rect every early-update; re-pin to its corner even when host is stable.
+				// Aspect fit and OPEN RIGHT overlay move the visible corner; re-pin even when the host is stable.
 				ApplyCornerDock(_spec.MarginPx);
 				// MainViewport_UI_EventListener is a fullscreen raycast target that likes to sit last — if it climbs
 				// above us, axis/lantern clicks never reach the buttons.

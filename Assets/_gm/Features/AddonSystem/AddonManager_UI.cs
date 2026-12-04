@@ -239,6 +239,8 @@ namespace spz {
 		bool _draftDirty;
 		/// <summary>Show-in-Ribbon prefs at last clean open/save — Close without Save reverts to these.</summary>
 		readonly Dictionary<string, bool> _showInRibbonSnapshotById = new Dictionary<string, bool>();
+		/// <summary>Reorder-foldouts prefs at last clean open/save — Close without Save reverts to these.</summary>
+		readonly Dictionary<string, bool> _reorderFoldoutsSnapshotById = new Dictionary<string, bool>();
 		bool _hidViewportStatusForModal;
 		
 		// Filter state: 0 = All, 1 = Enabled, 2 = Disabled
@@ -793,6 +795,12 @@ namespace spz {
 			le.flexibleWidth = 0f;
 			le.preferredHeight = size.y;
 			var img = go.AddComponent<UnityEngine.UI.Image>();
+			// Settings frame sprite (sliced) before the rounded mark, so default buttons match Settings.
+			var settingsFace = SettingsButtonFaceSprite();
+			if (settingsFace != null) {
+				img.sprite = settingsFace;
+				img.type = Image.Type.Sliced;
+			}
 			AssignSolidFaceThenMarkRounded(img);
 			img.color = bg;
 			img.raycastTarget = true;
@@ -807,6 +815,8 @@ namespace spz {
 			tr.offsetMin = new Vector2(25f, 0f);
 			tr.offsetMax = new Vector2(-5f, 0f);
 			var tx = to.AddComponent<TextMeshProUGUI>();
+			var settingsFont = SettingsUiFont();
+			if (settingsFont != null) tx.font = settingsFont;
 			tx.text = label;
 			tx.fontSize = 12;
 			tx.fontStyle = FontStyles.Normal;
@@ -830,26 +840,26 @@ namespace spz {
 			outBtn = btn;
 		}
 		
-		AddBarButton(headerObj.transform, "InstallButton", "Install from File", new Color(61f / 255f, 61f / 255f, 61f / 255f, 1f),
-			Color.white, OnInstallFromFile, new Vector2(122, 34), out var installBtn,
+		AddBarButton(headerObj.transform, "InstallButton", "Install from File", kSettingsButtonFrame,
+			kSettingsButtonText, OnInstallFromFile, new Vector2(122, 34), out var installBtn,
 			"Install an add-on from a .zip file into StreamingAssets/Addons.");
 		_installFromFile_button = installBtn;
-		AddBarButton(headerObj.transform, "RefreshButton", "Refresh", new Color(61f / 255f, 61f / 255f, 61f / 255f, 1f),
-			Color.white, RescanAndRefreshAddonsList, new Vector2(82, 34), out var refreshBtn,
+		AddBarButton(headerObj.transform, "RefreshButton", "Refresh", kSettingsButtonFrame,
+			kSettingsButtonText, RescanAndRefreshAddonsList, new Vector2(82, 34), out var refreshBtn,
 			"Rescan the Addons folder and refresh this list (keeps enable state for add-ons still present).");
 		_refresh_button = refreshBtn;
-		AddBarButton(headerObj.transform, "LoadAddonsNowButton", "Load addons now", new Color(46f / 255f, 204f / 255f, 113f / 255f, 1f),
-			Color.white, OnLoadAddonsNow, new Vector2(126, 34), out _loadAddonsNow_button,
+		AddBarButton(headerObj.transform, "LoadAddonsNowButton", "Load addons now", kSettingsButtonFrame,
+			kSettingsButtonText, OnLoadAddonsNow, new Vector2(126, 34), out _loadAddonsNow_button,
 			"Ask Python to load every currently enabled add-on now (register / create panels).");
-		AddBarButton(headerObj.transform, "SaveAddonSettingsButton", "Save settings", new Color(242f / 255f, 202f / 255f, 80f / 255f, 1f),
-			new Color(0.12f, 0.12f, 0.14f, 1f), OnSaveAddonSettings, new Vector2(118, 34), out _saveAddonSettings_button,
+		AddBarButton(headerObj.transform, "SaveAddonSettingsButton", "Save settings", kSettingsButtonFrame,
+			kSettingsButtonText, OnSaveAddonSettings, new Vector2(118, 34), out _saveAddonSettings_button,
 			"Persist enabled add-ons and Preferences (e.g. Show in Command Ribbon) for the next launch.");
-		AddBarButton(headerObj.transform, "RunWithAddonsButton", "Restart with addons", new Color(52f / 255f, 152f / 255f, 219f / 255f, 1f),
-			Color.white, OnRestartWithAddons, new Vector2(142, 34), out _restartWithAddons_button,
+		AddBarButton(headerObj.transform, "RunWithAddonsButton", "Restart with addons", kSettingsButtonFrame,
+			kSettingsButtonText, OnRestartWithAddons, new Vector2(142, 34), out _restartWithAddons_button,
 			"Quit and relaunch StableProjectorz with the add-on Python server (Run_with_Addons).");
 		// Runtime rebuild clears serialized Close — recreate so Nomad theme + users are not stuck with dimmer-only dismiss.
-		AddBarButton(headerObj.transform, "CloseButton", "Close", new Color(61f / 255f, 61f / 255f, 61f / 255f, 1f),
-			Color.white, ClosePanel, new Vector2(88, 34), out _closePanel_button,
+		AddBarButton(headerObj.transform, "CloseButton", "Close", kSettingsButtonFrame,
+			kSettingsButtonText, ClosePanel, new Vector2(88, 34), out _closePanel_button,
 			"Close the Add-on Manager.");
 		
 		GameObject filterBarObj = new GameObject("FilterBar");
@@ -1474,10 +1484,12 @@ namespace spz {
 
 		void SnapshotShowInRibbonPrefs() {
 			_showInRibbonSnapshotById.Clear();
+			_reorderFoldoutsSnapshotById.Clear();
 			if (Addon_MGR.instance == null) return;
 			foreach (var kvp in Addon_MGR.instance.GetAddons()) {
 				if (string.IsNullOrEmpty(kvp.Key)) continue;
 				_showInRibbonSnapshotById[kvp.Key] = Addon_MGR.instance.ShouldShowInCommandRibbon(kvp.Key);
+				_reorderFoldoutsSnapshotById[kvp.Key] = Addon_MGR.instance.ShouldReorderFoldouts(kvp.Key);
 			}
 		}
 
@@ -1489,17 +1501,24 @@ namespace spz {
 			if (Addon_MGR.instance == null) return;
 			foreach (var kvp in Addon_MGR.instance.GetAddons()) {
 				if (string.IsNullOrEmpty(kvp.Key)) continue;
-				if (_showInRibbonSnapshotById.ContainsKey(kvp.Key)) continue;
-				_showInRibbonSnapshotById[kvp.Key] = Addon_MGR.instance.ShouldShowInCommandRibbon(kvp.Key);
+				if (!_showInRibbonSnapshotById.ContainsKey(kvp.Key))
+					_showInRibbonSnapshotById[kvp.Key] = Addon_MGR.instance.ShouldShowInCommandRibbon(kvp.Key);
+				if (!_reorderFoldoutsSnapshotById.ContainsKey(kvp.Key))
+					_reorderFoldoutsSnapshotById[kvp.Key] = Addon_MGR.instance.ShouldReorderFoldouts(kvp.Key);
 			}
 		}
 
 		void RevertShowInRibbonPrefsFromSnapshot() {
-			if (Addon_MGR.instance == null || _showInRibbonSnapshotById.Count == 0) return;
+			if (Addon_MGR.instance == null) return;
 			foreach (var kvp in _showInRibbonSnapshotById) {
 				if (Addon_MGR.instance.ShouldShowInCommandRibbon(kvp.Key) == kvp.Value)
 					continue;
 				Addon_MGR.instance?.SetShowInCommandRibbon(kvp.Key, kvp.Value);
+			}
+			foreach (var kvp in _reorderFoldoutsSnapshotById) {
+				if (Addon_MGR.instance.ShouldReorderFoldouts(kvp.Key) == kvp.Value)
+					continue;
+				Addon_MGR.instance?.SetReorderFoldouts(kvp.Key, kvp.Value);
 			}
 		}
 
@@ -1518,6 +1537,12 @@ namespace spz {
 			}
 			foreach (var kvp in _showInRibbonSnapshotById) {
 				if (Addon_MGR.instance.ShouldShowInCommandRibbon(kvp.Key) != kvp.Value) {
+					_draftDirty = true;
+					return;
+				}
+			}
+			foreach (var kvp in _reorderFoldoutsSnapshotById) {
+				if (Addon_MGR.instance.ShouldReorderFoldouts(kvp.Key) != kvp.Value) {
 					_draftDirty = true;
 					return;
 				}
@@ -2097,6 +2122,8 @@ namespace spz {
 				ApplyThemeTokens();
 				ScheduleFlushAddonManagerShellLayout();
 			}
+			// Rows are rebuilt on every refresh; keep their text on the Settings font in the default theme.
+			ApplySettingsFontUnderPanelIfAuthored();
 
 			if (restoreSearchFocus)
 				ScheduleRestoreSearchCaret(restoreCaret, restoreSelAnchor, restoreSelFocus);
@@ -2261,6 +2288,7 @@ namespace spz {
 				// Dial/prefs colors are tinted without Flatten — re-apply authored after Restore so Nomad green does not stick.
 				ReapplyAuthoredStatusDialsAfterThemeRestore();
 				ProtectListViewportMaskGraphic();
+				ApplySettingsFontUnderPanelIfAuthored();
 				return;
 			}
 			var t = SpzUiThemeOps.Active;
@@ -2843,12 +2871,8 @@ namespace spz {
 						cardImg.raycastTarget = false;
 					}
 				}
-				var prefRowBg = (prefsCardT != null ? prefsCardT.Find("PrefRow_ShowInRibbon") : prefsBodyT.Find("PrefRow_ShowInRibbon"))
-					?.GetComponent<Image>();
-				if (prefRowBg != null) {
-					prefRowBg.color = Color.clear;
-					prefRowBg.raycastTarget = false;
-				}
+				ClearHostPrefDialRowBg(prefsCardT != null ? prefsCardT : prefsBodyT, "PrefRow_ShowInRibbon");
+				ClearHostPrefDialRowBg(prefsCardT != null ? prefsCardT : prefsBodyT, "PrefRow_ReorderFoldouts");
 				Transform metaRoot = prefsCardT != null ? prefsCardT : prefsBodyT;
 				var prefsHdr = metaRoot.Find("PrefsDropdownHeader")?.GetComponent<TextMeshProUGUI>();
 				if (prefsHdr != null) {
@@ -2870,6 +2894,10 @@ namespace spz {
 			var ribbonToggle = FindChildRecursive(item.transform, "ShowInRibbonToggle")?.GetComponent<Toggle>();
 			if (ribbonToggle != null && ribbonToggle.gameObject.activeSelf) {
 				ThemeShowInRibbonDial(ribbonToggle, ribbonToggle.isOn, t.success, t.textMuted, t.success);
+			}
+			var reorderToggle = FindChildRecursive(item.transform, "ReorderFoldoutsToggle")?.GetComponent<Toggle>();
+			if (reorderToggle != null && reorderToggle.gameObject.activeSelf) {
+				ThemeShowInRibbonDial(reorderToggle, reorderToggle.isOn, t.success, t.textMuted, t.success);
 			}
 			// Keep status dial square after any theme pass (layout smash otherwise elongates CircleFilled).
 			if (toggle != null)
@@ -2978,6 +3006,13 @@ namespace spz {
 				if (ribbonToggle.gameObject.activeSelf)
 					ThemeShowInRibbonDial(ribbonToggle, showRibbon, _statusOk, _statusMuted, _statusOk);
 			}
+			var reorderToggle = FindChildRecursive(item.transform, "ReorderFoldoutsToggle")?.GetComponent<Toggle>();
+			if (reorderToggle != null) {
+				bool reorderOn = Addon_MGR.instance.ShouldReorderFoldouts(addonId);
+				reorderToggle.SetIsOnWithoutNotify(reorderOn);
+				if (reorderToggle.gameObject.activeSelf)
+					ThemeShowInRibbonDial(reorderToggle, reorderOn, _statusOk, _statusMuted, _statusOk);
+			}
 			bool stillVisible = _filterState == 0
 				|| (_filterState == 1 && showOn)
 				|| (_filterState == 2 && !showOn);
@@ -3019,6 +3054,40 @@ namespace spz {
 			if (SpzUiThemeOps.ShouldRecolorBoundChrome)
 				SpzUiThemeOps.SnapshotAuthoredGraphicForTheme(graphic);
 			graphic.color = color;
+		}
+
+		/// <summary>Default-theme chrome shared with Settings (button frame 0.795/0.729/0.693 beige, dark label).</summary>
+		static readonly Color kSettingsButtonFrame = new Color(0.7951481f, 0.7285835f, 0.6933434f, 1f);
+		static readonly Color kSettingsButtonText = new Color(0.12f, 0.12f, 0.14f, 1f);
+		static Settings_UI _settingsUiForChrome;
+
+		static Settings_UI FindSettingsUiForChrome() {
+			if (_settingsUiForChrome != null) return _settingsUiForChrome;
+			_settingsUiForChrome = UnityEngine.Object.FindObjectOfType<Settings_UI>(true);
+			return _settingsUiForChrome;
+		}
+
+		/// <summary>Settings sliced button frame, or null when Settings is not in the scene (falls back to SolidRect).</summary>
+		static Sprite SettingsButtonFaceSprite() {
+			var s = FindSettingsUiForChrome();
+			return s != null ? s.SharedButtonFrameSprite : null;
+		}
+
+		/// <summary>Settings TMP font (Roboto SDF). Null keeps the TMP default.</summary>
+		static TMP_FontAsset SettingsUiFont() {
+			var s = FindSettingsUiForChrome();
+			return s != null ? s.SharedUiFont : null;
+		}
+
+		/// <summary>Default look only: TMP text under the panel adopts the Settings font. Nomad keeps its own font path (silo).</summary>
+		void ApplySettingsFontUnderPanelIfAuthored() {
+			if (SpzUiThemeOps.ShouldRecolorBoundChrome || _panel == null) return;
+			var font = SettingsUiFont();
+			if (font == null) return;
+			foreach (var tmp in _panel.GetComponentsInChildren<TextMeshProUGUI>(true)) {
+				if (tmp != null && tmp.font != font)
+					tmp.font = font;
+			}
 		}
 
 		/// <summary>
@@ -3224,6 +3293,150 @@ namespace spz {
 				tmp.fontSize = basePt;
 		}
 
+		void ApplyHostPrefDialRowLayout(Transform metaRoot, string rowName, string toggleName, string labelName, float rowH, bool narrow) {
+			if (metaRoot == null || string.IsNullOrEmpty(rowName))
+				return;
+			var row = metaRoot.Find(rowName);
+			if (row == null)
+				return;
+			var rowLE = row.GetComponent<LayoutElement>();
+			if (rowLE != null) {
+				SpzUiThemeOps.SnapshotLayoutElementForTheme(rowLE);
+				rowLE.preferredHeight = rowH;
+				rowLE.minHeight = rowH;
+				rowLE.flexibleWidth = 1f;
+			}
+			var rowHlg = row.GetComponent<HorizontalLayoutGroup>();
+			if (rowHlg != null) {
+				rowHlg.spacing = ProjectUiScale.Space(1);
+				rowHlg.padding = new RectOffset(0, 0,
+					Mathf.RoundToInt(ProjectUiScale.Space(1) * 0.5f),
+					Mathf.RoundToInt(ProjectUiScale.Space(1) * 0.5f));
+				rowHlg.childControlHeight = false;
+				rowHlg.childForceExpandHeight = false;
+				rowHlg.childControlWidth = true;
+				rowHlg.childForceExpandWidth = false;
+				rowHlg.childAlignment = TextAnchor.MiddleLeft;
+			}
+			var dial = row.Find(toggleName)?.GetComponent<Toggle>();
+			if (dial != null)
+				LockShowInRibbonDialLayout(dial);
+			var label = row.Find(labelName)?.GetComponent<TextMeshProUGUI>();
+			if (label != null) {
+				var labelLE = label.GetComponent<LayoutElement>();
+				if (labelLE != null) {
+					labelLE.flexibleWidth = 1f;
+					labelLE.minWidth = narrow ? 120f : 140f;
+					labelLE.preferredHeight = rowH - 8f;
+				}
+				label.enableWordWrapping = false;
+				label.overflowMode = TextOverflowModes.Ellipsis;
+				const float labelDesign = 13f;
+				float labelBase = SpzUiThemeOps.ResolveOrCaptureDesignFontPt(label, labelDesign);
+				if (SpzUiThemeOps.ShouldRecolorBoundChrome)
+					SpzUiThemeOps.ApplyBoundChromeTmp(label, SpzUiThemeOps.Active.textMuted, labelBase);
+				else
+					label.fontSize = labelBase;
+			}
+		}
+
+		Toggle AddHostPrefDialRow(
+			Transform parent,
+			string rowName,
+			string toggleName,
+			string labelName,
+			string labelText,
+			string tooltip,
+			bool isOn) {
+			var prefRow = new GameObject(rowName);
+			prefRow.transform.SetParent(parent, false);
+			prefRow.AddComponent<RectTransform>();
+			var prefRowLE = prefRow.AddComponent<LayoutElement>();
+			prefRowLE.preferredHeight = 32f;
+			prefRowLE.minHeight = 28f;
+			prefRowLE.flexibleWidth = 1f;
+			prefRowLE.flexibleHeight = 0f;
+			var prefRowBg = prefRow.AddComponent<Image>();
+			prefRowBg.sprite = UiRuntimeSprites.SolidRect;
+			prefRowBg.type = Image.Type.Simple;
+			prefRowBg.color = Color.clear;
+			prefRowBg.raycastTarget = false;
+			var prefRowHLG = prefRow.AddComponent<HorizontalLayoutGroup>();
+			prefRowHLG.spacing = ProjectUiScale.Space(1);
+			prefRowHLG.padding = new RectOffset(0, 0, 2, 2);
+			prefRowHLG.childAlignment = TextAnchor.MiddleLeft;
+			prefRowHLG.childControlWidth = true;
+			prefRowHLG.childControlHeight = false;
+			prefRowHLG.childForceExpandWidth = false;
+			prefRowHLG.childForceExpandHeight = false;
+
+			const float dialHit = 28f;
+			const float dialSize = 14f;
+			var toggleObj = new GameObject(toggleName);
+			toggleObj.transform.SetParent(prefRow.transform, false);
+			var toggleRt = toggleObj.AddComponent<RectTransform>();
+			toggleRt.sizeDelta = new Vector2(dialHit, dialHit);
+			var toggleLE = toggleObj.AddComponent<LayoutElement>();
+			toggleLE.preferredWidth = dialHit;
+			toggleLE.minWidth = dialHit;
+			toggleLE.preferredHeight = dialHit;
+			toggleLE.minHeight = dialHit;
+			toggleLE.flexibleWidth = 0f;
+			toggleLE.flexibleHeight = 0f;
+			var hit = toggleObj.AddComponent<Image>();
+			hit.color = Color.clear;
+			hit.raycastTarget = true;
+			var ringObj = new GameObject("Ring");
+			ringObj.transform.SetParent(toggleObj.transform, false);
+			var ringRt = ringObj.AddComponent<RectTransform>();
+			ringRt.anchorMin = ringRt.anchorMax = new Vector2(0.5f, 0.5f);
+			ringRt.pivot = new Vector2(0.5f, 0.5f);
+			ringRt.sizeDelta = new Vector2(dialSize, dialSize);
+			var ring = ringObj.AddComponent<Image>();
+			ring.sprite = UiRuntimeSprites.CircleRing;
+			ring.type = Image.Type.Simple;
+			ring.preserveAspect = true;
+			ring.raycastTarget = false;
+			var checkGo = new GameObject("Checkmark");
+			checkGo.transform.SetParent(ringObj.transform, false);
+			var checkRt = checkGo.AddComponent<RectTransform>();
+			checkRt.anchorMin = new Vector2(0.28f, 0.28f);
+			checkRt.anchorMax = new Vector2(0.72f, 0.72f);
+			checkRt.offsetMin = Vector2.zero;
+			checkRt.offsetMax = Vector2.zero;
+			var check = checkGo.AddComponent<Image>();
+			check.sprite = UiRuntimeSprites.CircleFilled;
+			check.type = Image.Type.Simple;
+			check.preserveAspect = true;
+			check.color = new Color(34f / 255f, 197f / 255f, 94f / 255f, 1f);
+			check.raycastTarget = false;
+			var toggle = toggleObj.AddComponent<Toggle>();
+			toggle.targetGraphic = hit;
+			toggle.graphic = null;
+			toggle.transition = Selectable.Transition.None;
+			toggle.toggleTransition = Toggle.ToggleTransition.None;
+			toggle.SetIsOnWithoutNotify(isOn);
+			ThemeShowInRibbonDial(toggle, isOn, _statusOk, _statusMuted, _statusOk);
+
+			var labelObj = new GameObject(labelName);
+			labelObj.transform.SetParent(prefRow.transform, false);
+			var labelLE = labelObj.AddComponent<LayoutElement>();
+			labelLE.flexibleWidth = 1f;
+			labelLE.minWidth = 140f;
+			labelLE.preferredHeight = 28f;
+			labelLE.flexibleHeight = 0f;
+			var label = labelObj.AddComponent<TextMeshProUGUI>();
+			label.text = labelText;
+			label.fontSize = 13f;
+			label.color = new Color(0.78f, 0.78f, 0.82f, 1f);
+			label.alignment = TextAlignmentOptions.MidlineLeft;
+			label.enableWordWrapping = false;
+			label.overflowMode = TextOverflowModes.Ellipsis;
+			label.raycastTarget = false;
+			AttachTooltip(toggleObj, tooltip);
+			return toggle;
+		}
+
 		static void AddPrefsMetaLine(Transform parent, string name, string text, float fontSize, Color color, float height, bool bold) {
 			var go = new GameObject(name);
 			go.transform.SetParent(parent, false);
@@ -3303,19 +3516,37 @@ namespace spz {
 					cardVlg.childAlignment = TextAnchor.UpperLeft;
 				}
 			}
-			var row = card != null ? card.Find("PrefRow_ShowInRibbon") : prefsBody.Find("PrefRow_ShowInRibbon");
-			if (row != null) {
-				var rowLe = row.GetComponent<LayoutElement>();
-				if (rowLe != null)
-					SpzUiThemeOps.SnapshotLayoutElementForTheme(rowLe);
-				var rowHlg = row.GetComponent<HorizontalLayoutGroup>();
-				if (rowHlg != null) {
-					rowHlg.childControlHeight = false;
-					rowHlg.childForceExpandHeight = false;
-					rowHlg.childControlWidth = true;
-					rowHlg.childForceExpandWidth = false;
-					rowHlg.childAlignment = TextAnchor.MiddleLeft;
-				}
+			Transform rowHost = card != null ? card : prefsBody;
+			LockHostPrefDialRow(rowHost, "PrefRow_ShowInRibbon");
+			LockHostPrefDialRow(rowHost, "PrefRow_ReorderFoldouts");
+		}
+
+		static void ClearHostPrefDialRowBg(Transform host, string rowName) {
+			if (host == null || string.IsNullOrEmpty(rowName))
+				return;
+			var prefRowBg = host.Find(rowName)?.GetComponent<Image>();
+			if (prefRowBg == null)
+				return;
+			prefRowBg.color = Color.clear;
+			prefRowBg.raycastTarget = false;
+		}
+
+		static void LockHostPrefDialRow(Transform host, string rowName) {
+			if (host == null || string.IsNullOrEmpty(rowName))
+				return;
+			var row = host.Find(rowName);
+			if (row == null)
+				return;
+			var rowLe = row.GetComponent<LayoutElement>();
+			if (rowLe != null)
+				SpzUiThemeOps.SnapshotLayoutElementForTheme(rowLe);
+			var rowHlg = row.GetComponent<HorizontalLayoutGroup>();
+			if (rowHlg != null) {
+				rowHlg.childControlHeight = false;
+				rowHlg.childForceExpandHeight = false;
+				rowHlg.childControlWidth = true;
+				rowHlg.childForceExpandWidth = false;
+				rowHlg.childAlignment = TextAnchor.MiddleLeft;
 			}
 		}
 
@@ -3398,48 +3629,8 @@ namespace spz {
 				summaryLe.minHeight = 28f;
 			}
 
-			var row = metaRoot.Find("PrefRow_ShowInRibbon");
-			if (row != null) {
-				var rowLE = row.GetComponent<LayoutElement>();
-				if (rowLE != null) {
-					SpzUiThemeOps.SnapshotLayoutElementForTheme(rowLE);
-					rowLE.preferredHeight = rowH;
-					rowLE.minHeight = rowH;
-					rowLE.flexibleWidth = 1f;
-				}
-				var rowHlg = row.GetComponent<HorizontalLayoutGroup>();
-				if (rowHlg != null) {
-					rowHlg.spacing = ProjectUiScale.Space(1);
-					rowHlg.padding = new RectOffset(0, 0,
-						Mathf.RoundToInt(ProjectUiScale.Space(1) * 0.5f),
-						Mathf.RoundToInt(ProjectUiScale.Space(1) * 0.5f));
-					rowHlg.childControlHeight = false;
-					rowHlg.childForceExpandHeight = false;
-					rowHlg.childControlWidth = true;
-					rowHlg.childForceExpandWidth = false;
-					rowHlg.childAlignment = TextAnchor.MiddleLeft;
-				}
-				var ribbonDial = row.Find("ShowInRibbonToggle")?.GetComponent<Toggle>();
-				if (ribbonDial != null)
-					LockShowInRibbonDialLayout(ribbonDial);
-				var label = row.Find("ShowInRibbonLabel")?.GetComponent<TextMeshProUGUI>();
-				if (label != null) {
-					var labelLE = label.GetComponent<LayoutElement>();
-					if (labelLE != null) {
-						labelLE.flexibleWidth = 1f;
-						labelLE.minWidth = narrow ? 120f : 140f;
-						labelLE.preferredHeight = rowH - 8f;
-					}
-					label.enableWordWrapping = false;
-					label.overflowMode = TextOverflowModes.Ellipsis;
-					const float labelDesign = 13f;
-					float labelBase = SpzUiThemeOps.ResolveOrCaptureDesignFontPt(label, labelDesign);
-					if (SpzUiThemeOps.ShouldRecolorBoundChrome)
-						SpzUiThemeOps.ApplyBoundChromeTmp(label, SpzUiThemeOps.Active.textMuted, labelBase);
-					else
-						label.fontSize = labelBase;
-				}
-			}
+			ApplyHostPrefDialRowLayout(metaRoot, "PrefRow_ShowInRibbon", "ShowInRibbonToggle", "ShowInRibbonLabel", rowH, narrow);
+			ApplyHostPrefDialRowLayout(metaRoot, "PrefRow_ReorderFoldouts", "ReorderFoldoutsToggle", "ReorderFoldoutsLabel", rowH, narrow);
 
 			if (card != null) {
 				var cardLe = card.GetComponent<LayoutElement>();
@@ -3522,6 +3713,9 @@ namespace spz {
 				var ribbonToggle = FindChildRecursive(item.transform, "ShowInRibbonToggle")?.GetComponent<Toggle>();
 				if (ribbonToggle != null && ribbonToggle.gameObject.activeSelf)
 					ThemeShowInRibbonDial(ribbonToggle, ribbonToggle.isOn, _statusOk, _statusMuted, _statusOk);
+				var reorderToggle = FindChildRecursive(item.transform, "ReorderFoldoutsToggle")?.GetComponent<Toggle>();
+				if (reorderToggle != null && reorderToggle.gameObject.activeSelf)
+					ThemeShowInRibbonDial(reorderToggle, reorderToggle.isOn, _statusOk, _statusMuted, _statusOk);
 			}
 		}
 		
@@ -3885,6 +4079,30 @@ namespace spz {
 					"When on, an enabled add-on shows a Command Ribbon tab. When off, it stays active but the tab is hidden.");
 			}
 
+			Toggle reorderToggle = null;
+			if (string.Equals(addonId, Addon_MGR.StaticSubjectOrbitAddonId, StringComparison.Ordinal)) {
+				bool reorderOn = Addon_MGR.instance != null
+					&& Addon_MGR.instance.ShouldReorderFoldouts(addonId);
+				reorderToggle = AddHostPrefDialRow(
+					prefsCard.transform,
+					"PrefRow_ReorderFoldouts",
+					"ReorderFoldoutsToggle",
+					"ReorderFoldoutsLabel",
+					"Reorder panel sections",
+					"When on, drag Multi View Z foldout headers to reorder them (same gesture as Command Ribbon tabs). When off, headers only expand and collapse.",
+					reorderOn);
+				reorderToggle.onValueChanged.AddListener((isOn) => {
+					if (Addon_MGR.instance == null)
+						return;
+					Addon_MGR.instance.SetReorderFoldouts(addonId, isOn);
+					RecomputeDraftDirtyFromLive();
+					ThemeShowInRibbonDial(reorderToggle, isOn, _statusOk, _statusMuted, _statusOk);
+					ShowStatus(isOn
+						? $"'{addonId}' — foldout reorder on. {KeepPrefsHint()}"
+						: $"'{addonId}' — foldout reorder off. {KeepPrefsHint()}", true);
+				});
+			}
+
 			var removeBtnObj = new GameObject("RemoveButton");
 			removeBtnObj.transform.SetParent(prefsCard.transform, false);
 			var removeBtnLE = removeBtnObj.AddComponent<LayoutElement>();
@@ -3941,6 +4159,8 @@ namespace spz {
 					ApplyResponsivePrefsDropdownLayout(prefsBody.transform);
 					LockPreferencesBodyLayout(prefsBody.transform);
 					ThemeShowInRibbonDial(ribbonToggle, ribbonToggle.isOn, _statusOk, _statusMuted, _statusOk);
+					if (reorderToggle != null)
+						ThemeShowInRibbonDial(reorderToggle, reorderToggle.isOn, _statusOk, _statusMuted, _statusOk);
 					LockStatusDialLayout(rowToggle);
 				} else {
 					_expandedAddonIds.Remove(addonId);

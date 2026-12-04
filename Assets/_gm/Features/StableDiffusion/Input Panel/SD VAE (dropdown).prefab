@@ -659,15 +659,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _hoverDelayBeforeShow: 0.1
   _mouseVieportMoveThreshold: 0.005
-  _defaultMessage: 'VAE is like an enhancement-filter for your images.
+  _defaultMessage: 'FLUX.1 / Kontext decode with ae.safetensors. Klein uses flux2_klein.
 
-    For some
-    Models you need a custom VAE, for others, - None.
-
-    If None produces pale
-    colors, then use some custom VAE.
-
-    <b>Might be important when Inpainting</b>'
+    Krea/Qwen use qwen_image. SDXL: None/Automatic is usually enough.'
 --- !u!1 &5296588715707849268
 GameObject:
   m_ObjectHideFlags: 0

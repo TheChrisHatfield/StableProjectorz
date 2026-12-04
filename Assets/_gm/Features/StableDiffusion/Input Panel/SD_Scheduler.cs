@@ -156,6 +156,13 @@ namespace spz {
 	        if (_schedulers_dropdown != null)
 	            _schedulers_dropdown.onValueChanged.AddListener(_ => SdAdaptiveModelStack.NotifyUserAdjustedStack());
 	        StartCoroutine( EnsureFetchStarted_crtn() );
+	        BindAdaptiveHoverTip(SdAdaptiveStackTooltips.Scheduler(
+	            SD_Neural_Models.instance != null ? SD_Neural_Models.instance.selectedModel_name : ""));
+	    }
+
+	    public void BindAdaptiveHoverTip(string message){
+	        SdAdaptiveStackTooltips.Bind(
+	            _schedulers_dropdown != null ? _schedulers_dropdown.gameObject : null, message);
 	    }
 
 	    IEnumerator EnsureFetchStarted_crtn(){

@@ -15,6 +15,9 @@ namespace spz {
 	    /// (heavy painting + many RenderUdims layers can stall GPU release; some IL2CPP/Mono shutdown paths in standalone Win builds
 	    /// don't actually terminate the process on Application.Quit alone — see <c>Launch_Addons_Bat_File.RestartWithAddons</c>).</summary>
 	    const int ForceExitGraceMs = 4000;
+	    /// <summary>Window during which a missing confirm popup blocks quit (boot). After this, quit proceeds without the prompt.</summary>
+	    const float PopupMissingBootGraceSec = 10f;
+	    float _awakeRealtime;
 	    static bool _forceExitArmed = false;
 	    /// <summary>Set by restart-with-addons (and similar) so <see cref="Application.Quit"/> is not blocked by the close confirm popup.</summary>
 	    static bool s_allowQuitWithoutPrompt;
@@ -35,6 +38,7 @@ namespace spz {
 	            return;
 	        }
 	        instance = this;
+	        _awakeRealtime = Time.realtimeSinceStartup;
 	        Application.wantsToQuit += WantsToQuit;
 	    }
 
@@ -64,10 +68,19 @@ namespace spz {
 	            return true;
 	        }
         
-	        if(ConfirmPopup_UI.instance==null){ 
-	            // Popup not ready (early boot) — block quit so we never skip "save first?" without a prompt.
-	            Debug.LogWarning("[ExitTheProgram_MGR] Confirm popup missing; refusing quit until UI is ready or AllowQuitWithoutConfirmAndArmWatchdog is used.");
-	            return false;
+	        if(ConfirmPopup_UI.instance==null){
+	            // Early boot: block quit so "save first?" is never skipped before the prompt UI exists.
+	            if (Time.realtimeSinceStartup - _awakeRealtime < PopupMissingBootGraceSec) {
+	                Debug.LogWarning("[ExitTheProgram_MGR] Confirm popup not ready yet; refusing quit during boot.");
+	                return false;
+	            }
+	            // Past boot the popup is gone for good (UI torn down). Blocking here would make every window-close
+	            // attempt a silent no-op, so quit without the prompt instead of locking the app open.
+	            Debug.LogWarning("[ExitTheProgram_MGR] Confirm popup missing after boot; quitting without the save prompt.");
+	            Addon_MGR.ShutdownAddonApiBeforeQuit();
+	            StopForgeForTrueClose();
+	            ArmForceExitWatchdog();
+	            return true;
 	        }
 
 	        // Exit prompt already up — do not Abort it (that wiped Close and locked quit). Leave it, or force-quit if unresponsive.
@@ -87,8 +100,6 @@ namespace spz {
 	        AddonManager_UI.AbortPendingUninstallConfirm(alsoAbortPopup: false);
 
 	        // Never permanently block quit on a stuck Uninstall/Settings confirm.
-	        if (ConfirmPopup_UI.instance == null)
-	            return false;
 	        if (ConfirmPopup_UI.instance.IsShowing)
 	            ConfirmPopup_UI.instance.AbortAndRestoreUi();
 
@@ -111,8 +122,18 @@ namespace spz {
 	        // Do teardown now as well (not only on the second wantsToQuit pass) so external
 	        // servers/processes start closing immediately and cannot keep quit in a limbo state.
 	        Addon_MGR.ShutdownAddonApiBeforeQuit();
+	        StopForgeForTrueClose();
 	        ArmForceExitWatchdog();
 	        Application.Quit();
+	    }
+
+	    /// <summary>
+	    /// Forge stops only on a true close (user confirmed, or boot-less popup-missing quit). Restart-with-add-ons
+	    /// does not come through here, so Forge keeps running across that restart.
+	    /// </summary>
+	    static void StopForgeForTrueClose(){
+	        try { LaunchWebUIBatFile.StopTrackedWebUiForAppQuit(); }
+	        catch (System.Exception e) { Debug.LogWarning("[ExitTheProgram_MGR] Forge stop on close failed: " + e.Message); }
 	    }
 
 	    void OnExitCanceled(){

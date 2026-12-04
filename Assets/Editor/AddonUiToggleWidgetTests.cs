@@ -293,6 +293,45 @@ public sealed class AddonUiToggleWidgetTests {
 	}
 
 	[Test]
+	public void ArtIconFaceColor_CaptionCentersOnFaceSquare() {
+		var host = new GameObject("ArtDialFaceHost");
+		try {
+			var mgr = host.AddComponent<AddonUI_MGR>();
+			var field = typeof(AddonUI_MGR).GetField("_addonUIElements",
+				BindingFlags.Instance | BindingFlags.NonPublic);
+			var dict = (System.Collections.IDictionary)field.GetValue(mgr);
+			const string addonId = "ArtDialAddon";
+			dict[addonId] = new System.Collections.Generic.List<GameObject>();
+
+			var panel = new GameObject("AddonPanel_ArtDial");
+			panel.transform.SetParent(host.transform, false);
+			panel.AddComponent<RectTransform>();
+			panel.AddComponent<Image>();
+			((System.Collections.Generic.List<GameObject>)dict[addonId]).Add(panel);
+			string panelId = panel.GetInstanceID().ToString();
+
+			string rowId = mgr.AddArtIconRow(addonId, panelId, 76f, 100f, 3);
+			string cellId = mgr.AddArtIconButton(addonId, rowId, "1", "select_camera_1", "Circle", "#2F6F4E", null, 76f, 100f);
+			Assert.That(cellId, Is.Not.Null.And.Not.Empty);
+			Assert.That(mgr.SetArtIconFaceColor(cellId, "#2F6F4E"), Is.True);
+
+			var cell = panel.GetComponentInChildren<Button>(true).transform;
+			var face = cell.Find("ArtPreview") as RectTransform;
+			var caption = cell.Find("ArtLabel") as RectTransform;
+			Assert.That(face, Is.Not.Null);
+			Assert.That(caption, Is.Not.Null);
+			Assert.That(caption.anchorMin, Is.EqualTo(face.anchorMin),
+				"number must center on the green face, not the whole cell");
+			Assert.That(caption.anchorMax, Is.EqualTo(face.anchorMax));
+			Assert.That(face.GetComponent<Image>().color.g, Is.GreaterThan(face.GetComponent<Image>().color.r),
+				"face keeps the Multi View Z green");
+		} finally {
+			Object.DestroyImmediate(host);
+			SpzUiThemeOps.ResetTheme();
+		}
+	}
+
+	[Test]
 	public void ArtIconRow_SevenMapsOccupyThreeRows() {
 		var host = new GameObject("ArtIconRowHost");
 		try {
