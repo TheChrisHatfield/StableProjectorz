@@ -27,7 +27,7 @@ public sealed class ViewCameraDepthPreviewContractTests {
 		string src = Read("_gm/Features/AddonSystem/Addon_SocketServer.cs");
 		int start = src.IndexOf("static JObject ViewCameraDepthPreviewResult()", System.StringComparison.Ordinal);
 		Assert.That(start, Is.GreaterThanOrEqualTo(0));
-		int end = src.IndexOf("static JObject QwenVisualStatusResult()", start, System.StringComparison.Ordinal);
+		int end = src.IndexOf("static JObject CryptomatteStatusResult()", start, System.StringComparison.Ordinal);
 		Assert.That(end, Is.GreaterThan(start));
 		string body = src.Substring(start, end - start);
 		// Same snapshot + source texture as ControlNetUnit_UI Depth payload.
@@ -55,7 +55,7 @@ public sealed class ViewCameraDepthPreviewContractTests {
 		string src = Read("_gm/Features/AddonSystem/Addon_SocketServer.cs");
 		int start = src.IndexOf("static JObject ViewCameraDepthPreviewResult()", System.StringComparison.Ordinal);
 		Assert.That(start, Is.GreaterThanOrEqualTo(0));
-		int end = src.IndexOf("static JObject QwenVisualStatusResult()", start, System.StringComparison.Ordinal);
+		int end = src.IndexOf("static JObject CryptomatteStatusResult()", start, System.StringComparison.Ordinal);
 		string body = src.Substring(start, end - start);
 		Assert.That(body, Does.Not.Contain("ViewDepthComposeGrid"));
 		Assert.That(body, Does.Not.Contain("foreach (int slot in slots)"));

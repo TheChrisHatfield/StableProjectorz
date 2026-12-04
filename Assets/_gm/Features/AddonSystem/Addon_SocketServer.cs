@@ -10,7 +10,6 @@ using System.Threading;
 using UnityEngine;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using spz.QwenVisual;
 
 namespace spz {
 
@@ -1047,7 +1046,6 @@ namespace spz {
 				"spz.cmd.cryptomatte_preview",
 				"spz.cmd.cryptomatte_write",
 				"spz.cmd.cryptomatte_list_ids",
-				"spz.cmd.qwen_visual_status",
 				"spz.cmd.get_controlnet_unit_count", "spz.cmd.get_controlnet_unit_enabled",
 				"spz.cmd.get_controlnet_unit_model", "spz.cmd.get_controlnet_unit_weight",
 				"spz.cmd.get_controlnet_unit_what_to_send", "spz.cmd.set_controlnet_unit_what_to_send",
@@ -1926,20 +1924,6 @@ namespace spz {
 			};
 		}
 
-		static JObject QwenVisualStatusResult() {
-			QwenVisualBind bind = QwenVisualHarness.BindLocal();
-			return new JObject {
-				["success"] = bind.Ok,
-				["ok"] = bind.Ok,
-				["error"] = bind.Error ?? "",
-				["model_id"] = bind.ModelId,
-				["path"] = bind.Path,
-				["safetensor_shards"] = bind.SafetensorShards,
-				["weights_loaded"] = bind.WeightsLoaded,
-				["hub_download_attempted"] = bind.HubDownloadAttempted,
-			};
-		}
-
 		static JObject CryptomatteStatusResult() {
 			var cameras = new JArray();
 			var notes = CryptomatteCapture.Notes;
@@ -2497,8 +2481,6 @@ namespace spz {
 				return CryptomatteListIdsResult(@params);
 			if (method == "spz.cmd.view_camera_depth_previews")
 				return ViewCameraDepthPreviewResult();
-			if (method == "spz.cmd.qwen_visual_status")
-				return QwenVisualStatusResult();
 
 			if (FastPath_API.instance == null || !FastPath_API.instance.IsReady()) {
 				return new JObject { ["success"] = false, ["error"] = "FastPath_API not ready" };
