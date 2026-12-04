@@ -25,6 +25,10 @@ public sealed class NeuMatExDecoderMismatchException : InvalidOperationException
 
 public static class NeuMatExDecoderGuard {
 	public const string LatestAlias = "latest";
+	public const string HashScopeEvalOnly = "eval_only";
+	public const string HashScopeA4ThreeNet = "a4_three_net";
+	public const string HashScopeTable5ThreeNet = "table5_three_net";
+	public const string Sha256Prefix = "sha256:";
 
 	/// <summary>R51: empty or "latest" is never a valid decoder identity.</summary>
 	public static void RequireUsableId(string decoderId) {
@@ -32,6 +36,32 @@ public static class NeuMatExDecoderGuard {
 			throw new ArgumentException("decoder_id is empty. Load must fail (R51).");
 		if (string.Equals(decoderId.Trim(), LatestAlias, StringComparison.OrdinalIgnoreCase))
 			throw new ArgumentException("decoder_id 'latest' is not a content hash. Load must fail (R51).");
+	}
+
+	/// <summary>T3b/T7 full load: decoder_id MUST be sha256: + 64 lowercase hex (R201).</summary>
+	public static void RequireSha256ContentId(string decoderId) {
+		RequireUsableId(decoderId);
+		string id = decoderId.Trim();
+		if (!id.StartsWith(Sha256Prefix, StringComparison.Ordinal))
+			throw new ArgumentException("decoder_id is bare hex or missing sha256: prefix. Full load must fail (R201/R205).");
+		string hex = id.Substring(Sha256Prefix.Length);
+		if (hex.Length != 64)
+			throw new ArgumentException("decoder_id sha256 payload must be 64 hex digits (R201).");
+		for (int i = 0; i < hex.Length; i++) {
+			char c = hex[i];
+			bool ok = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
+			if (!ok) throw new ArgumentException("decoder_id sha256 payload must be lowercase hex (R201).");
+		}
+	}
+
+	public static bool IsThreeNetScope(string hashScope) =>
+		hashScope == HashScopeA4ThreeNet || hashScope == HashScopeTable5ThreeNet;
+
+	public static void RequireUnitDirection(NeuMatExVec3 v, string name) {
+		if (!v.IsFinite)
+			throw new ArgumentException(name + " must be a finite unit direction (R3/R201).");
+		if (Math.Abs(v.Length - 1.0) > 1e-6)
+			throw new ArgumentException(name + " must be a unit direction (non-unit ω fails, R3/R201).");
 	}
 
 	/// <summary>R1 / R91: any id mismatch is a hard failure, never a silent decode.</summary>
@@ -69,6 +99,8 @@ public sealed class NeuMatExEvalDecoder {
 
 	public string DecoderId { get; }
 	public int Seed { get; }
+	/// <summary>T2 stub hashes eval only (R205). Three-net scopes are later extract/train.</summary>
+	public string HashScope => NeuMatExDecoderGuard.HashScopeEvalOnly;
 
 	public NeuMatExEvalDecoder(int seed) {
 		Seed = seed;
@@ -119,6 +151,10 @@ public sealed class NeuMatExEvalDecoder {
 		if (input == null) throw new ArgumentNullException(nameof(input));
 		if (input.Length != InputDim)
 			throw new ArgumentException($"Eval decoder input must have {InputDim} values, got {input.Length}.", nameof(input));
+		var wi = new NeuMatExVec3(input[6], input[7], input[8]);
+		var wo = new NeuMatExVec3(input[9], input[10], input[11]);
+		NeuMatExDecoderGuard.RequireUnitDirection(wi, "wi");
+		NeuMatExDecoderGuard.RequireUnitDirection(wo, "wo");
 
 		double[] h = input;
 		for (int l = 0; l < weights.Length; l++) {
@@ -146,6 +182,8 @@ public sealed class NeuMatExEvalDecoder {
 		if (latent6.Length != LatentDim)
 			throw new ArgumentException($"Latent must have {LatentDim} values, got {latent6.Length}.", nameof(latent6));
 		var input = new double[InputDim];
+		NeuMatExDecoderGuard.RequireUnitDirection(wi, "wi");
+		NeuMatExDecoderGuard.RequireUnitDirection(wo, "wo");
 		Array.Copy(latent6, 0, input, 0, LatentDim);
 		input[6] = wi.X; input[7] = wi.Y; input[8] = wi.Z;
 		input[9] = wo.X; input[10] = wo.Y; input[11] = wo.Z;

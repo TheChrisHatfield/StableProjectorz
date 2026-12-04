@@ -38,6 +38,10 @@ public sealed class NeuMatExMaterialPackage {
 	public int EnhancementType;
 	public NeuMatExAnalyticalParams Analytical;
 	public string Provenance;
+	/// <summary>R205: bytes hashed into decoder_id. Missing on slice.v0 ⇒ eval_only.</summary>
+	public string HashScope;
+	/// <summary>Optional T2 stub seed so another process can rebuild eval-only weights (R205).</summary>
+	public int? EvalSeed;
 }
 
 public sealed class NeuMatExCompileRequest {
@@ -117,7 +121,9 @@ public static class NeuMatExCompiler {
 			SpecularLatent = (double[])request.SpecularLatent.Clone(),
 			EnhancementType = request.EnhancementType,
 			Analytical = analytical,
-			Provenance = NeuMatExMaterialPackage.SliceProvenance
+			Provenance = NeuMatExMaterialPackage.SliceProvenance,
+			HashScope = decoder.HashScope,
+			EvalSeed = decoder.Seed
 		};
 		return new NeuMatExCompileResult { Ok = true, Package = package, FurnaceMaxAlbedo = furnaceMax };
 	}
@@ -138,6 +144,9 @@ public static class NeuMatExCompiler {
 			["latent_space_id"] = pkg.LatentSpaceId,
 			["latent_layout"] = NeuMatExMaterialPackage.LatentLayout,
 			["coord_frame"] = NeuMatExMaterialPackage.CoordFrame,
+			["hash_scope"] = string.IsNullOrEmpty(pkg.HashScope)
+				? NeuMatExDecoderGuard.HashScopeEvalOnly
+				: pkg.HashScope,
 			["provenance"] = pkg.Provenance,
 			["enhancement_type"] = pkg.EnhancementType,
 			["base_color"] = Vec(pkg.BaseColor),
@@ -158,6 +167,9 @@ public static class NeuMatExCompiler {
 				["lobe_weights"] = weights
 			}
 		};
+		string scope = (string)json["hash_scope"];
+		if (scope == NeuMatExDecoderGuard.HashScopeEvalOnly && pkg.EvalSeed.HasValue)
+			json["eval_seed"] = pkg.EvalSeed.Value;
 		return json.ToString(Newtonsoft.Json.Formatting.Indented);
 	}
 
@@ -165,7 +177,14 @@ public static class NeuMatExCompiler {
 	/// Reload a package. Fails closed on schema, empty/"latest" ids (R51), latent_space_id != decoder_id (R19),
 	/// and any decoder_id that differs from the loading decoder (R1 / R91).
 	/// </summary>
-	public static NeuMatExMaterialPackage Deserialize(string text, NeuMatExEvalDecoder decoder) {
+	public static NeuMatExMaterialPackage Deserialize(string text, NeuMatExEvalDecoder decoder) =>
+		Deserialize(text, decoder, fullLoad: false);
+
+	/// <summary>T3b/T7 full load (R201/R205). T3 slice Deserialize stays the default.</summary>
+	public static NeuMatExMaterialPackage DeserializeFull(string text, NeuMatExEvalDecoder decoder) =>
+		Deserialize(text, decoder, fullLoad: true);
+
+	public static NeuMatExMaterialPackage Deserialize(string text, NeuMatExEvalDecoder decoder, bool fullLoad) {
 		if (decoder == null) throw new ArgumentNullException(nameof(decoder));
 		JObject j = JObject.Parse(text);
 
@@ -175,8 +194,13 @@ public static class NeuMatExCompiler {
 
 		string decoderId = (string)j["decoder_id"];
 		string latentSpaceId = (string)j["latent_space_id"];
-		NeuMatExDecoderGuard.RequireUsableId(decoderId);
-		NeuMatExDecoderGuard.RequireUsableId(latentSpaceId);
+		if (fullLoad) {
+			NeuMatExDecoderGuard.RequireSha256ContentId(decoderId);
+			NeuMatExDecoderGuard.RequireSha256ContentId(latentSpaceId);
+		} else {
+			NeuMatExDecoderGuard.RequireUsableId(decoderId);
+			NeuMatExDecoderGuard.RequireUsableId(latentSpaceId);
+		}
 		NeuMatExDecoderGuard.RequireSameId(decoderId, latentSpaceId, "Package load (latent_space_id vs decoder_id, R19)");
 		NeuMatExDecoderGuard.RequireSameId(decoder.DecoderId, decoderId, "Package load (loading decoder, R1/R91)");
 
@@ -206,6 +230,33 @@ public static class NeuMatExCompiler {
 		};
 
 		int type = (int)j["enhancement_type"];
+		string hashScope = ((string)j["hash_scope"] ?? "").Trim();
+		if (string.IsNullOrEmpty(hashScope))
+			hashScope = NeuMatExDecoderGuard.HashScopeEvalOnly;
+		string profile = j["profile"] == null || j["profile"].Type == JTokenType.Null
+			? null
+			: ((string)j["profile"] ?? "").Trim();
+		if (string.IsNullOrEmpty(profile))
+			profile = null;
+
+		if (fullLoad) {
+			string coord = (string)j["coord_frame"];
+			if (coord != NeuMatExMaterialPackage.CoordFrame)
+				throw new ArgumentException("coord_frame mismatch (R16/R205). Full load must fail.");
+			if (NeuMatExDecoderGuard.IsThreeNetScope(hashScope) && profile == null)
+				throw new ArgumentException("profile is required when hash_scope is a three-net (R201).");
+			if (hashScope == NeuMatExDecoderGuard.HashScopeEvalOnly &&
+			    string.Equals(profile, "paper", StringComparison.Ordinal))
+				throw new ArgumentException("profile=paper must not load on eval_only (R201/R202).");
+			if (hashScope != decoder.HashScope)
+				throw new NeuMatExDecoderMismatchException(
+					$"hash_scope '{hashScope}' does not match decoder '{decoder.HashScope}' (R205).");
+		}
+
+		int? evalSeed = null;
+		if (j["eval_seed"] != null && j["eval_seed"].Type != JTokenType.Null)
+			evalSeed = (int)j["eval_seed"];
+
 		var package = new NeuMatExMaterialPackage {
 			DecoderId = decoderId,
 			LatentSpaceId = latentSpaceId,
@@ -214,7 +265,9 @@ public static class NeuMatExCompiler {
 			SpecularLatent = latent,
 			EnhancementType = type,
 			Analytical = analytical,
-			Provenance = (string)j["provenance"]
+			Provenance = (string)j["provenance"],
+			HashScope = hashScope,
+			EvalSeed = evalSeed
 		};
 
 		// Re-validate through the same path compile uses. Throws on invalid parameters.

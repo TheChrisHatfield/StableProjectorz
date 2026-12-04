@@ -51,6 +51,13 @@ public sealed class NeuMatExNeuralBackendContractTests {
 	}
 
 	[Test]
+	public void EvalForward_RejectsNonUnitDirections() {
+		var dec = new NeuMatExEvalDecoder(3);
+		double[] latent = { 0.1, 0.2, 0.3, 0.4, 0.5, 0.6 };
+		Assert.Throws<ArgumentException>(() => dec.Forward(latent, new NeuMatExVec3(0, 0, 2), Unit(0, 0, 1)));
+	}
+
+	[Test]
 	public void EvalForward_RejectsWrongInputLength() {
 		var dec = new NeuMatExEvalDecoder(3);
 		Assert.Throws<ArgumentException>(() => dec.Forward(new double[11]));
