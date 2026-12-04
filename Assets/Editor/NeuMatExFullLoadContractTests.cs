@@ -4,6 +4,8 @@ using Newtonsoft.Json.Linq;
 using spz.NeuMatEx;
 
 // NeuMatEx_REV T3b full-load gates (R201, R205). MUST NOT reopen T3 as failed.
+// Full load refuses bare hex, profile=paper on eval_only, missing profile on three-net,
+// coord_frame mismatch, and non-unit omega on neural eval.
 public sealed class NeuMatExFullLoadContractTests {
 
 	static JObject CompiledJson(out NeuMatExEvalDecoder dec) {
