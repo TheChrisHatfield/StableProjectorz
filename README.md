@@ -22,12 +22,11 @@ Our Discord server: [here](https://discord.gg/aWbnX2qan2)
 ## How to get StableProjectorz 2.5
 
 [![Install StableProjectorz 2.5 with Pinokio](docs/pinokio-install-badge.png)](https://pinokio.co/apps/github-com-thechrishatfield-stableprojectorz)
+[![Download StableProjectorz 2.5 Get MSI](docs/get-msi-install-badge.png)](https://github.com/TheChrisHatfield/StableProjectorz/releases/download/win64-get-2.5/StableProjectorz-Win64-Get.msi)
 
-No Pinokio? Download the Windows installer ([`StableProjectorz-Win64-Get.msi`](https://github.com/TheChrisHatfield/StableProjectorz/releases/download/win64-get-2.5/StableProjectorz-Win64-Get.msi)) from the [win64-get-2.5](https://github.com/TheChrisHatfield/StableProjectorz/releases/tag/win64-get-2.5) release.
+Windows installer only — via Pinokio.
 
-Two Windows paths: **Pinokio** (below) or **Get** (no Pinokio). Both end at the same Hugging Face Setup pack (player + **Forge Neo** + classic Forge).
-
-### A. Installer (recommended) — Pinokio
+### A. Installer (recommended)
 
 Puts the app under Program Files. Bundles the player, **Forge Neo**, and **classic Forge** (`system` Python + `venv`), plus the bundled models.
 
@@ -48,12 +47,6 @@ C:\Program Files\StableProjectorz\
   sd-webui-forge-neo\
   stable-diffusion-webui-forge\     ← classic Forge + Python + venv (+ models if bundled)
 ```
-
-### A2. Get (no Pinokio) — one GitHub file
-
-GitHub cannot host the ~165 GB Setup volumes as one Release asset. Download the **Get MSI** from Releases (`StableProjectorz-Win64-Get.msi`, product **2.5.1**): [win64-get-2.5](https://github.com/TheChrisHatfield/StableProjectorz/releases/tag/win64-get-2.5).
-
-Double-click the MSI. Orchestration is inside the installer. **GitHub** supplies this repo’s **`main` source zip** (then Git LFS pointers under `Source\` are resolved). **Hugging Face** supplies **`StableProjectorz-Win64-Setup.exe` + bins 1–85**. Setup lands on **Desktop\StableProjectorz**, then source is under **`Source\`** in that same folder (or `C:\StableProjectorz` if the Desktop path has spaces). Plan **220+ GB** free. Optional `SPZ_GITHUB_TOKEN` if GitHub LFS returns 403. Pinokio is not required.
 
 ### B. Compile from this repo (developers)
 
