@@ -8,8 +8,8 @@ using System.Collections.Generic;
 //  - Render backend: analytical eight-lobe reference (T1) + Lambert. The neural decoder is NOT used here: it is
 //    untrained (R117), so it cannot be a relight gate yet.
 //  - This is NOT an image renderer, NOT a path tracer, and NOT a held-out HDRI / held-out view test. R7 full
-//    acceptance (held-out lighting and views, R86) is OPEN. This harness only proves the compile -> reload -> light
-//    chain runs and that the specular term is not absorbed into base color.
+//    acceptance (held-out lighting and views, R86) is OPEN. R211 lives in NeuMatExHeldOutRelightHarness
+//    (D_neu, four probe_id slots). This class is SC-001 analytical-T1 only and MUST NOT log as SC-006.
 //
 // Base-color absorption check (R7 "baking specular into base color is a fail"). Documented here:
 //  1. SpecularAbsorbCheck: the specular-only response at the mirror light must exceed SpecularAbsorbEpsilon.
