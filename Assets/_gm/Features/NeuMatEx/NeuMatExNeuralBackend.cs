@@ -23,11 +23,18 @@ public sealed class NeuMatExDecoderMismatchException : InvalidOperationException
 	public NeuMatExDecoderMismatchException(string message) : base(message) { }
 }
 
+/// <summary>Bound decoder identity for load/bake (T2 eval-only or A.4/Table 5 three-net).</summary>
+public interface INeuMatExBoundDecoder {
+	string DecoderId { get; }
+	string HashScope { get; }
+}
+
 public static class NeuMatExDecoderGuard {
 	public const string LatestAlias = "latest";
 	public const string HashScopeEvalOnly = "eval_only";
 	public const string HashScopeA4ThreeNet = "a4_three_net";
 	public const string HashScopeTable5ThreeNet = "table5_three_net";
+	public const string HashScopeMvpLmrm = "mvp_lmrm";
 	public const string Sha256Prefix = "sha256:";
 
 	/// <summary>R51: empty or "latest" is never a valid decoder identity.</summary>
@@ -82,7 +89,7 @@ public struct NeuMatExEvalOutput {
 }
 
 /// <summary>Versioned evaluation decoder. One instance is one decoder_id.</summary>
-public sealed class NeuMatExEvalDecoder {
+public sealed class NeuMatExEvalDecoder : INeuMatExBoundDecoder {
 	public const string ArchTag = "trm41-eval-4x64-exp-v0";
 	public const int LatentDim = NeuMatExLatentBuffer.Channels;
 	public const int DirectionDim = 3;
@@ -97,8 +104,9 @@ public sealed class NeuMatExEvalDecoder {
 	readonly double[][] weights;
 	readonly double[][] biases;
 
-	public string DecoderId { get; }
+	public string DecoderId { get; private set; }
 	public int Seed { get; }
+	public int LayerCount => weights.Length;
 	/// <summary>T2 stub hashes eval only (R205). Three-net scopes are later extract/train.</summary>
 	public string HashScope => NeuMatExDecoderGuard.HashScopeEvalOnly;
 
@@ -126,6 +134,59 @@ public sealed class NeuMatExEvalDecoder {
 		DecoderId = ComputeDecoderId(ArchTag, weights, biases);
 	}
 
+	/// <summary>Fingerprint of eval weights only. Path A uses the three-net fingerprint, not this.</summary>
+	public string EvalWeightFingerprint() => ComputeDecoderId(ArchTag, weights, biases);
+
+	public int WeightCount(int layer) => weights[layer].Length;
+
+	public int BiasCount(int layer) => biases[layer].Length;
+
+	/// <summary>T10 own-basis train may step eval weights. Rehash via <see cref="Rehash"/> after a stage.</summary>
+	public void AddWeight(int layer, int index, double delta) {
+		weights[layer][index] += delta;
+	}
+
+	public void AddBias(int layer, int index, double delta) {
+		biases[layer][index] += delta;
+	}
+
+	public void Rehash() {
+		DecoderId = ComputeDecoderId(ArchTag, weights, biases);
+	}
+
+	public void CopyAllWeights(out double[][] w, out double[][] b) {
+		w = CloneLayers(weights);
+		b = CloneLayers(biases);
+	}
+
+	public void LoadAllWeights(double[][] w, double[][] b) {
+		if (w == null || b == null) throw new ArgumentException("eval sidecar layers missing (R205).");
+		if (w.Length != weights.Length || b.Length != biases.Length)
+			throw new ArgumentException("eval sidecar layer count mismatch (R205).");
+		for (int l = 0; l < weights.Length; l++) {
+			if (w[l] == null || b[l] == null || w[l].Length != weights[l].Length || b[l].Length != biases[l].Length)
+				throw new ArgumentException("eval sidecar layer '" + l + "' is partial or corrupt (R205).");
+			RequireFinite(w[l], "eval.w[" + l + "]");
+			RequireFinite(b[l], "eval.b[" + l + "]");
+			Array.Copy(w[l], weights[l], w[l].Length);
+			Array.Copy(b[l], biases[l], b[l].Length);
+		}
+		Rehash();
+	}
+
+	static double[][] CloneLayers(double[][] src) {
+		var dst = new double[src.Length][];
+		for (int i = 0; i < src.Length; i++) dst[i] = (double[])src[i].Clone();
+		return dst;
+	}
+
+	internal static void RequireFinite(double[] v, string name) {
+		for (int i = 0; i < v.Length; i++) {
+			if (double.IsNaN(v[i]) || double.IsInfinity(v[i]))
+				throw new ArgumentException(name + " contains non-finite values (R205).");
+		}
+	}
+
 	/// <summary>Content hash of architecture tag and all eval weights/biases (R51).</summary>
 	public static string ComputeDecoderId(string archTag, double[][] w, double[][] b) {
 		using (var sha = SHA256.Create()) {
@@ -151,6 +212,10 @@ public sealed class NeuMatExEvalDecoder {
 		if (input == null) throw new ArgumentNullException(nameof(input));
 		if (input.Length != InputDim)
 			throw new ArgumentException($"Eval decoder input must have {InputDim} values, got {input.Length}.", nameof(input));
+		// Loop 18 fix: a NaN latent propagated through every layer and came back as a NaN radiance with no error.
+		for (int i = 0; i < LatentDim; i++) {
+			if (!double.IsFinite(input[i])) throw new ArgumentException("Latent values must be finite (R33).", nameof(input));
+		}
 		var wi = new NeuMatExVec3(input[6], input[7], input[8]);
 		var wo = new NeuMatExVec3(input[9], input[10], input[11]);
 		NeuMatExDecoderGuard.RequireUnitDirection(wi, "wi");
@@ -227,6 +292,10 @@ public sealed class NeuMatExLatentBuffer {
 		NeuMatExDecoderGuard.RequireUsableId(decoderId);
 		if (values == null || values.Length == 0 || values.Length % Channels != 0)
 			throw new ArgumentException($"Latent buffer must hold a non-empty multiple of {Channels} values.", nameof(values));
+		// Loop 18 fix: non-finite texels are refused at the buffer as well (R33), not only at Forward.
+		for (int i = 0; i < values.Length; i++) {
+			if (!double.IsFinite(values[i])) throw new ArgumentException("Latent buffer values must be finite (R33).", nameof(values));
+		}
 		DecoderId = decoderId;
 		data = (double[])values.Clone();
 	}

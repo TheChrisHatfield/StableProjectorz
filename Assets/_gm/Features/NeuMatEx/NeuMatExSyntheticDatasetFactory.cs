@@ -20,11 +20,14 @@ public static class NeuMatExDecoderLayout {
 	public const string MvpEvalOnly = "mvp_eval_only";
 	public const string A4Extract = "a4_extract";
 	public const string Table5TrmBasis = "table5_trm_basis";
+	/// <summary>T5 reduced image→triplane (R47.3). Not D_neu A.4 / Table 5 and not Wan 1.3B (R5).</summary>
+	public const string MvpLmrm = "mvp_lmrm";
 
 	public static string HashScopeFor(string decoderLayout) {
 		if (decoderLayout == MvpEvalOnly) return NeuMatExDecoderGuard.HashScopeEvalOnly;
 		if (decoderLayout == A4Extract) return NeuMatExDecoderGuard.HashScopeA4ThreeNet;
 		if (decoderLayout == Table5TrmBasis) return NeuMatExDecoderGuard.HashScopeTable5ThreeNet;
+		if (decoderLayout == MvpLmrm) return NeuMatExDecoderGuard.HashScopeMvpLmrm;
 		throw new ArgumentException("Unknown decoder_layout '" + decoderLayout + "' (R202).");
 	}
 
@@ -232,7 +235,9 @@ public static class NeuMatExSyntheticDatasetFactory {
 		return new JObject {
 			["source_dataset"] = DatasetName,
 			["license"] = License,
-			["license_unresolved"] = false,
+			// Loop 32 (b9): the license is literally "unknown_synthetic_own_basis", so it is unresolved. The flag was false,
+			// which marks the license as settled for any consumer that reads it.
+			["license_unresolved"] = true,
 			["split"] = "train",
 			["enhancement_type"] = type,
 			["lighting_probe_id"] = LightingProbeId,

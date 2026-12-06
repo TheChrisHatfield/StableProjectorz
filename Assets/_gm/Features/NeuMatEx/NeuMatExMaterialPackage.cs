@@ -42,6 +42,14 @@ public sealed class NeuMatExMaterialPackage {
 	public string HashScope;
 	/// <summary>Optional T2 stub seed so another process can rebuild eval-only weights (R205).</summary>
 	public int? EvalSeed;
+	/// <summary>R202: a4_extract / table5_trm_basis / mvp_eval_only. Path A persist.</summary>
+	public string DecoderLayout;
+	/// <summary>Path A opt steps actually run (mvp adaptation if not 100000).</summary>
+	public int? BakeSteps;
+	/// <summary>R46 profile persisted for path_c Generate (default serialize mvp).</summary>
+	public string JobProfile;
+	/// <summary>R205 pointer only. Three-net bytes live in neumatex.weights.three_net.v0, never in slice.v0.</summary>
+	public string WeightsSidecarSchema;
 }
 
 public sealed class NeuMatExCompileRequest {
@@ -57,6 +65,7 @@ public sealed class NeuMatExCompileResult {
 	public string Error = string.Empty;
 	public NeuMatExMaterialPackage Package;
 	public double FurnaceMaxAlbedo;
+	public string ThreeNetSidecarJson;
 }
 
 public static class NeuMatExCompiler {
@@ -78,6 +87,10 @@ public static class NeuMatExCompiler {
 
 		if (request.SpecularLatent == null || request.SpecularLatent.Length != NeuMatExLatentBuffer.Channels)
 			return Fail("specular_latent must hold 6 values (two RGB maps, R33).");
+		// Loop 16 fix: a NaN or Inf latent passed Compile and round-tripped through Deserialize. Reject it at the gate.
+		foreach (double v in request.SpecularLatent) {
+			if (!double.IsFinite(v)) return Fail("specular_latent must be finite (R33).");
+		}
 		if (!request.Normal.IsFinite || request.Normal.Length <= 0.0)
 			return Fail("normal must be finite and nonzero (R32 passthrough).");
 		if (!request.BaseColor.IsFinite)
@@ -139,7 +152,9 @@ public static class NeuMatExCompiler {
 
 		var json = new JObject {
 			["schema"] = NeuMatExMaterialPackage.SchemaId,
-			["profile"] = NeuMatExMaterialPackage.Profile,
+			["profile"] = string.IsNullOrEmpty(pkg.JobProfile)
+				? NeuMatExMaterialPackage.Profile
+				: pkg.JobProfile,
 			["decoder_id"] = pkg.DecoderId,
 			["latent_space_id"] = pkg.LatentSpaceId,
 			["latent_layout"] = NeuMatExMaterialPackage.LatentLayout,
@@ -170,6 +185,17 @@ public static class NeuMatExCompiler {
 		string scope = (string)json["hash_scope"];
 		if (scope == NeuMatExDecoderGuard.HashScopeEvalOnly && pkg.EvalSeed.HasValue)
 			json["eval_seed"] = pkg.EvalSeed.Value;
+		if (!string.IsNullOrEmpty(pkg.DecoderLayout))
+			json["decoder_layout"] = pkg.DecoderLayout;
+		if (pkg.BakeSteps.HasValue)
+			json["bake_steps"] = pkg.BakeSteps.Value;
+		if (NeuMatExDecoderGuard.IsThreeNetScope(scope) &&
+		    string.IsNullOrEmpty(pkg.WeightsSidecarSchema))
+			throw new ArgumentException(
+				"three-net slice.v0 MUST point at " + NeuMatExThreeNetSidecar.SchemaId +
+				" (R205). Eval bytes are not in slice.v0.");
+		if (!string.IsNullOrEmpty(pkg.WeightsSidecarSchema))
+			json["weights_sidecar_schema"] = pkg.WeightsSidecarSchema;
 		return json.ToString(Newtonsoft.Json.Formatting.Indented);
 	}
 
@@ -177,14 +203,14 @@ public static class NeuMatExCompiler {
 	/// Reload a package. Fails closed on schema, empty/"latest" ids (R51), latent_space_id != decoder_id (R19),
 	/// and any decoder_id that differs from the loading decoder (R1 / R91).
 	/// </summary>
-	public static NeuMatExMaterialPackage Deserialize(string text, NeuMatExEvalDecoder decoder) =>
+	public static NeuMatExMaterialPackage Deserialize(string text, INeuMatExBoundDecoder decoder) =>
 		Deserialize(text, decoder, fullLoad: false);
 
 	/// <summary>T3b/T7 full load (R201/R205). T3 slice Deserialize stays the default.</summary>
-	public static NeuMatExMaterialPackage DeserializeFull(string text, NeuMatExEvalDecoder decoder) =>
+	public static NeuMatExMaterialPackage DeserializeFull(string text, INeuMatExBoundDecoder decoder) =>
 		Deserialize(text, decoder, fullLoad: true);
 
-	public static NeuMatExMaterialPackage Deserialize(string text, NeuMatExEvalDecoder decoder, bool fullLoad) {
+	public static NeuMatExMaterialPackage Deserialize(string text, INeuMatExBoundDecoder decoder, bool fullLoad) {
 		if (decoder == null) throw new ArgumentNullException(nameof(decoder));
 		JObject j = JObject.Parse(text);
 
@@ -210,6 +236,14 @@ public static class NeuMatExCompiler {
 		double[] latent = ReadDoubles(j["specular_latent"]);
 		if (latent.Length != NeuMatExLatentBuffer.Channels)
 			throw new ArgumentException("specular_latent must hold 6 values.");
+		// Loop 16 fix: Compile refuses a non-finite latent, so a load must refuse it too.
+		foreach (double v in latent) {
+			if (!double.IsFinite(v)) throw new ArgumentException("specular_latent must be finite (R33).");
+		}
+		// Loop 16 fix: the normal gate matches Compile (finite and nonzero, R32).
+		NeuMatExVec3 normal = ReadVec(j["normal"]);
+		if (!normal.IsFinite || normal.Length <= 0.0)
+			throw new ArgumentException("normal must be finite and nonzero (R32).");
 
 		JObject a = (JObject)j["analytical"];
 		NeuMatExVec3 baseColor = ReadVec(j["base_color"]);
@@ -257,17 +291,35 @@ public static class NeuMatExCompiler {
 		if (j["eval_seed"] != null && j["eval_seed"].Type != JTokenType.Null)
 			evalSeed = (int)j["eval_seed"];
 
+		int? bakeSteps = null;
+		if (j["bake_steps"] != null && j["bake_steps"].Type != JTokenType.Null)
+			bakeSteps = (int)j["bake_steps"];
+		string decoderLayout = (string)j["decoder_layout"];
+		string weightsSidecar = (string)j["weights_sidecar_schema"];
+		if (fullLoad && NeuMatExDecoderGuard.IsThreeNetScope(hashScope)) {
+			if (string.IsNullOrEmpty(weightsSidecar))
+				throw new ArgumentException(
+					"full load of a three-net package requires weights_sidecar_schema (R205). slice.v0 has no eval bytes.");
+			if (weightsSidecar != NeuMatExThreeNetSidecar.SchemaId)
+				throw new ArgumentException(
+					"weights_sidecar_schema must be " + NeuMatExThreeNetSidecar.SchemaId + " (R205).");
+		}
+
 		var package = new NeuMatExMaterialPackage {
 			DecoderId = decoderId,
 			LatentSpaceId = latentSpaceId,
 			BaseColor = baseColor,
-			Normal = ReadVec(j["normal"]),
+			Normal = normal,
 			SpecularLatent = latent,
 			EnhancementType = type,
 			Analytical = analytical,
 			Provenance = (string)j["provenance"],
 			HashScope = hashScope,
-			EvalSeed = evalSeed
+			EvalSeed = evalSeed,
+			DecoderLayout = decoderLayout,
+			BakeSteps = bakeSteps,
+			JobProfile = profile,
+			WeightsSidecarSchema = weightsSidecar
 		};
 
 		// Re-validate through the same path compile uses. Throws on invalid parameters.

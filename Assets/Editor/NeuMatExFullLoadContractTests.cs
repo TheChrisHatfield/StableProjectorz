@@ -93,4 +93,30 @@ public sealed class NeuMatExFullLoadContractTests {
 		Assert.Throws<ArgumentException>(() => dec.Forward(latent, scaled, unit));
 		Assert.Throws<ArgumentException>(() => dec.Forward(latent, unit, scaled));
 	}
+
+	// Loop 16 (b9): a non-finite specular latent must not pass Compile or Deserialize.
+	[Test]
+	public void Q_Loop16_CompileRefusesNonFiniteLatent() {
+		var dec = new NeuMatExEvalDecoder(21);
+		NeuMatExCompileRequest req = NeuMatExRelightHarness.CreateSyntheticRequest();
+		req.SpecularLatent[2] = double.NaN;
+		NeuMatExCompileResult c = NeuMatExCompiler.Compile(req, dec);
+		Assert.That(c.Ok, Is.False);
+		Assert.That(c.Package, Is.Null);
+		Assert.That(c.Error, Does.Contain("finite"));
+	}
+
+	[Test]
+	public void Q_Loop16_DeserializeRefusesNonFiniteLatent() {
+		JObject j = CompiledJson(out NeuMatExEvalDecoder dec);
+		j["specular_latent"][1] = new JValue(double.NaN);
+		Assert.Throws<ArgumentException>(() => NeuMatExCompiler.Deserialize(j.ToString(), dec));
+	}
+
+	[Test]
+	public void Q_Loop16_DeserializeRefusesZeroNormal() {
+		JObject j = CompiledJson(out NeuMatExEvalDecoder dec);
+		j["normal"] = new JArray(0.0, 0.0, 0.0);
+		Assert.Throws<ArgumentException>(() => NeuMatExCompiler.Deserialize(j.ToString(), dec));
+	}
 }

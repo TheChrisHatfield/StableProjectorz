@@ -70,6 +70,8 @@ public sealed class NeuMatExSyntheticDatasetFactoryContractTests {
 			JObject p = row.Provenance;
 			Assert.That(p["source_dataset"].Value<string>(), Is.EqualTo(NeuMatExSyntheticDatasetFactory.DatasetName));
 			Assert.That(p["license"].Value<string>(), Is.EqualTo("unknown_synthetic_own_basis"));
+			// Loop 32 (b9): an unknown license must not be flagged as resolved.
+			Assert.That(p["license_unresolved"].Value<bool>(), Is.True);
 			Assert.That(p["split"].Value<string>(), Is.EqualTo("train"));
 			Assert.That(p["masks"].Value<string>(), Is.EqualTo("procedural_or_constant"));
 			Assert.That(p["metal_pool"].Value<string>(), Is.EqualTo("random_color_only"));

@@ -126,4 +126,65 @@ public sealed class NeuMatExNeuralBackendContractTests {
 		Assert.Throws<ArgumentException>(() => NeuMatExDecoderGuard.RequireUsableId("latest"));
 		Assert.Throws<ArgumentException>(() => new NeuMatExLatentBuffer("latest", new double[6]));
 	}
+
+	// Loop 18 (b9): a non-finite latent must not come back as a NaN radiance, and must not enter a buffer.
+	[Test]
+	public void Q_Loop18_Forward_RefusesNonFiniteLatent() {
+		var net = new NeuMatExEvalDecoder(21);
+		var latent = new double[6];
+		latent[3] = double.NaN;
+		var wi = new NeuMatExVec3(0.0, 0.0, 1.0);
+		Assert.Throws<ArgumentException>(() => net.Forward(latent, wi, wi));
+	}
+
+	[Test]
+	public void Q_Loop18_LatentBuffer_RefusesNonFiniteTexel() {
+		var values = new double[6];
+		values[0] = double.PositiveInfinity;
+		Assert.Throws<ArgumentException>(() => new NeuMatExLatentBuffer("sha256:" + new string('a', 64), values));
+	}
+
+	[Test]
+	public void Q_Loop18_Forward_FiniteLatent_StillEvaluates() {
+		var net = new NeuMatExEvalDecoder(21);
+		var latent = new double[6];
+		var wi = new NeuMatExVec3(0.0, 0.0, 1.0);
+		NeuMatExEvalOutput o = net.Forward(latent, wi, wi);
+		Assert.That(double.IsFinite(o.FNeu.X), Is.True);
+	}
+
+	// Loop 34 (b9): a failed sidecar load must not leave new eval weights under the old DecoderId.
+	[Test]
+	public void Q_Loop34_LoadExported_BadAlbedo_RollsBackEvalAndKeepsDecoderId() {
+		var target = new NeuMatExThreeNetBackend(41);
+		var donor = new NeuMatExThreeNetBackend(42);
+		string idBefore = target.DecoderId;
+		var latent = new double[] { 0.1, 0.2, 0.3, 0.4, 0.5, 0.6 };
+		var wi = new NeuMatExVec3(0.0, 0.0, 1.0);
+		NeuMatExEvalOutput before = target.EvalForward(latent, wi, wi);
+
+		donor.CopyEvalWeights(out double[][] evalW, out double[][] evalB);
+		donor.CopySampleWeights(out double[][] sW, out double[][] sB);
+		donor.CopyAlbedoWeights(out double[][] aW, out double[][] aB);
+		var truncated = new double[aW.Length - 1][];
+		Array.Copy(aW, truncated, truncated.Length);
+
+		Assert.Throws<ArgumentException>(() => target.LoadExported(evalW, evalB, sW, sB, truncated, aB));
+		Assert.That(target.DecoderId, Is.EqualTo(idBefore));
+		NeuMatExEvalOutput after = target.EvalForward(latent, wi, wi);
+		Assert.That(after.FNeu.X, Is.EqualTo(before.FNeu.X));
+		Assert.That(after.TNeu, Is.EqualTo(before.TNeu));
+	}
+
+	// Loop 34 (b9): a short or non-finite three-net input must fail loud, not read the weight matrix with a wrong stride.
+	[Test]
+	public void Q_Loop34_ThreeNetForward_BadInput_Throws() {
+		var net = new NeuMatExThreeNetBackend(43);
+		Assert.Throws<ArgumentException>(() => net.AlbedoForward(new double[5]));
+		Assert.Throws<ArgumentException>(() => net.SampleForward(new double[13]));
+		var nan = new double[NeuMatExEvalDecoder.InputDim];
+		nan[2] = double.NaN;
+		Assert.Throws<ArgumentException>(() => net.AlbedoForward(nan));
+		Assert.That(net.AlbedoForward(new double[NeuMatExEvalDecoder.InputDim]).Length, Is.EqualTo(3));
+	}
 }
