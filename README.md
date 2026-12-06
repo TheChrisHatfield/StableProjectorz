@@ -18,9 +18,11 @@ Our Discord server: [here](https://discord.gg/aWbnX2qan2)
 
 [![Install StableProjectorz 2.5 with Pinokio](docs/pinokio-install-badge.png)](https://pinokio.co/apps/github-com-thechrishatfield-stableprojectorz)
 
+Installs StableProjectorz 2.5 through **Pinokio** on Windows. Pinokio downloads the full player + Forge installer pack for you.
+
 [![Download StableProjectorz 2.5 Get MSI](docs/get-msi-install-badge.png)](https://github.com/TheChrisHatfield/StableProjectorz/releases/download/win64-get-2.5/StableProjectorz-Win64-Get.msi)
 
-Windows installer only — via Pinokio.
+Windows installer **without Pinokio**. One small MSI from GitHub; it pulls the same full Setup pack from Hugging Face.
 
 ### A. Compile from this repo (developers)
 
