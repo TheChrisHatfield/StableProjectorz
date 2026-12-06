@@ -117,13 +117,21 @@ Managed by `Gen3D_MGR`.
 
 ## 🖌️ 7. Paint Tab
 
-The **Paint tab** lets you paint on your model’s UV layout (masks for inpainting, details, or vertex colors). The UI uses a **Krita-style** layout: **Layers**, **Brush** (size, hardness, custom shapes), **Color** / palettes, and **Brush Presets**.
+The **Paint tab** lets you paint on your model’s UV layout (masks for inpainting, details, or vertex colors). The UI uses a **Krita-style** layout: **Layers**, **Brush** (size, hardness, custom shapes), **Color** / palettes, **Brush Presets**, and **Value Assist**.
 
 **Quick usage:**
-*   **Open:** Click the **Paint** tab in the main UI.
-*   **Layers:** The bottom layer holds the scene; **+ Layer** adds a new layer and sets it active. **Click a layer row** to make it active (blue highlight). Use the eye icon to show/hide, and the red button to delete.
-*   **Brush:** Set size and hardness (soft/medium/hard round), or pick a **custom brush shape** from the alpha picker (see [Custom Brush Alphas](Assets/_gm/Features/Paint/BrushAlphas_README.md)).
-*   **Color:** Choose a color; load palettes from **ACO**, **ASE**, or **GPL** files via **Load palette…** or by placing files in the `StableProjectorz/Palettes` folder (under your app data path).
+*   **Open:** Click the **Paint** tab in the main UI. Keep the viewport on your model (or UV view); strokes go to the **active layer**.
+*   **Layers:** The bottom layer holds the scene. **+ Layer** adds a layer and makes it active. **Click a row** (blue highlight) to paint there. Eye = show/hide; red = delete. Paint bottom-to-top.
+*   **Brush:** Set **size** and **hardness** (soft / medium / hard round). Stroke on the viewport to paint. For a non-round stamp, pick one under **Brush Presets**.
+*   **Color:** Pick a color in the Color section, then paint. For a saved set of swatches, use **Palettes**.
+*   **Brush Presets:** Open the alpha grid; click a thumbnail to stamp with that shape. **Load ABR/PNG…** to add a file, **Refresh** if you dropped files into the BrushAlphas folder while the app is running.
+*   **Palettes:** **Load ASE/ACO/GPL…** (or drop files into Palettes and **Refresh**). Click a **swatch** to set the brush color.
+*   **Value Assist:** In Tool Options, open **Value Assist ▼**, turn **On**. Optional **Neural** uses the CPU MLP (decimal-count extent); off is the simple fallback. Use it while painting when you want live value help.
+
+**Extendable:** drop-in files and Tool Options, same idea as custom alphas and palettes.
+*   **Brush Presets:** Custom brush stamps (text, patterns, details). Drop **PNG**, **TGA**, or Photoshop **ABR** into `StableProjectorz/BrushAlphas` (under your app data path), or use **Load ABR/PNG…** in the Paint tab; **Refresh** rescans. Shipped defaults seed from `StreamingAssets/BrushAlphas`. See [Custom Brush Alphas](Assets/_gm/Features/Paint/BrushAlphas_README.md).
+*   **Palettes:** Extra brush colors. Drop **ACO**, **ASE**, or **GPL** into `StableProjectorz/Palettes`, or use **Load ASE/ACO/GPL…**; **Refresh** reloads. Shipped default GPL seeds from `StreamingAssets/Palettes`. Click a swatch to set the brush color. See [Color palettes](Assets/_gm/Features/Paint/ColorPalette/Palettes_README.md).
+*   **Value Assist:** Open **Value Assist ▼** in Tool Options. A customizable, self-adaptive neural network that works off the **CPU**, with an **MLP decimal-count extent**.
 
 **Full guide:** [**How to Use the Paint Tab**](Assets/_gm/Features/Paint/PAINT_TAB_USER_GUIDE.md) — layers, brush, color, palettes, and tips.
 
