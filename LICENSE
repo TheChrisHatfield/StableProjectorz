@@ -1,3 +1,25 @@
+EXCEPTIONS
+
+DecimaCon (paths):
+  Assets/_gm/Features/Paint/SmartValuePaint/MlpDecimacon/
+  Assets/StreamingAssets/MlpDecimacon/
+
+Those files are licensed solely under the DecimaCon Distribution
+License 1.0 in those directories. They are not licensed under the
+GNU AGPL. You may distribute Unmodified copies of DecimaCon free of
+charge as part of a StableProjectorz shipment. Modification of
+DecimaCon is prohibited.
+
+ADDITIONAL PERMISSION (AGPL section 7) — combination only
+The copyright holders of StableProjectorz grant permission to link
+and combine Unmodified DecimaCon files with StableProjectorz.
+DecimaCon remains under the DecimaCon Distribution License 1.0.
+This permission does not apply AGPL terms to DecimaCon and does not
+allow modification of DecimaCon.
+
+The GNU Affero General Public License version 3 follows and applies
+to StableProjectorz excluding DecimaCon.
+
                     GNU AFFERO GENERAL PUBLIC LICENSE
                        Version 3, 19 November 2007
 

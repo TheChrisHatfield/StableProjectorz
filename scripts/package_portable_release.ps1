@@ -186,10 +186,12 @@ function Ensure-ModelPlaceholders([string]$modelsRoot) {
 function Assert-StreamingAssetsPresent([string]$dataRoot) {
     $addons = Join-Path $dataRoot "StreamingAssets\Addons"
     $mlp = Join-Path $dataRoot "StreamingAssets\MlpDecimacon\routing_head_mlp_weights.json"
+    $mlpLicense = Join-Path $dataRoot "StreamingAssets\MlpDecimacon\LICENSE"
     if (-not (Test-Path -LiteralPath $addons)) { throw "Missing StreamingAssets/Addons in staged player." }
     $jsonCount = @(Get-ChildItem -LiteralPath $addons -Recurse -Filter addon.json -File).Count
     if ($jsonCount -lt 10) { throw "Expected >=10 addon.json under Addons (found $jsonCount)." }
     if (-not (Test-Path -LiteralPath $mlp)) { throw "Missing Value Assist MLP weights: $mlp" }
+    if (-not (Test-Path -LiteralPath $mlpLicense)) { throw "Missing DecimaCon LICENSE in staged player: $mlpLicense" }
 }
 
 # Stage on the same volume as the output (F: project drive). Staging under %TEMP%

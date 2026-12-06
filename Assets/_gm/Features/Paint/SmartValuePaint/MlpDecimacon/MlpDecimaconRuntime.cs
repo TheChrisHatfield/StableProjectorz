@@ -1,3 +1,8 @@
+// Copyright (c) 2026 TheChrisHatfield
+// SPDX-License-Identifier: LicenseRef-DecimaCon-Distribution-1.0
+// DecimaCon Distribution License 1.0: Unmodified copies may be distributed
+// free as part of a StableProjectorz shipment. Modification prohibited. Not GNU AGPL.
+
 using System;
 using UnityEngine;
 

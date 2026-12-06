@@ -8,7 +8,9 @@
 
 Official page: [StableProjectorz](https://stableprojectorz.com/) <br>
 Our Discord server: [here](https://discord.gg/aWbnX2qan2)  
-**License:** [AGPL-3.0](LICENSE)
+**License:** [AGPL-3.0](LICENSE) for StableProjectorz, **except DecimaCon**.
+
+**DecimaCon exception:** Files under `Assets/_gm/Features/Paint/SmartValuePaint/MlpDecimacon/` and `Assets/StreamingAssets/MlpDecimacon/` are licensed only under the [DecimaCon Distribution License 1.0](Assets/_gm/Features/Paint/SmartValuePaint/MlpDecimacon/LICENSE). You may distribute Unmodified copies of DecimaCon **free of charge as part of a StableProjectorz shipment**. **Modification of DecimaCon is prohibited.** DecimaCon is **not** licensed under GNU AGPL v3. Combining Unmodified DecimaCon with StableProjectorz does not relicense DecimaCon under the AGPL.
 
 <p align="center">
   <img src="Assets/_gm/Art/Previews/Github-title.png" width="100%" alt="StableProjectorz Banner" />

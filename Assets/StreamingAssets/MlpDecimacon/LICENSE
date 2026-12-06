@@ -1,0 +1,98 @@
+DecimaCon Distribution License 1.0
+Copyright (c) 2026 TheChrisHatfield
+All rights reserved, except as expressly granted below.
+
+1. Definitions
+
+  "DecimaCon" means the files in
+  Assets/_gm/Features/Paint/SmartValuePaint/MlpDecimacon/ and in this
+  directory (source, weights, ONNX, and related materials), including
+  object code compiled from them.
+
+  "StableProjectorz" means the StableProjectorz application published
+  by the copyright holder, licensed separately under the GNU Affero
+  General Public License version 3 (repository root LICENSE), excluding
+  DecimaCon.
+
+  "Unmodified" means an exact copy, except you may convert between
+  source and object form by compiling or linking without changing
+  DecimaCon's source or adding other code into DecimaCon itself.
+
+  A "StableProjectorz shipment" means a distribution of StableProjectorz
+  (source tree, installer, or player) that includes DecimaCon as it
+  shipped with that application.
+
+2. Grant
+
+  Subject to this license, the copyright holder grants you a
+  non-exclusive, royalty-free, non-transferable, non-sublicensable
+  license to:
+
+  (a) run DecimaCon solely as included in StableProjectorz; and
+  (b) copy and distribute Unmodified copies of DecimaCon, in source
+      or object form, solely as part of a StableProjectorz shipment.
+      There is no charge for that distribution.
+
+  No other license is granted.
+
+3. Modification prohibited
+
+  You may not modify DecimaCon, create derivative works of DecimaCon,
+  or replace DecimaCon files with altered versions in any
+  StableProjectorz shipment.
+
+4. Other prohibitions
+
+  You may not sublicense DecimaCon; relicense DecimaCon; combine or
+  incorporate DecimaCon into any software other than StableProjectorz;
+  or remove or alter copyright, license, or notice files.
+
+5. Relationship to GNU AGPL v3
+
+  DecimaCon is licensed only under this DecimaCon Distribution
+  License 1.0. It is not licensed under the GNU AGPL.
+
+  The copyright holder of StableProjectorz permits you to link and
+  combine Unmodified DecimaCon with StableProjectorz. That combination
+  does not relicense DecimaCon under the AGPL.
+
+  If you convey StableProjectorz in object form, any Corresponding
+  Source you provide for StableProjectorz under the AGPL must include
+  DecimaCon as you received it, still under this license. Recipients
+  of DecimaCon get only the rights in this license.
+
+  If you remove DecimaCon entirely, the remainder of StableProjectorz
+  remains under the AGPL.
+
+6. Notices
+
+  Each StableProjectorz shipment that includes DecimaCon must include
+  this license and all copyright notices.
+
+7. Reservation of rights
+
+  All rights not expressly granted are reserved by the copyright
+  holder, including patent, trademark, and the right to offer a
+  different license for DecimaCon.
+
+8. Termination
+
+  This license ends automatically if you breach it. Sections 7, 9,
+  and 10 survive.
+
+9. Disclaimer of warranty
+
+  DECIMACON IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+  EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A
+  PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+
+10. Limitation of liability
+
+  TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE COPYRIGHT HOLDER
+  SHALL NOT BE LIABLE FOR ANY DAMAGES ARISING FROM DECIMACON OR
+  THIS LICENSE.
+
+11. Miscellaneous
+
+  If a provision is unenforceable, the rest remains in effect.
+  This license is the entire grant for DecimaCon.
