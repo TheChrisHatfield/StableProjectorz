@@ -22,29 +22,7 @@ Our Discord server: [here](https://discord.gg/aWbnX2qan2)
 
 Windows installer only — via Pinokio.
 
-### A. Installer (recommended)
-
-Puts the app under Program Files. Bundles the player, **Forge Neo**, and **classic Forge** (`system` Python + `venv`), plus the bundled models.
-
-1. Prefer the **[Pinokio listing](https://pinokio.computer/item?uri=https://github.com/TheChrisHatfield/StableProjectorz)** (Install, then Start). Or download the pack from **[Hugging Face](https://huggingface.co/ChristopherCandide/stableprojectorz_2_5)**.
-2. Keep **`StableProjectorz-Win64-Setup.exe` and every `StableProjectorz-Win64-Setup-*.bin`** in **one folder**. Missing a volume = Setup cannot finish.
-3. Plan **220+ GB** free disk space.
-4. Run **`StableProjectorz-Win64-Setup.exe`**. Keep the `.bin` files beside it. Inno Setup will ask for the remaining disks in order. Prefer an install path **without spaces** (default `C:\Program Files\StableProjectorz`).
-5. Finish the wizard (it rewrites Forge paths for *this* PC and wires Neo to classic models/venv).
-6. Start from the Start Menu, or `C:\Program Files\StableProjectorz\StableProjectorz.exe`.
-7. Wait for Forge (**port 7860**). In the app, **SERV** → local Forge on **:7860**. Then import/generate a mesh, paint, generate.
-
-**Tips:** uninstall via Add or Remove Programs. Closing the app may leave a Forge window running. In-app **Download Manager 2** is for **Gen3D catalog packs**, not for installing StableProjectorz.
-
-```text
-C:\Program Files\StableProjectorz\
-  StableProjectorz.exe
-  StableProjectorz_Data\
-  sd-webui-forge-neo\
-  stable-diffusion-webui-forge\     ← classic Forge + Python + venv (+ models if bundled)
-```
-
-### B. Compile from this repo (developers)
+### A. Compile from this repo (developers)
 
 Use this only to change the code or make your own player / packs. Full bat / IL2CPP notes: **[BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)**.
 
@@ -54,7 +32,7 @@ Use this only to change the code or make your own player / packs. Full bat / IL2
    `powershell -ExecutionPolicy Bypass -File .\scripts\build_full_installer.ps1`
    → `dist\installer\StableProjectorz-Win64-Setup.exe` + `Setup-*.bin`.
 
-Maintainer detail for the installer pack lives in **[BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)**. End users should use **A** (the installer); developers use **B**.
+Maintainer detail for the installer pack lives in **[BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)**. End users use the badges above; developers use this section.
 
 ## 📝 Contribution Rules
 1.  **Nested Prefabs:** Keep UI separated in Prefabs. Don't modify prefabs externally. Save your work directly inside a deepest prefab itself, to prevent merge conflicts.
