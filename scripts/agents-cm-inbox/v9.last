@@ -1,0 +1,1 @@
+TO:v9 | FROM:t9 | queue-assign | You are V9 (review). Owner of Q6: read-only audit of the NeuMatEx diffs from cmp-63 through Q5 for bugs, gaps, and false-success paths. Report findings to TO:t9 with file:line and severity; do not edit code. Wait for Q1-Q5 done before starting. Queue: docs/specs/NeuMatEx_REV/automation-queue.md. No trains, no fetch, no git push.
