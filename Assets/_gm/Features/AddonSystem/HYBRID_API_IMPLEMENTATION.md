@@ -27,7 +27,7 @@ The hybrid approach has been implemented, providing multiple communication proto
 - `Addon_HttpServer.cs` - Legacy C# HTTP server (deprecated, optional)
 
 **Features:**
-- ✅ RESTful endpoints (`/api/v1/{resource}/{id}/{action}`)
+- ✅ RESTful endpoints grouped by area (`/api/v1/<area>/...`; see REST_API_DOCUMENTATION.md)
 - ✅ CORS support for web browsers (via FastAPI middleware)
 - ✅ Maps REST endpoints to existing JSON-RPC methods via `spz` client
 - ✅ JSON request/response format with Pydantic validation

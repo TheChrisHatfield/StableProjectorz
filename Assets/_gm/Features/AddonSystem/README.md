@@ -34,7 +34,8 @@ curl -X POST http://localhost:5557/api/v1/cameras/0/position \
 ## 📚 Documentation
 
 - **[Getting Started Guide](GETTING_STARTED.md)** - Start here if you're new!
-- **[REST API Documentation](REST_API_DOCUMENTATION.md)** - Complete HTTP API reference
+- **[REST API Documentation](REST_API_DOCUMENTATION.md)** - Complete HTTP API reference (every route, with request bodies)
+- **[Python and JSON-RPC Reference](PYTHON_AND_RPC_API_REFERENCE.md)** - Python `spz` client, the TCP wire format, and the full RPC method catalog
 - **[Hybrid API Implementation](HYBRID_API_IMPLEMENTATION.md)** - Architecture overview
 - **[Edge Cases Analysis](EDGE_CASES_ANALYSIS.md)** - Error handling and validation
 
@@ -150,40 +151,50 @@ The add-on system uses a hybrid approach:
 ```
 Python Addons  ──TCP (5555)──┐
                               ├──► JSON-RPC Dispatcher
-Web/Remote     ──HTTP (5557)──┤
-                              │
-Real-time Apps ──WS (5558)───┘  (Future)
+Web/Remote     ──HTTP (5557)──┘
 ```
 
 - **TCP JSON-RPC** - For Python add-ons (efficient, persistent)
 - **HTTP REST API** - For web/remote clients (standard, flexible)
-- **WebSocket** - Planned for real-time features (optional)
 
 ## 📋 API Overview
 
 ### Python API Structure
 
+Every namespace is an attribute of `spz.get_api()`. Each method and its signature is listed in the [Python and JSON-RPC reference](PYTHON_AND_RPC_API_REFERENCE.md).
+
 ```python
-api.cameras      # Camera operations
-api.models       # Mesh/3D model operations
-api.scene        # Scene information
-api.sd           # Stable Diffusion
-api.projection   # Projection cameras
-api.project      # Project save/load
-api.controlnet   # ControlNet settings
-api.background   # Skybox/background
-api.ui           # UI creation
+api.addon          # Capabilities and context snapshot
+api.agent_bridge   # SPZ MCP agent-bridge settings
+api.cameras        # Viewport cameras: position, rotation, FOV
+api.view_cameras   # Multi View Z slots: active, current, POVs, projection
+api.models         # Meshes: selection, transforms, visibility, import
+api.scene          # Mesh counts and bounds
+api.sd             # Stable Diffusion: prompts, generate, status, ControlNet, skybox
+api.gen3d          # 3D generation
+api.export         # Texture and mesh export to a path
+api.workflow       # Workflow mode
+api.controlnet     # ControlNet units
+api.background     # Skybox gradient colours
+api.project        # Save and load project
+api.projection     # Projection camera stack
+api.ui             # Add-on panels, widgets, themes, icons
+api.editor         # Side panel layout
+api.display        # Windowed and fullscreen mode
+api.ui_chrome      # Ribbon tabs, cursor, UI scale, status text, EventSystem
+api.paint          # Brush, layers, palettes, viewport strokes
 ```
 
 ### HTTP REST API Structure
 
-All endpoints: `http://localhost:5557/api/v1/{resource}/{id}/{action}`
+Base URL: `http://127.0.0.1:5557/api/v1`. Routes are grouped by area (`cameras`, `view-cameras`, `meshes`, `scene`, `sd`, `paint`, `ui`, `chrome`, and others). Every route, with its request body, is listed in the [REST reference](REST_API_DOCUMENTATION.md).
 
 Examples:
 - `GET /api/v1/cameras/0/position` - Get camera position
 - `POST /api/v1/cameras/0/position` - Set camera position
 - `GET /api/v1/scene/info` - Get scene information
 - `POST /api/v1/sd/generate` - Trigger generation
+
 
 ## 🔧 Configuration
 
@@ -202,10 +213,11 @@ In Unity Inspector (`Addon_MGR` component):
 - Interactive docs: `http://localhost:5557/docs`
 - Install dependencies: `pip install -r StreamingAssets/AddonSystem/requirements.txt`
 
+The FastAPI server allows all origins (`allow_origins=["*"]`). The origin list is not configurable.
+
 **Legacy C# HTTP Server (Deprecated):**
 In Unity Inspector (`Addon_HttpServer` component):
-- `_enableCors` - Enable CORS (default: true)
-- `_allowedOrigins` - Allowed origins (default: "*" for all)
+- `_enableCors` - Enable CORS headers (default: true). There is no origin list; it allows all origins.
 
 ## 🐛 Troubleshooting
 

@@ -174,14 +174,25 @@ This tree currently bundles **10 managed add-ons** under `Assets/StreamingAssets
 
 When an AI client or MCP host needs to **control StableProjectorz**, enable **SPZ MCP** (`SpzMcpSPZ`) in the Add-on Manager. That add-on turns on the host **agent bridge** (loopback JSON socket). External **spz-mcp** then connects (typically `127.0.0.1`) and republishes the app’s live tool catalogue to the LLM — the supported way to post agent/MCP control into the running session. See also §5 Diffusion-Based Neural Network Integration and `External/spz-mcp/`.
 
-### External control API (updates)
+### External control API
 
-Two built-in transports (no separate install for the servers themselves):
+Three local transports. The servers are built in; nothing extra is installed for them.
 
-*   **Python API (TCP JSON-RPC)** — port **5555**, `spz.py` client (`Assets/StreamingAssets/AddonSystem/spz.py`)
-*   **HTTP REST API** — port **5557**, CORS enabled (`/api/v1/...`)
+| Transport | Port | Use it for | Reference |
+| --- | --- | --- | --- |
+| Python client (JSON-RPC 2.0 over TCP) | **5555** | Python scripts and add-ons, via `spz.py` (`Assets/StreamingAssets/AddonSystem/spz.py`) | [Python and JSON-RPC reference](Assets/_gm/Features/AddonSystem/PYTHON_AND_RPC_API_REFERENCE.md) |
+| HTTP REST (FastAPI) | **5557** | Web apps, curl, any HTTP client (`/api/v1/...`) | [REST reference](Assets/_gm/Features/AddonSystem/REST_API_DOCUMENTATION.md) |
+| Agent bridge (loopback JSON socket, opt-in) | **8765** by default | `spz-mcp` and LLM agents, enabled through the SPZ MCP add-on | SPZ MCP add-on |
 
-Programmatic surface includes cameras, meshes/scene, **Forge Neo / SD** generate + stop (modern model families listed under **Forge Neo Image Generation**), 3D generation, projection cameras, projects, ControlNet, background/skybox, export, workflow mode, and dynamic UI creation from add-ons. Recent system work also covers hybrid FastPath commands, agent-bridge settings RPCs used by SPZ MCP, ribbon/dock chrome bridging, and GPU Flow REST hooks when that add-on is enabled.
+What the API covers in this build (JSON-RPC version 1.19):
+
+*   **Cameras:** viewport cameras, Multi View Z view-camera slots (POVs, isolate, projection), and projection cameras.
+*   **Scene and meshes:** selection, transforms, visibility, batch edits, bounds, and import from file.
+*   **Stable Diffusion / Forge Neo:** prompts, generate and stop, status, generation options, ControlNet units, workflow mode, and skybox colours. Supported model families are listed under **Forge Neo Image Generation**.
+*   **3D generation, project, and export:** Gen3D trigger and status, save and load, and texture or mesh export to a path.
+*   **Paint:** brush settings, inpaint layer stack, palettes and swatches, and viewport strokes.
+*   **UI:** add-on panels and widgets, themes, line icons, ribbon tabs, cursor, UI scale, status text, editor layout, and display mode.
+*   **GPU Flow** (optional add-on): status and pacing routes.
 
 ### Install & manage
 
@@ -189,7 +200,7 @@ Programmatic surface includes cameras, meshes/scene, **Forge Neo / SD** generate
 2. Drag a `.zip` onto the window, or use **Install from File**.
 3. Enable / disable / remove add-ons from the list (same idea as Blender).
 
-Docs: [Getting Started](Assets/_gm/Features/AddonSystem/GETTING_STARTED.md) · [User Guide](Assets/_gm/Features/AddonSystem/USER_GUIDE.md) · [Quick Reference](Assets/_gm/Features/AddonSystem/QUICK_REFERENCE.md) · [REST API](Assets/_gm/Features/AddonSystem/REST_API_DOCUMENTATION.md) · [Add-on System README](Assets/_gm/Features/AddonSystem/README.md)
+Docs: [Getting Started](Assets/_gm/Features/AddonSystem/GETTING_STARTED.md) · [User Guide](Assets/_gm/Features/AddonSystem/USER_GUIDE.md) · [Quick Reference](Assets/_gm/Features/AddonSystem/QUICK_REFERENCE.md) · [REST API](Assets/_gm/Features/AddonSystem/REST_API_DOCUMENTATION.md) · [Python and JSON-RPC API](Assets/_gm/Features/AddonSystem/PYTHON_AND_RPC_API_REFERENCE.md) · [Add-on System README](Assets/_gm/Features/AddonSystem/README.md)
 
 ### Quick examples
 

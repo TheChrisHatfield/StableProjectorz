@@ -204,7 +204,7 @@ api
 
 All HTTP endpoints follow this pattern:
 ```
-http://localhost:5557/api/v1/{resource}/{id}/{action}
+http://127.0.0.1:5557/api/v1/<area>/...   (every route: see REST_API_DOCUMENTATION.md)
 ```
 
 Examples:
