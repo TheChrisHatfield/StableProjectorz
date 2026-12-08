@@ -530,7 +530,7 @@ Coverage column: **wrapper** means a `spz.py` method calls it. **raw** means JSO
 | `spz.cmd.set_workflow_mode` | wrapper |
 | `spz.cmd.show_status_text` | wrapper |
 | `spz.cmd.stop_generation` | wrapper |
-| `spz.cmd.stream_mesh_to_blender` | wrapper |
+| `spz.cmd.stream_mesh_to_blender` | raw |
 | `spz.cmd.trigger_3d_generation` | wrapper |
 | `spz.cmd.trigger_texture_generation` | wrapper |
 | `spz.cmd.view_camera_depth_previews` | wrapper |

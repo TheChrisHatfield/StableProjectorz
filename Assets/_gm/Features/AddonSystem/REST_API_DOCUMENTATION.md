@@ -36,23 +36,23 @@ curl -X POST http://127.0.0.1:5557/api/v1/sd/generate -H "Content-Type: applicat
 
 | Group | Routes |
 | --- | --- |
-| [Meta / discovery](#meta) | 2 |
-| [Editor layout](#editor) | 2 |
-| [Display mode](#display) | 2 |
-| [Chrome (ribbon, cursor, UI scale, status, EventSystem)](#chrome) | 12 |
-| [Cameras (viewport)](#cameras) | 9 |
-| [View cameras (Multi View Z)](#view-cameras) | 6 |
-| [Projection cameras](#projection) | 5 |
+| [Meta / discovery](#meta--discovery) | 2 |
+| [Editor layout](#editor-layout) | 2 |
+| [Display mode](#display-mode) | 2 |
+| [Chrome (ribbon, cursor, UI scale, status, EventSystem)](#chrome-ribbon-cursor-ui-scale-status-eventsystem) | 12 |
+| [Cameras (viewport)](#cameras-viewport) | 9 |
+| [View cameras (Multi View Z)](#view-cameras-multi-view-z) | 6 |
+| [Projection cameras](#projection-cameras) | 5 |
 | [Meshes](#meshes) | 18 |
 | [Scene](#scene) | 4 |
-| [Stable Diffusion / generation](#sd) | 21 |
-| [3D generation](#gen3d) | 4 |
+| [Stable Diffusion / generation](#stable-diffusion--generation) | 21 |
+| [3D generation](#3d-generation) | 4 |
 | [Project](#project) | 4 |
 | [Export](#export) | 5 |
 | [Paint](#paint) | 27 |
-| [Add-on UI](#ui) | 17 |
-| [GPU Flow (optional)](#gpu-flow) | 2 |
-| [Host lifecycle (internal)](#internal) | 7 |
+| [Add-on UI](#add-on-ui) | 17 |
+| [GPU Flow (optional)](#gpu-flow-optional) | 2 |
+| [Host lifecycle (internal)](#host-lifecycle-internal) | 7 |
 
 Total HTTP routes: **147**. Routes marked *optional* exist only when their add-on is enabled.
 
